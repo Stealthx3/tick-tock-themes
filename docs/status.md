@@ -53,7 +53,7 @@ Questions the design documents do not answer; each has a marked placeholder in c
 7. **Icons:** monochrome icons are tinted with the theme's label color (an interpretation of how Plasma recolors Breeze's symbolic icons); full-color icons keep their colors. Kirigami's `Icon` could replace `ThemeIcon` once the renderer takes KDE Frameworks.
 8. **Glass blur behind the pie:** `texture.backgroundBlur` is a hint for the host (KWin's blur), not applied yet; the pie's host is open (tick-tock-pie-engine open point 10).
 9. **Shape families not drawn yet** (Orbit, Facet, Analog, Wire): the format names them; the look draws them as the glass disc.
-10. **The hubless fan** (tick-tock-pie-engine pull request 3): `ThemedLook` hides the hub when a level is `hubless`, but does not draw the plate that takes its place yet.
+10. **The hubless fan** (tick-tock-pie-engine pull request 3, merged): `ThemedLook` hides the hub when a level is `hubless`, but does not draw the plate that takes its place yet.
 11. **Feedback quantum:** whether the shell asks PipeWire for a small quantum (about 256 frames) for feedback sounds, which keeps them under about 5 ms in the graph, or lives with the session's default (often 1024, up to 21 ms). A technical choice with a power cost; no design document sets a latency target.
 12. **Dimmed slices** keep the placeholder's 35% opacity (rule 2.30 says dimmed, not how much).
 13. Technical note: `ShapePath.fillItem` (Qt 6.8+) drew nothing in the lab, neither on the software backend nor on OpenGL, so textures are painted by `TextureFill` (QPainter), which works on every backend.
@@ -63,7 +63,7 @@ Questions the design documents do not answer; each has a marked placeholder in c
 ## Interface needs
 
 - **tick-tock-shell: review `docs/theme-format.md`** (theme format version 1, a shared interface), in this project's M6 pull request.
-- **tick-tock-pie-engine: pull request 4** (the geometry and look split) is what `ThemedLook` builds on. It overlaps pull request 3 (hubless fan) in `PieView.qml`; whichever merges second moves the other's drawing into `PlaceholderLook.qml`.
+- **tick-tock-pie-engine: pull request 4** (the geometry and look split) is what `ThemedLook` builds on. It now carries main with pull request 3 (hubless fan) merged in; #3's drawing lives in `PlaceholderLook.qml`.
 - **tick-tock-shell, `ci/install-deps.sh`:** add Qt Multimedia (`qt6-multimedia` on Arch, `qt6-multimedia-dev` on Ubuntu) so the integration build plays feedback sounds; without it the themes build is silent, by design.
 - **Components that draw pies** (home, context pies, Timepiece, windows, Table): draw with `PieView { look: Component { ThemedLook { theme: ... } } }`; the shell owns the one active `Theme` and the sound and speed settings.
 - **tick-tock-table:** plays `Theme.ambiance` (a loop with its volume) on the Table.

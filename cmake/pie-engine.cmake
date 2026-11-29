@@ -8,7 +8,7 @@
 #
 # PIN: tick-tock-pie-engine's look-split branch (pull request 4, the geometry
 # and look split). Move it to main once that merges.
-set(TICKTOCK_PIEENGINE_PIN "260c9973ff76cfa4d6fb8545cdd95cbb39063a0d")
+set(TICKTOCK_PIEENGINE_PIN "3f5ba90e3380f707c09f4222bd91981af23eccbc")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)
