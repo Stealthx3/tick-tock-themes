@@ -28,7 +28,7 @@ What this project now has:
 - **The default look, Ember** (rule 1.17): a smoked glass disc with 60 clock ticks, a hub, one warm amber accent, an aim hand that follows the pointer, the rim flash on each crossing, the bloom out of the hub (280 ms from 55%).
 - **The second theme, Petal** (artbook pp. 27 and 28): separate rounded petals of matte paper with a grain, a burnt-orange accent, petals unfolding clockwise (440 ms), a paper rustle on open and a muted pluck per slice, a breeze as ambiance. It changes shape, color, texture, animation and sound.
 - **The renderer** (`org.ticktock.themes`): `Theme` (loads a theme), `ThemedLook` (the look for the engine's `PieView`, through the geometry and look split), `FeedbackSounds` (plays the theme's sounds with `QSoundEffect`), `ThemeIcon` (icons first, monochrome icons tinted), `TextureFill` (textures).
-- **The engine side:** tick-tock-pie-engine pull request 4, *Geometry and look split*: `PieView` hosts a look, the old placeholder becomes `PlaceholderLook`, `PieController.pointer` for the aim hand, and the look contract in its `docs/looks.md`.
+- **The engine side:** tick-tock-pie-engine pull request 4, *Geometry and look split* (merged): `PieView` hosts a look, the old placeholder becomes `PlaceholderLook`, `PieController.pointer` for the aim hand, and the look contract in its `docs/looks.md`.
 - **Tests:** `core.theme_format` (shipped themes read cleanly and differ in all five; 14 kinds of order or behavior keys refused; versions; paths; ranges) and `renderer.second_theme`: both themes draw a real pie and get real mouse events through a stand-in for tick-tock-input's `PieInputArea`; 72 strokes, 36 in each pie mode (every direction fast during the opening and slow after it, far out to the screen edge, two- and three-level submenus, hover and click, keys, back, zoom in and out, an edge fan, cancel) give identical results, the same feedback events sound with each theme's own files, and each theme's opening ends with every slice drawn in the engine's direction (within 1°).
 
 Checked in the lab (2026-11-29): builds and passes on all three images, arch-plasma-free (no Qt Multimedia: silent build), arch-plasma (Plasma 6.8.3, Qt 6.12) and ubuntu-plasma (6.6 LTS); the installed package works from `tests/consumer`. Frames of both themes were rendered through OpenGL (Mesa) in a nested `kwin_wayland --virtual` and looked at.
@@ -38,7 +38,6 @@ Checked in the lab (2026-11-29): builds and passes on all three images, arch-pla
 - Tidepool, Graphite, Paper and Signal: the remaining shipped looks, color-only themes on Ember's shape (artbook p. 29).
 - Theme packs (single file) and the theme receiver; settings for every component; rearranging and replacing slices; Favorites (plan section 5.11).
 - The other shape families (Orbit, Facet, Analog, Wire) once they are wanted.
-- After tick-tock-pie-engine pull request 4 merges: move `cmake/pie-engine.cmake`'s pin to its merge commit.
 
 ## Open points
 
@@ -63,7 +62,7 @@ Questions the design documents do not answer; each has a marked placeholder in c
 ## Interface needs
 
 - **tick-tock-shell: review `docs/theme-format.md`** (theme format version 1, a shared interface), in this project's M6 pull request.
-- **tick-tock-pie-engine: pull request 4** (the geometry and look split) is what `ThemedLook` builds on. It now carries main with pull request 3 (hubless fan) merged in; #3's drawing lives in `PlaceholderLook.qml`.
+- **tick-tock-pie-engine:** the geometry and look split (pull request 4, merged) is what `ThemedLook` builds on; the second-theme test pins the engine at its merge commit (`cmake/pie-engine.cmake`). Pull request 3's hubless drawing lives in `PlaceholderLook.qml`.
 - **tick-tock-shell, `ci/install-deps.sh`:** add Qt Multimedia (`qt6-multimedia` on Arch, `qt6-multimedia-dev` on Ubuntu) so the integration build plays feedback sounds; without it the themes build is silent, by design.
 - **Components that draw pies** (home, context pies, Timepiece, windows, Table): draw with `PieView { look: Component { ThemedLook { theme: ... } } }`; the shell owns the one active `Theme` and the sound and speed settings.
 - **tick-tock-table:** plays `Theme.ambiance` (a loop with its volume) on the Table.
