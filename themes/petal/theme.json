@@ -1,0 +1,57 @@
+{
+  "format": "org.ticktock.theme",
+  "version": 1,
+  "id": "org.ticktock.petal",
+  "name": "Petal",
+  "author": "Tick-Tock contributors",
+  "themeVersion": "0.1.0",
+  "license": "GPL-2.0-or-later",
+  "description": "Separate rounded petals of matte paper with a grain; petals unfold clockwise; a paper rustle on open and a muted pluck per slice (artbook pp. 27 and 28).",
+  "shape": {
+    "disc": "petals",
+    "hub": "disc",
+    "sliceGap": 5,
+    "cornerRadius": 10,
+    "edgeWidth": 0,
+    "aimHandWidth": 0
+  },
+  "colors": {
+    "surface": "#f1ece2",
+    "surfaceEdge": "#d6cdbd",
+    "label": "#2a2622",
+    "labelMuted": "#6c645a",
+    "accent": "#c4561d",
+    "accentLabel": "#fff8ef",
+    "hub": "#faf7f1",
+    "hubLabel": "#2a2622",
+    "tick": "#b9ae9d",
+    "link": "#a99e8d"
+  },
+  "texture": {
+    "material": "matte",
+    "opacity": 1,
+    "sheen": 0,
+    "grain": 0.5,
+    "backgroundBlur": 0,
+    "image": "textures/paper-grain.png"
+  },
+  "animation": {
+    "openStyle": "unfold",
+    "open": { "duration": 440, "easing": "out-cubic", "from": 0.3 },
+    "close": { "duration": 350, "easing": "in-cubic", "from": 0.3 },
+    "aimFill": { "duration": 120, "easing": "out-cubic" },
+    "aimDrain": { "duration": 180, "easing": "out-cubic" },
+    "rimFlash": { "duration": 320, "easing": "out-quad" },
+    "hubLabel": { "duration": 180, "easing": "out-quad" },
+    "submenu": { "duration": 440, "easing": "out-cubic", "from": 0.3 },
+    "zoom": { "duration": 120, "easing": "out-cubic" },
+    "aimHand": { "duration": 0, "easing": "linear" }
+  },
+  "sounds": {
+    "feedback": {
+      "open": { "file": "sounds/paper-rustle.wav", "volume": 0.6 },
+      "aim": { "file": "sounds/muted-pluck.wav", "volume": 0.6 }
+    },
+    "ambiance": { "file": "sounds/breeze-through-leaves.wav", "volume": 0.25 }
+  }
+}
