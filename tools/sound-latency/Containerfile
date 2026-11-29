@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Lab-only image for the feedback-sound latency check (tools/sound-latency):
+# the plasma-free development image plus Qt Multimedia and a PipeWire server.
+# Built in the lab guest by run-in-lab.sh; never used by CI or the shell build.
+FROM localhost/ticktock-dev:arch-plasma-free
+RUN pacman -Syu --noconfirm --needed qt6-multimedia qt6-multimedia-ffmpeg pipewire wireplumber pipewire-pulse libpulse \
+    && pacman -Scc --noconfirm
