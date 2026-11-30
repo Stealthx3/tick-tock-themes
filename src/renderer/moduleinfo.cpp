@@ -11,4 +11,10 @@ QString ModuleInfo::coreVersion() const
     return QString::fromUtf8(v.data(), static_cast<qsizetype>(v.size()));
 }
 
+QString ModuleInfo::environmentThemeSource() const
+{
+    const QString v = qEnvironmentVariable("TICKTOCK_THEME_SOURCE");
+    return v == QLatin1String("plasma") ? v : QStringLiteral("ticktock");
+}
+
 #include "moc_moduleinfo.cpp"

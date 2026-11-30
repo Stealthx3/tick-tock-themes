@@ -18,6 +18,15 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Theme sources: Tick-Tock or Plasma (2026-11-30, in review)
+
+Branch `theme-source`. **Decided (maintainer, 2026-11-30): "we should set aside the ability to use plasma themes specifically within tick-tock. Eventually, the tick-tock specific theme system will become an IceTheme receiver, but the user should be able to toggle the use of either."**
+
+- **The ThemeSource setting** (`ActiveTheme.themeSource`, `"ticktock"` or `"plasma"`, default `"ticktock"`) picks where the active theme comes from, and switches live. Starting value from `TICKTOCK_THEME_SOURCE` until the shell's settings own it.
+- **`plasma`:** the desktop's color scheme and accent, from the application palette (`DesktopPalette`, a new singleton; kept in step with kdeglobals by the KDE platform theme, and followed live; not yet checked in a real Plasma session, where the platform theme sets the palette), as a version 3 theme over Ember: Ember gives shape, texture, motion and sound. No new dependency.
+- **The IceTheme seam** (`docs/theme-format.md`, "Theme sources"): every source yields a theme document laid over Ember; `Theme.document` takes a generated one. No IceTheme code yet.
+- **Test:** `renderer.second_theme` `themeSourcesSwitchLive`: with a Breeze palette, `plasma` gives Breeze's blue (#3daee9) in the theme and in `ThemePalette`, with Ember's shape, motion and sounds; a changed accent follows live; `ticktock` gives Ember's amber.
+
 ## Theme format version 3: every key optional, Ember the default (2026-11-30, in review)
 
 Branch `ember-fallback`. **Decided (maintainer, 2026-11-30): "For themes, all themeable components should be optional, with a fallback to the ember theme, which is to be the default."**
@@ -102,6 +111,7 @@ Questions the design documents do not answer; each has a marked placeholder in c
 18. **Haptics:** the spec's rim flash carries a 240 ms haptic pulse and the notch sound comes with a haptic click. Haptics are not in the theme format (decision log "Theme packs": whether packs carry haptic patterns); for the input or haptics owner.
 19. **`ThemePalette`'s mapping** (Ember: highlight `accent`, highlightedText `accentLabel`, window `surface`, windowText and text and buttonText `label`, base `hub`, button `fill` over the surface, mid `tick` over the surface, placeholderText `labelMuted`, link `link`): an interim bridge so components still drawn in palette colors show the theme, not the desktop's accent. Each component's own look (reels, dials, the clock face, beads, the search overlay) is for the artbook to draw and this project to carry as theme tokens; the mapping is not that design.
 20. **Decided (maintainer, 2026-11-30): every themeable part is optional, with a fallback to Ember, the default.** Theme format version 3 does it key by key; a malformed value falls back with a warning (see "Theme format version 3" above).
+22. **The Plasma source's mapping and metrics:** which palette color plays which token (window for the surface, highlight for the accent, the window text at Ember's alphas for edges, fills and ticks) is an interpretation, and the Plasma style's metrics (sizes, corner radii, line widths) are not used. For the artbook request: how a pie looks in the user's Plasma theme. **Decided (maintainer, 2026-11-30):** the user can switch between Tick-Tock's themes and Plasma's (see "Theme sources").
 
 ## Interface needs
 
