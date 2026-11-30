@@ -55,6 +55,22 @@ A whole theme can be one key. This is Ember with a blue accent:
 
 Versions 1 and 2 keep their rules: their documents must be complete, and a malformed value refuses them (below). The tables below give each key's version 1 and 2 status; in version 3 none is required.
 
+## Theme sources: Tick-Tock, Plasma, and later IceTheme
+
+**Decided (maintainer, 2026-11-30):** "we should set aside the ability to use plasma themes specifically within tick-tock. Eventually, the tick-tock specific theme system will become an IceTheme receiver, but the user should be able to toggle the use of either."
+
+The **ThemeSource** setting (`ActiveTheme.themeSource`) picks where the active theme comes from. Every source yields a theme document that is laid over Ember like a version 3 theme, so a source only says what it knows:
+
+| `ThemeSource` | The active theme | Status |
+|---|---|---|
+| `ticktock` (default) | Tick-Tock's own themes: the theme `ActiveTheme.source` names (a shipped name, an installed id or a folder), else Ember. | Built. |
+| `plasma` | The desktop's Plasma color scheme and accent. Ember provides shape, texture, motion and sound. | Built (colors). |
+| IceTheme | An IceTheme receiver: it turns an IceTheme into a theme document and feeds it in place of, or under, the `ticktock` source. | Planned; no code yet. |
+
+- **Switching is live.** Setting `ActiveTheme.themeSource` swaps every pie and every `ThemePalette` at once. The shell's settings will own the toggle; until then the starting value comes from the `TICKTOCK_THEME_SOURCE` environment variable (`ticktock` or `plasma`).
+- **The Plasma source** reads the application palette (`DesktopPalette`), which the KDE platform theme keeps in step with the user's color scheme and accent (kdeglobals). It follows a scheme or accent change live: `DesktopPalette` watches the application's palette-change event (Qt Quick's `SystemPalette` did not tell bindings about a change in the lab). Its tokens are the palette color that plays each part, at the alpha Ember gives that token: `surface` is the window color, `label` the window text, `accent` the highlight (Plasma's accent), `accentLabel` the highlighted text, `hub` the base, `hubLabel` the text, and the edges, fills and ticks are the window text at Ember's alphas. That mapping is a PLACEHOLDER (docs/status.md, Open points 22). The Plasma style's metrics are not used yet: the pie's sizes are the engine's, and its drawing sizes stay Ember's.
+- **The seam for IceTheme:** a source is anything that produces a theme document. Folder themes go through `Theme.source`; generated documents go through `Theme.document` (an inline document with no files of its own, whose missing parts, files included, are Ember's). An IceTheme receiver will be one more generated source. The setting and the order of precedence stay the same, so components need no change.
+
 ## The document
 
 UTF-8 JSON. Conventions: durations in milliseconds at the shell's **Standard** speed; lengths in logical pixels at zoom 1, or fractions of the pie's radius where the key says so; the only angles are drawing angles (a gap, the hand's width), never a slice's direction; colors as `"#rrggbb"` or `"#rrggbbaa"` (alpha last, unlike Qt's `#aarrggbb`); levels from 0 to 1.
@@ -220,7 +236,7 @@ PieView { controller: pie; look: ActiveTheme.look }          // the active theme
 ThemePalette { id: themePalette }                          // in place of SystemPalette
 ```
 
-- `ActiveTheme` (a singleton) holds the one active `Theme` (`ActiveTheme.theme`: the theme `ActiveTheme.source` names, or Ember when the source is empty, does not load or is refused; the shell's Theme setting will set the source) and `ActiveTheme.look`, a `ThemedLook` in it. `ActiveTheme.loaded` is the named theme as loaded, with its `errorString`.
+- `ActiveTheme` (a singleton) has `themeSource` (`"ticktock"` or `"plasma"`, see "Theme sources") and holds the one active `Theme` (`ActiveTheme.theme`: the theme `ActiveTheme.source` names, or Ember when the source is empty, does not load or is refused; the shell's Theme setting will set the source) and `ActiveTheme.look`, a `ThemedLook` in it. `ActiveTheme.loaded` is the named theme as loaded, with its `errorString`.
 - `ThemePalette` replaces `SystemPalette { id: palette; ... }`: give it the id `themePalette` and read `themePalette.highlight` and so on, **never the id `palette`**. Every Qt Quick item has its own `palette` property (the desktop's colors), and inside a nested component (a delegate, a `Loader`'s or `Repeater`'s component) that property is found before an outer id of the same name. `colorGroup` is accepted and does nothing.
 - `ThemePalette` has `SystemPalette`'s color properties, taken from the active theme: `highlight` and `accent` are the theme's `accent`, `highlightedText` its `accentLabel`, `window` its `surface`, `windowText`, `text` and `buttonText` its `label`, `base`, `alternateBase` and `toolTipBase` its `hub`, `button` its `fill`, `mid` its `tick`, `dark` its `tickMinor`, `light` its `hubEdge` (each laid over the surface, so every role is solid), `midlight` the `hubEdge` over the hub, `placeholderText` its `labelMuted`, `toolTipText` its `hubLabel`, `link` its `link`, `shadow` its `shadow` (black when none). A bridge for surfaces not yet designed as theme tokens (docs/status.md, Open points 19).
 

@@ -24,6 +24,11 @@ class Theme : public QObject
     /// $XDG_DATA_DIRS/tick-tock/themes/<id>/theme.json), or a theme folder
     /// as a path or file URL.
     Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
+    /// Instead of a source: a theme document given inline (a theme source
+    /// that is not a folder, such as the Plasma source, docs/theme-format.md
+    /// "Theme sources"). It names no files of its own; a version 3 document
+    /// takes Ember's. Used when `source` is empty.
+    Q_PROPERTY(QString document READ document WRITE setDocument NOTIFY documentChanged)
     Q_PROPERTY(Status status READ status NOTIFY loaded)
     Q_PROPERTY(QString errorString READ errorString NOTIFY loaded)
     Q_PROPERTY(QStringList warnings READ warnings NOTIFY loaded)
@@ -62,6 +67,8 @@ public:
 
     QString source() const;
     void setSource(const QString &source);
+    QString document() const;
+    void setDocument(const QString &document);
     Status status() const;
     QString errorString() const;
     QStringList warnings() const;
@@ -81,6 +88,7 @@ public:
 
 Q_SIGNALS:
     void sourceChanged();
+    void documentChanged();
     void loaded();
 
 private:
@@ -89,6 +97,7 @@ private:
     QString resolve(QString *documentPath) const;
 
     QString m_source;
+    QString m_document;
     Status m_status = Null;
     QString m_error;
     QStringList m_warnings;

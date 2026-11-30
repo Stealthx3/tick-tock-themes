@@ -171,6 +171,21 @@ void Theme::setSource(const QString &source)
     load();
 }
 
+QString Theme::document() const
+{
+    return m_document;
+}
+
+void Theme::setDocument(const QString &document)
+{
+    if (document == m_document)
+        return;
+    m_document = document;
+    Q_EMIT documentChanged();
+    if (m_source.isEmpty())
+        load();
+}
+
 QString Theme::resolve(QString *documentPath) const
 {
     QString name = m_source;
@@ -211,20 +226,26 @@ void Theme::load()
     m_sounds.clear();
     m_ambiance.clear();
 
-    if (m_source.isEmpty()) {
+    if (m_source.isEmpty() && m_document.isEmpty()) {
         Q_EMIT loaded();
         return;
     }
-    QString documentPath;
-    const QString base = resolve(&documentPath);
-    QFile file(documentPath);
-    if (base.isEmpty() || !file.open(QIODevice::ReadOnly)) {
-        m_status = Error;
-        m_error = QStringLiteral("no theme called \"%1\"").arg(m_source);
-        Q_EMIT loaded();
-        return;
+    QString base; // empty for an inline document: it has no folder
+    QByteArray json;
+    if (!m_source.isEmpty()) {
+        QString documentPath;
+        base = resolve(&documentPath);
+        QFile file(documentPath);
+        if (base.isEmpty() || !file.open(QIODevice::ReadOnly)) {
+            m_status = Error;
+            m_error = QStringLiteral("no theme called \"%1\"").arg(m_source);
+            Q_EMIT loaded();
+            return;
+        }
+        json = file.readAll();
+    } else {
+        json = m_document.toUtf8();
     }
-    const QByteArray json = file.readAll();
     const ThemeReadResult r = readTheme(std::string_view(json.constData(), size_t(json.size())));
     for (const std::string &w : r.warnings)
         m_warnings << q(w);
@@ -241,7 +262,9 @@ void Theme::load()
     // Version 3: files the theme left out are Ember's, inside Ember's folder.
     const QString emberBase = QStringLiteral("qrc") + QLatin1String(BuiltInPrefix) + QStringLiteral("ember/");
     auto url = [&](const std::string &relative, bool fromDefault = false) {
-        return relative.empty() ? QString() : (fromDefault ? emberBase : base) + q(relative);
+        if (relative.empty() || (!fromDefault && base.isEmpty()))
+            return QString(); // an inline document has no files of its own
+        return QString((fromDefault ? emberBase : base) + q(relative));
     };
 
     m_info = {{QStringLiteral("formatVersion"), t.formatVersion},

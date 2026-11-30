@@ -16,8 +16,12 @@ class ModuleInfo : public QObject
     QML_ELEMENT
     QML_SINGLETON
     Q_PROPERTY(QString coreVersion READ coreVersion CONSTANT)
+    /// The ThemeSource setting's starting value until the shell's settings
+    /// set it: TICKTOCK_THEME_SOURCE when it names a source, else "ticktock".
+    Q_PROPERTY(QString environmentThemeSource READ environmentThemeSource CONSTANT)
 
 public:
     using QObject::QObject;
     QString coreVersion() const;
+    QString environmentThemeSource() const;
 };

@@ -12,6 +12,7 @@ target_sources(TickTockThemesQml PRIVATE
     feedbacksounds.cpp feedbacksounds.h
     themeicon.cpp themeicon.h
     texturefill.cpp texturefill.h
+    desktoppalette.cpp desktoppalette.h
 )
 # ActiveTheme is the one active theme for every host (a singleton); ThemePalette
 # is SystemPalette in the active theme's colors.

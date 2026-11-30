@@ -17,7 +17,9 @@
 #include <QColor>
 #include <QDir>
 #include <QFile>
+#include <QGuiApplication>
 #include <QIcon>
+#include <QPalette>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
@@ -444,6 +446,67 @@ Item {
         QCOMPARE(activeName(), QStringLiteral("Blue"));
         active->setProperty("source", QString());
         QCOMPARE(activeName(), QStringLiteral("Ember"));
+    }
+
+    // Theme sources (maintainer decision, 2026-11-30): "plasma" follows the
+    // desktop's color scheme and accent (Breeze's blue here), with Ember's
+    // shape, motion and sound; "ticktock" is Tick-Tock's own (Ember's amber).
+    // Both switch live, and the Plasma source follows a scheme change live.
+    void themeSourcesSwitchLive()
+    {
+        const QPalette before = QGuiApplication::palette();
+        QPalette breeze = before;
+        breeze.setColor(QPalette::Window, QColor(QStringLiteral("#202326")));
+        breeze.setColor(QPalette::WindowText, QColor(QStringLiteral("#fcfcfc")));
+        breeze.setColor(QPalette::Base, QColor(QStringLiteral("#141618")));
+        breeze.setColor(QPalette::Text, QColor(QStringLiteral("#fcfcfc")));
+        breeze.setColor(QPalette::Highlight, QColor(QStringLiteral("#3daee9")));
+        breeze.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#fcfcfc")));
+        QGuiApplication::setPalette(breeze);
+
+        QQmlComponent component(&m_engine);
+        component.setData("import QtQuick\nimport org.ticktock.themes\n"
+                          "QtObject { property QtObject active: ActiveTheme; property QtObject themePalette: ThemePalette {} }",
+                          QUrl(QStringLiteral("file:///sources.qml")));
+        QScopedPointer<QObject> holder(component.create());
+        QVERIFY2(holder, qPrintable(component.errorString()));
+        QObject *active = holder->property("active").value<QObject *>();
+        QObject *themePalette = holder->property("themePalette").value<QObject *>();
+        auto theme = [&] { return active->property("theme").value<QObject *>(); };
+        auto accent = [&] { return theme()->property("colors").toMap().value(QStringLiteral("accent")).value<QColor>(); };
+        const QColor amber(QStringLiteral("#ffb23f")), blue(QStringLiteral("#3daee9"));
+
+        QCOMPARE(active->property("themeSource").toString(), QStringLiteral("ticktock"));
+        QCOMPARE(active->property("themeSources").toStringList(), QStringList({QStringLiteral("ticktock"), QStringLiteral("plasma")}));
+        QCOMPARE(accent(), amber);
+
+        active->setProperty("themeSource", QStringLiteral("plasma"));
+        QCOMPARE(theme()->property("status").toInt(), 1); // Theme.Ready
+        QCOMPARE(theme()->property("name").toString(), QStringLiteral("Plasma colors"));
+        QCOMPARE(accent(), blue);
+        QCOMPARE(themePalette->property("highlight").value<QColor>(), blue);
+        const QVariantMap colors = theme()->property("colors").toMap();
+        QCOMPARE(colors.value(QStringLiteral("surface")).value<QColor>(), QColor(QStringLiteral("#202326")));
+        QCOMPARE(colors.value(QStringLiteral("label")).value<QColor>(), QColor(QStringLiteral("#fcfcfc")));
+        // Everything else is Ember's, its sounds from Ember's folder.
+        QCOMPARE(theme()->property("shape").toMap().value(QStringLiteral("discOuter")).toDouble(), 1.129);
+        QCOMPARE(theme()->property("animation").toMap().value(QStringLiteral("open")).toMap().value(QStringLiteral("duration")).toInt(),
+                 active->property("ember").value<QObject *>()->property("animation").toMap().value(QStringLiteral("open")).toMap().value(QStringLiteral("duration")).toInt());
+        const QString openUrl = theme()->property("sounds").toMap().value(QStringLiteral("open")).toMap().value(QStringLiteral("url")).toString();
+        QVERIFY2(openUrl.startsWith(QLatin1String("qrc:/ticktock-themes/ember/sounds/")), qPrintable(openUrl));
+
+        // The desktop's accent changes: the Plasma source follows at once.
+        QPalette red = breeze;
+        red.setColor(QPalette::Highlight, QColor(QStringLiteral("#e93d58")));
+        QGuiApplication::setPalette(red);
+        QTRY_COMPARE(accent(), QColor(QStringLiteral("#e93d58")));
+
+        // Back to Tick-Tock's own: Ember's amber, whatever the desktop says.
+        active->setProperty("themeSource", QStringLiteral("ticktock"));
+        QCOMPARE(accent(), amber);
+        QCOMPARE(themePalette->property("highlight").value<QColor>(), amber);
+
+        QGuiApplication::setPalette(before);
     }
 
     // Labels stay inside their slice: on a full ring of eight text-only
