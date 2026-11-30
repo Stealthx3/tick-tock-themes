@@ -8,13 +8,18 @@
 // targets and actions are the engine's whatever the theme (rule 1.19).
 //
 // Drawn shape families: "glass-disc" (Ember, the default look, rule 1.17) and
-// "petals" (Petal, artbook pp. 27 and 28). Textures are painted by TextureFill. The other families the format
-// names are drawn as the glass disc until they are built (docs/status.md).
+// "petals" (Petal, the second-theme test's theme). Values come from the theme;
+// Ember's are the looks spec's (artbook edition 5.13, pp. 27 to 29). The other
+// families the format names are drawn as the glass disc (docs/status.md).
 //
 // Menu format version 2 (tick-tock-pie-engine docs/looks.md): reels and
 // controls opened in the pie's place (forms Reel and Control) are drawn by
-// tick-tock-controls, and the levels they replaced are hidden; this look
-// draws neither. Flip slices show their on state in the accent.
+// tick-tock-controls; the level they replace leaves with the theme's
+// controlSlicesOut motion. Flip slices show their state and turn over like a
+// card when it changes (rule 2.12).
+//
+// Sizes the theme gives in pixels are logical pixels at zoom 1; the pie's
+// radius, hub radius and slice sectors are always the engine's.
 
 import QtQuick
 import QtQuick.Shapes
@@ -39,14 +44,20 @@ Item {
 
     readonly property Theme activeTheme: theme && theme.status === Theme.Ready ? theme : defaultTheme
     readonly property alias sounds: feedback
-    /// How much the host should blur what is behind the pie (glass), 0 to 1.
+    /// Version 1 hint: how much the host should blur what is behind the pie, 0 to 1.
     readonly property real backgroundBlur: activeTheme.texture.backgroundBlur ?? 0
+    /// How much the host should blur what is behind the pie, logical pixels.
+    readonly property real backdropBlur: activeTheme.texture.backdropBlur ?? 0
 
     readonly property var colors: activeTheme.colors
     readonly property var shapeSpec: activeTheme.shape
     readonly property var textureSpec: activeTheme.texture
     readonly property var anim: activeTheme.animation
     readonly property string disc: shapeSpec.disc === "petals" ? "petals" : "glass-disc"
+    readonly property var outline: disc === "petals" ? (shapeSpec.outline ?? null) : null
+    readonly property var labelSpec: shapeSpec.labels ?? null
+    readonly property var handArc: shapeSpec.handArc ?? null
+    readonly property real zoom: controller.zoom
 
     Theme { id: defaultTheme; source: "ember" }
 
@@ -62,17 +73,37 @@ Item {
     function speedOf(effect) {
         return effect in effectSpeeds ? effectSpeeds[effect] : motionScale;
     }
+    function has(motion) {
+        return !!anim[motion];
+    }
     function ms(motion, effect) {
         const m = anim[motion];
         return m ? Math.round(m.duration * speedOf(effect)) : 0;
+    }
+    function delayOf(motion, effect) {
+        const m = anim[motion];
+        return m ? Math.round(m.delay * speedOf(effect)) : 0;
     }
     function easingOf(motion) {
         const m = anim[motion];
         return m ? m.easing : Easing.OutCubic;
     }
+    /// The BezierSpline control points for easing.bezierCurve (empty otherwise).
+    function curveOf(motion) {
+        const m = anim[motion];
+        return m && m.curve ? m.curve : [];
+    }
     function fromOf(motion) {
         const m = anim[motion];
         return m ? m.from : 0;
+    }
+    function toOf(motion) {
+        const m = anim[motion];
+        return m ? m.to : 0;
+    }
+    function opacityFromOf(motion) {
+        const m = anim[motion];
+        return m ? m.opacityFrom : 1;
     }
 
     // ---- geometry helpers (degrees clockwise from 12 o'clock) ----
@@ -89,6 +120,8 @@ Item {
 
     // ---- what is drawn: the controller's levels, kept through the close ----
     property var shown: []
+    /// Levels left by Back, folding away: [{lv, index}].
+    property var folding: []
     property bool closing: false
     property real closeProgress: 1
     property bool _wasOpen: false
@@ -97,6 +130,13 @@ Item {
     property real zoomScale: 1
     property real hubProgress: 1
     property real _lastZoom: 1
+    property bool _selected: false
+    /// The aim hand follows the pointer, or swings to a slice stepped to.
+    property bool handOnPointer: true
+    property point _lastPointer: Qt.point(0, 0)
+
+    /// The chosen slice flashes before the close (selectFlash).
+    signal selectFlashed()
 
     function sync() {
         const levels = controller.levels;
@@ -105,7 +145,9 @@ Item {
                 closeAnim.stop();
                 closing = false;
                 closeProgress = 1;
+                _selected = false;
                 shown = []; // a fresh pie: every level blooms again
+                folding = [];
                 _lastAimed = -1;
                 _lastDepth = 0;
                 _lastZoom = controller.zoom;
@@ -116,6 +158,14 @@ Item {
                 feedback.play("submenu");
             } else if (levels.length < _lastDepth) {
                 feedback.play("back");
+                if (has("submenuFold")) {
+                    const left = [];
+                    for (let i = levels.length; i < shown.length; ++i) {
+                        if (!drawnElsewhere(shown[i]))
+                            left.push({ lv: shown[i], index: i });
+                    }
+                    folding = folding.concat(left);
+                }
             }
             if (controller.zoom !== _lastZoom && _lastZoom > 0) {
                 zoomAnim.stop();
@@ -123,7 +173,13 @@ Item {
                 zoomAnim.restart();
                 _lastZoom = controller.zoom;
             }
+            const pointer = controller.pointer;
             const aimed = controller.aimedIndex;
+            if (pointer.x !== _lastPointer.x || pointer.y !== _lastPointer.y)
+                handOnPointer = true;
+            else if (aimed !== _lastAimed)
+                handOnPointer = false;
+            _lastPointer = pointer;
             if (aimed >= 0 && (aimed !== _lastAimed || levels.length !== _lastDepth))
                 feedback.play("aim");
             _lastAimed = aimed;
@@ -134,16 +190,33 @@ Item {
             _wasOpen = false;
             if (shown.length > 0) {
                 closing = true;
-                closeAnim.restart();
+                // After this event: a selection's activated() comes with the
+                // same change, and decides whether the chosen slice flashes first.
+                Qt.callLater(look.startClose);
             }
         }
+    }
+    function startClose() {
+        if (closing && !closeAnim.running)
+            closeAnim.restart();
+    }
+    function foldDone(entry) {
+        folding = folding.filter(f => f !== entry);
     }
 
     Connections {
         target: look.controller
         function onChanged() { look.sync(); }
-        function onActivated(path, actionType, actionArgs) { feedback.play("select"); }
-        function onToggled(path, checked, binding, actionType, actionArgs) { feedback.play("flip"); }
+        function onActivated(path, actionType, actionArgs) {
+            feedback.play("select");
+            if (look.has("selectFlash")) {
+                look._selected = true;
+                look.selectFlashed();
+            }
+        }
+        function onToggled(path, checked, binding, actionType, actionArgs) {
+            feedback.play(checked || !("flipOff" in look.activeTheme.sounds) ? "flip" : "flipOff");
+        }
         function onClosed(reason) {
             if (reason === PieController.Cancelled)
                 feedback.play("cancel");
@@ -151,25 +224,683 @@ Item {
     }
     Component.onCompleted: sync()
 
-    NumberAnimation {
+    SequentialAnimation {
         id: closeAnim
-        target: look; property: "closeProgress"; from: 1; to: 0
-        duration: look.ms("close", "close")
-        easing.type: look.easingOf("close")
-        onFinished: { look.closing = false; look.shown = []; look.closeProgress = 1; }
-        onStopped: if (look.closeProgress <= 0) { look.closing = false; look.shown = []; look.closeProgress = 1; }
+        // The chosen slice flashes, then the pie closes (looks spec, selectFlash).
+        PauseAnimation { duration: look._selected ? look.ms("selectFlash", "close") : 0 }
+        NumberAnimation {
+            target: look; property: "closeProgress"; from: 1; to: 0
+            duration: look.ms("close", "close")
+            easing.type: look.easingOf("close")
+            easing.bezierCurve: look.curveOf("close")
+        }
+        onFinished: { look.closing = false; look.shown = []; look.folding = []; look.closeProgress = 1; look._selected = false; }
+        onStopped: if (look.closeProgress <= 0) { look.closing = false; look.shown = []; look.folding = []; look.closeProgress = 1; }
     }
     NumberAnimation {
         id: hubBloom
-        target: look; property: "hubProgress"; from: look.fromOf("open"); to: 1
+        target: look; property: "hubProgress"; from: 0; to: 1
         duration: look.ms("open", "open")
         easing.type: look.easingOf("open")
+        easing.bezierCurve: look.curveOf("open")
     }
     NumberAnimation {
         id: zoomAnim
         target: look; property: "zoomScale"; to: 1
         duration: look.ms("zoom", "zoom")
         easing.type: look.easingOf("zoom")
+        easing.bezierCurve: look.curveOf("zoom")
+    }
+
+    // One level of the pie, for the shown levels and for those folding away.
+    Component {
+        id: levelDelegate
+
+        Item {
+            id: level
+            required property int index
+            required property var modelData
+            /// A level left by Back, folding away.
+            readonly property bool ghost: typeof modelData === "object" && modelData !== null
+            readonly property int levelIndex: ghost ? modelData.index : index
+            readonly property var lv: ghost ? modelData.lv : (look.shown[index] ?? null)
+            readonly property bool isList: lv !== null && lv.form === PieController.List
+            readonly property bool asNode: !ghost && lv !== null && !lv.newest && look.controller.mode === PieController.NodeChain
+            readonly property bool firstLevel: levelIndex === 0
+            readonly property int sliceCount: lv ? lv.slices.length : 0
+            readonly property bool elsewhere: !ghost && look.drawnElsewhere(lv)
+            /// The outermost level carries the disc's rim and ticks: every pie
+            /// of a chain, and the newest of concentric rings.
+            readonly property bool outerFrame: look.controller.mode === PieController.NodeChain || ghost || (lv !== null && lv.newest)
+            readonly property real cx: lv ? lv.x : 0
+            readonly property real cy: lv ? lv.y : 0
+            readonly property real radiusR: lv ? lv.radius : 0
+            readonly property real discR: radiusR * (outerFrame ? (look.shapeSpec.discOuter ?? 1) : 1)
+            readonly property real sliceR0: lv ? lv.innerRadius + (look.shapeSpec.sliceInset ?? 0) * look.zoom : 0
+            readonly property real discR0: lv && (firstLevel || look.controller.mode === PieController.NodeChain) && lv.hubless !== true ? 0 : (lv ? lv.innerRadius : 0)
+            readonly property real a0: lv ? lv.spanStart : 0
+            readonly property real sweep: lv ? lv.span : 360
+
+            /// 0 to 1: this level's opening (the pie's, a submenu's, a regrow), or
+            /// its fold when it is a ghost.
+            property real progress: ghost ? 1 : 0
+            /// The motion this level opens (or folds) with.
+            property string motionKey: ghost ? "submenuFold" : (firstLevel ? "open" : (look.controller.mode === PieController.ChildRing && look.has("childRing") ? "childRing" : "submenu"))
+            readonly property real fromScale: look.fromOf(motionKey)
+            readonly property real fromOpacity: look.opacityFromOf(motionKey)
+            readonly property real growScale: fromScale + (1 - fromScale) * progress
+            /// 1 while the level is here; a level replaced by a control leaves.
+            property real presence: 1
+
+            anchors.fill: parent
+            objectName: ghost ? "folding-" + levelIndex : "level-" + index
+            visible: lv !== null && presence > 0.001
+            opacity: presence
+
+            function speedKey() { return firstLevel ? "open" : "submenu"; }
+            Component.onCompleted: {
+                presence = elsewhere ? 0 : 1;
+                if (ghost) {
+                    foldAnim.start();
+                } else {
+                    openAnim.duration = look.ms(motionKey, speedKey());
+                    openAnim.start();
+                }
+            }
+            NumberAnimation {
+                id: openAnim
+                target: level; property: "progress"; from: 0; to: 1
+                easing.type: look.easingOf(level.motionKey)
+                easing.bezierCurve: look.curveOf(level.motionKey)
+            }
+            SequentialAnimation {
+                id: foldAnim
+                NumberAnimation {
+                    target: level; property: "progress"; from: 1; to: 0
+                    duration: look.ms("submenuFold", "submenu")
+                    easing.type: look.easingOf("submenuFold")
+                    easing.bezierCurve: look.curveOf("submenuFold")
+                }
+                ScriptAction { script: look.foldDone(level.modelData) }
+            }
+            // Back in a chain: the parent grows back from its node.
+            onAsNodeChanged: {
+                if (!asNode && !ghost && look.has("submenuRegrow")) {
+                    motionKey = "submenuRegrow";
+                    progress = 0;
+                    regrowAnim.restart();
+                }
+            }
+            SequentialAnimation {
+                id: regrowAnim
+                PauseAnimation { duration: look.delayOf("submenuRegrow", "submenu") }
+                NumberAnimation {
+                    target: level; property: "progress"; to: 1
+                    duration: look.ms("submenuRegrow", "submenu")
+                    easing.type: look.easingOf("submenuRegrow")
+                    easing.bezierCurve: look.curveOf("submenuRegrow")
+                }
+            }
+            // A control in the pie's place: the slices go, and come back after.
+            onElsewhereChanged: {
+                presenceAnim.stop();
+                presenceAnim.to = elsewhere ? 0 : 1;
+                presenceAnim.duration = look.ms("controlSlicesOut", "submenu");
+                presenceAnim.start();
+            }
+            NumberAnimation {
+                id: presenceAnim
+                target: level; property: "presence"
+                easing.type: look.easingOf("controlSlicesOut")
+                easing.bezierCurve: look.curveOf("controlSlicesOut")
+            }
+
+            /// Where one slice is in its own opening, 0 to 1.
+            function rank(i) {
+                // Clockwise from 12 o'clock (looks spec, Petal's opening).
+                if (!lv)
+                    return i;
+                const c = lv.slices[i].center;
+                let r = 0;
+                for (const s of lv.slices) {
+                    if (s.center < c)
+                        ++r;
+                }
+                return r;
+            }
+            readonly property var motion: look.anim[motionKey] ?? null
+            readonly property bool staggered: motion !== null && motion.stagger > 0 && motion.duration > 0 && !ghost
+            function sliceProgress(i) {
+                if (staggered) {
+                    const each = motion.each > 0 ? motion.each : motion.duration;
+                    return Math.max(0, Math.min(1, (progress * motion.duration - rank(i) * motion.stagger) / each));
+                }
+                if (look.anim.openStyle !== "unfold" || sliceCount < 2)
+                    return progress;
+                // Version 1 unfold: one after another, clockwise.
+                const stagger = 0.5 / sliceCount;
+                return Math.max(0, Math.min(1, (progress - i * stagger) / (1 - (sliceCount - 1) * stagger)));
+            }
+
+            // ---- a parent node of a chain (artbook p. 19) ----
+            Rectangle {
+                visible: level.asNode && !level.isList
+                x: level.cx - width / 2
+                y: level.cy - height / 2
+                width: level.lv ? level.lv.nodeRadius * 2 : 0
+                height: width
+                radius: width / 2
+                color: look.colors.hub
+                border.color: look.colors.accent
+                border.width: 2
+            }
+
+            // ---- the shadow under the disc (Ember) ----
+            Shape {
+                id: shadowShape
+                readonly property var spec: look.shapeSpec.shadow ?? null
+                readonly property real r: spec ? (spec.size + spec.blur) * level.radiusR : 0
+                readonly property real sy: spec ? level.cy + spec.offsetY * level.radiusR : 0
+                visible: spec !== null && look.disc === "glass-disc" && !level.isList && !level.asNode && level.outerFrame && level.sweep >= 360 && level.lv !== null
+                anchors.fill: parent
+                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress)
+                preferredRendererType: Shape.CurveRenderer
+                transform: Scale { origin.x: level.cx; origin.y: level.cy; xScale: level.growScale; yScale: xScale }
+                ShapePath {
+                    strokeColor: "transparent"
+                    fillGradient: RadialGradient {
+                        centerX: level.cx; centerY: shadowShape.sy; centerRadius: shadowShape.r
+                        focalX: level.cx; focalY: shadowShape.sy; focalRadius: 0
+                        GradientStop { position: 0; color: look.colors.shadow }
+                        GradientStop {
+                            position: shadowShape.spec ? Math.max(0, (shadowShape.spec.size - shadowShape.spec.blur) / (shadowShape.spec.size + shadowShape.spec.blur)) : 0
+                            color: look.colors.shadow
+                        }
+                        GradientStop { position: 1; color: Qt.alpha(look.colors.shadow, 0) }
+                    }
+                    PathAngleArc { centerX: level.cx; centerY: shadowShape.sy; radiusX: shadowShape.r; radiusY: shadowShape.r; startAngle: 0; sweepAngle: 360; moveToStart: true }
+                }
+            }
+
+            // ---- the glass disc behind a level's slices (Ember) ----
+            Shape {
+                id: discShape
+                visible: look.disc === "glass-disc" && !level.isList && !level.asNode && level.lv !== null
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * look.textureSpec.opacity
+                transform: Scale { origin.x: level.cx; origin.y: level.cy; xScale: level.growScale; yScale: xScale }
+                readonly property real cx: level.cx
+                readonly property real cy: level.cy
+                readonly property real r0: level.discR0
+                readonly property real r1: level.discR
+                readonly property real a0: level.a0
+                readonly property real sweep: level.sweep
+                // The disc.
+                ShapePath {
+                    fillColor: look.colors.surface
+                    strokeColor: "transparent"
+                    fillRule: ShapePath.OddEvenFill
+                    PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r1; radiusY: discShape.r1; startAngle: discShape.a0 - 90; sweepAngle: discShape.sweep; moveToStart: true }
+                    PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r0; radiusY: discShape.r0; startAngle: discShape.a0 - 90 + discShape.sweep; sweepAngle: -discShape.sweep; moveToStart: discShape.sweep >= 360 }
+                }
+                // Sheen: light falling across the glass (none in Ember).
+                ShapePath {
+                    strokeColor: "transparent"
+                    fillRule: ShapePath.OddEvenFill
+                    fillGradient: LinearGradient {
+                        x1: discShape.cx - discShape.r1; y1: discShape.cy - discShape.r1
+                        x2: discShape.cx + discShape.r1 * 0.4; y2: discShape.cy + discShape.r1 * 0.4
+                        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.22 * (look.textureSpec.sheen ?? 0)) }
+                        GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+                    }
+                    PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r1; radiusY: discShape.r1; startAngle: discShape.a0 - 90; sweepAngle: discShape.sweep; moveToStart: true }
+                    PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r0; radiusY: discShape.r0; startAngle: discShape.a0 - 90 + discShape.sweep; sweepAngle: -discShape.sweep; moveToStart: discShape.sweep >= 360 }
+                }
+            }
+            // Rim and ticks, drawn at full strength over the translucent disc.
+            Shape {
+                id: rimShape
+                visible: discShape.visible
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                opacity: level.fromOpacity + (1 - level.fromOpacity) * level.progress
+                transform: Scale { origin.x: level.cx; origin.y: level.cy; xScale: level.growScale; yScale: xScale }
+                readonly property var ticks: look.shapeSpec.ticks ?? null
+                readonly property bool bandTicks: ticks !== null && ticks.band !== undefined
+                // Rim.
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: look.colors.surfaceEdge
+                    strokeWidth: look.shapeSpec.edgeWidth * look.zoom
+                    PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r1; radiusY: discShape.r1; startAngle: discShape.a0 - 90; sweepAngle: discShape.sweep; moveToStart: true }
+                }
+                // Clock ticks (rule 1.17): version 2 in a band outside the
+                // slices; version 1 inside the rim.
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: rimShape.bandTicks ? look.colors.tickMinor : look.colors.tick
+                    strokeWidth: (rimShape.ticks ? rimShape.ticks.width : 1) * look.zoom
+                    capStyle: rimShape.bandTicks ? ShapePath.RoundCap : ShapePath.FlatCap
+                    PathMultiline {
+                        paths: {
+                            const t = rimShape.ticks;
+                            if (!t || t.count <= 0 || !level.lv || (rimShape.bandTicks && !level.outerFrame))
+                                return [];
+                            const out = [];
+                            const R = level.radiusR;
+                            const band = discShape.r1 - level.lv.innerRadius;
+                            for (let i = 0; i < t.count; ++i) {
+                                const a = i * 360 / t.count;
+                                const rel = ((a - discShape.a0) % 360 + 360) % 360;
+                                if (discShape.sweep < 360 && rel > discShape.sweep)
+                                    continue;
+                                let ri, ro;
+                                if (rimShape.bandTicks) {
+                                    ri = R + t.band.from * look.zoom;
+                                    ro = R + t.band.to * look.zoom;
+                                } else {
+                                    const major = t.majorEvery > 0 && i % t.majorEvery === 0;
+                                    const len = band * t.length * (major ? 2 : 1);
+                                    ro = discShape.r1 - band * 0.06;
+                                    ri = ro - len;
+                                }
+                                out.push([Qt.point(look.px(discShape.cx, ro, a), look.py(discShape.cy, ro, a)),
+                                          Qt.point(look.px(discShape.cx, ri, a), look.py(discShape.cy, ri, a))]);
+                            }
+                            return out;
+                        }
+                    }
+                }
+                // Version 2: a longer tick on every boundary between slices.
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: look.colors.tick
+                    strokeWidth: (rimShape.ticks && rimShape.ticks.boundary ? rimShape.ticks.boundary.width : 0) * look.zoom
+                    capStyle: ShapePath.RoundCap
+                    PathMultiline {
+                        paths: {
+                            const t = rimShape.ticks;
+                            if (!t || !t.boundary || !level.lv || !level.outerFrame || level.sliceCount < 1)
+                                return [];
+                            const R = level.radiusR;
+                            const ri = R + t.boundary.from * look.zoom, ro = R + t.boundary.to * look.zoom;
+                            const angles = level.lv.slices.map(s => s.from);
+                            if (discShape.sweep < 360)
+                                angles.push(level.lv.slices[level.sliceCount - 1].to);
+                            else if (level.sliceCount < 2)
+                                return [];
+                            return angles.map(a => [Qt.point(look.px(discShape.cx, ri, a), look.py(discShape.cy, ri, a)),
+                                                    Qt.point(look.px(discShape.cx, ro, a), look.py(discShape.cy, ro, a))]);
+                        }
+                    }
+                }
+                // Version 1: lines between the slices.
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: look.colors.fillEdge.a > 0 || (look.shapeSpec.sliceGap ?? 0) > 0 ? "transparent" : look.colors.surfaceEdge
+                    strokeWidth: Math.max(1, look.shapeSpec.edgeWidth) * look.zoom
+                    PathMultiline {
+                        paths: {
+                            if (!level.lv || level.sliceCount < 2)
+                                return [];
+                            const out = [];
+                            for (const s of level.lv.slices) {
+                                if (discShape.sweep < 360 && s.from <= discShape.a0 + 0.01)
+                                    continue; // a fan's first edge is the rim's end
+                                out.push([Qt.point(look.px(discShape.cx, level.sliceR0, s.from), look.py(discShape.cy, level.sliceR0, s.from)),
+                                          Qt.point(look.px(discShape.cx, level.radiusR, s.from), look.py(discShape.cy, level.radiusR, s.from))]);
+                            }
+                            return out;
+                        }
+                    }
+                }
+            }
+
+            // ---- slices ----
+            Repeater {
+                model: level.isList || level.asNode ? 0 : level.sliceCount
+                delegate: Item {
+                    id: slice
+                    required property int index
+                    readonly property var s: level.lv.slices[index]
+                    readonly property var lv: level.lv
+                    readonly property real p: level.sliceProgress(index)
+                    readonly property bool petals: look.disc === "petals"
+                    readonly property bool outlined: petals && look.outline !== null
+                    readonly property real r0: level.sliceR0
+                    readonly property real r1: lv.radius
+                    // Petals without an outline (version 1): a rounded sector,
+                    // inset by the gap and the corner radius. Glass: the gap.
+                    readonly property real corner: petals ? look.shapeSpec.cornerRadius * look.zoom : 0
+                    readonly property real gapPx: petals ? r1 * look.shapeSpec.sliceGap * Math.PI / 180 : 0
+                    readonly property real inset: corner + gapPx / 2
+                    readonly property bool split: level.sliceCount > 1 || lv.span < 360
+                    readonly property real gapDeg: !petals && split ? (look.shapeSpec.sliceGap ?? 0) / 2 : 0
+                    readonly property real ri: r0 + (petals ? inset : 0)
+                    readonly property real ro: r1 - (petals ? corner : 0)
+                    readonly property real ai0: s.from + gapDeg + (split ? look.insetDeg(inset, ro) : 0)
+                    readonly property real ai1: s.to - gapDeg - (split ? look.insetDeg(inset, ro) : 0)
+                    readonly property real aj0: s.from + gapDeg + (split ? look.insetDeg(inset, ri) : 0)
+                    readonly property real aj1: s.to - gapDeg - (split ? look.insetDeg(inset, ri) : 0)
+                    readonly property bool whole: level.sliceCount === 1 && lv.span >= 360
+                    readonly property bool isFlip: s.flip === true
+                    readonly property bool danger: s.control === "pull"
+                    readonly property color restColor: {
+                        const fills = look.colors.fills;
+                        if (danger)
+                            return look.colors.danger;
+                        if (fills && fills.length > 0)
+                            return fills[index % fills.length];
+                        return petals ? look.colors.surface : look.colors.fill;
+                    }
+                    readonly property color labelColor: fill > 0.5 || glow > 0.5 ? look.colors.accentLabel : (danger ? look.colors.dangerLabel : look.colors.label)
+
+                    // A flip slice shows its state; aiming only outlines it.
+                    // It turns over like a card when the state changes (rule 2.12).
+                    property bool shownChecked: s.checked === true
+                    property real turn: 0
+                    readonly property bool checkedNow: s.checked === true
+                    onCheckedNowChanged: {
+                        if (!isFlip || !look.has("flip") || look.ms("flip", "aim") <= 0) {
+                            shownChecked = checkedNow;
+                            return;
+                        }
+                        turnAnim.restart();
+                    }
+                    SequentialAnimation {
+                        id: turnAnim
+                        NumberAnimation { target: slice; property: "turn"; from: 0; to: 0.5; duration: look.ms("flip", "aim") / 2; easing.type: Easing.InSine }
+                        ScriptAction { script: slice.shownChecked = slice.checkedNow }
+                        NumberAnimation { target: slice; property: "turn"; from: 0.5; to: 1; duration: look.ms("flip", "aim") / 2; easing.type: Easing.OutSine }
+                        PropertyAction { target: slice; property: "turn"; value: 0 }
+                    }
+                    property real fill: isFlip ? (shownChecked ? 1 : 0) : (s.aimed ? 1 : (s.chosen ? 0.35 : 0))
+                    property real flash: 0
+                    /// The select flash on the chosen slice.
+                    property real glow: 0
+                    readonly property bool petalAimed: outlined && s.aimed && !isFlip
+                    property real petalGrow: petalAimed ? look.shapeSpec.aimedScale ?? 1 : 1
+                    Behavior on petalGrow { NumberAnimation { duration: slice.s.aimed ? look.ms("aimFill", "aim") : look.ms("aimDrain", "aim") } }
+
+                    anchors.fill: parent
+                    objectName: level.ghost ? "folding-slice-" + index : "slice-" + level.levelIndex + "-" + index
+                    // Dimmed in place (rule 2.30).
+                    opacity: (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)) * (level.fromOpacity + (1 - level.fromOpacity) * p)
+                    // A petal's parts overlap: while translucent, blend them as one.
+                    layer.enabled: petals && opacity < 1
+                    layer.samples: 4
+
+                    Behavior on fill {
+                        enabled: !slice.isFlip
+                        NumberAnimation {
+                            duration: slice.s.aimed ? look.ms("aimFill", "aim") : look.ms("aimDrain", "aim")
+                            easing.type: slice.s.aimed ? look.easingOf("aimFill") : look.easingOf("aimDrain")
+                            easing.bezierCurve: slice.s.aimed ? look.curveOf("aimFill") : look.curveOf("aimDrain")
+                        }
+                    }
+                    readonly property bool aimed: s.aimed
+                    onAimedChanged: if (aimed) flashAnim.restart()
+                    // The visual partner of the aim sound: the rim flashes on each crossing.
+                    SequentialAnimation {
+                        id: flashAnim
+                        PropertyAction { target: slice; property: "flash"; value: 1 }
+                        NumberAnimation { target: slice; property: "flash"; to: 0; duration: look.ms("rimFlash", "aim"); easing.type: look.easingOf("rimFlash"); easing.bezierCurve: look.curveOf("rimFlash") }
+                    }
+                    Connections {
+                        target: look
+                        function onSelectFlashed() {
+                            if (slice.s.aimed && level.lv && level.lv.newest)
+                                glowAnim.restart();
+                        }
+                    }
+                    SequentialAnimation {
+                        id: glowAnim
+                        PropertyAction { target: slice; property: "glow"; value: 1 }
+                        NumberAnimation { target: slice; property: "glow"; to: 0; duration: look.ms("selectFlash", "close"); easing.type: look.easingOf("selectFlash"); easing.bezierCurve: look.curveOf("selectFlash") }
+                    }
+
+                    // ---- where the slice's mark sits; petals: the petal's center ----
+                    readonly property real kOutline: outlined ? lv.radius / look.outline.specimen : 1
+                    readonly property real restDistance: outlined ? look.outline.center * kOutline : (r0 + r1) / 2
+                    readonly property var openMotion: level.motion
+                    readonly property real startDistance: openMotion && openMotion.fromDistance >= 0 ? openMotion.fromDistance * look.zoom : restDistance
+                    readonly property real distance: level.staggered ? startDistance + (restDistance - startDistance) * p : restDistance
+                    readonly property real ownScale: level.staggered ? level.fromScale + (1 - level.fromScale) * p : 1
+                    readonly property real markX: look.px(lv.x, distance, s.center)
+                    readonly property real markY: look.py(lv.y, distance, s.center)
+
+                    transform: [
+                        Rotation {
+                            origin.x: slice.lv.x; origin.y: slice.lv.y
+                            angle: look.anim.openStyle === "unfold" && !level.staggered ? -(1 - slice.p) * (slice.s.to - slice.s.from) : 0
+                        },
+                        Scale {
+                            origin.x: slice.lv.x; origin.y: slice.lv.y
+                            xScale: level.staggered ? 1 : level.fromScale + (1 - level.fromScale) * slice.p
+                            yScale: xScale
+                        },
+                        // The flip turn: about the slice's center line.
+                        Rotation {
+                            origin.x: slice.markX; origin.y: slice.markY
+                            axis { x: Math.sin(slice.s.center * Math.PI / 180); y: -Math.cos(slice.s.center * Math.PI / 180); z: 0 }
+                            angle: slice.turn < 0.5 ? slice.turn * 180 : (slice.turn - 1) * 180
+                        }
+                    ]
+
+                    // A petal drawn from the theme's outline (Petal, looks spec).
+                    Repeater {
+                        model: slice.outlined ? [false, true] : []
+                        delegate: Shape {
+                            id: petalShape
+                            required property bool modelData
+                            readonly property bool accentLayer: modelData
+                            readonly property real k: slice.kOutline * slice.ownScale * slice.petalGrow
+                            anchors.fill: parent
+                            opacity: accentLayer ? Math.max(slice.fill, slice.glow) : 1
+                            visible: opacity > 0
+                            preferredRendererType: Shape.CurveRenderer
+                            transform: [
+                                Scale { xScale: petalShape.k; yScale: petalShape.k },
+                                Rotation { angle: slice.s.center },
+                                Translate { x: slice.markX; y: slice.markY }
+                            ]
+                            ShapePath {
+                                fillColor: petalShape.accentLayer ? (slice.glow > slice.fill ? look.colors.flash : look.colors.accent) : slice.restColor
+                                strokeColor: petalShape.accentLayer ? "transparent" : look.colors.surfaceEdge
+                                strokeWidth: petalShape.k > 0 ? look.shapeSpec.edgeWidth * look.zoom / petalShape.k : 0
+                                PathSvg { path: look.outline ? look.outline.path : "" }
+                            }
+                        }
+                    }
+                    // A petal without an outline (version 1): a rounded, separate sector.
+                    Shape {
+                        visible: slice.petals && !slice.outlined
+                        anchors.fill: parent
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            fillColor: slice.restColor
+                            strokeColor: slice.corner > 0 ? slice.restColor : "transparent"
+                            strokeWidth: slice.corner * 2
+                            joinStyle: ShapePath.RoundJoin
+                            capStyle: ShapePath.RoundCap
+                            fillRule: ShapePath.OddEvenFill
+                            PathAngleArc { centerX: slice.lv.x; centerY: slice.lv.y; radiusX: slice.ro; radiusY: slice.ro; startAngle: slice.ai0 - 90; sweepAngle: slice.ai1 - slice.ai0; moveToStart: true }
+                            PathAngleArc { centerX: slice.lv.x; centerY: slice.lv.y; radiusX: slice.ri; radiusY: slice.ri; startAngle: slice.aj1 - 90; sweepAngle: slice.aj0 - slice.aj1; moveToStart: slice.whole }
+                            PathLine { x: look.px(slice.lv.x, slice.ro, slice.ai0); y: look.py(slice.lv.y, slice.ro, slice.ai0) }
+                        }
+                    }
+                    // The surface texture over a petal (matte paper grain).
+                    TextureFill {
+                        visible: slice.petals && (look.textureSpec.grain ?? 0) > 0
+                        source: look.textureSpec.image ?? ""
+                        strength: (look.textureSpec.grain ?? 0) * (1 - slice.fill)
+                        outline: slice.outlined ? look.outline.path : ""
+                        outlineX: slice.markX; outlineY: slice.markY
+                        outlineAngle: slice.s.center
+                        outlineScale: slice.kOutline * slice.ownScale * slice.petalGrow
+                        centerX: slice.lv.x; centerY: slice.lv.y
+                        outerRadius: slice.ro; innerRadius: slice.ri
+                        outerFrom: slice.ai0; outerTo: slice.ai1
+                        innerFrom: slice.aj0; innerTo: slice.aj1
+                        cornerRadius: slice.corner
+                    }
+                    // Glass: the slice at rest (fill and outline), then the
+                    // aimed or chosen fill in the accent, then the select flash.
+                    Repeater {
+                        model: slice.outlined ? [] : (slice.petals ? [1, 2] : [0, 1, 2])
+                        delegate: Shape {
+                            id: layerShape
+                            required property int modelData
+                            readonly property int layerKind: modelData // 0 rest, 1 accent, 2 flash
+                            anchors.fill: parent
+                            opacity: layerKind === 0 ? 1 : layerKind === 1 ? slice.fill * (slice.s.aimed && look.activeTheme.formatVersion < 2 ? 0.92 : 1) : slice.glow
+                            visible: opacity > 0
+                            // Fill and rounding stroke overlap: blend them as one.
+                            layer.enabled: slice.corner > 0 && opacity < 1
+                            layer.samples: 4
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                readonly property color tone: layerShape.layerKind === 0 ? slice.restColor : layerShape.layerKind === 1 ? look.colors.accent : look.colors.flash
+                                fillColor: tone
+                                strokeColor: slice.corner > 0 ? tone : (layerShape.layerKind === 0 ? look.colors.fillEdge : "transparent")
+                                strokeWidth: slice.corner > 0 ? slice.corner * 2 : look.zoom
+                                joinStyle: slice.corner > 0 ? ShapePath.RoundJoin : ShapePath.MiterJoin
+                                capStyle: ShapePath.RoundCap
+                                fillRule: ShapePath.OddEvenFill
+                                PathAngleArc { centerX: slice.lv.x; centerY: slice.lv.y; radiusX: slice.ro; radiusY: slice.ro; startAngle: slice.ai0 - 90; sweepAngle: slice.ai1 - slice.ai0; moveToStart: true }
+                                PathAngleArc { centerX: slice.lv.x; centerY: slice.lv.y; radiusX: slice.ri; radiusY: slice.ri; startAngle: slice.aj1 - 90; sweepAngle: slice.aj0 - slice.aj1; moveToStart: slice.whole }
+                                PathLine { x: look.px(slice.lv.x, slice.ro, slice.ai0); y: look.py(slice.lv.y, slice.ro, slice.ai0) }
+                            }
+                        }
+                    }
+                    // Rim flash: a band outside the rim (version 2) or a line.
+                    Shape {
+                        id: flashShape
+                        readonly property var band: look.shapeSpec.flashBand ?? null
+                        anchors.fill: parent
+                        opacity: slice.isFlip && slice.s.aimed ? 1 : slice.flash
+                        visible: opacity > 0 && !slice.outlined
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            fillColor: flashShape.band ? look.colors.accent : "transparent"
+                            strokeColor: flashShape.band ? "transparent" : look.colors.accent
+                            strokeWidth: 3 * look.zoom
+                            capStyle: ShapePath.RoundCap
+                            fillRule: ShapePath.OddEvenFill
+                            PathAngleArc {
+                                centerX: slice.lv.x; centerY: slice.lv.y
+                                radiusX: slice.r1 + (flashShape.band ? flashShape.band.to : 3) * look.zoom; radiusY: radiusX
+                                startAngle: slice.ai0 - 90; sweepAngle: slice.ai1 - slice.ai0; moveToStart: true
+                            }
+                            PathAngleArc {
+                                centerX: slice.lv.x; centerY: slice.lv.y
+                                radiusX: flashShape.band ? slice.r1 + flashShape.band.from * look.zoom : slice.r1 + 3 * look.zoom; radiusY: radiusX
+                                startAngle: slice.ai1 - 90; sweepAngle: flashShape.band ? slice.ai0 - slice.ai1 : 0; moveToStart: !flashShape.band
+                            }
+                        }
+                    }
+                    // A petal's flip state is outlined in the accent when aimed.
+                    Shape {
+                        id: flipOutline
+                        visible: slice.outlined && slice.isFlip && slice.s.aimed
+                        anchors.fill: parent
+                        preferredRendererType: Shape.CurveRenderer
+                        readonly property real k: slice.kOutline * slice.ownScale
+                        transform: [
+                            Scale { xScale: flipOutline.k; yScale: flipOutline.k },
+                            Rotation { angle: slice.s.center },
+                            Translate { x: slice.markX; y: slice.markY }
+                        ]
+                        ShapePath {
+                            fillColor: "transparent"
+                            strokeColor: look.colors.accent
+                            strokeWidth: flipOutline.k > 0 ? 3 * look.zoom / flipOutline.k : 0
+                            PathSvg { path: look.outline ? look.outline.path : "" }
+                        }
+                    }
+
+                    // Icon first (rule 1.13), the label as the fallback (1.14).
+                    // The aimed slice may show its name under the icon.
+                    Item {
+                        id: mark
+                        readonly property var spec: look.labelSpec
+                        readonly property real labelSize: (spec ? spec.size : 13) * look.zoom
+                        readonly property bool named: spec !== null && slice.s.aimed && spec.aimedName > 0 && icon.valid
+                        readonly property real side: spec ? labelSize * (slice.s.aimed ? spec.aimedIcon : spec.icon)
+                                                          : Math.min(40 * look.zoom, (slice.r1 - slice.r0) * 0.55)
+                        objectName: "mark"
+                        x: slice.markX - width / 2
+                        y: slice.markY - height / 2
+                        width: icon.valid ? Math.max(side, named ? name.implicitWidth : 0) : Math.max(40, (slice.r1 - slice.r0) * 1.1)
+                        height: icon.valid ? side + (named ? name.implicitHeight : 0) : label.implicitHeight
+                        scale: slice.ownScale * slice.petalGrow
+                        ThemeIcon {
+                            id: icon
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: mark.side; height: mark.side
+                            name: slice.s.icon
+                            color: slice.labelColor
+                            visible: valid
+                        }
+                        Text {
+                            id: name
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: icon.bottom
+                            visible: mark.named
+                            text: slice.s.label
+                            color: slice.labelColor
+                            font.pixelSize: Math.max(6, (mark.spec ? mark.spec.aimedName : 0) * mark.labelSize)
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            id: label
+                            anchors.fill: parent
+                            visible: !icon.valid
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            text: slice.s.label + (slice.s.submenu ? " ›" : "")
+                            color: slice.labelColor
+                            font.pixelSize: Math.max(10, (mark.spec ? mark.spec.size : 13) * look.zoom)
+                        }
+                    }
+                }
+            }
+
+            // ---- a list: below the third level (rule 2.23) ----
+            Column {
+                visible: level.isList && !level.asNode
+                x: level.cx
+                y: level.cy
+                opacity: level.progress
+                transform: Scale { yScale: 0.92 + 0.08 * level.progress }
+                Repeater {
+                    model: level.isList ? level.sliceCount : 0
+                    delegate: Rectangle {
+                        required property int index
+                        readonly property var s: level.lv.slices[index]
+                        width: level.lv.width
+                        height: level.lv.rowHeight
+                        radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 0
+                        color: s.aimed ? look.colors.accent : Qt.alpha(look.colors.surface, look.textureSpec.opacity)
+                        border.color: look.colors.surfaceEdge
+                        opacity: s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)
+                        Text {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                            text: parent.s.label + (parent.s.submenu ? " ›" : "")
+                            color: parent.s.aimed ? look.colors.accentLabel : look.colors.label
+                            font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * look.zoom)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Everything drawn sits on one stage, so closing and zoom act on the whole pie.
@@ -177,8 +908,9 @@ Item {
         id: stage
         anchors.fill: parent
         readonly property var root: look.shown.length > 0 ? look.shown[0] : null
-        readonly property real closeScale: look.fromOf("close") + (1 - look.fromOf("close")) * look.closeProgress
-        opacity: look.closing ? look.closeProgress : 1
+        readonly property real closeScale: look.toOf("close") + (1 - look.toOf("close")) * look.closeProgress
+        readonly property real closeOpacity: look.opacityFromOf("close") + (1 - look.opacityFromOf("close")) * look.closeProgress
+        opacity: look.closing ? closeOpacity : 1
         transform: Scale {
             origin.x: stage.root ? stage.root.x : 0
             origin.y: stage.root ? stage.root.y : 0
@@ -186,375 +918,112 @@ Item {
             yScale: stage.closeScale * look.zoomScale
         }
 
-        // Links between the nodes of a chain.
+        // Links between the nodes of a chain; each draws on.
         Repeater {
             model: look.controller.mode === PieController.NodeChain ? Math.max(0, look.shown.length - 1) : 0
             delegate: Shape {
+                id: link
                 required property int index
                 readonly property var a: look.shown[index]
                 readonly property var b: look.shown[index + 1]
+                readonly property string key: look.has("submenuLink") ? "submenuLink" : "submenu"
+                property real drawn: 0
                 anchors.fill: parent
                 visible: a && b && !a.hidden && !b.hidden && !b.inPlace && !look.drawnElsewhere(b)
                 preferredRendererType: Shape.CurveRenderer
+                Component.onCompleted: drawOn.start()
+                NumberAnimation {
+                    id: drawOn
+                    target: link; property: "drawn"; from: 0; to: 1
+                    duration: look.ms(link.key, "submenu")
+                    easing.type: look.easingOf(link.key)
+                    easing.bezierCurve: look.curveOf(link.key)
+                }
                 ShapePath {
                     strokeColor: look.colors.link
-                    strokeWidth: 2 * look.controller.zoom
+                    strokeWidth: 2 * look.zoom
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
-                    startX: a ? a.x : 0; startY: a ? a.y : 0
-                    PathLine { x: b ? b.x : 0; y: b ? b.y : 0 }
+                    startX: link.a ? link.a.x : 0; startY: link.a ? link.a.y : 0
+                    PathLine {
+                        x: link.a && link.b ? link.a.x + (link.b.x - link.a.x) * link.drawn : 0
+                        y: link.a && link.b ? link.a.y + (link.b.y - link.a.y) * link.drawn : 0
+                    }
                 }
             }
         }
 
         Repeater {
+            model: look.folding
+            delegate: levelDelegate
+        }
+        Repeater {
             model: look.shown.length
-            delegate: Item {
-                id: level
-                required property int index
-                readonly property var lv: look.shown[index] ?? null
-                readonly property bool isList: lv !== null && lv.form === PieController.List
-                readonly property bool asNode: lv !== null && !lv.newest && look.controller.mode === PieController.NodeChain
-                readonly property bool firstLevel: index === 0
-                readonly property int sliceCount: lv ? lv.slices.length : 0
-                /// 0 to 1: this level's opening (the pie's, or its submenu's).
-                property real progress: 0
-                anchors.fill: parent
-                objectName: "level-" + index
-                visible: !look.drawnElsewhere(lv)
-
-                NumberAnimation on progress {
-                    id: openAnim
-                    from: 0; to: 1
-                    duration: level.firstLevel ? look.ms("open", "open") : look.ms("submenu", "submenu")
-                    easing.type: level.firstLevel ? look.easingOf("open") : look.easingOf("submenu")
-                }
-
-                /// Where one slice is in its own opening, 0 to 1. Bloom: all at
-                /// once. Unfold: one after another, clockwise.
-                function sliceProgress(i) {
-                    if (look.anim.openStyle !== "unfold" || sliceCount < 2)
-                        return progress;
-                    const stagger = 0.5 / sliceCount;
-                    return Math.max(0, Math.min(1, (progress - i * stagger) / (1 - (sliceCount - 1) * stagger)));
-                }
-                readonly property real fromScale: firstLevel ? look.fromOf("open") : look.fromOf("submenu")
-
-                // ---- a parent node of a chain (artbook p. 19) ----
-                Rectangle {
-                    visible: level.asNode && !level.isList
-                    x: level.lv ? level.lv.x - width / 2 : 0
-                    y: level.lv ? level.lv.y - height / 2 : 0
-                    width: level.lv ? level.lv.nodeRadius * 2 : 0
-                    height: width
-                    radius: width / 2
-                    color: look.colors.hub
-                    border.color: look.colors.accent
-                    border.width: 2
-                }
-
-                // ---- the glass disc behind a level's slices (Ember) ----
-                Shape {
-                    id: discShape
-                    visible: look.disc === "glass-disc" && !level.isList && !level.asNode && level.lv !== null
-                    anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
-                    opacity: level.progress * look.textureSpec.opacity
-                    transform: Scale {
-                        origin.x: level.lv ? level.lv.x : 0
-                        origin.y: level.lv ? level.lv.y : 0
-                        xScale: level.fromScale + (1 - level.fromScale) * level.progress
-                        yScale: xScale
-                    }
-                    readonly property real cx: level.lv ? level.lv.x : 0
-                    readonly property real cy: level.lv ? level.lv.y : 0
-                    readonly property real r0: level.lv ? level.lv.innerRadius : 0
-                    readonly property real r1: level.lv ? level.lv.radius : 0
-                    readonly property real a0: level.lv ? level.lv.spanStart : 0
-                    readonly property real sweep: level.lv ? level.lv.span : 360
-                    // The disc band.
-                    ShapePath {
-                        fillColor: look.colors.surface
-                        strokeColor: "transparent"
-                        fillRule: ShapePath.OddEvenFill
-                        PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r1; radiusY: discShape.r1; startAngle: discShape.a0 - 90; sweepAngle: discShape.sweep; moveToStart: true }
-                        PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r0; radiusY: discShape.r0; startAngle: discShape.a0 - 90 + discShape.sweep; sweepAngle: -discShape.sweep; moveToStart: discShape.sweep >= 360 }
-                    }
-                    // Sheen: light falling across the glass.
-                    ShapePath {
-                        strokeColor: "transparent"
-                        fillRule: ShapePath.OddEvenFill
-                        fillGradient: LinearGradient {
-                            x1: discShape.cx - discShape.r1; y1: discShape.cy - discShape.r1
-                            x2: discShape.cx + discShape.r1 * 0.4; y2: discShape.cy + discShape.r1 * 0.4
-                            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.22 * (look.textureSpec.sheen ?? 0)) }
-                            GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
-                        }
-                        PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r1; radiusY: discShape.r1; startAngle: discShape.a0 - 90; sweepAngle: discShape.sweep; moveToStart: true }
-                        PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r0; radiusY: discShape.r0; startAngle: discShape.a0 - 90 + discShape.sweep; sweepAngle: -discShape.sweep; moveToStart: discShape.sweep >= 360 }
-                    }
-                    // Rim.
-                    ShapePath {
-                        fillColor: "transparent"
-                        strokeColor: look.colors.surfaceEdge
-                        strokeWidth: look.shapeSpec.edgeWidth * look.controller.zoom
-                        PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r1; radiusY: discShape.r1; startAngle: discShape.a0 - 90; sweepAngle: discShape.sweep; moveToStart: true }
-                    }
-                    // Clock ticks (rule 1.17) and the lines between slices.
-                    ShapePath {
-                        fillColor: "transparent"
-                        strokeColor: look.colors.tick
-                        strokeWidth: (look.shapeSpec.ticks ? look.shapeSpec.ticks.width : 1) * look.controller.zoom
-                        capStyle: ShapePath.FlatCap
-                        PathMultiline {
-                            paths: {
-                                const t = look.shapeSpec.ticks;
-                                if (!t || t.count <= 0 || !level.lv)
-                                    return [];
-                                const out = [];
-                                const band = discShape.r1 - discShape.r0;
-                                for (let i = 0; i < t.count; ++i) {
-                                    const a = i * 360 / t.count;
-                                    const rel = ((a - discShape.a0) % 360 + 360) % 360;
-                                    if (discShape.sweep < 360 && rel > discShape.sweep)
-                                        continue;
-                                    const major = t.majorEvery > 0 && i % t.majorEvery === 0;
-                                    const len = band * t.length * (major ? 2 : 1);
-                                    const ro = discShape.r1 - band * 0.06;
-                                    out.push([Qt.point(look.px(discShape.cx, ro, a), look.py(discShape.cy, ro, a)),
-                                              Qt.point(look.px(discShape.cx, ro - len, a), look.py(discShape.cy, ro - len, a))]);
-                                }
-                                return out;
-                            }
-                        }
-                    }
-                    ShapePath {
-                        fillColor: "transparent"
-                        strokeColor: look.colors.surfaceEdge
-                        strokeWidth: Math.max(1, look.shapeSpec.edgeWidth) * look.controller.zoom
-                        PathMultiline {
-                            paths: {
-                                if (!level.lv || level.sliceCount < 2)
-                                    return [];
-                                const out = [];
-                                for (const s of level.lv.slices) {
-                                    if (discShape.sweep < 360 && s.from <= discShape.a0 + 0.01)
-                                        continue; // a fan's first edge is the rim's end
-                                    out.push([Qt.point(look.px(discShape.cx, discShape.r0, s.from), look.py(discShape.cy, discShape.r0, s.from)),
-                                              Qt.point(look.px(discShape.cx, discShape.r1, s.from), look.py(discShape.cy, discShape.r1, s.from))]);
-                                }
-                                return out;
-                            }
-                        }
-                    }
-                }
-
-                // ---- slices ----
-                Repeater {
-                    model: level.isList || level.asNode ? 0 : level.sliceCount
-                    delegate: Item {
-                        id: slice
-                        required property int index
-                        readonly property var s: level.lv.slices[index]
-                        readonly property var lv: level.lv
-                        readonly property real p: level.sliceProgress(index)
-                        readonly property bool petals: look.disc === "petals"
-                        readonly property real r0: lv.innerRadius
-                        readonly property real r1: lv.radius
-                        // Petals: the drawn shape is inset by the gap and the
-                        // corner radius; the target is still the whole sector.
-                        readonly property real corner: petals ? look.shapeSpec.cornerRadius * look.controller.zoom : 0
-                        readonly property real gapPx: petals ? r1 * look.shapeSpec.sliceGap * Math.PI / 180 : 0
-                        readonly property real inset: corner + gapPx / 2
-                        readonly property real ri: r0 + (petals ? inset : 0)
-                        readonly property real ro: r1 - (petals ? corner : 0)
-                        readonly property real ai0: s.from + (level.sliceCount > 1 || lv.span < 360 ? look.insetDeg(inset, ro) : 0)
-                        readonly property real ai1: s.to - (level.sliceCount > 1 || lv.span < 360 ? look.insetDeg(inset, ro) : 0)
-                        readonly property real aj0: s.from + (level.sliceCount > 1 || lv.span < 360 ? look.insetDeg(inset, ri) : 0)
-                        readonly property real aj1: s.to - (level.sliceCount > 1 || lv.span < 360 ? look.insetDeg(inset, ri) : 0)
-                        readonly property bool whole: level.sliceCount === 1 && lv.span >= 360
-                        readonly property bool isFlip: s.flip === true
-                        // A flip slice shows its state; aiming only outlines it.
-                        property real fill: isFlip ? (s.checked ? 1 : 0) : (s.aimed ? 1 : (s.chosen ? 0.35 : 0))
-                        property real flash: 0
-                        anchors.fill: parent
-                        objectName: "slice-" + level.index + "-" + index
-                        opacity: (s.enabled ? 1 : 0.35) * p // dimmed in place (rule 2.30)
-                        // A petal's parts overlap: while translucent, blend them as one.
-                        layer.enabled: petals && opacity < 1
-                        layer.samples: 4
-
-                        Behavior on fill {
-                            NumberAnimation { duration: slice.s.aimed ? look.ms("aimFill", "aim") : look.ms("aimDrain", "aim"); easing.type: slice.s.aimed ? look.easingOf("aimFill") : look.easingOf("aimDrain") }
-                        }
-                        readonly property bool aimed: s.aimed
-                        onAimedChanged: if (aimed) flashAnim.restart()
-                        // The visual partner of the aim sound: the rim flashes on each crossing.
-                        SequentialAnimation {
-                            id: flashAnim
-                            PropertyAction { target: slice; property: "flash"; value: 1 }
-                            NumberAnimation { target: slice; property: "flash"; to: 0; duration: look.ms("rimFlash", "aim"); easing.type: look.easingOf("rimFlash") }
-                        }
-
-                        transform: [
-                            Rotation {
-                                origin.x: slice.lv.x; origin.y: slice.lv.y
-                                angle: look.anim.openStyle === "unfold" ? -(1 - slice.p) * (slice.s.to - slice.s.from) : 0
-                            },
-                            Scale {
-                                origin.x: slice.lv.x; origin.y: slice.lv.y
-                                xScale: level.fromScale + (1 - level.fromScale) * slice.p
-                                yScale: xScale
-                            }
-                        ]
-
-                        // A petal (Petal): a rounded, separate sector. Fill and a
-                        // round-joined stroke of the same color round the corners.
-                        Shape {
-                            visible: slice.petals
-                            anchors.fill: parent
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                fillColor: look.colors.surface
-                                strokeColor: slice.corner > 0 ? look.colors.surface : "transparent"
-                                strokeWidth: slice.corner * 2
-                                joinStyle: ShapePath.RoundJoin
-                                capStyle: ShapePath.RoundCap
-                                fillRule: ShapePath.OddEvenFill
-                                PathAngleArc { centerX: slice.lv.x; centerY: slice.lv.y; radiusX: slice.ro; radiusY: slice.ro; startAngle: slice.ai0 - 90; sweepAngle: slice.ai1 - slice.ai0; moveToStart: true }
-                                PathAngleArc { centerX: slice.lv.x; centerY: slice.lv.y; radiusX: slice.ri; radiusY: slice.ri; startAngle: slice.aj1 - 90; sweepAngle: slice.aj0 - slice.aj1; moveToStart: slice.whole }
-                                PathLine { x: look.px(slice.lv.x, slice.ro, slice.ai0); y: look.py(slice.lv.y, slice.ro, slice.ai0) }
-                            }
-                        }
-                        // The surface texture over a petal (matte paper grain).
-                        TextureFill {
-                            visible: slice.petals && (look.textureSpec.grain ?? 0) > 0
-                            source: look.textureSpec.image ?? ""
-                            strength: look.textureSpec.grain ?? 0
-                            centerX: slice.lv.x; centerY: slice.lv.y
-                            outerRadius: slice.ro; innerRadius: slice.ri
-                            outerFrom: slice.ai0; outerTo: slice.ai1
-                            innerFrom: slice.aj0; innerTo: slice.aj1
-                            cornerRadius: slice.corner
-                        }
-                        // The aimed (or chosen) fill in the accent: a whole
-                        // sector on the glass disc, the petal itself on petals.
-                        Shape {
-                            anchors.fill: parent
-                            opacity: slice.fill * (slice.s.aimed ? 0.92 : 1)
-                            visible: opacity > 0
-                            // Fill and rounding stroke overlap: blend them as one.
-                            layer.enabled: slice.corner > 0 && opacity < 1
-                            layer.samples: 4
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                fillColor: look.colors.accent
-                                strokeColor: slice.corner > 0 ? look.colors.accent : "transparent"
-                                strokeWidth: slice.corner * 2
-                                joinStyle: ShapePath.RoundJoin
-                                capStyle: ShapePath.RoundCap
-                                fillRule: ShapePath.OddEvenFill
-                                PathAngleArc { centerX: slice.lv.x; centerY: slice.lv.y; radiusX: slice.ro; radiusY: slice.ro; startAngle: slice.ai0 - 90; sweepAngle: slice.ai1 - slice.ai0; moveToStart: true }
-                                PathAngleArc { centerX: slice.lv.x; centerY: slice.lv.y; radiusX: slice.ri; radiusY: slice.ri; startAngle: slice.aj1 - 90; sweepAngle: slice.aj0 - slice.aj1; moveToStart: slice.whole }
-                                PathLine { x: look.px(slice.lv.x, slice.ro, slice.ai0); y: look.py(slice.lv.y, slice.ro, slice.ai0) }
-                            }
-                        }
-                        // Rim flash.
-                        Shape {
-                            anchors.fill: parent
-                            opacity: slice.isFlip && slice.s.aimed ? 1 : slice.flash
-                            visible: opacity > 0
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath {
-                                fillColor: "transparent"
-                                strokeColor: look.colors.accent
-                                strokeWidth: 3 * look.controller.zoom
-                                capStyle: ShapePath.RoundCap
-                                PathAngleArc { centerX: slice.lv.x; centerY: slice.lv.y; radiusX: slice.r1 + 3 * look.controller.zoom; radiusY: radiusX; startAngle: slice.ai0 - 90; sweepAngle: slice.ai1 - slice.ai0; moveToStart: true }
-                            }
-                        }
-
-                        // Icon first (rule 1.13), the label as the fallback (1.14).
-                        Item {
-                            id: mark
-                            readonly property real r: (slice.r0 + slice.r1) / 2
-                            readonly property real side: Math.min(40 * look.controller.zoom, (slice.r1 - slice.r0) * 0.55)
-                            objectName: "mark"
-                            x: look.px(slice.lv.x, r, slice.s.center) - width / 2
-                            y: look.py(slice.lv.y, r, slice.s.center) - height / 2
-                            width: icon.valid ? side : Math.max(40, (slice.r1 - slice.r0) * 1.1)
-                            height: icon.valid ? side : label.implicitHeight
-                            ThemeIcon {
-                                id: icon
-                                anchors.fill: parent
-                                name: slice.s.icon
-                                color: slice.fill > 0.5 ? look.colors.accentLabel : look.colors.label
-                                visible: valid
-                            }
-                            Text {
-                                id: label
-                                anchors.fill: parent
-                                visible: !icon.valid
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
-                                text: slice.s.label + (slice.s.submenu ? " ›" : "")
-                                color: slice.fill > 0.5 ? look.colors.accentLabel : look.colors.label
-                                font.pixelSize: Math.max(10, 13 * look.controller.zoom)
-                            }
-                        }
-                    }
-                }
-
-                // ---- a list: below the third level (rule 2.23) ----
-                Column {
-                    visible: level.isList && !level.asNode
-                    x: level.lv ? level.lv.x : 0
-                    y: level.lv ? level.lv.y : 0
-                    opacity: level.progress
-                    transform: Scale { yScale: 0.92 + 0.08 * level.progress }
-                    Repeater {
-                        model: level.isList ? level.sliceCount : 0
-                        delegate: Rectangle {
-                            required property int index
-                            readonly property var s: level.lv.slices[index]
-                            width: level.lv.width
-                            height: level.lv.rowHeight
-                            radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 0
-                            color: s.aimed ? look.colors.accent : Qt.alpha(look.colors.surface, look.textureSpec.opacity)
-                            border.color: look.colors.surfaceEdge
-                            opacity: s.enabled ? 1 : 0.35
-                            Text {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                                text: parent.s.label + (parent.s.submenu ? " ›" : "")
-                                color: parent.s.aimed ? look.colors.accentLabel : look.colors.label
-                            }
-                        }
-                    }
-                }
-            }
+            delegate: levelDelegate
         }
 
-        // ---- the aim hand: a thin accent line that follows the pointer and
-        // ends in a nub on the rim (default look; motion studies) ----
+        // ---- the aim hand ----
         Item {
             id: hand
             readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
-            readonly property real angle: lv ? (Math.atan2(look.controller.pointer.y - lv.y, look.controller.pointer.x - lv.x) * 180 / Math.PI + 90 + 360) % 360 : 0
-            visible: lv !== null && lv.form !== PieController.List && !look.drawnElsewhere(lv) && look.shapeSpec.aimHandWidth > 0 && look.controller.aimedIndex >= 0 && !look.closing
+            readonly property var aimedSlice: lv && look.controller.aimedIndex >= 0 ? lv.slices.find(s => s.index === look.controller.aimedIndex) ?? null : null
+            readonly property real pointerAngle: lv ? (Math.atan2(look.controller.pointer.y - lv.y, look.controller.pointer.x - lv.x) * 180 / Math.PI + 90 + 360) % 360 : 0
+            readonly property real angle: look.handOnPointer || !aimedSlice ? pointerAngle : aimedSlice.center
+            // A hubless fan has no hub to carry the hand: The Timepiece's widget is there.
+            readonly property bool wanted: lv !== null && lv.form !== PieController.List && !look.drawnElsewhere(lv) && aimedSlice !== null && !look.closing && lv.hubless !== true
+                                           && (look.handArc !== null || look.shapeSpec.aimHandWidth > 0)
+            readonly property real zoom: look.zoom
+            visible: opacity > 0.001
+            opacity: wanted ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: look.ms("aimHandFade", "aim"); easing.type: look.easingOf("aimHandFade"); easing.bezierCurve: look.curveOf("aimHandFade") } }
             x: lv ? lv.x : 0
             y: lv ? lv.y : 0
             rotation: angle
+            // Following the pointer: a short lag; stepping by keys: a swing.
             Behavior on rotation {
-                RotationAnimation { direction: RotationAnimation.Shortest; duration: look.anim.aimHand ? look.anim.aimHand.duration : 0 }
+                RotationAnimation {
+                    direction: RotationAnimation.Shortest
+                    duration: look.handOnPointer ? look.ms("aimHand", "aim") : (look.has("aimHandSwing") ? look.ms("aimHandSwing", "aim") : look.ms("aimHand", "aim"))
+                    easing.type: look.handOnPointer || !look.has("aimHandSwing") ? look.easingOf("aimHand") : look.easingOf("aimHandSwing")
+                    easing.bezierCurve: look.handOnPointer || !look.has("aimHandSwing") ? look.curveOf("aimHand") : look.curveOf("aimHandSwing")
+                }
             }
+            // Version 2 (Ember): an arc on the hub's edge and a notch pointing out.
+            Shape {
+                id: handShape
+                readonly property var spec: look.handArc
+                readonly property real hubR: hand.lv ? hand.lv.hubRadius : 0
+                readonly property real span: hand.aimedSlice ? hand.aimedSlice.to - hand.aimedSlice.from : 0
+                readonly property real half: spec ? Math.min(spec.spanFraction * span, spec.maxHalfSpan) : 0
+                visible: spec !== null
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    fillColor: look.colors.accent
+                    strokeColor: "transparent"
+                    fillRule: ShapePath.OddEvenFill
+                    id: arcPath
+                    readonly property real rOut: handShape.hubR
+                    readonly property real rIn: handShape.spec ? Math.max(0, handShape.hubR - handShape.spec.depth * hand.zoom) : 0
+                    PathAngleArc { centerX: 0; centerY: 0; radiusX: arcPath.rOut; radiusY: arcPath.rOut; startAngle: -90 - handShape.half; sweepAngle: 2 * handShape.half; moveToStart: true }
+                    PathAngleArc { centerX: 0; centerY: 0; radiusX: arcPath.rIn; radiusY: arcPath.rIn; startAngle: -90 + handShape.half; sweepAngle: -2 * handShape.half; moveToStart: false }
+                }
+                ShapePath {
+                    fillColor: look.colors.accent
+                    strokeColor: "transparent"
+                    id: notchPath
+                    readonly property real r0: handShape.spec ? handShape.hubR + handShape.spec.notchFrom * hand.zoom : 0
+                    readonly property real r1: handShape.spec ? handShape.hubR + handShape.spec.notchTo * hand.zoom : 0
+                    readonly property real w: handShape.spec ? handShape.spec.notchWidth / 2 : 0
+                    startX: look.px(0, r0, -w); startY: look.py(0, r0, -w)
+                    PathLine { x: look.px(0, notchPath.r0, notchPath.w); y: look.py(0, notchPath.r0, notchPath.w) }
+                    PathLine { x: 0; y: -notchPath.r1 }
+                    PathLine { x: look.px(0, notchPath.r0, -notchPath.w); y: look.py(0, notchPath.r0, -notchPath.w) }
+                }
+            }
+            // Version 1: a thin accent line that ends in a nub on the rim.
             Rectangle {
-                readonly property real w: look.shapeSpec.aimHandWidth * look.controller.zoom
+                readonly property real w: look.shapeSpec.aimHandWidth * hand.zoom
+                visible: look.handArc === null
                 x: -w / 2
                 y: hand.lv ? -hand.lv.radius : 0
                 width: w
@@ -563,7 +1032,8 @@ Item {
                 radius: w / 2
             }
             Rectangle {
-                readonly property real d: look.shapeSpec.aimHandWidth * 4 * look.controller.zoom
+                readonly property real d: look.shapeSpec.aimHandWidth * 4 * hand.zoom
+                visible: look.handArc === null
                 x: -d / 2
                 y: hand.lv ? -hand.lv.radius - d / 2 : 0
                 width: d; height: d; radius: d / 2
@@ -576,6 +1046,7 @@ Item {
         Rectangle {
             id: hub
             readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
+            readonly property real grow: look.fromOf("open") + (1 - look.fromOf("open")) * look.hubProgress
             objectName: "hub"
             visible: lv !== null && lv.form !== PieController.List && lv.hubless !== true && !look.drawnElsewhere(lv)
             x: lv ? lv.x - width / 2 : 0
@@ -584,17 +1055,21 @@ Item {
             height: width
             radius: width / 2
             color: look.shapeSpec.hub === "ring" ? "transparent" : look.colors.hub
-            border.color: look.controller.aimedIndex >= 0 ? look.colors.accent : look.colors.surfaceEdge
-            border.width: Math.max(1, look.shapeSpec.edgeWidth) * look.controller.zoom * (look.controller.aimedIndex >= 0 ? 1.5 : 1)
+            // Version 1 outlines the hub in the accent while a slice is aimed;
+            // version 2 keeps its own edge (Ember shows the aim with the hand).
+            readonly property bool accentEdge: look.activeTheme.formatVersion < 2 && look.controller.aimedIndex >= 0
+            border.color: accentEdge ? look.colors.accent : look.colors.hubEdge
+            border.width: Math.max(1, look.shapeSpec.edgeWidth) * look.zoom * (accentEdge ? 1.5 : 1)
             // Blooms with the pie it belongs to.
-            scale: look.hubProgress
+            scale: grow
+            opacity: look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress
             Column {
                 id: hubText
                 anchors.centerIn: parent
                 width: parent.width * 0.8
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
                 onKeyChanged: hubFade.restart()
-                NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel") }
+                NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
                 ThemeIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: look.controller.hubIcon
@@ -609,7 +1084,7 @@ Item {
                     text: look.controller.hubLabel
                     color: look.colors.hubLabel
                     font.bold: true
-                    font.pixelSize: Math.max(10, 12 * look.controller.zoom)
+                    font.pixelSize: Math.max(10, 12 * look.zoom)
                 }
                 Text {
                     width: parent.width
@@ -618,7 +1093,55 @@ Item {
                     visible: text.length > 0
                     text: look.controller.hubDescription
                     color: look.colors.labelMuted
-                    font.pixelSize: Math.max(9, 10 * look.controller.zoom)
+                    font.pixelSize: Math.max(9, 10 * look.zoom)
+                }
+            }
+        }
+
+        // ---- a hubless fan's plate (rule 4.2; looks spec, "Overlay and the
+        // hubless fan's plate"): the hub's text on a pill just past the rim, on
+        // the fan's center line ----
+        Rectangle {
+            id: plate
+            readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
+            readonly property bool withSub: look.controller.hubDescription.length > 0
+            readonly property real z1: look.zoom
+            readonly property real angle: lv ? lv.spanStart + lv.span / 2 : 0
+            readonly property real rim: lv ? lv.radius * (look.disc === "glass-disc" ? (look.shapeSpec.discOuter ?? 1) : 1) : 0
+            readonly property real ux: Math.sin(angle * Math.PI / 180)
+            readonly property real uy: -Math.cos(angle * Math.PI / 180)
+            /// How far the plate reaches toward the hub along the center line.
+            readonly property real reach: Math.abs(ux) * width / 2 + Math.abs(uy) * height / 2
+            readonly property real distance: rim + 14 * z1 + reach
+            objectName: "hublessPlate"
+            visible: lv !== null && lv.hubless === true && lv.form !== PieController.List && !look.drawnElsewhere(lv) && look.controller.hubLabel.length > 0
+            width: (Math.max(13 * look.controller.hubLabel.length, 8.6 * look.controller.hubDescription.length, 110) + 40) * z1
+            height: (withSub ? 62 : 42) * z1
+            radius: height / 2
+            x: lv ? lv.x + ux * distance - width / 2 : 0
+            y: lv ? lv.y + uy * distance - height / 2 : 0
+            // Fill as drawn; outline, name and line of metadata in the
+            // theme's accent and label (Ember's values on the plate).
+            color: Qt.rgba(11 / 255, 14 / 255, 19 / 255, 0.9)
+            border.color: Qt.alpha(look.colors.accent, 0.6)
+            border.width: 1.5 * z1
+            scale: hub.grow
+            opacity: hub.opacity
+            Column {
+                anchors.centerIn: parent
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: look.controller.hubLabel
+                    color: look.colors.label
+                    font.pixelSize: 22 * plate.z1
+                    font.weight: 650
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: plate.withSub
+                    text: look.controller.hubDescription
+                    color: Qt.alpha(look.colors.label, 0.7)
+                    font.pixelSize: 14 * plate.z1
                 }
             }
         }

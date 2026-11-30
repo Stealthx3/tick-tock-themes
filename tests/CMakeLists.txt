@@ -14,7 +14,8 @@ add_test(NAME tick-tock-themes.core.version COMMAND themes_core_version_test)
 ecm_add_test(theme_format_test.cpp
     TEST_NAME tick-tock-themes.core.theme_format
     LINK_LIBRARIES TickTock::ThemesCore Qt6::Core Qt6::Test)
-target_compile_definitions(tick-tock-themes.core.theme_format PRIVATE THEMES_DIR="${PROJECT_SOURCE_DIR}/themes")
+target_compile_definitions(tick-tock-themes.core.theme_format PRIVATE THEMES_DIR="${PROJECT_SOURCE_DIR}/themes"
+    V1_THEME="${CMAKE_CURRENT_SOURCE_DIR}/data/ember-v1.json")
 
 # Milestone M6's exit check: the same strokes choose the same items in both
 # themes, drawn by the real engine (tick-tock-pie-engine's QML module).

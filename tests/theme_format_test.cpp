@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// The theme format, version 1 (docs/theme-format.md): the shipped themes
+// The theme format, versions 1 and 2 (docs/theme-format.md): the shipped themes
 // read cleanly and differ in all five things a theme may change; nothing that
 // reaches slice order or behavior is accepted (rule 1.19); paths stay inside
 // the theme folder; versions are checked.
@@ -107,6 +107,132 @@ private Q_SLOTS:
         QVERIFY(t.sounds.ambiance); // a low, warm room tone
     }
 
+    // Ember is the looks spec's (artbook edition 5.13, pp. 27 to 29; the
+    // values approved on 30 Nov 2026).
+    void emberFollowsTheLooksSpec()
+    {
+        const Theme t = *read(shipped("ember")).theme;
+        QCOMPARE(t.formatVersion, 2);
+        QCOMPARE(t.colors.accent, *parseColor("#ffb23f"));
+        QCOMPARE(t.colors.label, *parseColor("#e9edf3"));
+        QCOMPARE(t.colors.accentLabel, *parseColor("#0e1116"));
+        QCOMPARE(t.colors.hub, *parseColor("#151a23"));
+        QCOMPARE(*t.colors.flash, *parseColor("#fff3dc"));
+        QCOMPARE(t.texture.opacity, 0.84);
+        QCOMPARE(*t.texture.backdropBlur, 20.0);
+        QCOMPARE(t.shape.discOuter, 1.129);
+        QCOMPARE(t.shape.sliceInset, 6.0);
+        QCOMPARE(t.shape.sliceGap, 1.4);
+        QCOMPARE(t.shape.edgeWidth, 1.5);
+        QCOMPARE(t.shape.dimmedOpacity, 0.34);
+        QCOMPARE(t.shape.ticks.count, 60);
+        QCOMPARE(t.shape.ticks.band->from, 9.0);
+        QCOMPARE(t.shape.ticks.boundary->to, 14.0);
+        QCOMPARE(t.shape.handArc->maxHalfSpan, 30.0);
+        QCOMPARE(t.shape.flashBand->to, 16.0);
+        QCOMPARE(t.animation.open.easing, Easing::Bezier);
+        QCOMPARE(t.animation.open.bezier, (std::array<double, 4>{0.33, 1, 0.68, 1}));
+        QCOMPARE(t.animation.open.opacityFrom, 0.0);
+        QCOMPARE(t.animation.close.duration, 220);
+        QCOMPARE(*t.animation.close.to, 0.73);
+        QCOMPARE(t.animation.selectFlash->duration, 180);
+        QCOMPARE(t.animation.zoom.duration, 240);
+        QCOMPARE(t.animation.aimHandSwing->bezier, (std::array<double, 4>{0.34, 1.4, 0.64, 1}));
+        QCOMPARE(t.animation.childRing->duration, 400);
+        QCOMPARE(t.animation.submenuRegrow->delay, 200);
+        QCOMPARE(t.animation.controlIn->delay, 80);
+        QCOMPARE(t.animation.flip->duration, 360); // rule 2.12
+        // Every event has a sound, mastered to its loudness target.
+        const std::pair<SoundEvent, double> loudness[] = {
+            {SoundEvent::Open, -28},   {SoundEvent::Aim, -30},  {SoundEvent::Select, -24}, {SoundEvent::Back, -32},
+            {SoundEvent::Cancel, -34}, {SoundEvent::Submenu, -30}, {SoundEvent::Detent, -34}, {SoundEvent::Notch, -27},
+            {SoundEvent::Flip, -28},   {SoundEvent::FlipOff, -28}, {SoundEvent::NotificationArrive, -20},
+        };
+        for (const auto &[event, lufs] : loudness) {
+            QVERIFY2(t.sounds.feedback.count(event), std::string(soundEventKey(event)).c_str());
+            QCOMPARE(*t.sounds.feedback.at(event).loudness, lufs);
+        }
+        QCOMPARE(*t.sounds.ambiance->loudness, -42.0);
+    }
+
+    // Version 2 is additive: a version 1 document reads unchanged, and keys
+    // that version 2 added are not read from it.
+    void versionOneStillReads()
+    {
+        QFile f(QStringLiteral(V1_THEME));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray v1 = f.readAll();
+        const ThemeReadResult r = read(v1);
+        QVERIFY(r.theme);
+        QVERIFY(r.warnings.empty());
+        QCOMPARE(r.theme->formatVersion, 1);
+        QCOMPARE(r.theme->animation.open.easing, Easing::OutCubic);
+        QCOMPARE(r.theme->animation.open.opacityFrom, 0.0); // version 1's fade
+        QVERIFY(!r.theme->animation.flip);
+        QCOMPARE(r.theme->shape.discOuter, 1.0);
+
+        QJsonObject o = QJsonDocument::fromJson(v1).object();
+        QJsonObject a = o.value(QStringLiteral("animation")).toObject();
+        a.insert(QStringLiteral("flip"), QJsonObject{{QStringLiteral("duration"), 360}});
+        o.insert(QStringLiteral("animation"), a);
+        const ThemeReadResult withFlip = read(QJsonDocument(o).toJson());
+        QVERIFY(withFlip.theme);
+        QVERIFY(mentions(withFlip.warnings, "animation.flip: unknown key"));
+        QVERIFY(!withFlip.theme->animation.flip);
+
+        a.remove(QStringLiteral("flip"));
+        a.insert(QStringLiteral("open"), set(a.value(QStringLiteral("open")).toObject(), QStringLiteral("easing"), QStringLiteral("cubic-bezier(0.33, 1, 0.68, 1)")));
+        o.insert(QStringLiteral("animation"), a);
+        QVERIFY(!read(QJsonDocument(o).toJson()).theme); // curves are version 2
+    }
+
+    void versionTwoValuesAreChecked()
+    {
+        auto animation = [](const char *effect, const char *key, const QJsonValue &v) {
+            return emberWith([=](QJsonObject &o) {
+                QJsonObject a = o.value(QStringLiteral("animation")).toObject();
+                a.insert(QLatin1String(effect), set(a.value(QLatin1String(effect)).toObject(), QLatin1String(key), v));
+                o.insert(QStringLiteral("animation"), a);
+            });
+        };
+        QVERIFY(read(animation("flip", "easing", QStringLiteral("cubic-bezier(0,0,1,1)"))).theme);
+        QVERIFY(!read(animation("flip", "easing", QStringLiteral("cubic-bezier(1.5, 0, 0.5, 1)"))).theme); // x out of range
+        QVERIFY(!read(animation("flip", "easing", QStringLiteral("cubic-bezier(0.1, 0.2, 0.3)"))).theme);
+        QVERIFY(!read(animation("open", "stagger", 900)).theme);
+        QVERIFY(!read(animation("open", "opacityFrom", 2)).theme);
+        auto shape = [](const char *key, const QJsonValue &v) {
+            return emberWith([=](QJsonObject &o) { o.insert(QStringLiteral("shape"), set(o.value(QStringLiteral("shape")).toObject(), QLatin1String(key), v)); });
+        };
+        QVERIFY(!read(shape("discOuter", 3)).theme);
+        QVERIFY(!read(shape("dimmedOpacity", 0)).theme);
+        QVERIFY(!read(shape("flashBand", QJsonObject{{QStringLiteral("from"), 16}, {QStringLiteral("to"), 3}})).theme);
+        const QJsonObject outline{{QStringLiteral("path"), QStringLiteral("M0 0 L 10 10 Z")}, {QStringLiteral("center"), 10}, {QStringLiteral("specimen"), 100}};
+        QVERIFY(read(shape("outline", outline)).theme);
+        QVERIFY(!read(shape("outline", set(outline, QStringLiteral("path"), QStringLiteral("M0 0 A 5 5 0 0 1 10 10")))).theme); // no arcs
+        QVERIFY(!read(shape("outline", set(outline, QStringLiteral("path"), QStringLiteral("<script/>")))).theme);
+        QVERIFY(!read(emberWith([](QJsonObject &o) {
+                     o.insert(QStringLiteral("colors"), set(o.value(QStringLiteral("colors")).toObject(), QStringLiteral("fills"), QJsonArray{QStringLiteral("#fff")}));
+                 })).theme);
+        QVERIFY(!read(emberWith([](QJsonObject &o) {
+                     QJsonObject s = o.value(QStringLiteral("sounds")).toObject();
+                     s.insert(QStringLiteral("ambiance"), QJsonObject{{QStringLiteral("file"), QStringLiteral("a.wav")}, {QStringLiteral("loudness"), 6}});
+                     o.insert(QStringLiteral("sounds"), s);
+                 })).theme);
+    }
+
+    void outlines()
+    {
+        QVERIFY(isSimpleOutline("M0 -64 C 38 -60 42 20 0 52 C -42 20 -38 -60 0 -64 Z"));
+        QVERIFY(isSimpleOutline("M0,0 L10,0 L10,10 Z"));
+        QVERIFY(isSimpleOutline("M0 0 Q 5 5 10 0"));
+        QVERIFY(!isSimpleOutline(""));
+        QVERIFY(!isSimpleOutline("L0 0"));
+        QVERIFY(!isSimpleOutline("M0 0 C 1 2 3"));
+        QVERIFY(!isSimpleOutline("m0 0 l 1 1"));
+        QVERIFY(!isSimpleOutline("M0 0 H 10"));
+        QVERIFY(!isSimpleOutline(std::string(600, '1')));
+    }
+
     // The prototype: the second theme changes shape, color, texture,
     // animation and sound (case study p. 63).
     void petalChangesAllFive()
@@ -183,8 +309,8 @@ private Q_SLOTS:
 
     void versions()
     {
-        QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 2); })).theme);
-        QVERIFY(mentions(read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 2); })).errors, "newer than this reader"));
+        QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 3); })).theme);
+        QVERIFY(mentions(read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 3); })).errors, "newer than this reader"));
         QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 0); })).theme);
         QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 1.5); })).theme);
         QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("format"), QStringLiteral("kando.theme")); })).theme);

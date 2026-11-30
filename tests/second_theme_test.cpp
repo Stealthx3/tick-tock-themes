@@ -98,6 +98,8 @@ const char *Scene = R"(
             onReleased: (m) => { if (m.button === Qt.LeftButton) pie.pointerReleased(m.x, m.y) }
         }
         function summonHover(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, true, false) }
+        // A fan from The Timepiece at the left edge, facing right (rule 4.2).
+        function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
     }
 )";
 } // namespace
@@ -259,6 +261,73 @@ private Q_SLOTS:
         QVERIFY(results[0].contains(QStringLiteral("mute=true")));
     }
 
+    // Rule 2.12: a flip slice turns over like a card to show its new state
+    // (the looks spec's flip, 360 ms in Ember).
+    void flipSlicesTurnOver()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QFile f(QStringLiteral(TEST_CONTROLS_MENU));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        root->setProperty("menuJson", QString::fromUtf8(f.readAll()));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("controlsAvailable", true);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        QTest::qWait(400);
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto *mute = findItem(look, QStringLiteral("slice-0-1")); // Mute, at 3 o'clock
+        QVERIFY(mute);
+        QCOMPARE(mute->property("shownChecked").toBool(), false);
+        QTest::mouseMove(window, toward(Center, 90, 110));
+        QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, 90, 110));
+        QTest::qWait(90);
+        const double turn = mute->property("turn").toDouble();
+        QVERIFY2(turn > 0 && turn < 1, qPrintable(QStringLiteral("turn %1").arg(turn))); // turning
+        QTRY_COMPARE_WITH_TIMEOUT(mute->property("turn").toDouble(), 0.0, 1000);
+        QCOMPARE(mute->property("shownChecked").toBool(), true);
+        QCOMPARE(root->property("toggles").toStringList(), QStringList{QStringLiteral("mute=true")});
+        QVERIFY(root->property("played").toStringList().filter(QStringLiteral("flip qrc")).size() == 1); // the rising glass tap
+    }
+
+    // A hubless fan (rule 4.2) draws no hub; the hub's text goes on a plate
+    // just past the rim on the fan's center line (looks spec, "Overlay and
+    // the hubless fan's plate").
+    void hublessFansShowThePlate_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::newRow("ember") << QStringLiteral("ember");
+        QTest::newRow("petal") << QStringLiteral("petal");
+    }
+    void hublessFansShowThePlate()
+    {
+        QFETCH(QString, name);
+        QScopedPointer<QObject> root(create(name));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHubless", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 0), Q_ARG(QVariant, 400)));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        QTest::qWait(600);
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto *plate = findItem(look, QStringLiteral("hublessPlate"));
+        auto *hub = findItem(look, QStringLiteral("hub"));
+        QVERIFY(plate && hub);
+        QVERIFY(!hub->isVisible());
+        QVERIFY(plate->isVisible());
+        const QVariantMap lv = pie->property("levels").toList().at(0).toMap();
+        const double rim = lv.value(QStringLiteral("radius")).toDouble() * look->property("shapeSpec").toMap().value(QStringLiteral("discOuter"), 1.0).toDouble();
+        const QRectF r = plate->mapRectToScene(QRectF(0, 0, plate->width(), plate->height()));
+        QVERIFY2(std::fabs(r.center().y() - 400) < 1, qPrintable(QStringLiteral("plate at y %1").arg(r.center().y()))); // on the center line (3 o'clock)
+        QVERIFY2(std::fabs(r.left() - (rim + 14)) < 1.5, qPrintable(QStringLiteral("plate starts at %1, rim %2").arg(r.left()).arg(rim)));
+        QCOMPARE(plate->height(), pie->property("hubDescription").toString().isEmpty() ? 42.0 : 62.0);
+    }
+
     // A theme that cannot be read never leaves the pie undrawn: the look
     // falls back to the default, Ember.
     void anUnreadableThemeFallsBackToEmber()
@@ -334,6 +403,14 @@ private Q_SLOTS:
             window->grabWindow().save(QStringLiteral("%1/%2-chain.png").arg(QString::fromLocal8Bit(dir), name));
             QTest::mouseRelease(window, Qt::LeftButton, {}, toward(sub, 90, 110));
             QTest::qWait(400);
+            // A hubless fan from The Timepiece, aimed: the plate past the rim.
+            QMetaObject::invokeMethod(root.data(), "summonHubless", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 0), Q_ARG(QVariant, 400));
+            QTest::qWait(500);
+            QTest::mouseMove(window, QPoint(120, 330));
+            QTest::qWait(400);
+            window->grabWindow().save(QStringLiteral("%1/%2-hubless.png").arg(QString::fromLocal8Bit(dir), name));
+            QMetaObject::invokeMethod(pie, "dismiss");
+            QTest::qWait(500);
         }
     }
 

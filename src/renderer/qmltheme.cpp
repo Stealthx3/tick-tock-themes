@@ -23,6 +23,7 @@ using ticktock::themes::Motion;
 using ticktock::themes::OpenStyle;
 using ticktock::themes::readTheme;
 using ticktock::themes::soundEventKey;
+using ticktock::themes::RimBand;
 using ticktock::themes::ThemeReadResult;
 
 namespace
@@ -115,13 +116,34 @@ int easingType(Easing e)
         return QEasingCurve::InOutCubic;
     case Easing::OutBack:
         return QEasingCurve::OutBack;
+    case Easing::Bezier:
+        return QEasingCurve::BezierSpline;
     }
     return QEasingCurve::OutCubic;
 }
 
+/// One effect for QML. `curve` is the BezierSpline control list QML's
+/// easing.bezierCurve takes (empty for the named curves).
 QVariantMap motion(const Motion &m)
 {
-    return {{QStringLiteral("duration"), m.duration}, {QStringLiteral("easing"), easingType(m.easing)}, {QStringLiteral("from"), m.from}};
+    QVariantList curve;
+    if (m.easing == Easing::Bezier)
+        curve = {m.bezier[0], m.bezier[1], m.bezier[2], m.bezier[3], 1.0, 1.0};
+    return {{QStringLiteral("duration"), m.duration},
+            {QStringLiteral("easing"), easingType(m.easing)},
+            {QStringLiteral("curve"), curve},
+            {QStringLiteral("from"), m.from},
+            {QStringLiteral("to"), m.to.value_or(m.from)},
+            {QStringLiteral("opacityFrom"), m.opacityFrom},
+            {QStringLiteral("delay"), m.delay},
+            {QStringLiteral("stagger"), m.stagger},
+            {QStringLiteral("each"), m.each},
+            {QStringLiteral("fromDistance"), m.fromDistance.value_or(-1.0)}};
+}
+
+QVariantMap rimBand(const RimBand &b)
+{
+    return {{QStringLiteral("from"), b.from}, {QStringLiteral("to"), b.to}, {QStringLiteral("width"), b.width}};
 }
 } // namespace
 
@@ -218,7 +240,8 @@ void Theme::load()
     const ticktock::themes::Theme &t = *r.theme;
     auto url = [&](const std::string &relative) { return relative.empty() ? QString() : base + q(relative); };
 
-    m_info = {{QStringLiteral("id"), q(t.id)},
+    m_info = {{QStringLiteral("formatVersion"), t.formatVersion},
+              {QStringLiteral("id"), q(t.id)},
               {QStringLiteral("name"), q(t.name)},
               {QStringLiteral("author"), q(t.author)},
               {QStringLiteral("version"), q(t.version)},
@@ -230,22 +253,68 @@ void Theme::load()
                {QStringLiteral("cornerRadius"), t.shape.cornerRadius},
                {QStringLiteral("edgeWidth"), t.shape.edgeWidth},
                {QStringLiteral("aimHandWidth"), t.shape.aimHandWidth},
-               {QStringLiteral("ticks"),
-                QVariantMap{{QStringLiteral("count"), t.shape.ticks.count},
-                            {QStringLiteral("majorEvery"), t.shape.ticks.majorEvery},
-                            {QStringLiteral("length"), t.shape.ticks.length},
-                            {QStringLiteral("width"), t.shape.ticks.width}}}};
+               {QStringLiteral("discOuter"), t.shape.discOuter},
+               {QStringLiteral("sliceInset"), t.shape.sliceInset},
+               {QStringLiteral("dimmedOpacity"), t.shape.dimmedOpacity},
+               {QStringLiteral("aimedScale"), t.shape.aimedScale}};
+    QVariantMap ticks{{QStringLiteral("count"), t.shape.ticks.count},
+                      {QStringLiteral("majorEvery"), t.shape.ticks.majorEvery},
+                      {QStringLiteral("length"), t.shape.ticks.length},
+                      {QStringLiteral("width"), t.shape.ticks.width}};
+    if (t.shape.ticks.band)
+        ticks.insert(QStringLiteral("band"), rimBand(*t.shape.ticks.band));
+    if (t.shape.ticks.boundary)
+        ticks.insert(QStringLiteral("boundary"), rimBand(*t.shape.ticks.boundary));
+    m_shape.insert(QStringLiteral("ticks"), ticks);
+    if (const auto &h = t.shape.handArc)
+        m_shape.insert(QStringLiteral("handArc"),
+                       QVariantMap{{QStringLiteral("depth"), h->depth},
+                                   {QStringLiteral("spanFraction"), h->spanFraction},
+                                   {QStringLiteral("maxHalfSpan"), h->maxHalfSpan},
+                                   {QStringLiteral("notchFrom"), h->notchFrom},
+                                   {QStringLiteral("notchTo"), h->notchTo},
+                                   {QStringLiteral("notchWidth"), h->notchWidth}});
+    if (const auto &l = t.shape.labels)
+        m_shape.insert(QStringLiteral("labels"),
+                       QVariantMap{{QStringLiteral("size"), l->size},
+                                   {QStringLiteral("icon"), l->icon},
+                                   {QStringLiteral("aimedIcon"), l->aimedIcon},
+                                   {QStringLiteral("aimedName"), l->aimedName}});
+    if (const auto &d = t.shape.shadow)
+        m_shape.insert(QStringLiteral("shadow"),
+                       QVariantMap{{QStringLiteral("size"), d->size}, {QStringLiteral("blur"), d->blur}, {QStringLiteral("offsetY"), d->offsetY}});
+    if (t.shape.flashBand)
+        m_shape.insert(QStringLiteral("flashBand"), rimBand(*t.shape.flashBand));
+    if (const auto &o = t.shape.outline)
+        m_shape.insert(QStringLiteral("outline"),
+                       QVariantMap{{QStringLiteral("path"), q(o->path)}, {QStringLiteral("center"), o->center}, {QStringLiteral("specimen"), o->specimen}});
     const Colors &c = t.colors;
+    // Version 2 tokens resolve to their fallbacks here, so a look always reads every token.
+    const QColor none(Qt::transparent);
+    auto orElse = [](const std::optional<Color> &v, const QColor &fallback) { return v ? toQColor(*v) : fallback; };
+    QVariantList fills;
+    for (const Color &f : c.fills)
+        fills << toQColor(f);
     m_colors = {{QStringLiteral("surface"), toQColor(c.surface)},       {QStringLiteral("surfaceEdge"), toQColor(c.surfaceEdge)},
                 {QStringLiteral("label"), toQColor(c.label)},           {QStringLiteral("labelMuted"), toQColor(c.labelMuted)},
                 {QStringLiteral("accent"), toQColor(c.accent)},         {QStringLiteral("accentLabel"), toQColor(c.accentLabel)},
                 {QStringLiteral("hub"), toQColor(c.hub)},               {QStringLiteral("hubLabel"), toQColor(c.hubLabel)},
-                {QStringLiteral("tick"), toQColor(c.tick)},             {QStringLiteral("link"), toQColor(c.link)}};
+                {QStringLiteral("tick"), toQColor(c.tick)},             {QStringLiteral("link"), toQColor(c.link)},
+                {QStringLiteral("fill"), orElse(c.fill, none)},         {QStringLiteral("fillEdge"), orElse(c.fillEdge, none)},
+                {QStringLiteral("hubEdge"), orElse(c.hubEdge, toQColor(c.surfaceEdge))},
+                {QStringLiteral("tickMinor"), orElse(c.tickMinor, toQColor(c.tick))},
+                {QStringLiteral("flash"), orElse(c.flash, toQColor(c.accent))},
+                {QStringLiteral("danger"), orElse(c.danger, none)},
+                {QStringLiteral("dangerLabel"), orElse(c.dangerLabel, toQColor(c.label))},
+                {QStringLiteral("shadow"), orElse(c.shadow, none)},
+                {QStringLiteral("fills"), fills}};
     m_texture = {{QStringLiteral("material"), QString::fromLatin1(materialName(t.texture.material))},
                  {QStringLiteral("opacity"), t.texture.opacity},
                  {QStringLiteral("sheen"), t.texture.sheen},
                  {QStringLiteral("grain"), t.texture.grain},
                  {QStringLiteral("backgroundBlur"), t.texture.backgroundBlur},
+                 // Logical pixels; a version 1 theme's 0 to 1 hint maps onto 0 to 32 px (GUESS).
+                 {QStringLiteral("backdropBlur"), t.texture.backdropBlur.value_or(t.texture.backgroundBlur * 32)},
                  {QStringLiteral("image"), url(t.texture.image)}};
     const Animation &a = t.animation;
     m_animation = {{QStringLiteral("openStyle"), QString::fromLatin1(openStyleName(a.openStyle))},
@@ -258,8 +327,22 @@ void Theme::load()
                    {QStringLiteral("submenu"), motion(a.submenu)},
                    {QStringLiteral("zoom"), motion(a.zoom)},
                    {QStringLiteral("aimHand"), motion(a.aimHand)}};
+    // Version 2 effects; an unset one is absent and happens at once.
+    const std::pair<const char *, const std::optional<Motion> *> extra[] = {
+        {"selectFlash", &a.selectFlash},           {"flip", &a.flip},           {"aimHandSwing", &a.aimHandSwing},
+        {"aimHandFade", &a.aimHandFade},           {"submenuLink", &a.submenuLink}, {"childRing", &a.childRing},
+        {"submenuFold", &a.submenuFold},           {"submenuRegrow", &a.submenuRegrow}, {"controlSlicesOut", &a.controlSlicesOut},
+        {"controlIn", &a.controlIn},               {"controlBackOrbit", &a.controlBackOrbit},
+    };
+    for (const auto &[key, m] : extra) {
+        if (*m)
+            m_animation.insert(QString::fromLatin1(key), motion(**m));
+    }
     for (const auto &[event, sound] : t.sounds.feedback)
-        m_sounds.insert(q(std::string(soundEventKey(event))), QVariantMap{{QStringLiteral("url"), url(sound.file)}, {QStringLiteral("volume"), sound.volume}});
+        m_sounds.insert(q(std::string(soundEventKey(event))),
+                        QVariantMap{{QStringLiteral("url"), url(sound.file)},
+                                    {QStringLiteral("volume"), sound.volume},
+                                    {QStringLiteral("loudness"), sound.loudness ? QVariant(*sound.loudness) : QVariant()}});
     if (t.sounds.ambiance)
         m_ambiance = {{QStringLiteral("url"), url(t.sounds.ambiance->file)}, {QStringLiteral("volume"), t.sounds.ambiance->volume}};
     m_status = Ready;
@@ -285,6 +368,10 @@ QString Theme::themeId() const
 QString Theme::name() const
 {
     return m_info.value(QStringLiteral("name")).toString();
+}
+int Theme::formatVersion() const
+{
+    return m_info.value(QStringLiteral("formatVersion"), 0).toInt();
 }
 QString Theme::author() const
 {

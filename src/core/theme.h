@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// The theme format, version 1 (docs/theme-format.md; a shared interface owned
+// The theme format, version 2 (docs/theme-format.md; a shared interface owned
 // by this project). A theme changes the pie's shape, colors, surface texture,
 // animation and sound (rule 1.18), and nothing else: it has no way to name a
 // slice, an order, a direction, a size that hit testing uses, an action or an
@@ -21,7 +21,8 @@ namespace ticktock::themes
 {
 
 /// The format this reader writes and the newest it reads.
-inline constexpr int ThemeFormatVersion = 1;
+/// Version 2 is additive: every version 1 document reads unchanged.
+inline constexpr int ThemeFormatVersion = 2;
 /// The value of the document's "format" key.
 inline constexpr std::string_view ThemeFormatName = "org.ticktock.theme";
 
@@ -49,11 +50,61 @@ enum class HubShape {
     Ring, ///< A ring around an open center.
 };
 
+/// A radial band measured from the pie's rim (the engine's radius), in
+/// logical pixels at zoom 1: negative inside the rim, positive outside.
+struct RimBand {
+    double from = 0;
+    double to = 0;
+    double width = 1; ///< A line's width, where the band is drawn as lines.
+};
+
 struct Ticks {
     int count = 0; ///< Clock ticks around the rim; 0 for none. 60 is a minute ring.
-    int majorEvery = 0; ///< Every n-th tick is long (5: the hours); 0 for none.
-    double length = 0; ///< Fraction of the band's depth, 0 to 0.5.
+    int majorEvery = 0; ///< Version 1: every n-th tick is long (5: the hours); 0 for none.
+    double length = 0; ///< Version 1: fraction of the band's depth, 0 to 0.5.
     double width = 1; ///< Logical pixels at zoom 1.
+    /// Version 2: where the ticks sit, from the rim (ticks outside the slices).
+    std::optional<RimBand> band;
+    /// Version 2: a longer tick on every boundary between slices.
+    std::optional<RimBand> boundary;
+};
+
+/// Version 2: the aim hand as an arc on the hub's edge with a notch pointing
+/// out (Ember, looks spec). Logical pixels at zoom 1, measured from the hub's
+/// radius; angles in degrees.
+struct HandArc {
+    double depth = 5; ///< The arc runs from the hub radius minus this to the hub radius.
+    double spanFraction = 0.45; ///< Its half width as a fraction of the aimed slice's span...
+    double maxHalfSpan = 30; ///< ...at most this many degrees.
+    double notchFrom = 1; ///< The notch triangle, from the hub radius plus this...
+    double notchTo = 9; ///< ...to the hub radius plus this,
+    double notchWidth = 8; ///< this many degrees wide at its base.
+};
+
+/// Version 2: icons and labels on the slices (rules 1.13 and 1.14).
+struct Labels {
+    double size = 13; ///< Label size, logical pixels at zoom 1.
+    double icon = 2.4; ///< Icon size as a multiple of the label size.
+    double aimedIcon = 2.4; ///< The aimed slice's icon.
+    double aimedName = 0; ///< The aimed slice's name below its icon, a multiple of the label size; 0 for none.
+};
+
+/// Version 2: the drawn outline of one slice (Petal's petal), as a path in
+/// the coordinates of the artbook's specimen: the slice's center line points
+/// up (negative y), and (0, 0) sits `center` specimen pixels from the hub. It
+/// is scaled by the pie's radius over `specimen`. Drawing only: the slice's
+/// target stays the engine's sector.
+struct Outline {
+    std::string path; ///< Absolute M, L, C, Q and Z commands only.
+    double center = 0; ///< Specimen pixels from the hub to the path's origin.
+    double specimen = 1; ///< The specimen's pie radius.
+};
+
+/// Version 2: a soft shadow under the disc; fractions of the pie's radius.
+struct Shadow {
+    double size = 1; ///< Radius of the shadow's circle.
+    double blur = 0; ///< How far it softens.
+    double offsetY = 0; ///< Downward offset.
 };
 
 /// Drawing only. Sizes are relative to what the engine lays out (the band
@@ -66,6 +117,16 @@ struct Shape {
     double edgeWidth = 1; ///< The disc's or slices' edge line, logical pixels at zoom 1, 0 to 8.
     Ticks ticks;
     double aimHandWidth = 0; ///< The aim hand's line; 0 for no aim hand. 0 to 8.
+    // Version 2.
+    double discOuter = 1; ///< The drawn disc's radius as a multiple of the pie's radius, 1 to 1.5.
+    double sliceInset = 0; ///< Drawn slices start this many logical pixels outside the hub, 0 to 20.
+    double dimmedOpacity = 0.35; ///< How much of a dimmed slice shows (rule 2.30), 0.1 to 1.
+    double aimedScale = 1; ///< An aimed slice (petals) grows by this, 1 to 1.5.
+    std::optional<HandArc> handArc; ///< When set, the aim hand is an arc on the hub.
+    std::optional<Labels> labels; ///< When unset, the version 1 sizes.
+    std::optional<Shadow> shadow;
+    std::optional<RimBand> flashBand; ///< Where the rim flash is drawn; unset: a line just outside the rim.
+    std::optional<Outline> outline; ///< Petals: each slice's drawn outline.
 };
 
 struct Colors {
@@ -77,8 +138,18 @@ struct Colors {
     Color accentLabel; ///< A label on the accent.
     Color hub; ///< The hub's fill.
     Color hubLabel; ///< The hub's name.
-    Color tick; ///< Clock ticks.
+    Color tick; ///< Clock ticks (version 2: the boundary ticks).
     Color link; ///< Links between the nodes of a chain.
+    // Version 2, each optional (the fallback in brackets).
+    std::optional<Color> fill; ///< A slice at rest, over the disc [none].
+    std::optional<Color> fillEdge; ///< A slice's outline [none].
+    std::optional<Color> hubEdge; ///< The hub's outline [surfaceEdge].
+    std::optional<Color> tickMinor; ///< The ticks between boundaries [tick].
+    std::optional<Color> flash; ///< The chosen slice's select flash [accent].
+    std::optional<Color> danger; ///< A destructive (pull) slice's fill [none].
+    std::optional<Color> dangerLabel; ///< Its icon and label [label].
+    std::optional<Color> shadow; ///< The shadow under the disc [none].
+    std::vector<Color> fills; ///< One fill per slice, by slice index, repeating (Petal) [surface].
 };
 
 enum class Material {
@@ -93,7 +164,8 @@ struct Texture {
     double opacity = 1; ///< Of the surface, 0 to 1.
     double sheen = 0; ///< Strength of the light across the surface, 0 to 1.
     double grain = 0; ///< Strength of the texture image over the surface, 0 to 1.
-    double backgroundBlur = 0; ///< A hint to the host: how much to blur behind the pie, 0 to 1.
+    double backgroundBlur = 0; ///< Version 1: a hint to the host, how much to blur behind the pie, 0 to 1.
+    std::optional<double> backdropBlur; ///< Version 2: the blur behind the pie, logical pixels, 0 to 64.
     std::string image; ///< Optional texture image, a path inside the theme folder.
 };
 
@@ -106,14 +178,22 @@ enum class OpenStyle {
     Draw, ///< Wire: outlines draw on.
 };
 
-enum class Easing { Linear, InQuad, OutQuad, InOutQuad, InCubic, OutCubic, InOutCubic, OutBack };
+enum class Easing { Linear, InQuad, OutQuad, InOutQuad, InCubic, OutCubic, InOutCubic, OutBack, Bezier };
 
 /// One timed effect at the shell's Standard speed. The shell's speed settings
 /// scale `duration`; Off makes it 0. No timing here ever delays input.
 struct Motion {
     int duration = 0; ///< Milliseconds at Standard, 0 to 2000.
     Easing easing = Easing::OutCubic;
-    double from = 0; ///< Where a scale or fold starts, 0 to 1 (open and close only).
+    std::array<double, 4> bezier{}; ///< Version 2: "cubic-bezier(x1, y1, x2, y2)", as in CSS.
+    double from = 0; ///< Where a scale starts, 0 to 1 (open, submenu); for close, where it ends.
+    // Version 2, each optional.
+    std::optional<double> to; ///< Close: the scale it ends at (wins over `from`).
+    double opacityFrom = 1; ///< Opacity at the start (open) or the end (close), 0 to 1.
+    int delay = 0; ///< Milliseconds before it starts, 0 to 2000.
+    int stagger = 0; ///< One slice after another: milliseconds between starts, 0 to 500.
+    int each = 0; ///< With stagger: each slice's own duration; 0 for the whole duration.
+    std::optional<double> fromDistance; ///< Slices start this many logical pixels from the hub's center.
 };
 
 /// Keys of the effects a theme times; they match the shell settings list's
@@ -129,6 +209,18 @@ struct Animation {
     Motion submenu; ///< Child rings and node chains.
     Motion zoom; ///< Each zoom step.
     Motion aimHand; ///< How quickly the aim hand follows the pointer; 0: at once.
+    // Version 2, each optional; unset effects happen at once.
+    std::optional<Motion> selectFlash; ///< The chosen slice flashes, then the pie closes.
+    std::optional<Motion> flip; ///< A flip slice turns over like a card (rule 2.12).
+    std::optional<Motion> aimHandSwing; ///< The hand swings to a slice stepped to by keys or a pad.
+    std::optional<Motion> aimHandFade; ///< The hand fading in and out.
+    std::optional<Motion> submenuLink; ///< A chain's link drawing on [submenu].
+    std::optional<Motion> childRing; ///< A child ring opening [submenu].
+    std::optional<Motion> submenuFold; ///< Back: the left level folding away.
+    std::optional<Motion> submenuRegrow; ///< Back: the parent growing back (with its delay).
+    std::optional<Motion> controlSlicesOut; ///< A control opening in the pie's place: the slices going.
+    std::optional<Motion> controlIn; ///< The control blooming in (drawn by tick-tock-controls).
+    std::optional<Motion> controlBackOrbit; ///< Back from a control (drawn by tick-tock-controls).
 };
 
 /// Feedback events (case study p. 63, "Sound: feedback and ambiance").
@@ -141,15 +233,17 @@ enum class SoundEvent {
     Submenu, ///< A child ring or node opens.
     Detent, ///< Each detent of a dial.
     Notch, ///< The pull past the rim locks into its notch.
-    Flip, ///< A flip slice switches.
+    Flip, ///< A flip slice switches (on, and off unless FlipOff is set).
     NotificationArrive,
     NotificationFold, ///< A notification folds into its bead.
     TimepieceDodge,
     TimepieceWake,
+    FlipOff, ///< Version 2: a flip slice switching off.
 };
-inline constexpr std::array<SoundEvent, 13> AllSoundEvents = {
-    SoundEvent::Open, SoundEvent::Aim, SoundEvent::Select, SoundEvent::Back, SoundEvent::Cancel, SoundEvent::Submenu, SoundEvent::Detent,
-    SoundEvent::Notch, SoundEvent::Flip, SoundEvent::NotificationArrive, SoundEvent::NotificationFold, SoundEvent::TimepieceDodge, SoundEvent::TimepieceWake,
+inline constexpr std::array<SoundEvent, 14> AllSoundEvents = {
+    SoundEvent::Open,   SoundEvent::Aim,   SoundEvent::Select, SoundEvent::Back,  SoundEvent::Cancel,
+    SoundEvent::Submenu, SoundEvent::Detent, SoundEvent::Notch, SoundEvent::Flip, SoundEvent::NotificationArrive,
+    SoundEvent::NotificationFold, SoundEvent::TimepieceDodge, SoundEvent::TimepieceWake, SoundEvent::FlipOff,
 };
 std::string_view soundEventKey(SoundEvent event);
 std::optional<SoundEvent> soundEventFromKey(std::string_view key);
@@ -157,6 +251,7 @@ std::optional<SoundEvent> soundEventFromKey(std::string_view key);
 struct Sound {
     std::string file; ///< A WAV file inside the theme folder.
     double volume = 1; ///< The theme's own level, 0 to 1, under the person's levels.
+    std::optional<double> loudness; ///< Version 2: the file's mastered loudness in LUFS, -70 to 0 (a record, not applied).
 };
 
 struct Sounds {
@@ -165,6 +260,7 @@ struct Sounds {
 };
 
 struct Theme {
+    int formatVersion = ThemeFormatVersion; ///< The document's format version.
     // Pack metadata (artbook p. 30: name, author, version and license).
     std::string id; ///< Reverse-DNS, lower case, for example "org.ticktock.ember".
     std::string name;
@@ -194,6 +290,10 @@ ThemeReadResult readTheme(std::string_view json);
 /// "#rrggbb" or "#rrggbbaa" (alpha last).
 std::optional<Color> parseColor(std::string_view text);
 std::string formatColor(const Color &color);
+
+/// True when `path` is a drawing path of absolute M, L, C, Q and Z commands
+/// with numbers (an SVG path's simplest form), at most 512 characters.
+bool isSimpleOutline(std::string_view path);
 
 /// True when `path` is a relative path that stays inside the theme folder.
 bool isSafeThemePath(std::string_view path);
