@@ -48,9 +48,14 @@ add_subdirectory(src/core)
 if(TICKTOCK_BUILD_RENDERER)
     find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick)
     if(TICKTOCK_THEMES_SOUND)
-        find_package(Qt6 ${QT_MIN_VERSION} QUIET COMPONENTS Multimedia)
+        # Its own package, not a Qt6 component: a missing optional component
+        # marks the whole Qt6 package not found, and feature_summary below
+        # would then fail the configure for a required package.
+        find_package(Qt6Multimedia ${QT_MIN_VERSION} QUIET)
+        set_package_properties(Qt6Multimedia PROPERTIES TYPE OPTIONAL
+            PURPOSE "Feedback sounds (TICKTOCK_THEMES_SOUND), silent without it")
         if(NOT TARGET Qt6::Multimedia)
-            message(STATUS "tick-tock-themes: Qt Multimedia not found; feedback sounds stay silent")
+            message(STATUS "tick-tock-themes: Qt Multimedia not found; building without feedback sounds")
         endif()
     endif()
     add_subdirectory(src/renderer)
