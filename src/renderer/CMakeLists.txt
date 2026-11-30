@@ -26,7 +26,15 @@ else()
 endif()
 
 # The shipped themes, compiled in: qrc:/ticktock-themes/<name>/...
-file(GLOB_RECURSE _theme_files CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/themes/*")
+# Release 1 ships Ember only (maintainer decision, 2026-11-30, docs/status.md).
+# Petal stays in themes/ as the second-theme test's theme: the tests read it
+# from the source tree, and it is neither compiled in nor installed.
+set(TICKTOCK_SHIPPED_THEMES ember)
+set(_theme_files "")
+foreach(_theme IN LISTS TICKTOCK_SHIPPED_THEMES)
+    file(GLOB_RECURSE _files CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/themes/${_theme}/*")
+    list(APPEND _theme_files ${_files})
+endforeach()
 qt6_add_resources(TickTockThemesQml ticktock_shipped_themes
     PREFIX "/ticktock-themes"
     BASE "${PROJECT_SOURCE_DIR}/themes"

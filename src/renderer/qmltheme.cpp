@@ -27,9 +27,11 @@ using ticktock::themes::ThemeReadResult;
 
 namespace
 {
-// The shipped themes are compiled into the module (src/renderer/CMakeLists.txt).
+// The shipped themes are compiled into the module (src/renderer/CMakeLists.txt,
+// TICKTOCK_SHIPPED_THEMES). Release 1 ships Ember only; Petal is a test theme
+// loaded by folder.
 constexpr auto BuiltInPrefix = ":/ticktock-themes/";
-const QStringList BuiltIn = {QStringLiteral("ember"), QStringLiteral("petal")};
+const QStringList BuiltIn = {QStringLiteral("ember")};
 
 QString q(const std::string &s)
 {
