@@ -6,9 +6,10 @@
 # already part of the build. Standalone, it comes from TICKTOCK_PIEENGINE_SOURCE_DIR
 # or is fetched at the commit pinned here.
 #
-# PIN: tick-tock-pie-engine's main with the geometry and look split merged
-# (pull request 4). Move it when the engine's look contract changes.
-set(TICKTOCK_PIEENGINE_PIN "83ec280c8f735e11a60c8bf9680c3b9acef93284")
+# PIN: tick-tock-pie-engine's main with the geometry and look split (pull
+# request 4) and menu format version 2 (pull request 5) merged. Move it when
+# the engine's look contract changes.
+set(TICKTOCK_PIEENGINE_PIN "5bdd48eacee80c56aa58d542abf227f59033bee5")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)

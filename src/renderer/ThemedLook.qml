@@ -10,6 +10,11 @@
 // Drawn shape families: "glass-disc" (Ember, the default look, rule 1.17) and
 // "petals" (Petal, artbook pp. 27 and 28). Textures are painted by TextureFill. The other families the format
 // names are drawn as the glass disc until they are built (docs/status.md).
+//
+// Menu format version 2 (tick-tock-pie-engine docs/looks.md): reels and
+// controls opened in the pie's place (forms Reel and Control) are drawn by
+// tick-tock-controls, and the levels they replaced are hidden; this look
+// draws neither. Flip slices show their on state in the accent.
 
 import QtQuick
 import QtQuick.Shapes
@@ -77,6 +82,11 @@ Item {
     /// Angular inset, in degrees, of a line `d` pixels from a radius at `r`.
     function insetDeg(d, r) { return r > 0 ? Math.asin(Math.min(1, d / r)) * 180 / Math.PI : 0; }
 
+    /// Levels this look does not draw (menu format version 2).
+    function drawnElsewhere(lv) {
+        return lv !== null && lv !== undefined && (lv.hidden === true || lv.form === PieController.Reel || lv.form === PieController.Control);
+    }
+
     // ---- what is drawn: the controller's levels, kept through the close ----
     property var shown: []
     property bool closing: false
@@ -133,6 +143,7 @@ Item {
         target: look.controller
         function onChanged() { look.sync(); }
         function onActivated(path, actionType, actionArgs) { feedback.play("select"); }
+        function onToggled(path, checked, binding, actionType, actionArgs) { feedback.play("flip"); }
         function onClosed(reason) {
             if (reason === PieController.Cancelled)
                 feedback.play("cancel");
@@ -183,6 +194,7 @@ Item {
                 readonly property var a: look.shown[index]
                 readonly property var b: look.shown[index + 1]
                 anchors.fill: parent
+                visible: a && b && !a.hidden && !b.hidden && !b.inPlace && !look.drawnElsewhere(b)
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeColor: look.colors.link
@@ -209,6 +221,7 @@ Item {
                 property real progress: 0
                 anchors.fill: parent
                 objectName: "level-" + index
+                visible: !look.drawnElsewhere(lv)
 
                 NumberAnimation on progress {
                     id: openAnim
@@ -360,7 +373,9 @@ Item {
                         readonly property real aj0: s.from + (level.sliceCount > 1 || lv.span < 360 ? look.insetDeg(inset, ri) : 0)
                         readonly property real aj1: s.to - (level.sliceCount > 1 || lv.span < 360 ? look.insetDeg(inset, ri) : 0)
                         readonly property bool whole: level.sliceCount === 1 && lv.span >= 360
-                        property real fill: s.aimed ? 1 : (s.chosen ? 0.35 : 0)
+                        readonly property bool isFlip: s.flip === true
+                        // A flip slice shows its state; aiming only outlines it.
+                        property real fill: isFlip ? (s.checked ? 1 : 0) : (s.aimed ? 1 : (s.chosen ? 0.35 : 0))
                         property real flash: 0
                         anchors.fill: parent
                         objectName: "slice-" + level.index + "-" + index
@@ -447,7 +462,7 @@ Item {
                         // Rim flash.
                         Shape {
                             anchors.fill: parent
-                            opacity: slice.flash
+                            opacity: slice.isFlip && slice.s.aimed ? 1 : slice.flash
                             visible: opacity > 0
                             preferredRendererType: Shape.CurveRenderer
                             ShapePath {
@@ -531,7 +546,7 @@ Item {
             id: hand
             readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
             readonly property real angle: lv ? (Math.atan2(look.controller.pointer.y - lv.y, look.controller.pointer.x - lv.x) * 180 / Math.PI + 90 + 360) % 360 : 0
-            visible: lv !== null && lv.form !== PieController.List && look.shapeSpec.aimHandWidth > 0 && look.controller.aimedIndex >= 0 && !look.closing
+            visible: lv !== null && lv.form !== PieController.List && !look.drawnElsewhere(lv) && look.shapeSpec.aimHandWidth > 0 && look.controller.aimedIndex >= 0 && !look.closing
             x: lv ? lv.x : 0
             y: lv ? lv.y : 0
             rotation: angle
@@ -562,7 +577,7 @@ Item {
             id: hub
             readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
             objectName: "hub"
-            visible: lv !== null && lv.form !== PieController.List && lv.hubless !== true
+            visible: lv !== null && lv.form !== PieController.List && lv.hubless !== true && !look.drawnElsewhere(lv)
             x: lv ? lv.x - width / 2 : 0
             y: lv ? lv.y - height / 2 : 0
             width: lv ? lv.hubRadius * 2 : 0

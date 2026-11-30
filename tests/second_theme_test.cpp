@@ -60,6 +60,7 @@ const char *Scene = R"(
         property int mode: PieController.NodeChain
         property var activations: []
         property var played: []
+        property var toggles: []
         property alias controller: pie
         property alias view: view
         property alias theme: currentTheme
@@ -68,6 +69,7 @@ const char *Scene = R"(
             id: pie
             screen: Qt.rect(0, 0, 1280, 800)
             onActivated: (path, actionType, actionArgs) => win.activations.push(path.join("/"))
+            onToggled: (path, checked, binding, actionType, actionArgs) => win.toggles.push(path.join("/") + "=" + checked)
         }
         PieView {
             id: view
@@ -203,6 +205,58 @@ private Q_SLOTS:
             diff = std::min(diff, 360 - diff);
             QVERIFY2(diff < 1.0, qPrintable(QStringLiteral("slice %1 drawn at %2°, engine %3°").arg(i).arg(drawn).arg(engine)));
         }
+    }
+
+    // Menu format version 2: flip slices and a dial behave the same in both
+    // themes, and a control opened in the pie's place is not drawn by the
+    // themed look (tick-tock-controls draws it).
+    void controlsBehaveTheSame()
+    {
+        QStringList results[2];
+        int k = 0;
+        for (const QString &name : {QStringLiteral("ember"), QStringLiteral("petal")}) {
+            QScopedPointer<QObject> root(create(name));
+            QVERIFY(root);
+            auto *window = qobject_cast<QQuickWindow *>(root.data());
+            QVERIFY(QTest::qWaitForWindowExposed(window));
+            QFile f(QStringLiteral(TEST_CONTROLS_MENU));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            root->setProperty("menuJson", QString::fromUtf8(f.readAll()));
+            QObject *pie = root->property("controller").value<QObject *>();
+            pie->setProperty("controlsAvailable", true);
+            auto *view = root->property("view").value<QQuickItem *>();
+            QVariant ok;
+            QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+            QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+            // Mute (3 o'clock) on, Do not disturb (9 o'clock) off, Mute off again.
+            for (const double a : {90.0, 270.0, 90.0}) {
+                QTest::mouseMove(window, toward(Center, a, 110));
+                QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, a, 110));
+                QTest::qWait(50);
+            }
+            results[k] << root->property("toggles").toStringList();
+            results[k] << QStringLiteral("hub %1").arg(pie->property("hubLabel").toString());
+            // Volume (12 o'clock): a dial in the pie's place.
+            QTest::mouseMove(window, toward(Center, 0, 110));
+            QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, 0, 110));
+            QTest::qWait(400);
+            const QVariantList levels = pie->property("levels").toList();
+            results[k] << QStringLiteral("open %1, control %2, levels %3").arg(pie->property("open").toBool()).arg(pie->property("controlActive").toBool()).arg(levels.size());
+            auto *look = view->property("lookItem").value<QQuickItem *>();
+            for (int i = 0; i < levels.size(); ++i) {
+                const QVariantMap lv = levels.at(i).toMap();
+                const bool elsewhere = lv.value(QStringLiteral("hidden")).toBool() || lv.value(QStringLiteral("form")).toInt() >= 4; // Reel, Control
+                auto *drawn = findItem(look, QStringLiteral("level-%1").arg(i));
+                QVERIFY(drawn);
+                QCOMPARE(drawn->isVisible(), !elsewhere);
+                results[k] << QStringLiteral("level %1 form %2 drawn %3").arg(i).arg(lv.value(QStringLiteral("form")).toInt()).arg(drawn->isVisible());
+            }
+            ++k;
+        }
+        for (const QString &line : results[0])
+            qInfo("%s", qPrintable(line));
+        QCOMPARE(results[1], results[0]);
+        QVERIFY(results[0].contains(QStringLiteral("mute=true")));
     }
 
     // A theme that cannot be read never leaves the pie undrawn: the look
