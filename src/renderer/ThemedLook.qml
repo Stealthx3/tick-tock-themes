@@ -829,10 +829,56 @@ Item {
                         readonly property bool named: spec !== null && slice.s.aimed && spec.aimedName > 0 && icon.valid
                         readonly property real side: spec ? labelSize * (slice.s.aimed ? spec.aimedIcon : spec.icon)
                                                           : Math.min(40 * look.zoom, (slice.r1 - slice.r0) * 0.55)
+                        // The room the slice has round the mark, so a label never
+                        // runs into its neighbours' (the Timepiece's status pie: two
+                        // top slots side by side). A neighbour's mark is one chord
+                        // away, along the tangent at the shared boundary (θ ± half
+                        // the span); a box w by h takes w·|cos φ| + h·|sin φ| along
+                        // a direction φ, and each mark may take half the chord
+                        // toward each neighbour. Across the ring, the band.
+                        readonly property real spanDeg: Math.min(360, Math.abs(slice.s.to - slice.s.from))
+                        readonly property real chord: spanDeg >= 180 ? 2 * slice.distance
+                                                    : 2 * slice.distance * Math.sin(spanDeg * Math.PI / 360) - 6 * look.zoom
+                        readonly property real band: slice.r1 - slice.r0
+                        function rad(deg) { return deg * Math.PI / 180; }
+                        /// The widest a box of height h may be in this slice.
+                        function roomFor(h) {
+                            let room = Infinity;
+                            for (const phi of [slice.s.center - spanDeg / 2, slice.s.center + spanDeg / 2]) {
+                                const c = Math.abs(Math.cos(rad(phi))), sn = Math.abs(Math.sin(rad(phi)));
+                                if (c > 0.05)
+                                    room = Math.min(room, (chord - h * sn) / c);
+                            }
+                            const c = Math.abs(Math.cos(rad(slice.s.center))), sn = Math.abs(Math.sin(rad(slice.s.center)));
+                            if (sn > 0.05)
+                                room = Math.min(room, (band - h * c) / sn);
+                            return Math.max(24 * look.zoom, room);
+                        }
+                        /// Whether h fits along the ring at the narrowest width.
+                        function fitsHeight(h) {
+                            for (const phi of [slice.s.center - spanDeg / 2, slice.s.center + spanDeg / 2]) {
+                                if (24 * look.zoom * Math.abs(Math.cos(rad(phi))) + h * Math.abs(Math.sin(rad(phi))) > chord)
+                                    return false;
+                            }
+                            return true;
+                        }
+                        readonly property real textPx: Math.max(10, (spec ? spec.size : 13) * look.zoom)
+                        // A text label: one line when it fits on one, else two
+                        // where two fit along the ring, else one (elided).
+                        readonly property real lineHeight: metrics.height
+                        readonly property real widest: Math.max(40, band * 1.1)
+                        readonly property string labelText: slice.s.label + (slice.s.submenu ? " ›" : "")
+                        readonly property bool oneLine: metrics.advanceWidth(labelText) <= Math.min(widest, roomFor(lineHeight))
+                        readonly property int lines: !oneLine && fitsHeight(2 * lineHeight) ? 2 : 1
+                        readonly property real labelWidth: Math.min(widest, roomFor(lines * lineHeight))
+                        FontMetrics {
+                            id: metrics
+                            font.pixelSize: mark.textPx
+                        }
                         objectName: "mark"
                         x: slice.markX - width / 2
                         y: slice.markY - height / 2
-                        width: icon.valid ? Math.max(side, named ? name.implicitWidth : 0) : Math.max(40, (slice.r1 - slice.r0) * 1.1)
+                        width: icon.valid ? Math.max(side, named ? name.width : 0) : labelWidth
                         height: icon.valid ? side + (named ? name.implicitHeight : 0) : label.implicitHeight
                         scale: slice.ownScale * slice.petalGrow
                         ThemeIcon {
@@ -848,6 +894,9 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.top: icon.bottom
                             visible: mark.named
+                            width: Math.min(implicitWidth, mark.roomFor(mark.side + implicitHeight))
+                            elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
                             text: slice.s.label
                             color: slice.labelColor
                             font.pixelSize: Math.max(6, (mark.spec ? mark.spec.aimedName : 0) * mark.labelSize)
@@ -860,11 +909,11 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             wrapMode: Text.Wrap
-                            maximumLineCount: 2
+                            maximumLineCount: mark.lines
                             elide: Text.ElideRight
-                            text: slice.s.label + (slice.s.submenu ? " ›" : "")
+                            text: mark.labelText
                             color: slice.labelColor
-                            font.pixelSize: Math.max(10, (mark.spec ? mark.spec.size : 13) * look.zoom)
+                            font.pixelSize: mark.textPx
                         }
                     }
                 }

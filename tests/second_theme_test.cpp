@@ -101,6 +101,7 @@ const char *Scene = R"(
         }
         function summonHover(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, true, false) }
         // A fan from The Timepiece at the left edge, facing right (rule 4.2).
+        function summonBottomFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false) }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
     }
 )";
@@ -443,6 +444,59 @@ Item {
         QCOMPARE(activeName(), QStringLiteral("Blue"));
         active->setProperty("source", QString());
         QCOMPARE(activeName(), QStringLiteral("Ember"));
+    }
+
+    // Labels stay inside their slice: on a full ring of eight text-only
+    // slices (the Timepiece's status pie, whose two top slots are Volume and
+    // Do not disturb), no two neighbouring labels overlap, in either theme.
+    void labelsDoNotOverlap_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<bool>("fan");
+        QTest::newRow("ember ring") << QStringLiteral("ember") << false;
+        QTest::newRow("petal ring") << QStringLiteral("petal") << false;
+        // The status pie itself: a hubless fan up from the bottom edge.
+        QTest::newRow("ember bottom fan") << QStringLiteral("ember") << true;
+        QTest::newRow("petal bottom fan") << QStringLiteral("petal") << true;
+    }
+    void labelsDoNotOverlap()
+    {
+        QFETCH(QString, name);
+        QFETCH(bool, fan);
+        QScopedPointer<QObject> root(create(name));
+        QVERIFY(root);
+        QString items;
+        const char *labels[] = {"Wi-Fi", "Bluetooth", "Brightness", "Volume", "Do not disturb", "Night light", "Battery", "Tray apps"};
+        for (int i = 0; i < 8; ++i)
+            items += QStringLiteral("%1{'id': 's%2', 'label': '%3', 'action': {'type': 'test.choose'}}").arg(i ? QStringLiteral(", ") : QString()).arg(i).arg(QLatin1String(labels[i]));
+        root->setProperty("menuJson", QString(QStringLiteral("{'format': 'org.ticktock.menu', 'version': 1, 'menu': {'id': 'status', 'label': 'Status', 'items': [") + items + QStringLiteral("]}}")).replace(QLatin1Char('\''), QLatin1Char('"')));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVariant ok;
+        if (fan)
+            QVERIFY(QMetaObject::invokeMethod(root.data(), "summonBottomFan", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 640), Q_ARG(QVariant, 800)));
+        else
+            QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        QTest::qWait(700);
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QList<QRectF> boxes;
+        for (int i = 0; i < 8; ++i) {
+            auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY(slice);
+            auto *mark = findItem(slice, QStringLiteral("mark"));
+            QVERIFY(mark);
+            boxes << mark->mapRectToScene(QRectF(0, 0, mark->width(), mark->height()));
+        }
+        const QString snapshots = qEnvironmentVariable("TICKTOCK_THEMES_SNAPSHOT_DIR");
+        if (!snapshots.isEmpty())
+            window->grabWindow().save(QStringLiteral("%1/labels-%2-%3.png").arg(snapshots, name, fan ? QStringLiteral("fan") : QStringLiteral("ring")));
+        for (int i = 0; i < (fan ? 7 : 8); ++i) {
+            const QRectF a = boxes.at(i), b = boxes.at((i + 1) % 8);
+            QVERIFY2(!a.intersects(b), qPrintable(QStringLiteral("%1 (%2,%3 %4x%5) overlaps %6 (%7,%8 %9x%10)")
+                                                      .arg(QLatin1String(labels[i])).arg(a.x()).arg(a.y()).arg(a.width()).arg(a.height())
+                                                      .arg(QLatin1String(labels[(i + 1) % 8])).arg(b.x()).arg(b.y()).arg(b.width()).arg(b.height())));
+        }
     }
 
     // Release 1 ships Ember only: Petal is not compiled in, so its short name
