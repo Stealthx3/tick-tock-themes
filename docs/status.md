@@ -27,6 +27,10 @@ Branch `ember-fallback`. **Decided (maintainer, 2026-11-30): "For themes, all th
 - **`ActiveTheme`**: an empty source (the default now), a source that does not load and a refused theme are all Ember; `ActiveTheme.loaded.errorString` says why.
 - **Tests:** `core.theme_format` (a one-key theme is Ember with that key; keys come from Ember one by one; malformed values are Ember's with warnings; what is still refused; versions 1 and 2 stay strict); `renderer.second_theme` `aOneKeyThemeRendersAsEmber` (the look draws it with its accent and Ember's sounds from Ember's folder; `ActiveTheme` gives Ember for no source, a broken theme and a missing one).
 
+## Qt Multimedia truly optional (2026-11-30, merged)
+
+Merged as pull request 9. Where Qt Multimedia's development files are missing (the lab's ubuntu-plasma image, Debian), the configure failed: `find_package(Qt6 ... COMPONENTS Multimedia)` marked the whole Qt6 package not found, and `feature_summary` stopped on a "missing required package". Now Qt Multimedia is its own optional package (`find_package(Qt6Multimedia)`), listed by `feature_summary` as optional; without it the build says so and is silent. Checked in the lab: ubuntu-plasma without it, and with it hidden, configures and passes; arch-plasma with it builds with sound and passes.
+
 ## Ember on screen: every host's pie in the active theme (2026-11-30, merged)
 
 Branch `active-theme`. **Found on the Dell lab** (Plasma 6.7.5, shell main `593a18b`, themes `7efb88b`): the Table pie's highlights were blue. **Cause: no component passes a look to its `PieView`**, so every pie (the Table, home, context pies and the window pie through them, the Timepiece, notifications) draws with the engine's `PlaceholderLook`, which paints with `SystemPalette` (the desktop's colors: Breeze's blue for the aimed slice and the hub's ring). The themes module is installed there and loads, but nothing used `ThemedLook`. The controls (reels, dials, pulls, the hub pad, the color wheel), the home search overlay, the Timepiece's clock face and the notification beads draw their own surfaces with `SystemPalette` too.
