@@ -64,7 +64,7 @@ Questions the design documents do not answer; each has a marked placeholder in c
 ## Interface needs
 
 - **tick-tock-shell: review `docs/theme-format.md`** (theme format version 1, a shared interface), in this project's M6 pull request.
-- **tick-tock-pie-engine:** the geometry and look split (pull request 4, merged) is what `ThemedLook` builds on; the second-theme test pins the engine at its merge commit (`cmake/pie-engine.cmake`). Pull request 3's hubless drawing lives in `PlaceholderLook.qml`.
+- **tick-tock-pie-engine:** the geometry and look split (pull request 4, merged) is what `ThemedLook` builds on; the second-theme test pins the engine's main at `b7407b3` (`cmake/pie-engine.cmake`; pull requests 4, 5 and 6 merged; 6 adds pull slices for tick-tock-controls and leaves the look contract unchanged). Pull request 3's hubless drawing lives in `PlaceholderLook.qml`.
 - **tick-tock-shell, `ci/install-deps.sh`:** add Qt Multimedia (`qt6-multimedia` on Arch, `qt6-multimedia-dev` on Ubuntu) so the integration build plays feedback sounds; without it the themes build is silent, by design.
 - **Components that draw pies** (home, context pies, Timepiece, windows, Table): draw with `PieView { look: Component { ThemedLook { theme: ... } } }`; the shell owns the one active `Theme` and the sound and speed settings.
 - **tick-tock-table:** plays `Theme.ambiance` (a loop with its volume) on the Table.
