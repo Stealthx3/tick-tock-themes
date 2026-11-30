@@ -2,7 +2,7 @@
 
 **Shared interface, owned by tick-tock-themes.** Every component draws with the active theme, and theme packs carry it. A change to this format is opened here as a pull request and reviewed by tick-tock-shell, the integration project, before it merges (CLAUDE.md, "Shared interfaces"). The format carries a version number from its first release (plan section 4; the theme format is part of the portable spec, case study p. 63).
 
-Format version: **1** (milestone M6), **up for review by tick-tock-shell**. Code: `src/core/theme.h` (the model and the reader), `src/renderer/` (loading it for QML and drawing it).
+Format version: **2** (looks spec, artbook edition 5.13), **up for review by tick-tock-shell**. Version 2 is **additive**: every version 1 document reads unchanged, and a version 1 reader refuses a version 2 document rather than drawing it half (the history is at the end). Code: `src/core/theme.h` (the model and the reader), `src/renderer/` (loading it for QML and drawing it).
 
 ## What a theme can and cannot change
 
@@ -23,7 +23,7 @@ A theme is a folder:
 ```
 org.example.mytheme/
   theme.json          the document below
-  sounds/*.wav        feedback sounds and the ambiance (WAV only in version 1)
+  sounds/*.wav        feedback sounds and the ambiance (WAV only)
   textures/*.png      surface textures (.png, .jpg, .jpeg, .webp or .svg)
 ```
 
@@ -33,12 +33,12 @@ Where themes are found: the shipped ones are compiled into the QML module (relea
 
 ## The document
 
-UTF-8 JSON. Conventions: durations in milliseconds at the shell's **Standard** speed; lengths in logical pixels at zoom 1; angles never appear; colors as `"#rrggbb"` or `"#rrggbbaa"` (alpha last, unlike Qt's `#aarrggbb`); levels from 0 to 1.
+UTF-8 JSON. Conventions: durations in milliseconds at the shell's **Standard** speed; lengths in logical pixels at zoom 1, or fractions of the pie's radius where the key says so; the only angles are drawing angles (a gap, the hand's width), never a slice's direction; colors as `"#rrggbb"` or `"#rrggbbaa"` (alpha last, unlike Qt's `#aarrggbb`); levels from 0 to 1.
 
 ```json
 {
   "format": "org.ticktock.theme",
-  "version": 1,
+  "version": 2,
   "id": "org.ticktock.ember",
   "name": "Ember",
   "author": "Tick-Tock contributors",
@@ -56,7 +56,7 @@ UTF-8 JSON. Conventions: durations in milliseconds at the shell's **Standard** s
 | Key | Type | Required | Meaning |
 |---|---|---|---|
 | `format` | string | yes | Always `"org.ticktock.theme"`. |
-| `version` | whole number | yes | The format version, 1. |
+| `version` | whole number | yes | The format version, 1 or 2. Keys marked "version 2" below are read only from a version 2 document. |
 | `id` | string | yes | Reverse-DNS in lower case (`a-z`, `0-9`, `.`, `-`), at least one dot. Names the installed folder. |
 | `name`, `author`, `license` | string | yes | A pack's name, author and license (artbook p. 30). `license` is an SPDX expression. |
 | `themeVersion` | string | yes | The theme's own version (the pack's "version" on p. 30; named apart from the format's `version`). |
@@ -73,11 +73,23 @@ UTF-8 JSON. Conventions: durations in milliseconds at the shell's **Standard** s
 | `cornerRadius` | 0 to 40 | 0 | Rounding of slice corners. |
 | `edgeWidth` | 0 to 8 | 1 | The disc's or slices' edge line. |
 | `ticks` | object | none | Clock ticks round the rim (rule 1.17): `count` (0 to 120, required in the object), `majorEvery` (0 to 60), `length` (fraction of the band, 0 to 0.5, default 0.1), `width` (0 to 8, default 1). |
-| `aimHandWidth` | 0 to 8 | 0 | The aim hand, a line that follows the pointer to a nub on the rim; 0 for none. |
+| `aimHandWidth` | 0 to 8 | 0 | Version 1's aim hand, a line that follows the pointer to a nub on the rim; 0 for none. |
+| `discOuter` | 1 to 1.5 | 1 | Version 2. The drawn disc's radius as a multiple of the pie's radius (Ember: 1.129, room for the ticks outside the slices). |
+| `sliceInset` | 0 to 20 | 0 | Version 2. Drawn slices start this many pixels outside the hub (Ember: 6). |
+| `dimmedOpacity` | 0.1 to 1 | 0.35 | Version 2. How much of a dimmed slice shows (rule 2.30; the looks spec's dim layer leaves 34 percent showing). |
+| `aimedScale` | 1 to 1.5 | 1 | Version 2. The aimed slice grows by this (Petal: 1.12). Drawn only; the target is unchanged. |
+| `ticks.band`, `ticks.boundary` | `{from, to}`, `{from, to, width}` | none | Version 2. Where the ticks sit, in pixels from the pie's rim (positive outside): the `count` ticks in `band`, and a longer tick on every boundary between slices in `boundary`. With `band`, `majorEvery` and `length` are not used. |
+| `handArc` | object | none | Version 2. The aim hand as an arc on the hub's edge with a notch pointing out (Ember): `depth` (the arc runs from the hub radius minus this to the hub radius), `spanFraction` and `maxHalfSpan` (its half width: that fraction of the aimed slice's span, at most that many degrees), `notchFrom`, `notchTo` (the notch, from the hub radius plus these) and `notchWidth` (degrees at its base). Replaces the version 1 line. |
+| `labels` | object | none | Version 2. `size` (the label size, 6 to 40), `icon` (icon size as a multiple of it), `aimedIcon` (the aimed slice's icon) and `aimedName` (the aimed slice's name under its icon, as a multiple of the label size; 0 for none). |
+| `shadow` | object | none | Version 2. A soft shadow under the disc, as fractions of the pie's radius: `size` (the circle), `blur`, `offsetY`. Its color is `colors.shadow`. |
+| `flashBand` | `{from, to}` | none | Version 2. Where the rim flash is drawn, in pixels from the rim (Ember: 3 to 16, over the crossed slice). Without it, a line just outside the rim. |
+| `outline` | `{path, center, specimen}` | none | Version 2. Each slice's drawn outline (Petal's petal): `path` uses absolute `M`, `L`, `C`, `Q` and `Z` commands only (at most 512 characters), with the slice's center line pointing up and (0, 0) `center` pixels from the hub, in a specimen whose pie radius is `specimen`; it is scaled by the pie's radius over `specimen`. Drawing only: the target is still the whole sector. |
+
+The hub's radius, the pie's radius and every slice's sector stay the engine's. Where the looks spec draws its specimen with another hub size (Ember 0.36 of the radius, Petal 0.207), the theme follows the engine's hub; the spec's hub sizes are listed for tick-tock-pie-engine (`docs/status.md`, Interface needs).
 
 ### `colors`: the tokens
 
-Every token is required, so a theme reads the same in every component.
+The ten version 1 tokens are required, so a theme reads the same in every component. Version 2 adds optional tokens; the renderer gives every component the fallback in brackets when a theme leaves one out.
 
 | Token | Used for |
 |---|---|
@@ -91,6 +103,16 @@ Every token is required, so a theme reads the same in every component.
 | `hubLabel` | The hub's name. |
 | `tick` | Clock ticks. |
 | `link` | Links between the nodes of a chain. |
+| `fill` | Version 2. A slice at rest, over the disc [none]. |
+| `fillEdge` | Version 2. A slice's outline [none]. |
+| `hubEdge` | Version 2. The hub's outline [`surfaceEdge`]. |
+| `tickMinor` | Version 2. The ticks between the boundary ticks [`tick`]. |
+| `flash` | Version 2. The chosen slice's select flash [`accent`]. |
+| `danger`, `dangerLabel` | Version 2. A destructive slice's fill [none] and its icon and label [`label`]. The renderer treats pull slices (menu format version 2, rule 2.14) as destructive. |
+| `shadow` | Version 2. The shadow under the disc [none]. |
+| `fills` | Version 2. A list of 1 to 32 colors, one per slice by slice index, repeating (Petal) [`surface`]. |
+
+The looks spec names some tokens differently: its `disc` is `surface`, `rim` is `surfaceEdge`, `fillStroke` is `fillEdge`, `hubStroke` is `hubEdge`, `hubTitle` is `hubLabel`, `hubSub` is `labelMuted`, `labelOnAccent` is `accentLabel`; the boundary ticks' color is `tick` and the minor ticks' `tickMinor`. Its `dimmed` overlay (the disc's color at 66 percent over the slice) is `shape.dimmedOpacity` (0.34).
 
 ### `texture`: the surface
 
@@ -100,12 +122,13 @@ Every token is required, so a theme reads the same in every component.
 | `opacity` | 0 to 1 | 1 | Of the surface. |
 | `sheen` | 0 to 1 | 0 | Light falling across the surface. |
 | `grain` | 0 to 1 | 0 | Strength of `image` over the surface. Needs `image`. |
-| `backgroundBlur` | 0 to 1 | 0 | A hint to the host: how much to blur what is behind the pie (the glass). The renderer exposes it; the host applies it (KWin's blur, host layer). |
+| `backgroundBlur` | 0 to 1 | 0 | Version 1. A hint to the host: how much to blur what is behind the pie (the glass). |
+| `backdropBlur` | 0 to 64 | none | Version 2. How much to blur what is behind the pie, in logical pixels (Ember: 20). The renderer exposes it as `ThemedLook.backdropBlur` (a version 1 hint maps to 0 to 32 px); the host applies it (KWin's blur, host layer). |
 | `image` | path | none | A texture, tiled across the surface and anchored to the screen so it lies still across slices. |
 
 ### `animation`: opening, aiming and closing
 
-`openStyle` is one of `"bloom"` (Ember: out of the hub), `"unfold"` (Petal: one slice after another, clockwise), `"travel"`, `"swing"`, `"sweep"`, `"draw"` (Orbit, Facet, Analog, Wire; drawn as bloom until built). Then one object per effect, **all required**, so every effect is timed explicitly:
+`openStyle` is one of `"bloom"` (Ember: out of the hub), `"unfold"` (Petal: one slice after another, clockwise), `"travel"`, `"swing"`, `"sweep"`, `"draw"` (Orbit, Facet, Analog, Wire; drawn as bloom until built). Then one object per effect. The version 1 effects are **all required**, so every effect is timed explicitly:
 
 | Effect | Speed setting it follows | Meaning |
 |---|---|---|
@@ -118,7 +141,22 @@ Every token is required, so a theme reads the same in every component.
 | `zoom` | Pie zoom | Each zoom step. |
 | `aimHand` | none | How closely the aim hand trails the pointer; movement that follows the hand has no speed setting (shell settings list). |
 
-Each is `{ "duration": 0 to 2000, "easing": ..., "from": 0 to 1 }`, with `easing` one of `linear`, `in-quad`, `out-quad`, `in-out-quad`, `in-cubic`, `out-cubic` (default), `in-out-cubic`, `out-back`; `from` only on `open`, `close` and `submenu`. **Speed settings scale durations** (shell settings list, "Animation speed": Off 0, Faster 0.5, Fast 0.75, Standard 1, Slow 1.5, Slower 2, per effect over an All effects master); Off makes every effect instant, which covers reduced motion. **No timing ever delays input**: the engine has chosen before anything animates.
+Version 2 adds these effects, each optional; an effect a theme leaves out happens at once (or, where named, uses another effect):
+
+| Effect | Meaning |
+|---|---|
+| `selectFlash` | The chosen slice flashes in `colors.flash`, then the pie closes. |
+| `flip` | A flip slice turns over like a card about its center line to show its new state (rule 2.12). |
+| `aimHandSwing` | The hand swinging to a slice stepped to by keys or a pad (the pointer's own movement uses `aimHand`). |
+| `aimHandFade` | The hand fading in and out. |
+| `submenuLink` | A chain's link drawing on [`submenu`]. |
+| `childRing` | A child ring opening [`submenu`]. |
+| `submenuFold` | Back: the level left folding away. |
+| `submenuRegrow` | Back in a chain: the parent growing back from its node, after its `delay`. |
+| `controlSlicesOut` | A control opening in the pie's place: the slices going (and coming back after it). |
+| `controlIn`, `controlBackOrbit` | The control blooming in after its `delay`, and the way back from it. Drawn by tick-tock-controls, which reads them from the theme. |
+
+Each effect is `{ "duration": 0 to 2000, "easing": ..., "from": 0 to 1 }`, with `easing` one of `linear`, `in-quad`, `out-quad`, `in-out-quad`, `in-cubic`, `out-cubic` (default), `in-out-cubic`, `out-back`, and in version 2 also `"cubic-bezier(x1, y1, x2, y2)"` as in CSS (x from 0 to 1, y from -2 to 3, so an overshoot can be written). In version 1, `from` is only on `open`, `close` and `submenu`: where the scale starts, or for `close` where it ends. Version 2 adds, on any effect: `to` (`close`: the scale it ends at, wins over `from`), `opacityFrom` (the opacity at the start, or for `close` at the end; 0 by default on `open`, `close` and `submenu`, 1 elsewhere), `delay` (0 to 2000 ms), `stagger` and `each` (one slice after another, clockwise from 12 o'clock: milliseconds between starts, 0 to 500, and each slice's own duration) and `fromDistance` (slices start this many pixels from the hub's center). **Speed settings scale durations** (shell settings list, "Animation speed": Off 0, Faster 0.5, Fast 0.75, Standard 1, Slow 1.5, Slower 2, per effect over an All effects master); Off makes every effect instant, which covers reduced motion. **No timing ever delays input**: the engine has chosen before anything animates.
 
 ### `sounds`: feedback and ambiance
 
@@ -132,13 +170,16 @@ Each is `{ "duration": 0 to 2000, "easing": ..., "from": 0 to 1 }`, with `easing
 }
 ```
 
-`feedback` maps events to `{ "file", "volume" }`; an event without a sound is silent. Events (case study p. 63): `open` (a pie is summoned), `aim` (the aim crosses into a slice: the tick), `select`, `back`, `cancel`, `submenu`, `detent` (each detent of a dial), `notch` (the pull past the rim locks), `flip`, `notificationArrive`, `notificationFold`, `timepieceDodge`, `timepieceWake`. Unknown events warn and are ignored. `ambiance` is a loop for the Table (rule 1.18), played by the Table, not by the pie.
+`feedback` maps events to `{ "file", "volume" }`; an event without a sound is silent. Events (case study p. 63): `open` (a pie is summoned), `aim` (the aim crosses into a slice: the tick), `select`, `back`, `cancel`, `submenu`, `detent` (each step of a dial; the looks spec's `dial` sound), `notch` (a detent dial's stop, and the pull past the rim locking into its notch, with the haptic click), `flip` (a flip slice switching on, and off unless `flipOff` is set), `flipOff` (version 2), `notificationArrive` (the looks spec's `notification`), `notificationFold`, `timepieceDodge`, `timepieceWake`. Unknown events warn and are ignored. `ambiance` is a loop for the Table (rule 1.18), played by the Table, not by the pie.
+
+Version 2 adds `loudness` to a sound: the loudness its file is mastered to, in LUFS at full system volume (momentary, ITU-R BS.1770, for feedback; integrated for the ambiance), -70 to 0. It is a record for the people making and checking a theme; the renderer plays the file at `volume` as before (default 1), so the file itself carries the level.
 
 A theme's `volume` is its own mix, under the person's levels: the shell multiplies it by the All sounds master, the feedback or ambiance volume and the event's own level (shell settings list, "Sound"). The rules that stay fixed (rule 1.18) are the host's: every sound has a visual partner (the theme's `rimFlash` for `aim`, the fill and fold for `select`, the opening for `open`), the shell is silent behind fullscreen apps and in Do not disturb, and it ducks under playing media. Files are WAV in version 1, because the playback path, Qt Multimedia's `QSoundEffect`, plays WAV with no decoder in between (latency measured in `docs/status.md`). Kando's sound themes are the precedent (a file and a volume per event); Kando's pitch ranges are left out because the playback path cannot vary pitch.
 
 ## Reading rules and versions
 
-- `format` must be `"org.ticktock.theme"`; `version` must be a whole number from 1. A **newer version is refused whole**, never half read.
+- `format` must be `"org.ticktock.theme"`; `version` must be a whole number from 1. A **newer version is refused whole**, never half read: a version 1 reader refuses a version 2 document.
+- A version 2 key in a version 1 document is unknown there: it warns and is ignored, and a `cubic-bezier` easing refuses the document (it is not a version 1 easing).
 - A missing required key, a value out of its range, an unknown enum value, a bad color or an unsafe path refuses the document, with every reason listed.
 - **Unknown keys warn and are ignored** (as in the menu format), so a version 1 reader can read a later minor addition safely. Keys that reach into order or behavior are never "unknown": they refuse the document.
 - A future version that adds a required key, or changes a meaning, raises `version`.
@@ -165,34 +206,71 @@ PieView {
 }
 ```
 
-- `Theme` reads a theme through the core's reader and exposes its tokens; `status` is `Ready` or `Error` with `errorString`. A look given a theme that is not ready draws Ember.
+- `Theme` reads a theme through the core's reader and exposes its tokens (version 2 tokens resolved to their fallbacks) and its `formatVersion`; `status` is `Ready` or `Error` with `errorString`. A look given a theme that is not ready draws Ember.
+- `ThemedLook.backdropBlur` is the blur the host should apply behind the pie, in logical pixels.
 - `ThemedLook` is the look: it follows tick-tock-pie-engine's look contract. Name the `Theme` something other than `theme` in the enclosing scope (`theme: theme` binds the property to itself).
 - `FeedbackSounds` (`ThemedLook.sounds`) plays the feedback sounds and reports each one through `played()`, also when muted or built without Qt Multimedia.
 - `ThemeIcon` draws a freedesktop icon, tinting monochrome icons with a theme color; `TextureFill` paints a theme texture.
 - `Theme.ambiance` is `{url, volume}` for the Table to loop.
 
+## Version history
+
+| Version | Date | Change |
+|---|---|---|
+| 1 | 2026-11-29 | First version (milestone M6). |
+| 2 | 2026-11-30 | The looks spec (artbook edition 5.13): `cubic-bezier` easings; `to`, `opacityFrom`, `delay`, `stagger`, `each`, `fromDistance` on effects; the effects `selectFlash`, `flip` (rule 2.12), `aimHandSwing`, `aimHandFade`, `submenuLink`, `childRing`, `submenuFold`, `submenuRegrow`, `controlSlicesOut`, `controlIn`, `controlBackOrbit`; the shape keys `discOuter`, `sliceInset`, `dimmedOpacity`, `aimedScale`, `ticks.band`, `ticks.boundary`, `handArc`, `labels`, `shadow`, `flashBand`, `outline`; the color tokens `fill`, `fillEdge`, `hubEdge`, `tickMinor`, `flash`, `danger`, `dangerLabel`, `shadow`, `fills`; `texture.backdropBlur`; the sound event `flipOff` and a sound's `loudness`. Additive: every version 1 document reads unchanged. A version number rather than a minor addition, because version 1 readers refuse curves and values they do not know rather than ignore them. |
+
 ## The shipped themes
 
-| Theme | Shape | Color | Texture | Motion | Sound | Source |
-|---|---|---|---|---|---|---|
-| **Ember** (default) | Glass disc with 60 clock ticks, hub, aim hand | Dark glass, one warm amber accent | Smoked glass with a sheen; blur behind | Bloom out of the hub, 280 ms from 55% | Glass ticks as the aim crosses each slice, a soft chime on select; ambiance: a low, warm room tone | Rule 1.17; artbook pp. 27 to 29; motion studies |
-| **Petal** (the second theme, the prototype; in the repository for the second-theme test, not shipped in release 1) | Separate rounded petals, gaps between | Light paper, ink labels, burnt-orange accent | Matte paper grain | Petals unfold clockwise, 440 ms | A paper rustle on open, a muted pluck per slice; ambiance: a light breeze through leaves | Artbook pp. 27 and 28 |
+Release 1 ships **Ember** only (rule 1.17; maintainer decision 2026-11-30). **Petal** stays in the repository as the second-theme test's theme and is not installed.
 
-The artbook names these looks and describes them in words; the plates carry their exact colors and sizes. Until the plates are read off (see `docs/status.md`, Open points), the **hex values, sizes and the timings marked as guesses are placeholders**, and the **sounds are placeholders** generated by `tools/generate-theme-assets.py` from the artbook's descriptions (the default theme's actual sounds are an open point, case study p. 63).
+Ember's values are the **looks spec's** (artbook edition 5.13, tick-tock-shell `docs/design/looks-spec.md` and `looks-spec.json`, plates pp. 27 to 29), final: those the book draws, and those set by approval on 30 Nov 2026 (marked "approved"). Where each value in `themes/ember/theme.json` comes from:
 
-| Value | Source |
+| Ember value | Looks spec |
 |---|---|
-| Ember: open 280 ms from 55%, out-cubic | Sourced: artbook p. 28, motion studies (shown value) |
-| Ember: close 220 ms; aim fill 120 / drain 180 ms; rim flash 320 ms; hub label 180 ms | Motion studies, guesses (authored 110, 60/90, 160, 90 ms, shown doubled) |
-| Ember: submenu 280 ms from 55% | Guess: the bloom again |
-| Ember: zoom 120 ms; aim hand 50 ms | PLACEHOLDER, no source |
-| Petal: open 440 ms | Sourced: artbook p. 28 |
-| Petal: close 350 ms, from 30% | PLACEHOLDER (Ember's close-to-open ratio) |
-| Petal: colors | PLACEHOLDER from the Paper palette's words (p. 29), since Petal's own colors are only on its plate |
-| Every hex value, gap, rounding, tick size and volume | PLACEHOLDER |
+| `shape.discOuter` 1.129 | shapes.ember.geometry.discOuter (R + 18 at R 140) |
+| `shape.sliceInset` 6 | geometry.sliceInner: hub + 6 px |
+| `shape.sliceGap` 1.4 | geometry.gapDeg |
+| `shape.cornerRadius` 0 | geometry.cornerRadius |
+| `shape.edgeWidth` 1.5 | geometry.rimWidth; colors.rim and colors.hubStroke at 1.5 px |
+| `shape.ticks`: 60, band 9 to 14 width 1, boundary 4 to 14 width 2, round caps | geometry.ticks (perTurn, minor, boundary, cap) |
+| `shape.handArc`: depth 5, spanFraction 0.45, maxHalfSpan 30, notch 1 to 9, 8° | geometry.hand |
+| `shape.labels`: icon 2.4, aimedIcon 2.16, aimedName 0.74 | geometry.iconSize |
+| `shape.labels.size` 14 | **Not in the spec** (it gives sizes as multiples of the label size): read off plate p. 27, about 14 px at R 140. Open point. |
+| `shape.dimmedOpacity` 0.34 | dimmedOpacity; colors.dimmed (the same dim layer) |
+| `shape.shadow`: 1.02, blur 0.08, offsetY 0.05 | colors.shadow |
+| `shape.flashBand` 3 to 16 | effects.rimFlash band (approved) |
+| `colors.surface` #0e1118 with `texture.opacity` 0.84 | colors.disc rgba(14,17,24,0.84); texture.opacity |
+| `colors.surfaceEdge` #ffffff1a | colors.rim |
+| `colors.fill` #ffffff0b, `fillEdge` #ffffff12 | colors.fill, colors.fillStroke |
+| `colors.label` #e9edf3, `accent` #ffb23f, `accentLabel` #0e1116 | colors.label, accent, labelOnAccent |
+| `colors.hub` #151a23, `hubEdge` #ffffff1f, `hubLabel` #ffffff, `labelMuted` #e9edf399 | colors.hub, hubStroke, hubTitle, hubSub |
+| `colors.tick` #ffffff8c, `tickMinor` #ffffff2e | geometry.ticks boundary and minor colors |
+| `colors.danger` #ff5a5a1a, `dangerLabel` #ff8a8a | colors.danger |
+| `colors.shadow` #00000073 | colors.shadow.color |
+| `colors.flash` #fff3dc | effects.selectFlash color (approved) |
+| `colors.link` #ffb23f99 | **Not in the spec**: the accent at 60 percent, a PLACEHOLDER. Open point. |
+| `texture`: glass, no sheen, no grain | texture.kind: translucency only, no grain image |
+| `texture.backdropBlur` 20 | backdropBlur (approved) |
+| `animation.open` 280 ms, ease-out, from 0.55, opacity from 0 | motion (bloom) |
+| `animation.close` 220 ms, ease-in, to 0.73, opacity to 0 | effects.close (approved) |
+| `animation.selectFlash` 180 ms, ease-out | effects.selectFlash (approved) |
+| `animation.aimFill` 120, `aimDrain` 180 ms, ease-out | effects.aimFill, aimDrain (approved) |
+| `animation.rimFlash` 320 ms, ease-out | effects.rimFlash (approved; its haptic pulse, 240 ms, is the haptics owner's) |
+| `animation.zoom` 240 ms, ease-out | effects.zoomStep (approved; the factor 1.12 is the engine's `zoomStep`) |
+| `animation.aimHand` 50 ms linear, `aimHandSwing` 280 ms with overshoot, `aimHandFade` 160 ms | effects.aimHand (approved; fade's curve not given: ease-out) |
+| `animation.submenu` 280 ms, `submenuLink` 320, `childRing` 400, `submenuFold` 300, `submenuRegrow` 200 + 280 ms | effects.submenuBloom (approved; the node's and the fold's scale and the fold's curve not given: the bloom's 55 percent and ease-in) |
+| `animation.controlSlicesOut` 180, `controlIn` 80 + 280, `controlBackOrbit` 440 ms | effects.controlSwap (approved; curves not given: ease-in, ease-out, ease-in-out) |
+| `animation.flip` 360 ms, ease-in-out | effects.flip (approved) |
+| `animation.hubLabel` 180 ms, out-quad | **Not in the spec**: the motion studies' guess (90 ms, doubled). Open point. |
+| Sounds, each event | sound.ember (descriptions and loudness targets; approved): open -28, aim -30, select -24, back -32, cancel -34, submenu -30, dial (`detent`) -34, notch -27, flip (on and off) -28, notification (`notificationArrive`) -20 LUFS; ambiance -42 LUFS integrated |
+
+**Ember's sounds** are synthesized from the spec's descriptions by `tools/generate-theme-assets.py` and mastered to its loudness targets; the script prints the measured loudness. Every one is simple enough to synthesize well (glass ticks, taps, a click, a breath of filtered noise, chimes), and synthesis keeps them reproducible and licence-clean. Candidates for recorded or sound-designed assets, if listening finds the synthesis thin: the soft chime, the two-note notification chime and the warm room tone. Listening on real speakers is on tick-tock-shell's Linux machine checklist.
+
+**Petal** follows the spec where the spec covers it: its colors (a fill per petal), the petal outline, `aimedScale` 1.12, the gap and rim width, the dimmed petal (34 percent), the paper grain (fractal noise, 2 octaves, seed 3, warm brown, opacity 0.1; drawn with a value-noise stand-in for SVG's turbulence) and the opening (440 ms, each petal 176 ms, 33 ms apart, from 10 px out, scale 0.3, opacity 0, clockwise from 12). Its close, aim and zoom timings and its sounds stay PLACEHOLDERs: the spec does not give them per theme, and Petal does not ship.
 
 The other shipped looks in the settings list (Tidepool, Graphite, Paper, Signal) are palettes on Ember's shape (artbook p. 29, "Color alone can carry a theme"); they are color-only themes in this format and come next.
 
 ## Open points
 
-Listed with their placeholders in `docs/status.md`. In short: the pack file's format and what a pack may carry beyond this (fonts, icon sets, haptic patterns); whether packs may ever run code; whether the shell follows the Plasma color scheme and accent; the default sounds and their volumes; the plates' exact colors and sizes; the shape families still to draw.
+Listed with their placeholders in `docs/status.md`. In short: the pack file's format and what a pack may carry beyond this (fonts, icon sets, haptic patterns); whether packs may ever run code; whether the shell follows the Plasma color scheme and accent; Ember's label size, link color and hub label timing, which the spec does not give; the shape families still to draw.

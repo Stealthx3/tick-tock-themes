@@ -34,6 +34,8 @@ class Theme : public QObject
     Q_PROPERTY(QString themeVersion READ themeVersion NOTIFY loaded)
     Q_PROPERTY(QString license READ license NOTIFY loaded)
     Q_PROPERTY(QString description READ description NOTIFY loaded)
+    /// The theme document's format version (1 or 2; 0 when not loaded).
+    Q_PROPERTY(int formatVersion READ formatVersion NOTIFY loaded)
 
     /// disc ("glass-disc", "petals", ...), hub ("disc", "ring"), sliceGap,
     /// cornerRadius, edgeWidth, aimHandWidth, ticks {count, majorEvery, length, width}.
@@ -65,6 +67,7 @@ public:
     QStringList warnings() const;
     QString themeId() const;
     QString name() const;
+    int formatVersion() const;
     QString author() const;
     QString themeVersion() const;
     QString license() const;

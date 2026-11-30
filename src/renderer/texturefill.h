@@ -35,6 +35,15 @@ class TextureFill : public QQuickPaintedItem
     Q_PROPERTY(qreal innerTo MEMBER m_it WRITE setInnerTo NOTIFY changed)
     /// Rounds the corners: the sector grows by this much on every side.
     Q_PROPERTY(qreal cornerRadius MEMBER m_corner WRITE setCornerRadius NOTIFY changed)
+    /// Instead of the sector: a slice outline (theme format version 2,
+    /// `shape.outline`), absolute M, L, C, Q and Z commands, drawn at
+    /// (outlineX, outlineY), turned so its up points `outlineAngle` degrees
+    /// clockwise from 12 o'clock, and scaled by `outlineScale`.
+    Q_PROPERTY(QString outline MEMBER m_outline WRITE setOutline NOTIFY changed)
+    Q_PROPERTY(qreal outlineX MEMBER m_ox WRITE setOutlineX NOTIFY changed)
+    Q_PROPERTY(qreal outlineY MEMBER m_oy WRITE setOutlineY NOTIFY changed)
+    Q_PROPERTY(qreal outlineAngle MEMBER m_oa WRITE setOutlineAngle NOTIFY changed)
+    Q_PROPERTY(qreal outlineScale MEMBER m_os WRITE setOutlineScale NOTIFY changed)
     /// Strength of the texture, 0 to 1.
     Q_PROPERTY(qreal strength MEMBER m_strength WRITE setStrength NOTIFY changed)
     /// True when the texture actually drew something (a loaded image and a sector).
@@ -55,6 +64,13 @@ public:
     void setInnerTo(qreal v);
     void setCornerRadius(qreal v);
     void setStrength(qreal v);
+    void setOutline(const QString &v);
+    void setOutlineX(qreal v);
+    void setOutlineY(qreal v);
+    void setOutlineAngle(qreal v);
+    void setOutlineScale(qreal v);
+    /// Parses an outline path (absolute M, L, C, Q, Z); empty when it is not one.
+    static QPainterPath parseOutline(const QString &path);
     bool isReady() const;
 
     void paint(QPainter *painter) override;
@@ -68,6 +84,8 @@ private:
 
     QUrl m_source;
     QImage m_image;
+    QString m_outline;
+    qreal m_ox = 0, m_oy = 0, m_oa = 0, m_os = 1;
     qreal m_cx = 0, m_cy = 0, m_ro = 0, m_ri = 0, m_of = 0, m_ot = 0, m_if = 0, m_it = 0, m_corner = 0, m_strength = 1;
     QPainterPath m_path; ///< In parent coordinates.
 };

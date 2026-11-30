@@ -6,6 +6,7 @@
 #include <QHash>
 #include <QPainter>
 #include <QPainterPathStroker>
+#include <QTransform>
 
 namespace
 {
@@ -108,6 +109,99 @@ void TextureFill::setStrength(qreal v)
     Q_EMIT changed();
 }
 
+void TextureFill::setOutline(const QString &v)
+{
+    if (v == m_outline)
+        return;
+    m_outline = v;
+    rebuild();
+    Q_EMIT changed();
+}
+void TextureFill::setOutlineX(qreal v)
+{
+    set(m_ox, v);
+}
+void TextureFill::setOutlineY(qreal v)
+{
+    set(m_oy, v);
+}
+void TextureFill::setOutlineAngle(qreal v)
+{
+    set(m_oa, v);
+}
+void TextureFill::setOutlineScale(qreal v)
+{
+    set(m_os, v);
+}
+
+QPainterPath TextureFill::parseOutline(const QString &path)
+{
+    QPainterPath p;
+    QString text = path;
+    text.replace(QLatin1Char(','), QLatin1Char(' '));
+    // Split letters from numbers.
+    QStringList tokens;
+    QString current;
+    for (const QChar ch : text) {
+        if (ch.isLetter() || ch.isSpace()) {
+            if (!current.isEmpty())
+                tokens << current;
+            current.clear();
+            if (ch.isLetter())
+                tokens << QString(ch);
+        } else if ((ch == QLatin1Char('-') || ch == QLatin1Char('+')) && !current.isEmpty()) {
+            tokens << current;
+            current = ch;
+        } else {
+            current += ch;
+        }
+    }
+    if (!current.isEmpty())
+        tokens << current;
+    QChar command;
+    QList<qreal> numbers;
+    auto flush = [&]() -> bool {
+        const int need = command == QLatin1Char('M') || command == QLatin1Char('L') ? 2 : command == QLatin1Char('C') ? 6 : command == QLatin1Char('Q') ? 4 : 0;
+        if (need == 0)
+            return numbers.isEmpty();
+        if (numbers.isEmpty() || numbers.size() % need != 0)
+            return false;
+        for (qsizetype i = 0; i < numbers.size(); i += need) {
+            const qreal *n = numbers.constData() + i;
+            if (command == QLatin1Char('M') && i == 0)
+                p.moveTo(n[0], n[1]);
+            else if (command == QLatin1Char('M') || command == QLatin1Char('L'))
+                p.lineTo(n[0], n[1]);
+            else if (command == QLatin1Char('C'))
+                p.cubicTo(n[0], n[1], n[2], n[3], n[4], n[5]);
+            else
+                p.quadTo(n[0], n[1], n[2], n[3]);
+        }
+        return true;
+    };
+    for (const QString &t : tokens) {
+        if (t.size() == 1 && t.at(0).isLetter()) {
+            if (!command.isNull() && !flush())
+                return {};
+            command = t.at(0);
+            numbers.clear();
+            if (command == QLatin1Char('Z'))
+                p.closeSubpath();
+            else if (command != QLatin1Char('M') && command != QLatin1Char('L') && command != QLatin1Char('C') && command != QLatin1Char('Q'))
+                return {};
+            continue;
+        }
+        bool ok = false;
+        const qreal v = t.toDouble(&ok);
+        if (!ok || command.isNull())
+            return {};
+        numbers << v;
+    }
+    if (!command.isNull() && !flush())
+        return {};
+    return p;
+}
+
 bool TextureFill::isReady() const
 {
     return !m_image.isNull() && !m_path.isEmpty();
@@ -116,7 +210,13 @@ bool TextureFill::isReady() const
 void TextureFill::rebuild()
 {
     QPainterPath p;
-    if (m_ro > m_ri && m_ro > 0) {
+    if (!m_outline.isEmpty()) {
+        QTransform t;
+        t.translate(m_ox, m_oy);
+        t.rotate(m_oa);
+        t.scale(m_os, m_os);
+        p = t.map(parseOutline(m_outline));
+    } else if (m_ro > m_ri && m_ro > 0) {
         // QPainterPath angles: degrees counterclockwise from 3 o'clock.
         const QRectF outer(m_cx - m_ro, m_cy - m_ro, 2 * m_ro, 2 * m_ro);
         const QRectF inner(m_cx - m_ri, m_cy - m_ri, 2 * m_ri, 2 * m_ri);

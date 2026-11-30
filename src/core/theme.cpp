@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QString>
+#include <QStringList>
 
 #include <algorithm>
 #include <cctype>
@@ -43,6 +44,7 @@ class Reader
 {
 public:
     ThemeReadResult result;
+    int version = 1; ///< The document's format version.
 
     void error(const std::string &where, const std::string &what)
     {
@@ -73,13 +75,16 @@ public:
     }
 
     /// Warns about keys outside `known`.
-    void checkKeys(const QJsonObject &o, const std::string &where, std::initializer_list<const char *> known)
+    void checkKeys(const QJsonObject &o, const std::string &where, std::initializer_list<const char *> known, std::initializer_list<const char *> sinceV2 = {})
     {
+        std::vector<const char *> all(known);
+        if (version >= 2)
+            all.insert(all.end(), sinceV2.begin(), sinceV2.end());
         for (auto it = o.begin(); it != o.end(); ++it) {
             const std::string key = str(it.key());
             if (behaviorKeys().count(key))
                 continue; // already an error
-            if (std::none_of(known.begin(), known.end(), [&](const char *k) { return key == k; }))
+            if (std::none_of(all.begin(), all.end(), [&](const char *k) { return key == k; }))
                 warn(where.empty() ? key : where + "." + key, "unknown key, ignored");
         }
     }
@@ -168,6 +173,60 @@ public:
         return fallback.value_or(options.begin()->second);
     }
 
+    /// A version 2 color: absent is fine.
+    std::optional<Color> optionalColor(const QJsonObject &o, const char *key, const std::string &where)
+    {
+        if (version < 2 || !o.contains(QLatin1String(key)))
+            return std::nullopt;
+        return color(o, key, where);
+    }
+
+    /// A version 2 number: absent is fine.
+    std::optional<double> optionalNumber(const QJsonObject &o, const char *key, const std::string &where, double lo, double hi)
+    {
+        if (version < 2 || !o.contains(QLatin1String(key)))
+            return std::nullopt;
+        return number(o, key, where, lo, hi, std::nullopt);
+    }
+
+    RimBand rimBand(const QJsonObject &parent, const char *key, const std::string &where, bool withWidth)
+    {
+        const QJsonObject o = object(parent, key, where);
+        const std::string at = where + key + ".";
+        if (withWidth)
+            checkKeys(o, where + key, {"from", "to", "width"});
+        else
+            checkKeys(o, where + key, {"from", "to"});
+        RimBand b;
+        b.from = number(o, "from", at, -200, 200, std::nullopt);
+        b.to = number(o, "to", at, -200, 200, std::nullopt);
+        if (withWidth)
+            b.width = number(o, "width", at, 0, 8, 1.0);
+        if (b.to < b.from)
+            error(where + key, "\"to\" must not be less than \"from\"");
+        return b;
+    }
+
+    /// "cubic-bezier(x1, y1, x2, y2)" as in CSS: x in 0 to 1.
+    bool bezier(const std::string &text, std::array<double, 4> &out)
+    {
+        const std::string head = "cubic-bezier(";
+        if (text.rfind(head, 0) != 0 || text.back() != ')')
+            return false;
+        std::string inner = text.substr(head.size(), text.size() - head.size() - 1);
+        std::replace(inner.begin(), inner.end(), ',', ' ');
+        const QStringList parts = QString::fromStdString(inner).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        if (parts.size() != 4)
+            return false;
+        for (int i = 0; i < 4; ++i) {
+            bool ok = false;
+            out[size_t(i)] = parts[i].toDouble(&ok);
+            if (!ok || !std::isfinite(out[size_t(i)]))
+                return false;
+        }
+        return out[0] >= 0 && out[0] <= 1 && out[2] >= 0 && out[2] <= 1 && out[1] >= -2 && out[1] <= 3 && out[3] >= -2 && out[3] <= 3;
+    }
+
     Color color(const QJsonObject &o, const char *key, const std::string &where)
     {
         const QJsonValue v = o.value(QLatin1String(key));
@@ -211,14 +270,22 @@ public:
     Motion motion(const QJsonObject &parent, const char *key, const std::string &where, bool withFrom)
     {
         Motion m;
+        if (withFrom)
+            m.opacityFrom = 0; // open, close and submenu fade, as in version 1
         const QJsonObject o = object(parent, key, where);
         const std::string at = where + key + ".";
         if (withFrom)
-            checkKeys(o, where + key, {"duration", "easing", "from"});
+            checkKeys(o, where + key, {"duration", "easing", "from"}, {"to", "opacityFrom", "delay", "stagger", "each", "fromDistance"});
         else
-            checkKeys(o, where + key, {"duration", "easing"});
+            checkKeys(o, where + key, {"duration", "easing"}, {"from", "to", "opacityFrom", "delay", "stagger", "each", "fromDistance"});
         m.duration = int(std::lround(number(o, "duration", at, 0, 2000, std::nullopt)));
-        m.easing = choice<Easing>(o, "easing", at,
+        const QJsonValue curve = o.value(QLatin1String("easing"));
+        if (version >= 2 && curve.isString() && curve.toString().startsWith(QLatin1String("cubic-bezier"))) {
+            m.easing = Easing::Bezier;
+            if (!bezier(str(curve.toString()), m.bezier))
+                error(at + "easing", "must be \"cubic-bezier(x1, y1, x2, y2)\" with x1 and x2 from 0 to 1");
+        } else
+            m.easing = choice<Easing>(o, "easing", at,
                                   {{"linear", Easing::Linear},
                                    {"in-quad", Easing::InQuad},
                                    {"out-quad", Easing::OutQuad},
@@ -228,17 +295,34 @@ public:
                                    {"in-out-cubic", Easing::InOutCubic},
                                    {"out-back", Easing::OutBack}},
                                   Easing::OutCubic);
-        if (withFrom)
+        if (withFrom || version >= 2)
             m.from = number(o, "from", at, 0, 1, 0.0);
+        if (version >= 2) {
+            m.to = optionalNumber(o, "to", at, 0, 1);
+            m.opacityFrom = number(o, "opacityFrom", at, 0, 1, m.opacityFrom);
+            m.delay = int(std::lround(number(o, "delay", at, 0, 2000, 0.0)));
+            m.stagger = int(std::lround(number(o, "stagger", at, 0, 500, 0.0)));
+            m.each = int(std::lround(number(o, "each", at, 0, 2000, 0.0)));
+            m.fromDistance = optionalNumber(o, "fromDistance", at, 0, 200);
+        }
         return m;
+    }
+
+    /// A version 2 effect: absent means at once.
+    std::optional<Motion> optionalMotion(const QJsonObject &parent, const char *key, const std::string &where)
+    {
+        if (version < 2 || !parent.contains(QLatin1String(key)))
+            return std::nullopt;
+        return motion(parent, key, where, false);
     }
 
     Sound sound(const QJsonObject &o, const std::string &where)
     {
-        checkKeys(o, where, {"file", "volume"});
+        checkKeys(o, where, {"file", "volume"}, {"loudness"});
         Sound s;
         s.file = file(o, "file", where + ".", true, {".wav"});
         s.volume = number(o, "volume", where + ".", 0, 1, 1.0);
+        s.loudness = optionalNumber(o, "loudness", where + ".", -70, 0);
         return s;
     }
 };
@@ -274,6 +358,8 @@ std::string_view soundEventKey(SoundEvent event)
         return "timepieceDodge";
     case SoundEvent::TimepieceWake:
         return "timepieceWake";
+    case SoundEvent::FlipOff:
+        return "flipOff";
     }
     return {};
 }
@@ -322,6 +408,64 @@ std::string formatColor(const Color &c)
     return s;
 }
 
+bool isSimpleOutline(std::string_view p)
+{
+    if (p.empty() || p.size() > 512)
+        return false;
+    // Each command letter takes a fixed count of numbers (Z none), repeated.
+    int expect = -1; // numbers per group for the current command
+    int numbers = 0;
+    bool started = false;
+    size_t i = 0;
+    auto finish = [&]() { return expect <= 0 ? numbers == 0 : numbers > 0 && numbers % expect == 0; };
+    while (i < p.size()) {
+        const char ch = p[i];
+        if (ch == ' ' || ch == ',' || ch == '\n' || ch == '\t') {
+            ++i;
+            continue;
+        }
+        if (std::isalpha(static_cast<unsigned char>(ch))) {
+            if (started && !finish())
+                return false;
+            switch (ch) {
+            case 'M':
+            case 'L':
+                expect = 2;
+                break;
+            case 'C':
+                expect = 6;
+                break;
+            case 'Q':
+                expect = 4;
+                break;
+            case 'Z':
+                expect = 0;
+                break;
+            default:
+                return false;
+            }
+            if (!started && ch != 'M')
+                return false;
+            started = true;
+            numbers = 0;
+            ++i;
+            continue;
+        }
+        // A number: optional sign, digits, optional fraction.
+        size_t j = i;
+        if (p[j] == '-' || p[j] == '+')
+            ++j;
+        const size_t digits = j;
+        while (j < p.size() && (std::isdigit(static_cast<unsigned char>(p[j])) || p[j] == '.'))
+            ++j;
+        if (j == digits || !started || expect == 0)
+            return false;
+        ++numbers;
+        i = j;
+    }
+    return started && finish();
+}
+
 bool isSafeThemePath(std::string_view p)
 {
     if (p.empty() || p.front() == '/' || p.find('\\') != std::string_view::npos || p.find(':') != std::string_view::npos)
@@ -359,7 +503,7 @@ ThemeReadResult readTheme(std::string_view json)
         return std::move(r.result);
     }
     const QJsonValue version = root.value(QLatin1String("version"));
-    if (!version.isDouble() || version.toDouble() != std::floor(version.toDouble()) || version.toInt() < 1) {
+    if (!version.isDouble() || version.toDouble() != std::floor(version.toDouble()) || version.toDouble() < 1) {
         r.error("version", "must be a whole number from 1");
         return std::move(r.result);
     }
@@ -368,10 +512,12 @@ ThemeReadResult readTheme(std::string_view json)
         return std::move(r.result);
     }
 
+    r.version = version.toInt();
     r.scanForBehavior(root, "");
     r.checkKeys(root, "", {"format", "version", "id", "name", "author", "themeVersion", "license", "description", "shape", "colors", "texture", "animation", "sounds"});
 
     Theme t;
+    t.formatVersion = r.version;
     t.id = r.text(root, "id", "", true);
     if (!t.id.empty()) {
         const bool ok = std::all_of(t.id.begin(), t.id.end(), [](char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '-'; })
@@ -388,7 +534,8 @@ ThemeReadResult readTheme(std::string_view json)
     // Shape.
     {
         const QJsonObject o = r.object(root, "shape", "");
-        r.checkKeys(o, "shape", {"disc", "hub", "sliceGap", "cornerRadius", "edgeWidth", "ticks", "aimHandWidth"});
+        r.checkKeys(o, "shape", {"disc", "hub", "sliceGap", "cornerRadius", "edgeWidth", "ticks", "aimHandWidth"},
+                    {"discOuter", "sliceInset", "dimmedOpacity", "aimedScale", "handArc", "labels", "shadow", "flashBand", "outline"});
         const std::string at = "shape.";
         t.shape.disc = r.choice<DiscShape>(o, "disc", at,
                                            {{"glass-disc", DiscShape::GlassDisc},
@@ -405,19 +552,78 @@ ThemeReadResult readTheme(std::string_view json)
         t.shape.aimHandWidth = r.number(o, "aimHandWidth", at, 0, 8, 0.0);
         if (o.contains(QLatin1String("ticks"))) {
             const QJsonObject k = r.object(o, "ticks", at);
-            r.checkKeys(k, "shape.ticks", {"count", "majorEvery", "length", "width"});
+            r.checkKeys(k, "shape.ticks", {"count", "majorEvery", "length", "width"}, {"band", "boundary"});
             const std::string kt = "shape.ticks.";
             t.shape.ticks.count = int(std::lround(r.number(k, "count", kt, 0, 120, std::nullopt)));
             t.shape.ticks.majorEvery = int(std::lround(r.number(k, "majorEvery", kt, 0, 60, 0.0)));
             t.shape.ticks.length = r.number(k, "length", kt, 0, 0.5, 0.1);
             t.shape.ticks.width = r.number(k, "width", kt, 0, 8, 1.0);
+            if (r.version >= 2 && k.contains(QLatin1String("band")))
+                t.shape.ticks.band = r.rimBand(k, "band", kt, false);
+            if (r.version >= 2 && k.contains(QLatin1String("boundary")))
+                t.shape.ticks.boundary = r.rimBand(k, "boundary", kt, true);
+        }
+        if (r.version >= 2) {
+            t.shape.discOuter = r.number(o, "discOuter", at, 1, 1.5, 1.0);
+            t.shape.sliceInset = r.number(o, "sliceInset", at, 0, 20, 0.0);
+            t.shape.dimmedOpacity = r.number(o, "dimmedOpacity", at, 0.1, 1, 0.35);
+            t.shape.aimedScale = r.number(o, "aimedScale", at, 1, 1.5, 1.0);
+            if (o.contains(QLatin1String("handArc"))) {
+                const QJsonObject h = r.object(o, "handArc", at);
+                r.checkKeys(h, "shape.handArc", {"depth", "spanFraction", "maxHalfSpan", "notchFrom", "notchTo", "notchWidth"});
+                const std::string ht = "shape.handArc.";
+                HandArc a;
+                a.depth = r.number(h, "depth", ht, 0, 20, std::nullopt);
+                a.spanFraction = r.number(h, "spanFraction", ht, 0, 0.5, std::nullopt);
+                a.maxHalfSpan = r.number(h, "maxHalfSpan", ht, 0, 90, std::nullopt);
+                a.notchFrom = r.number(h, "notchFrom", ht, -20, 40, 0.0);
+                a.notchTo = r.number(h, "notchTo", ht, -20, 40, 0.0);
+                a.notchWidth = r.number(h, "notchWidth", ht, 0, 30, 0.0);
+                t.shape.handArc = a;
+            }
+            if (o.contains(QLatin1String("labels"))) {
+                const QJsonObject l = r.object(o, "labels", at);
+                r.checkKeys(l, "shape.labels", {"size", "icon", "aimedIcon", "aimedName"});
+                const std::string lt = "shape.labels.";
+                Labels a;
+                a.size = r.number(l, "size", lt, 6, 40, std::nullopt);
+                a.icon = r.number(l, "icon", lt, 0.5, 5, std::nullopt);
+                a.aimedIcon = r.number(l, "aimedIcon", lt, 0.5, 5, a.icon);
+                a.aimedName = r.number(l, "aimedName", lt, 0, 3, 0.0);
+                t.shape.labels = a;
+            }
+            if (o.contains(QLatin1String("shadow"))) {
+                const QJsonObject d = r.object(o, "shadow", at);
+                r.checkKeys(d, "shape.shadow", {"size", "blur", "offsetY"});
+                const std::string dt = "shape.shadow.";
+                Shadow a;
+                a.size = r.number(d, "size", dt, 0.5, 1.5, std::nullopt);
+                a.blur = r.number(d, "blur", dt, 0, 0.5, 0.0);
+                a.offsetY = r.number(d, "offsetY", dt, -0.5, 0.5, 0.0);
+                t.shape.shadow = a;
+            }
+            if (o.contains(QLatin1String("flashBand")))
+                t.shape.flashBand = r.rimBand(o, "flashBand", at, false);
+            if (o.contains(QLatin1String("outline"))) {
+                const QJsonObject l = r.object(o, "outline", at);
+                r.checkKeys(l, "shape.outline", {"path", "center", "specimen"});
+                const std::string lt = "shape.outline.";
+                Outline a;
+                a.path = r.text(l, "path", lt, true);
+                if (!a.path.empty() && !isSimpleOutline(a.path))
+                    r.error("shape.outline.path", "must use only absolute M, L, C, Q and Z commands with numbers, at most 512 characters");
+                a.center = r.number(l, "center", lt, 0, 1000, std::nullopt);
+                a.specimen = r.number(l, "specimen", lt, 1, 1000, std::nullopt);
+                t.shape.outline = a;
+            }
         }
     }
 
     // Colors: every token is required, so a theme reads the same everywhere.
     {
         const QJsonObject o = r.object(root, "colors", "");
-        r.checkKeys(o, "colors", {"surface", "surfaceEdge", "label", "labelMuted", "accent", "accentLabel", "hub", "hubLabel", "tick", "link"});
+        r.checkKeys(o, "colors", {"surface", "surfaceEdge", "label", "labelMuted", "accent", "accentLabel", "hub", "hubLabel", "tick", "link"},
+                    {"fill", "fillEdge", "hubEdge", "tickMinor", "flash", "danger", "dangerLabel", "shadow", "fills"});
         const std::string at = "colors.";
         t.colors.surface = r.color(o, "surface", at);
         t.colors.surfaceEdge = r.color(o, "surfaceEdge", at);
@@ -429,12 +635,33 @@ ThemeReadResult readTheme(std::string_view json)
         t.colors.hubLabel = r.color(o, "hubLabel", at);
         t.colors.tick = r.color(o, "tick", at);
         t.colors.link = r.color(o, "link", at);
+        t.colors.fill = r.optionalColor(o, "fill", at);
+        t.colors.fillEdge = r.optionalColor(o, "fillEdge", at);
+        t.colors.hubEdge = r.optionalColor(o, "hubEdge", at);
+        t.colors.tickMinor = r.optionalColor(o, "tickMinor", at);
+        t.colors.flash = r.optionalColor(o, "flash", at);
+        t.colors.danger = r.optionalColor(o, "danger", at);
+        t.colors.dangerLabel = r.optionalColor(o, "dangerLabel", at);
+        t.colors.shadow = r.optionalColor(o, "shadow", at);
+        if (r.version >= 2 && o.contains(QLatin1String("fills"))) {
+            const QJsonValue v = o.value(QLatin1String("fills"));
+            const QJsonArray a = v.toArray();
+            if (!v.isArray() || a.isEmpty() || a.size() > 32)
+                r.error("colors.fills", "must be a list of 1 to 32 colors");
+            for (qsizetype i = 0; i < a.size(); ++i) {
+                const auto c = a.at(i).isString() ? parseColor(str(a.at(i).toString())) : std::nullopt;
+                if (!c)
+                    r.error("colors.fills[" + std::to_string(i) + "]", "must be a color, \"#rrggbb\" or \"#rrggbbaa\"");
+                else
+                    t.colors.fills.push_back(*c);
+            }
+        }
     }
 
     // Texture.
     {
         const QJsonObject o = r.object(root, "texture", "");
-        r.checkKeys(o, "texture", {"material", "opacity", "sheen", "grain", "backgroundBlur", "image"});
+        r.checkKeys(o, "texture", {"material", "opacity", "sheen", "grain", "backgroundBlur", "image"}, {"backdropBlur"});
         const std::string at = "texture.";
         t.texture.material = r.choice<Material>(
             o, "material", at, {{"glass", Material::Glass}, {"matte", Material::Matte}, {"flat", Material::Flat}, {"metal", Material::Metal}}, std::nullopt);
@@ -442,6 +669,7 @@ ThemeReadResult readTheme(std::string_view json)
         t.texture.sheen = r.number(o, "sheen", at, 0, 1, 0.0);
         t.texture.grain = r.number(o, "grain", at, 0, 1, 0.0);
         t.texture.backgroundBlur = r.number(o, "backgroundBlur", at, 0, 1, 0.0);
+        t.texture.backdropBlur = r.optionalNumber(o, "backdropBlur", at, 0, 64);
         t.texture.image = r.file(o, "image", at, false, {".png", ".jpg", ".jpeg", ".webp", ".svg"});
         if (t.texture.grain > 0 && t.texture.image.empty())
             r.error("texture.grain", "needs texture.image");
@@ -450,7 +678,9 @@ ThemeReadResult readTheme(std::string_view json)
     // Animation: every effect is timed explicitly.
     {
         const QJsonObject o = r.object(root, "animation", "");
-        r.checkKeys(o, "animation", {"openStyle", "open", "close", "aimFill", "aimDrain", "rimFlash", "hubLabel", "submenu", "zoom", "aimHand"});
+        r.checkKeys(o, "animation", {"openStyle", "open", "close", "aimFill", "aimDrain", "rimFlash", "hubLabel", "submenu", "zoom", "aimHand"},
+                    {"selectFlash", "flip", "aimHandSwing", "aimHandFade", "submenuLink", "childRing", "submenuFold", "submenuRegrow", "controlSlicesOut",
+                     "controlIn", "controlBackOrbit"});
         const std::string at = "animation.";
         t.animation.openStyle = r.choice<OpenStyle>(o, "openStyle", at,
                                                     {{"bloom", OpenStyle::Bloom},
@@ -469,6 +699,17 @@ ThemeReadResult readTheme(std::string_view json)
         t.animation.submenu = r.motion(o, "submenu", at, true);
         t.animation.zoom = r.motion(o, "zoom", at, false);
         t.animation.aimHand = r.motion(o, "aimHand", at, false);
+        t.animation.selectFlash = r.optionalMotion(o, "selectFlash", at);
+        t.animation.flip = r.optionalMotion(o, "flip", at);
+        t.animation.aimHandSwing = r.optionalMotion(o, "aimHandSwing", at);
+        t.animation.aimHandFade = r.optionalMotion(o, "aimHandFade", at);
+        t.animation.submenuLink = r.optionalMotion(o, "submenuLink", at);
+        t.animation.childRing = r.optionalMotion(o, "childRing", at);
+        t.animation.submenuFold = r.optionalMotion(o, "submenuFold", at);
+        t.animation.submenuRegrow = r.optionalMotion(o, "submenuRegrow", at);
+        t.animation.controlSlicesOut = r.optionalMotion(o, "controlSlicesOut", at);
+        t.animation.controlIn = r.optionalMotion(o, "controlIn", at);
+        t.animation.controlBackOrbit = r.optionalMotion(o, "controlBackOrbit", at);
     }
 
     // Sounds: optional per event; feedback and ambiance (rule 1.18).
@@ -479,7 +720,9 @@ ThemeReadResult readTheme(std::string_view json)
         for (auto it = fb.begin(); it != fb.end(); ++it) {
             const std::string key = str(it.key());
             const std::string where = "sounds.feedback." + key;
-            const auto event = soundEventFromKey(key);
+            auto event = soundEventFromKey(key);
+            if (event == SoundEvent::FlipOff && r.version < 2)
+                event.reset(); // a version 2 event
             if (!event) {
                 if (!behaviorKeys().count(key))
                     r.warn(where, "unknown sound event, ignored");
