@@ -1,27 +1,71 @@
 # Status
 
-## Milestone M0 (Groundwork): done, in review
+## Check first: feedback-sound latency (measured 2026-11-29)
 
-Pull request from branch `m0-groundwork`:
+**Result: Qt Multimedia's `QSoundEffect` is fast enough, and as fast as driving PipeWire directly, when Qt plays through PipeWire (Qt 6.10 and later; Qt 6.12 in the lab).** In both cases, the delay from an event to its sound leaving the PipeWire graph is decided by the graph's quantum, not by the API: on average about half a quantum, and never more than one. Qt over PulseAudio (`pipewire-pulse`) adds about one more quantum. The theme renderer therefore plays feedback with `QSoundEffect` (renderer layer, Qt only, no new dependency) and does not need its own PipeWire client.
 
-- CMake skeleton with the layer split (plan section 4): a core target (`src/core`, `TickTock::ThemesCore`, C++ standard library only), a renderer QML module (`src/renderer`, `org.ticktock.themes` on Qt Quick, linking the core). All of it is a placeholder: the core only reports its version, and the QML module only exposes it as `ModuleInfo.coreVersion`.
-- One placeholder test (`tick-tock-themes.core.version`).
-- An exported, versioned CMake package: `find_package(TickTockThemes 0.1 REQUIRED)`; `tests/consumer` checks it after install.
-- CI: `plasma-free` jobs on Arch Linux containers, and a REUSE lint job.
-- Build and test commands in `CLAUDE.md`; workstation standards (lab, PII, phone alerts) set up.
+Measured in the lab guest, with no audio device: a headless PipeWire 1.6.12 with a null sink at 48 kHz, in an Arch image with Qt 6.12.1 (`tools/sound-latency`, run by `scripts/lab.sh run 'tools/sound-latency/run-in-lab.sh 40'`). A PipeWire capture stream on the sink's monitor timestamps the first sample of a 10 ms click; the "event" is the moment just before `play()`. 40 trials each, in milliseconds:
 
-Checked in the lab guest (2026-11-29): builds and passes its test on its own and inside the tick-tock-shell integration build, with no Plasma installed; the installed package is found by `tests/consumer`.
+| Graph quantum (frames at 48 kHz) | Direct PipeWire stream | `QSoundEffect`, PipeWire backend | `QSoundEffect`, PulseAudio backend |
+|---|---|---|---|
+| 1024 (21.3 ms, the VM's default) | median 10.1, p95 19.8, max 20.9 | median 10.7, p95 20.1, max 20.8 (2 of 40 plays never sounded) | median 23.2, p95 31.2, max 32.1 |
+| 256 (5.3 ms) | median 2.4, p95 4.5, max 5.3 | median 2.5, p95 5.0, max 5.0 | median 3.6, p95 5.7, max 8.1 |
+| 64 (1.3 ms) | median 0.7, p95 1.3, max 2.7 | median 0.9, p95 1.0, max 1.9 | median 0.9, p95 0.9, max 1.7 |
+
+Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forward:
+
+- **The quantum matters most.** At PipeWire's usual default of 1024 frames, feedback is up to 21 ms late in the graph alone, before the device adds its own buffer. A quantum of 256 keeps it under about 5 ms. Whether the shell should ask for a small quantum for its feedback stream (for example `PIPEWIRE_LATENCY=256/48000`, or a node property), at what cost in power, is an open point below.
+- **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
+- **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
+
+## Milestone M6 (themes): theme format, default look and second theme, in review
+
+Branch `m6-theme-format`. **Exit check passed in the lab:** the second-theme test (`tick-tock-themes.renderer.second_theme`) shows the same strokes choosing the same items in Ember and in Petal; `docs/theme-format.md` is up for review by tick-tock-shell.
+
+What this project now has:
+
+- **The theme format, version 1** (`docs/theme-format.md`, `src/core/theme.h`): shape, color tokens, texture, animation per effect and feedback and ambiance sounds, plus pack metadata. Nothing in it can name a slice, an order, a direction, a hit size, an action, an input or code; documents carrying such keys are refused at any depth (rule 1.19). Newer versions are refused, unknown keys warn, paths must stay inside the theme folder.
+- **The default look, Ember** (rule 1.17): a smoked glass disc with 60 clock ticks, a hub, one warm amber accent, an aim hand that follows the pointer, the rim flash on each crossing, the bloom out of the hub (280 ms from 55%).
+- **The second theme, Petal** (artbook pp. 27 and 28): separate rounded petals of matte paper with a grain, a burnt-orange accent, petals unfolding clockwise (440 ms), a paper rustle on open and a muted pluck per slice, a breeze as ambiance. It changes shape, color, texture, animation and sound.
+- **The renderer** (`org.ticktock.themes`): `Theme` (loads a theme), `ThemedLook` (the look for the engine's `PieView`, through the geometry and look split), `FeedbackSounds` (plays the theme's sounds with `QSoundEffect`), `ThemeIcon` (icons first, monochrome icons tinted), `TextureFill` (textures).
+- **The engine side:** tick-tock-pie-engine pull request 4, *Geometry and look split* (merged): `PieView` hosts a look, the old placeholder becomes `PlaceholderLook`, `PieController.pointer` for the aim hand, and the look contract in its `docs/looks.md`.
+- **Menu format version 2** (tick-tock-pie-engine pull request 5): `ThemedLook` leaves reels and controls (and the levels they replace) to tick-tock-controls, shows flip slices' state and plays the `flip` sound on a toggle.
+- **Tests:** `core.theme_format` (shipped themes read cleanly and differ in all five; 14 kinds of order or behavior keys refused; versions; paths; ranges) and `renderer.second_theme`: both themes draw a real pie and get real mouse events through a stand-in for tick-tock-input's `PieInputArea`; 72 strokes, 36 in each pie mode (every direction fast during the opening and slow after it, far out to the screen edge, two- and three-level submenus, hover and click, keys, back, zoom in and out, an edge fan, cancel) give identical results, the same feedback events sound with each theme's own files, and each theme's opening ends with every slice drawn in the engine's direction (within 1°). With the engine's controls example (menu format version 2), flips and a dial behave the same in both themes, and the themed look draws neither a control nor the level it replaced.
+
+Checked in the lab (2026-11-29): builds and passes on all three images, arch-plasma-free (no Qt Multimedia: silent build), arch-plasma (Plasma 6.8.3, Qt 6.12) and ubuntu-plasma (6.6 LTS); the installed package works from `tests/consumer`. Frames of both themes were rendered through OpenGL (Mesa) in a nested `kwin_wayland --virtual` and looked at.
 
 ## Next
 
-After M1: the theme format (owned by this project).
+- Tidepool, Graphite, Paper and Signal: the remaining shipped looks, color-only themes on Ember's shape (artbook p. 29).
+- Theme packs (single file) and the theme receiver; settings for every component; rearranging and replacing slices; Favorites (plan section 5.11).
+- The other shape families (Orbit, Facet, Analog, Wire) once they are wanted.
 
 ## Open points
 
-- See the release 1 plan, section 10, for design points this component touches.
-- Placeholder names chosen at M0 by the integration session, not by a design document: CMake package `TickTockThemes`, targets `TickTock::ThemesCore`, QML URI `org.ticktock.themes`. To confirm or rename before other projects depend on them.
-- Toolchain minimums (CMake 3.24, Qt 6.8, KDE Frameworks 6.13) are the lowest that Debian 13 brings; whether release 1 needs lower or higher ones follows from the 6.6 LTS question (plan section 10).
+Questions the design documents do not answer; each has a marked placeholder in code or data (`PLACEHOLDER` or `GUESS` comments, and the placeholder table in `docs/theme-format.md`).
+
+1. **Artbook plates needed as images: pp. 27, 28 and 29** (the six shape specimens, the motion and sound frames, the five palettes). The text names the looks in words only; their exact colors, gaps, rounding, tick sizes and hub sizes are on the plates. Every hex value and size in `themes/*/theme.json` is a placeholder until then.
+2. **Which second theme ships.** The prototype is **Petal**, because it is the only look besides Ember that the artbook describes in shape, texture, motion and sound (pp. 27 and 28). The settings list's shipped looks (Tidepool, Graphite, Paper, Signal) are palettes only (p. 29), so none of them could carry the prototype alone. Whether Petal, or any of the six shape specimens, ships in release 1 is for the decision log. **Petal's colors** borrow the Paper palette's words (frosted white, ink labels, burnt orange) until its plate is read.
+3. **Default sounds and volumes** (case study p. 63, still open). The shipped sounds are placeholders synthesized from the artbook's words by `tools/generate-theme-assets.py`. Events the artbook does not describe are silent: Ember's open, back, cancel and submenu; Petal's select, back, cancel and submenu; every theme's dial, notch, flip, notification and Timepiece sounds. Theme volumes (0.25 to 0.7) are guesses.
+4. **Timings without a source:** Ember's zoom step (120 ms) and aim hand lag (50 ms); Petal's close (350 ms from 30%); the submenu bloom reusing the opening. Ember's close, aim fill and drain, rim flash and hub label are the motion studies' guesses (doubled to Standard).
+5. **Theme packs:** the single-file format, and whether packs also carry fonts, icon sets and haptic patterns (decision log "Theme packs"). Version 1 assumes **packs cannot run code: data and assets only** (an open row of the decision log); the format has no way to carry code.
+6. **Following the Plasma color scheme and accent** (decision log "Themes"): not done; themes carry their own colors.
+7. **Icons:** monochrome icons are tinted with the theme's label color (an interpretation of how Plasma recolors Breeze's symbolic icons); full-color icons keep their colors. Kirigami's `Icon` could replace `ThemeIcon` once the renderer takes KDE Frameworks.
+8. **Glass blur behind the pie:** `texture.backgroundBlur` is a hint for the host (KWin's blur), not applied yet; the pie's host is open (tick-tock-pie-engine open point 10).
+9. **Shape families not drawn yet** (Orbit, Facet, Analog, Wire): the format names them; the look draws them as the glass disc.
+10. **The hubless fan** (tick-tock-pie-engine pull request 3, merged): `ThemedLook` hides the hub when a level is `hubless`, but does not draw the plate that takes its place yet.
+11. **Feedback quantum:** whether the shell asks PipeWire for a small quantum (about 256 frames) for feedback sounds, which keeps them under about 5 ms in the graph, or lives with the session's default (often 1024, up to 21 ms). A technical choice with a power cost; no design document sets a latency target.
+12. **Flip slices** (menu format version 2) show their on state as the accent fill and an accent outline when aimed; they fade rather than turn over like a card (the placeholder's turn has no theme timing yet: the format has no `flip` effect). A toggle plays the theme's `flip` sound (silent in both shipped themes).
+13. **Dimmed slices** keep the placeholder's 35% opacity (rule 2.30 says dimmed, not how much).
+14. Technical note: `ShapePath.fillItem` (Qt 6.8+) drew nothing in the lab, neither on the software backend nor on OpenGL, so textures are painted by `TextureFill` (QPainter), which works on every backend.
+15. Placeholder names chosen at M0 by the integration session, not by a design document: CMake package `TickTockThemes`, targets `TickTock::ThemesCore`, QML URI `org.ticktock.themes`. To confirm or rename before other projects depend on them.
+16. Toolchain minimums (CMake 3.24, Qt 6.8, KDE Frameworks 6.13) are the lowest that Debian 13 brings; whether release 1 needs lower or higher ones follows from the 6.6 LTS question (plan section 10).
 
 ## Interface needs
 
-- None recorded yet.
+- **tick-tock-shell: review `docs/theme-format.md`** (theme format version 1, a shared interface), in this project's M6 pull request.
+- **tick-tock-pie-engine:** the geometry and look split (pull request 4, merged) is what `ThemedLook` builds on; the second-theme test pins the engine at its merge commit (`cmake/pie-engine.cmake`). Pull request 3's hubless drawing lives in `PlaceholderLook.qml`.
+- **tick-tock-shell, `ci/install-deps.sh`:** add Qt Multimedia (`qt6-multimedia` on Arch, `qt6-multimedia-dev` on Ubuntu) so the integration build plays feedback sounds; without it the themes build is silent, by design.
+- **Components that draw pies** (home, context pies, Timepiece, windows, Table): draw with `PieView { look: Component { ThemedLook { theme: ... } } }`; the shell owns the one active `Theme` and the sound and speed settings.
+- **tick-tock-table:** plays `Theme.ambiance` (a loop with its volume) on the Table.
+- **tick-tock-shell, Linux machine checklist:** on real hardware with a sound card, measure the feedback delay end to end (input event to sound at the speaker, for example with a microphone at the speaker and the click of a key), at the session's default quantum and at 256; check whether `QSoundEffect` drops plays at quantum 1024 as it did twice in the lab; look at Ember and Petal on a real GPU at 100% and 200% scale.

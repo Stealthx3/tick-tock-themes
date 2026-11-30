@@ -1,0 +1,486 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// Milestone M6's exit check, the second-theme test (case study p. 63): the
+// same strokes choose the same items in Ember and in Petal, a theme that
+// changes shape, color, texture, animation and sound (rule 1.19: themes never
+// change slice order or how the pie behaves).
+//
+// Each theme draws a real pie: the engine's PieController and PieView with
+// ThemedLook as its look, in a window that gets real mouse events. A stand-in
+// for tick-tock-input's PieInputArea sits on top and hands the pointer to the
+// engine, never to the look. The strokes run at the shell's Standard speed,
+// fast ones while the opening is still animating, slow ones after it.
+//
+// TICKTOCK_THEMES_SNAPSHOT_DIR=<dir> also saves frames of both themes to look at.
+
+#include <QDir>
+#include <QFile>
+#include <QIcon>
+#include <QQmlComponent>
+#include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QSGRendererInterface>
+#include <QTest>
+#include <QtMath>
+
+namespace
+{
+constexpr QPoint Center(640, 400);
+
+/// Repeater delegates are visual children, not QObject children.
+QQuickItem *findItem(QQuickItem *in, const QString &name)
+{
+    for (QQuickItem *child : in->childItems()) {
+        if (child->objectName() == name)
+            return child;
+        if (QQuickItem *found = findItem(child, name))
+            return found;
+    }
+    return nullptr;
+}
+
+QPoint toward(QPoint from, double angle, double distance)
+{
+    const double r = qDegreesToRadians(angle - 90);
+    return {int(std::lround(from.x() + distance * std::cos(r))), int(std::lround(from.y() + distance * std::sin(r)))};
+}
+
+const char *Scene = R"(
+    import QtQuick
+    import org.ticktock.pieengine
+    import org.ticktock.themes
+    Window {
+        id: win
+        width: 1280; height: 800; visible: true
+        color: "#4d5866"
+        required property string themeName
+        property string menuJson
+        property int mode: PieController.NodeChain
+        property var activations: []
+        property var played: []
+        property var toggles: []
+        property alias controller: pie
+        property alias view: view
+        property alias theme: currentTheme
+        Theme { id: currentTheme; source: win.themeName }
+        PieController {
+            id: pie
+            screen: Qt.rect(0, 0, 1280, 800)
+            onActivated: (path, actionType, actionArgs) => win.activations.push(path.join("/"))
+            onToggled: (path, checked, binding, actionType, actionArgs) => win.toggles.push(path.join("/") + "=" + checked)
+        }
+        PieView {
+            id: view
+            anchors.fill: parent
+            controller: pie
+            motionScale: 1
+            look: Component { ThemedLook { theme: currentTheme } }
+        }
+        Connections {
+            target: view.lookItem ? view.lookItem.sounds : null
+            function onPlayed(event, url, volume, audible) { win.played.push(event + " " + url) }
+        }
+        // Stand-in for tick-tock-input's PieInputArea: a press on the empty
+        // desktop summons the pie held (like a context press), and from then
+        // on the pointer goes to the engine. The right button goes back.
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onPressed: (m) => {
+                if (m.button === Qt.RightButton) { pie.back(); return }
+                if (!pie.open) pie.summonJson(win.menuJson, m.x, m.y, win.mode, true, true)
+                else pie.pointerPressed(m.x, m.y)
+            }
+            onPositionChanged: (m) => pie.pointerMoved(m.x, m.y)
+            onReleased: (m) => { if (m.button === Qt.LeftButton) pie.pointerReleased(m.x, m.y) }
+        }
+        function summonHover(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, true, false) }
+    }
+)";
+} // namespace
+
+class SecondThemeTest : public QObject
+{
+    Q_OBJECT
+
+    struct Run {
+        QStringList choices; ///< One line per stroke: what it chose and where the pie was left.
+        QStringList soundEvents; ///< Which feedback events sounded, in order.
+        QStringList soundFiles; ///< And with which files.
+    };
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        m_engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
+        QFile f(QStringLiteral(TEST_MENU));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        m_menu = QString::fromUtf8(f.readAll());
+    }
+
+    // The exit check.
+    void sameStrokesChooseTheSameItems()
+    {
+        const Run ember = runStrokes(QStringLiteral("ember"));
+        if (QTest::currentTestFailed())
+            return;
+        const Run petal = runStrokes(QStringLiteral("petal"));
+        if (QTest::currentTestFailed())
+            return;
+
+        for (int i = 0; i < qMax(ember.choices.size(), petal.choices.size()); ++i) {
+            const QString e = ember.choices.value(i), p = petal.choices.value(i);
+            if (e != p)
+                qWarning("stroke %d: Ember %s, Petal %s", i, qPrintable(e), qPrintable(p));
+        }
+        QCOMPARE(petal.choices, ember.choices);
+        for (const QString &c : ember.choices)
+            qInfo("%s", qPrintable(c));
+        // The same feedback events sound in both themes, each with its own
+        // sounds; events a theme has no sound for stay silent in both runs.
+        QCOMPARE(petal.soundEvents.filter(QStringLiteral("aim")), ember.soundEvents.filter(QStringLiteral("aim")));
+        QVERIFY(!ember.soundEvents.filter(QStringLiteral("aim")).isEmpty());
+        QVERIFY(ember.soundFiles.filter(QStringLiteral("glass-tick.wav")).size() > 0);
+        QVERIFY(petal.soundFiles.filter(QStringLiteral("muted-pluck.wav")).size() > 0);
+        QVERIFY(petal.soundFiles.filter(QStringLiteral("glass-tick.wav")).isEmpty());
+        QVERIFY(ember.soundEvents.contains(QStringLiteral("select"))); // Ember's soft chime
+        QVERIFY(petal.soundEvents.contains(QStringLiteral("open"))); // Petal's paper rustle
+
+        // A few strokes whose result is known, so "the same" is also "right".
+        auto line = [&](const QString &name) {
+            for (const QString &c : ember.choices) {
+                if (c.startsWith(name + QLatin1String(": ")))
+                    return c.mid(name.size() + 2);
+            }
+            return QString();
+        };
+        QCOMPARE(line(QStringLiteral("chain flick 1 fast")), QStringLiteral("windows | closed"));
+        QCOMPARE(line(QStringLiteral("chain flick 3 slow")), QStringLiteral("table | closed"));
+        QCOMPARE(line(QStringLiteral("chain flick 7 fast")), QStringLiteral("favorites | closed"));
+        QCOMPARE(line(QStringLiteral("chain flick 6 fast")), QStringLiteral("- | open 1 levels, hub Home")); // Music is dimmed: it takes no aim and nothing runs (rule 2.30)
+        QCOMPARE(line(QStringLiteral("chain stroke up, then 120")), QStringLiteral("apps/files | closed"));
+        QCOMPARE(line(QStringLiteral("chain stroke 225, then 90, then 0")), QStringLiteral("settings/sound/output | closed"));
+        QCOMPARE(line(QStringLiteral("chain hover click 4")), QStringLiteral("power | closed"));
+        QCOMPARE(line(QStringLiteral("ring flick 2 fast")), QStringLiteral("context | closed"));
+    }
+
+    // Every opening ends on the same layout (artbook p. 28): once a theme's
+    // opening has run, each slice is drawn in the engine's direction for it.
+    void openingsEndOnTheSameLayout_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::newRow("ember") << QStringLiteral("ember");
+        QTest::newRow("petal") << QStringLiteral("petal");
+    }
+    void openingsEndOnTheSameLayout()
+    {
+        QFETCH(QString, name);
+        QScopedPointer<QObject> root(create(name));
+        QVERIFY(root);
+        QObject *pie = root->property("controller").value<QObject *>();
+        auto *view = root->property("view").value<QQuickItem *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        QTest::qWait(700); // longer than either theme's opening
+
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        QVERIFY(look);
+        QCOMPARE(look->property("activeTheme").value<QObject *>()->property("name").toString(), name == QLatin1String("ember") ? QStringLiteral("Ember") : QStringLiteral("Petal"));
+        const QVariantList slices = pie->property("levels").toList().at(0).toMap().value(QStringLiteral("slices")).toList();
+        QCOMPARE(slices.size(), 8);
+        for (int i = 0; i < slices.size(); ++i) {
+            auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY2(slice, qPrintable(QStringLiteral("slice %1").arg(i)));
+            auto *mark = findItem(slice, QStringLiteral("mark"));
+            QVERIFY(mark);
+            QCOMPARE(slice->opacity() > 0.3, true);
+            const QPointF c = mark->mapToScene(QPointF(mark->width() / 2, mark->height() / 2));
+            const double drawn = std::fmod(qRadiansToDegrees(std::atan2(c.y() - Center.y(), c.x() - Center.x())) + 90 + 360, 360);
+            const double engine = slices.at(i).toMap().value(QStringLiteral("center")).toDouble();
+            double diff = std::fabs(drawn - engine);
+            diff = std::min(diff, 360 - diff);
+            QVERIFY2(diff < 1.0, qPrintable(QStringLiteral("slice %1 drawn at %2°, engine %3°").arg(i).arg(drawn).arg(engine)));
+        }
+    }
+
+    // Menu format version 2: flip slices and a dial behave the same in both
+    // themes, and a control opened in the pie's place is not drawn by the
+    // themed look (tick-tock-controls draws it).
+    void controlsBehaveTheSame()
+    {
+        QStringList results[2];
+        int k = 0;
+        for (const QString &name : {QStringLiteral("ember"), QStringLiteral("petal")}) {
+            QScopedPointer<QObject> root(create(name));
+            QVERIFY(root);
+            auto *window = qobject_cast<QQuickWindow *>(root.data());
+            QVERIFY(QTest::qWaitForWindowExposed(window));
+            QFile f(QStringLiteral(TEST_CONTROLS_MENU));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            root->setProperty("menuJson", QString::fromUtf8(f.readAll()));
+            QObject *pie = root->property("controller").value<QObject *>();
+            pie->setProperty("controlsAvailable", true);
+            auto *view = root->property("view").value<QQuickItem *>();
+            QVariant ok;
+            QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+            QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+            // Mute (3 o'clock) on, Do not disturb (9 o'clock) off, Mute off again.
+            for (const double a : {90.0, 270.0, 90.0}) {
+                QTest::mouseMove(window, toward(Center, a, 110));
+                QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, a, 110));
+                QTest::qWait(50);
+            }
+            results[k] << root->property("toggles").toStringList();
+            results[k] << QStringLiteral("hub %1").arg(pie->property("hubLabel").toString());
+            // Volume (12 o'clock): a dial in the pie's place.
+            QTest::mouseMove(window, toward(Center, 0, 110));
+            QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, 0, 110));
+            QTest::qWait(400);
+            const QVariantList levels = pie->property("levels").toList();
+            results[k] << QStringLiteral("open %1, control %2, levels %3").arg(pie->property("open").toBool()).arg(pie->property("controlActive").toBool()).arg(levels.size());
+            auto *look = view->property("lookItem").value<QQuickItem *>();
+            for (int i = 0; i < levels.size(); ++i) {
+                const QVariantMap lv = levels.at(i).toMap();
+                const bool elsewhere = lv.value(QStringLiteral("hidden")).toBool() || lv.value(QStringLiteral("form")).toInt() >= 4; // Reel, Control
+                auto *drawn = findItem(look, QStringLiteral("level-%1").arg(i));
+                QVERIFY(drawn);
+                QCOMPARE(drawn->isVisible(), !elsewhere);
+                results[k] << QStringLiteral("level %1 form %2 drawn %3").arg(i).arg(lv.value(QStringLiteral("form")).toInt()).arg(drawn->isVisible());
+            }
+            ++k;
+        }
+        for (const QString &line : results[0])
+            qInfo("%s", qPrintable(line));
+        QCOMPARE(results[1], results[0]);
+        QVERIFY(results[0].contains(QStringLiteral("mute=true")));
+    }
+
+    // A theme that cannot be read never leaves the pie undrawn: the look
+    // falls back to the default, Ember.
+    void anUnreadableThemeFallsBackToEmber()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("no-such-theme")));
+        QVERIFY(root);
+        QObject *theme = root->property("theme").value<QObject *>();
+        QCOMPARE(theme->property("status").toInt(), 2); // Theme.Error
+        QVERIFY(theme->property("errorString").toString().contains(QLatin1String("no theme called")));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QCOMPARE(look->property("activeTheme").value<QObject *>()->property("name").toString(), QStringLiteral("Ember"));
+    }
+
+    void snapshots()
+    {
+        const QByteArray dir = qgetenv("TICKTOCK_THEMES_SNAPSHOT_DIR");
+        if (dir.isEmpty())
+            QSKIP("set TICKTOCK_THEMES_SNAPSHOT_DIR to save frames");
+        QDir().mkpath(QString::fromLocal8Bit(dir));
+        // Icons as Plasma shows them (offscreen has no platform icon theme).
+        if (QIcon::themeName().isEmpty() || QIcon::themeName() == QLatin1String("hicolor"))
+            QIcon::setThemeName(QStringLiteral("breeze"));
+        for (const QString &name : {QStringLiteral("ember"), QStringLiteral("petal")}) {
+            QScopedPointer<QObject> root(create(name));
+            QVERIFY(root);
+            auto *window = qobject_cast<QQuickWindow *>(root.data());
+            QVERIFY(QTest::qWaitForWindowExposed(window));
+            qInfo("scene graph: %s, graphics API %d", qPrintable(QQuickWindow::sceneGraphBackend()), int(window->rendererInterface()->graphicsApi()));
+            QObject *pie = root->property("controller").value<QObject *>();
+            auto *view = root->property("view").value<QQuickItem *>();
+            // Slow motion for the opening frames (10, 35 and 100 percent, as on artbook p. 28).
+            view->setProperty("motionScale", 10);
+            const int open = name == QLatin1String("ember") ? 2800 : 4400;
+            QVariant ok;
+            QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y()));
+            QTest::qWait(open / 10);
+            window->grabWindow().save(QStringLiteral("%1/%2-open-10.png").arg(QString::fromLocal8Bit(dir), name));
+            QTest::qWait(open * 25 / 100);
+            window->grabWindow().save(QStringLiteral("%1/%2-open-35.png").arg(QString::fromLocal8Bit(dir), name));
+            QTest::qWait(open * 70 / 100);
+            view->setProperty("motionScale", 1);
+            QTest::mouseMove(window, toward(Center, 90 + 22.5 * 0.4, 130)); // Table... aimed at 3 o'clock's neighbor
+            QTest::mouseMove(window, toward(Center, 135, 130));
+            QTest::qWait(400);
+            window->grabWindow().save(QStringLiteral("%1/%2-aimed.png").arg(QString::fromLocal8Bit(dir), name));
+            // A node chain: into Settings, aimed at Sound.
+            QMetaObject::invokeMethod(pie, "dismiss");
+            QTest::qWait(500);
+            QTest::mousePress(window, Qt::LeftButton, {}, QPoint(520, 300));
+            QTest::mouseMove(window, toward(QPoint(520, 300), 225, 120));
+            QTest::mouseMove(window, toward(QPoint(520, 300), 225, 260));
+            QTest::qWait(600);
+            const QPoint sub = toward(QPoint(520, 300), 225, 210);
+            QTest::mouseMove(window, toward(sub, 90, 110));
+            QTest::qWait(400);
+            window->grabWindow().save(QStringLiteral("%1/%2-chain.png").arg(QString::fromLocal8Bit(dir), name));
+            QTest::mouseRelease(window, Qt::LeftButton, {}, toward(sub, 90, 110));
+            QTest::qWait(400);
+        }
+    }
+
+private:
+    QObject *create(const QString &themeName)
+    {
+        QQmlComponent component(&m_engine);
+        component.setData(Scene, QUrl(QStringLiteral("file:///second_theme_test.qml")));
+        QObject *root = component.createWithInitialProperties({{QStringLiteral("themeName"), themeName}});
+        if (!root) {
+            qWarning("%s", qPrintable(component.errorString()));
+            return nullptr;
+        }
+        root->setProperty("menuJson", m_menu);
+        return root;
+    }
+
+    Run runStrokes(const QString &themeName)
+    {
+        Run run;
+        QScopedPointer<QObject> root(create(themeName));
+        if (!root) {
+            QTest::qFail("the scene did not load", __FILE__, __LINE__);
+            return run;
+        }
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        if (!QTest::qWaitForWindowExposed(window)) {
+            QTest::qFail("no window", __FILE__, __LINE__);
+            return run;
+        }
+        QObject *theme = root->property("theme").value<QObject *>();
+        if (theme->property("status").toInt() != 1) { // Theme.Ready
+            QTest::qFail(qPrintable(QStringLiteral("theme %1: %2").arg(themeName, theme->property("errorString").toString())), __FILE__, __LINE__);
+            return run;
+        }
+        QObject *pie = root->property("controller").value<QObject *>();
+        const int nodeChain = 0, childRing = 1;
+
+        auto record = [&](const QString &name) {
+            const QStringList chosen = root->property("activations").toStringList();
+            const bool open = pie->property("open").toBool();
+            QString where = QStringLiteral("closed");
+            if (open)
+                where = QStringLiteral("open %1 levels, hub %2").arg(pie->property("levels").toList().size()).arg(pie->property("hubLabel").toString());
+            run.choices << QStringLiteral("%1: %2 | %3").arg(name, chosen.isEmpty() ? QStringLiteral("-") : chosen.join(QLatin1Char(',')), where);
+            if (open)
+                QMetaObject::invokeMethod(pie, "dismiss");
+            root->setProperty("activations", QVariantList());
+            QTest::qWait(400); // let the close run out before the next stroke
+        };
+        // A held stroke: press on the desktop (summons), travel, release.
+        auto stroke = [&](const QList<QPoint> &points, int stepMs) {
+            QTest::mousePress(window, Qt::LeftButton, {}, points.first());
+            for (qsizetype i = 1; i < points.size(); ++i) {
+                if (stepMs > 0)
+                    QTest::qWait(stepMs);
+                QTest::mouseMove(window, points.at(i));
+            }
+            QTest::mouseRelease(window, Qt::LeftButton, {}, points.last());
+        };
+        auto flick = [&](QPoint from, double angle, double distance, int stepMs, int holdMs) {
+            QList<QPoint> pts{from};
+            for (int k = 1; k <= 4; ++k)
+                pts << toward(from, angle, distance * k / 4);
+            QTest::mousePress(window, Qt::LeftButton, {}, from);
+            if (holdMs > 0)
+                QTest::qWait(holdMs);
+            for (qsizetype i = 1; i < pts.size(); ++i) {
+                if (stepMs > 0)
+                    QTest::qWait(stepMs);
+                QTest::mouseMove(window, pts.at(i));
+            }
+            QTest::mouseRelease(window, Qt::LeftButton, {}, pts.last());
+        };
+
+        for (const int mode : {nodeChain, childRing}) {
+            root->setProperty("mode", mode);
+            const QString m = mode == nodeChain ? QStringLiteral("chain") : QStringLiteral("ring");
+            // Every direction, fast (during the opening) and slow (after it).
+            for (int i = 0; i < 8; ++i) {
+                flick(Center, i * 45.0, 120, 0, 0);
+                record(QStringLiteral("%1 flick %2 fast").arg(m).arg(i));
+                flick(Center, i * 45.0, 120, 30, 500);
+                record(QStringLiteral("%1 flick %2 slow").arg(m).arg(i));
+            }
+            // Off-center within a sector, near its edges, and far out to the screen edge (rule 1.12).
+            for (const double a : {45.0 - 21.0, 45.0 + 21.0, 180.0 + 20.0, 315.0 - 20.0}) {
+                flick(Center, a, 330, 0, 0);
+                record(QStringLiteral("%1 flick %2 far").arg(m).arg(a));
+            }
+            // Into a submenu and on: up to Apps, then toward Files (in a node
+            // chain past the commit distance; a child ring reads it its own way).
+            {
+                const QPoint sub = toward(Center, 0, 210);
+                stroke({Center, toward(Center, 0, 100), toward(Center, 0, 230), toward(sub, 120, 60), toward(sub, 120, 120)}, 20);
+                record(QStringLiteral("%1 stroke up, then 120").arg(m));
+            }
+            // Settings, then Sound, then Output: three levels.
+            {
+                const QPoint s1 = toward(Center, 225, 210);
+                const QPoint s2 = toward(s1, 90, 210);
+                stroke({Center, toward(Center, 225, 120), toward(Center, 225, 240), toward(s1, 90, 120), toward(s1, 90, 240), toward(s2, 0, 120)}, 20);
+                record(QStringLiteral("%1 stroke 225, then 90, then 0").arg(m));
+            }
+            // Opened from the keyboard (not held): hover, then click.
+            for (int i = 0; i < 8; i += 2) {
+                QVariant ok;
+                QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y()));
+                QTest::mouseMove(window, toward(Center, i * 45.0 + 10, 60));
+                QTest::mouseMove(window, toward(Center, i * 45.0 + 10, 110));
+                QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, i * 45.0 + 10, 110));
+                record(QStringLiteral("%1 hover click %2").arg(m).arg(i));
+            }
+            // Keys: step three clockwise and choose.
+            {
+                QVariant ok;
+                QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y()));
+                for (int k = 0; k < 3; ++k)
+                    QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+                QMetaObject::invokeMethod(pie, "select");
+                record(QStringLiteral("%1 keys step 3 select").arg(m));
+            }
+            // Into a submenu, back with the right button, then a click.
+            {
+                const QPoint sub = toward(Center, 225, 210);
+                QTest::mousePress(window, Qt::LeftButton, {}, Center);
+                QTest::mouseMove(window, toward(Center, 225, 120));
+                QTest::mouseMove(window, toward(Center, 225, 240));
+                QTest::mouseMove(window, toward(sub, 90, 100));
+                QTest::mouseRelease(window, Qt::LeftButton, {}, toward(sub, 90, 100));
+                QTest::mouseClick(window, Qt::RightButton, {}, toward(sub, 90, 100));
+                QTest::mouseMove(window, toward(Center, 45, 110));
+                QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, 45, 110));
+                record(QStringLiteral("%1 into a submenu, right-click, click 45").arg(m));
+            }
+            // Zoomed in: the same directions choose the same slices (rule 1.15).
+            for (const int notches : {-3, 3}) {
+                QTest::mousePress(window, Qt::LeftButton, {}, Center);
+                QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, notches));
+                QTest::mouseMove(window, toward(Center, 135, 60 * (notches > 0 ? 2.5 : 1.2)));
+                QTest::mouseMove(window, toward(Center, 135, 100 * (notches > 0 ? 2.5 : 1.2)));
+                QTest::mouseRelease(window, Qt::LeftButton, {}, toward(Center, 135, 100 * (notches > 0 ? 2.5 : 1.2)));
+                record(QStringLiteral("%1 zoom %2 flick 3").arg(m).arg(notches));
+            }
+            // At the screen's left edge: an edge fan (rule 1.6).
+            for (const double a : {0.0, 60.0, 90.0, 150.0, 180.0}) {
+                flick(QPoint(20, 400), a, 140, 0, 0);
+                record(QStringLiteral("%1 edge fan %2").arg(m).arg(a));
+            }
+            // Cancel: out and back to the hub, then let go.
+            stroke({Center, toward(Center, 90, 110), toward(Center, 90, 10)}, 20);
+            record(QStringLiteral("%1 cancel in the hub").arg(m));
+        }
+
+        for (const QString &p : root->property("played").toStringList()) {
+            run.soundEvents << p.section(QLatin1Char(' '), 0, 0);
+            run.soundFiles << p.section(QLatin1Char(' '), 1);
+        }
+        return run;
+    }
+
+    QQmlEngine m_engine;
+    QString m_menu;
+};
+
+QTEST_MAIN(SecondThemeTest)
+#include "second_theme_test.moc"

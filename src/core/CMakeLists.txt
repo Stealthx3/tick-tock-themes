@@ -1,7 +1,10 @@
 # SPDX-FileCopyrightText: Tick-Tock contributors
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-add_library(tick_tock_themes_core STATIC version.cpp)
+# Core layer: the theme format (docs/theme-format.md). The C++ standard
+# library, and Qt Core inside the format reader only (its JSON parser); no Qt
+# GUI and no Plasma (KDE foundations p. 10).
+add_library(tick_tock_themes_core STATIC version.cpp theme.cpp)
 add_library(TickTock::ThemesCore ALIAS tick_tock_themes_core)
 set_target_properties(tick_tock_themes_core PROPERTIES
     EXPORT_NAME ThemesCore
@@ -13,10 +16,12 @@ target_include_directories(tick_tock_themes_core PUBLIC
     "$<INSTALL_INTERFACE:${KDE_INSTALL_INCLUDEDIR}/TickTock/Themes>"
 )
 target_compile_features(tick_tock_themes_core PUBLIC cxx_std_20)
+target_link_libraries(tick_tock_themes_core PRIVATE Qt6::Core)
 
 install(TARGETS tick_tock_themes_core EXPORT TickTockThemesTargets ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(FILES
     ticktock_themes.h
+    theme.h
     "${CMAKE_CURRENT_BINARY_DIR}/ticktock_themes_version.h"
     DESTINATION "${KDE_INSTALL_INCLUDEDIR}/TickTock/Themes"
 )

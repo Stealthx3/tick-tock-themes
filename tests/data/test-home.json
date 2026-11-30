@@ -1,0 +1,187 @@
+{
+  "format": "org.ticktock.menu",
+  "version": 1,
+  "menu": {
+    "id": "home",
+    "label": "Home",
+    "description": "Test menu",
+    "items": [
+      {
+        "id": "apps",
+        "label": "Apps",
+        "icon": "applications-all",
+        "items": [
+          {
+            "id": "recent",
+            "label": "Recent",
+            "icon": "document-open-recent",
+            "action": {
+              "type": "test.choose",
+              "args": {
+                "item": "recent"
+              }
+            }
+          },
+          {
+            "id": "files",
+            "label": "Files",
+            "icon": "system-file-manager",
+            "action": {
+              "type": "test.choose",
+              "args": {
+                "item": "files"
+              }
+            }
+          },
+          {
+            "id": "office",
+            "label": "Office",
+            "icon": "applications-office",
+            "action": {
+              "type": "test.choose",
+              "args": {
+                "item": "office"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "windows",
+        "label": "Windows",
+        "icon": "window",
+        "action": {
+          "type": "test.choose",
+          "args": {
+            "item": "windows"
+          }
+        }
+      },
+      {
+        "id": "context",
+        "label": "Context",
+        "icon": "view-more-symbolic",
+        "action": {
+          "type": "test.choose",
+          "args": {
+            "item": "context"
+          }
+        }
+      },
+      {
+        "id": "table",
+        "label": "Table",
+        "icon": "user-desktop",
+        "action": {
+          "type": "test.choose",
+          "args": {
+            "item": "table"
+          }
+        }
+      },
+      {
+        "id": "power",
+        "label": "Power actions",
+        "icon": "system-shutdown",
+        "action": {
+          "type": "test.choose",
+          "args": {
+            "item": "power"
+          }
+        }
+      },
+      {
+        "id": "settings",
+        "label": "Settings",
+        "icon": "preferences-system",
+        "items": [
+          {
+            "id": "network",
+            "label": "Network",
+            "icon": "network-wired",
+            "action": {
+              "type": "test.choose",
+              "args": {
+                "item": "network"
+              }
+            }
+          },
+          {
+            "id": "sound",
+            "label": "Sound",
+            "icon": "audio-volume-high",
+            "items": [
+              {
+                "id": "output",
+                "label": "Output",
+                "icon": "audio-speakers",
+                "action": {
+                  "type": "test.choose",
+                  "args": {
+                    "item": "output"
+                  }
+                }
+              },
+              {
+                "id": "input",
+                "label": "Input",
+                "icon": "audio-input-microphone",
+                "action": {
+                  "type": "test.choose",
+                  "args": {
+                    "item": "input"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "display",
+            "label": "Display",
+            "icon": "video-display",
+            "action": {
+              "type": "test.choose",
+              "args": {
+                "item": "display"
+              }
+            }
+          },
+          {
+            "id": "shell",
+            "label": "Shell",
+            "icon": "preferences-desktop",
+            "action": {
+              "type": "test.choose",
+              "args": {
+                "item": "shell"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "music",
+        "label": "Music",
+        "icon": "media-playback-start",
+        "enabled": false,
+        "action": {
+          "type": "test.choose",
+          "args": {
+            "item": "music"
+          }
+        }
+      },
+      {
+        "id": "favorites",
+        "label": "Favorites",
+        "icon": "starred",
+        "action": {
+          "type": "test.choose",
+          "args": {
+            "item": "favorites"
+          }
+        }
+      }
+    ]
+  }
+}

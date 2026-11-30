@@ -1,0 +1,505 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#include "theme.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QString>
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <set>
+#include <utility>
+
+namespace ticktock::themes
+{
+namespace
+{
+
+/// Keys that would reach into slice order or behavior (rule 1.19). A theme that
+/// carries any of them, at any depth, is refused, so no future reader can be
+/// tempted to honor them.
+const std::set<std::string> &behaviorKeys()
+{
+    static const std::set<std::string> keys = {
+        "action",     "actions",   "angle",     "angles",   "bindings",  "code",        "commitDistance", "direction", "directions",
+        "enabled",    "hitTest",   "hubRadius", "input",    "items",     "keys",        "layout",         "maxSlices", "menu",
+        "metrics",    "mode",      "order",     "qml",      "radius",    "ringWidth",   "script",         "scripts",   "shortcut",
+        "shortcuts",  "slices",    "spanStart", "targets",  "zoomLimits", "zoomStep",
+    };
+    return keys;
+}
+
+std::string str(const QString &s)
+{
+    return s.toStdString();
+}
+
+class Reader
+{
+public:
+    ThemeReadResult result;
+
+    void error(const std::string &where, const std::string &what)
+    {
+        result.errors.push_back(where + ": " + what);
+    }
+    void warn(const std::string &where, const std::string &what)
+    {
+        result.warnings.push_back(where + ": " + what);
+    }
+
+    /// Refuses behavior keys anywhere below `value`.
+    void scanForBehavior(const QJsonValue &value, const std::string &where)
+    {
+        if (value.isObject()) {
+            const QJsonObject o = value.toObject();
+            for (auto it = o.begin(); it != o.end(); ++it) {
+                const std::string key = str(it.key());
+                const std::string path = where.empty() ? key : where + "." + key;
+                if (behaviorKeys().count(key))
+                    error(path, "a theme cannot change slice order or how the pie behaves (rule 1.19)");
+                scanForBehavior(it.value(), path);
+            }
+        } else if (value.isArray()) {
+            const QJsonArray a = value.toArray();
+            for (qsizetype i = 0; i < a.size(); ++i)
+                scanForBehavior(a.at(i), where + "[" + std::to_string(i) + "]");
+        }
+    }
+
+    /// Warns about keys outside `known`.
+    void checkKeys(const QJsonObject &o, const std::string &where, std::initializer_list<const char *> known)
+    {
+        for (auto it = o.begin(); it != o.end(); ++it) {
+            const std::string key = str(it.key());
+            if (behaviorKeys().count(key))
+                continue; // already an error
+            if (std::none_of(known.begin(), known.end(), [&](const char *k) { return key == k; }))
+                warn(where.empty() ? key : where + "." + key, "unknown key, ignored");
+        }
+    }
+
+    QJsonObject object(const QJsonObject &parent, const char *key, const std::string &where, bool required = true)
+    {
+        const QJsonValue v = parent.value(QLatin1String(key));
+        if (v.isUndefined()) {
+            if (required)
+                error(where + key, "missing");
+            return {};
+        }
+        if (!v.isObject()) {
+            error(where + key, "must be an object");
+            return {};
+        }
+        return v.toObject();
+    }
+
+    std::string text(const QJsonObject &o, const char *key, const std::string &where, bool required)
+    {
+        const QJsonValue v = o.value(QLatin1String(key));
+        if (v.isUndefined()) {
+            if (required)
+                error(where + key, "missing");
+            return {};
+        }
+        if (!v.isString()) {
+            error(where + key, "must be a string");
+            return {};
+        }
+        const std::string s = str(v.toString());
+        if (required && s.empty())
+            error(where + key, "must not be empty");
+        return s;
+    }
+
+    double number(const QJsonObject &o, const char *key, const std::string &where, double lo, double hi, std::optional<double> fallback)
+    {
+        const QJsonValue v = o.value(QLatin1String(key));
+        if (v.isUndefined()) {
+            if (!fallback)
+                error(where + key, "missing");
+            return fallback.value_or(lo);
+        }
+        if (!v.isDouble() || !std::isfinite(v.toDouble())) {
+            error(where + key, "must be a number");
+            return fallback.value_or(lo);
+        }
+        const double d = v.toDouble();
+        if (d < lo || d > hi) {
+            error(where + key, "must be from " + trim(lo) + " to " + trim(hi));
+            return std::clamp(d, lo, hi);
+        }
+        return d;
+    }
+
+    static std::string trim(double d)
+    {
+        std::string s = std::to_string(d);
+        while (s.size() > 1 && s.back() == '0')
+            s.pop_back();
+        if (!s.empty() && s.back() == '.')
+            s.pop_back();
+        return s;
+    }
+
+    template<typename E>
+    E choice(const QJsonObject &o, const char *key, const std::string &where, std::initializer_list<std::pair<const char *, E>> options, std::optional<E> fallback)
+    {
+        const QJsonValue v = o.value(QLatin1String(key));
+        if (v.isUndefined()) {
+            if (!fallback)
+                error(where + key, "missing");
+            return fallback.value_or(options.begin()->second);
+        }
+        const std::string s = str(v.toString());
+        for (const auto &[name, value] : options) {
+            if (s == name)
+                return value;
+        }
+        std::string all;
+        for (const auto &[name, value] : options)
+            all += (all.empty() ? "" : ", ") + std::string(name);
+        error(where + key, "must be one of " + all);
+        return fallback.value_or(options.begin()->second);
+    }
+
+    Color color(const QJsonObject &o, const char *key, const std::string &where)
+    {
+        const QJsonValue v = o.value(QLatin1String(key));
+        if (v.isUndefined()) {
+            error(where + key, "missing");
+            return {};
+        }
+        const auto c = v.isString() ? parseColor(str(v.toString())) : std::nullopt;
+        if (!c) {
+            error(where + key, "must be a color, \"#rrggbb\" or \"#rrggbbaa\"");
+            return {};
+        }
+        return *c;
+    }
+
+    std::string file(const QJsonObject &o, const char *key, const std::string &where, bool required, std::initializer_list<const char *> extensions)
+    {
+        const std::string f = text(o, key, where, required);
+        if (f.empty())
+            return f;
+        if (!isSafeThemePath(f)) {
+            error(where + key, "must be a relative path inside the theme folder");
+            return {};
+        }
+        std::string lower = f;
+        std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char ch) { return char(std::tolower(ch)); });
+        const bool ok = std::any_of(extensions.begin(), extensions.end(), [&](const char *ext) {
+            const std::string e(ext);
+            return lower.size() > e.size() && lower.compare(lower.size() - e.size(), e.size(), e) == 0;
+        });
+        if (!ok) {
+            std::string all;
+            for (const char *e : extensions)
+                all += (all.empty() ? "" : ", ") + std::string(e);
+            error(where + key, "must be a " + all + " file");
+            return {};
+        }
+        return f;
+    }
+
+    Motion motion(const QJsonObject &parent, const char *key, const std::string &where, bool withFrom)
+    {
+        Motion m;
+        const QJsonObject o = object(parent, key, where);
+        const std::string at = where + key + ".";
+        if (withFrom)
+            checkKeys(o, where + key, {"duration", "easing", "from"});
+        else
+            checkKeys(o, where + key, {"duration", "easing"});
+        m.duration = int(std::lround(number(o, "duration", at, 0, 2000, std::nullopt)));
+        m.easing = choice<Easing>(o, "easing", at,
+                                  {{"linear", Easing::Linear},
+                                   {"in-quad", Easing::InQuad},
+                                   {"out-quad", Easing::OutQuad},
+                                   {"in-out-quad", Easing::InOutQuad},
+                                   {"in-cubic", Easing::InCubic},
+                                   {"out-cubic", Easing::OutCubic},
+                                   {"in-out-cubic", Easing::InOutCubic},
+                                   {"out-back", Easing::OutBack}},
+                                  Easing::OutCubic);
+        if (withFrom)
+            m.from = number(o, "from", at, 0, 1, 0.0);
+        return m;
+    }
+
+    Sound sound(const QJsonObject &o, const std::string &where)
+    {
+        checkKeys(o, where, {"file", "volume"});
+        Sound s;
+        s.file = file(o, "file", where + ".", true, {".wav"});
+        s.volume = number(o, "volume", where + ".", 0, 1, 1.0);
+        return s;
+    }
+};
+
+} // namespace
+
+std::string_view soundEventKey(SoundEvent event)
+{
+    switch (event) {
+    case SoundEvent::Open:
+        return "open";
+    case SoundEvent::Aim:
+        return "aim";
+    case SoundEvent::Select:
+        return "select";
+    case SoundEvent::Back:
+        return "back";
+    case SoundEvent::Cancel:
+        return "cancel";
+    case SoundEvent::Submenu:
+        return "submenu";
+    case SoundEvent::Detent:
+        return "detent";
+    case SoundEvent::Notch:
+        return "notch";
+    case SoundEvent::Flip:
+        return "flip";
+    case SoundEvent::NotificationArrive:
+        return "notificationArrive";
+    case SoundEvent::NotificationFold:
+        return "notificationFold";
+    case SoundEvent::TimepieceDodge:
+        return "timepieceDodge";
+    case SoundEvent::TimepieceWake:
+        return "timepieceWake";
+    }
+    return {};
+}
+
+std::optional<SoundEvent> soundEventFromKey(std::string_view key)
+{
+    for (SoundEvent e : AllSoundEvents) {
+        if (soundEventKey(e) == key)
+            return e;
+    }
+    return std::nullopt;
+}
+
+std::optional<Color> parseColor(std::string_view t)
+{
+    if ((t.size() != 7 && t.size() != 9) || t[0] != '#')
+        return std::nullopt;
+    auto hex = [](char ch) -> int {
+        if (ch >= '0' && ch <= '9')
+            return ch - '0';
+        if (ch >= 'a' && ch <= 'f')
+            return ch - 'a' + 10;
+        if (ch >= 'A' && ch <= 'F')
+            return ch - 'A' + 10;
+        return -1;
+    };
+    std::uint8_t v[4] = {0, 0, 0, 255};
+    for (size_t i = 0; i < (t.size() - 1) / 2; ++i) {
+        const int hi = hex(t[1 + 2 * i]);
+        const int lo = hex(t[2 + 2 * i]);
+        if (hi < 0 || lo < 0)
+            return std::nullopt;
+        v[i] = std::uint8_t(hi * 16 + lo);
+    }
+    return Color{v[0], v[1], v[2], v[3]};
+}
+
+std::string formatColor(const Color &c)
+{
+    static const char *digits = "0123456789abcdef";
+    std::string s = "#";
+    for (std::uint8_t v : {c.r, c.g, c.b, c.a}) {
+        s += digits[v >> 4];
+        s += digits[v & 15];
+    }
+    return s;
+}
+
+bool isSafeThemePath(std::string_view p)
+{
+    if (p.empty() || p.front() == '/' || p.find('\\') != std::string_view::npos || p.find(':') != std::string_view::npos)
+        return false;
+    // No "..", no "." and no empty segments.
+    size_t start = 0;
+    while (start <= p.size()) {
+        const size_t end = std::min(p.find('/', start), p.size());
+        const std::string_view seg = p.substr(start, end - start);
+        if (seg.empty() || seg == "." || seg == "..")
+            return false;
+        start = end + 1;
+    }
+    return true;
+}
+
+ThemeReadResult readTheme(std::string_view json)
+{
+    Reader r;
+    QJsonParseError parseError{};
+    const QJsonDocument doc = QJsonDocument::fromJson(QByteArray(json.data(), qsizetype(json.size())), &parseError);
+    if (parseError.error != QJsonParseError::NoError) {
+        r.error("document", "not valid JSON: " + str(parseError.errorString()) + " at offset " + std::to_string(parseError.offset));
+        return std::move(r.result);
+    }
+    if (!doc.isObject()) {
+        r.error("document", "must be a JSON object");
+        return std::move(r.result);
+    }
+    const QJsonObject root = doc.object();
+
+    // The format and its version come first: a newer document is refused whole.
+    if (root.value(QLatin1String("format")).toString() != QLatin1String(ThemeFormatName.data(), qsizetype(ThemeFormatName.size()))) {
+        r.error("format", "must be \"" + std::string(ThemeFormatName) + "\"");
+        return std::move(r.result);
+    }
+    const QJsonValue version = root.value(QLatin1String("version"));
+    if (!version.isDouble() || version.toDouble() != std::floor(version.toDouble()) || version.toInt() < 1) {
+        r.error("version", "must be a whole number from 1");
+        return std::move(r.result);
+    }
+    if (version.toInt() > ThemeFormatVersion) {
+        r.error("version", "format version " + std::to_string(version.toInt()) + " is newer than this reader (" + std::to_string(ThemeFormatVersion) + ")");
+        return std::move(r.result);
+    }
+
+    r.scanForBehavior(root, "");
+    r.checkKeys(root, "", {"format", "version", "id", "name", "author", "themeVersion", "license", "description", "shape", "colors", "texture", "animation", "sounds"});
+
+    Theme t;
+    t.id = r.text(root, "id", "", true);
+    if (!t.id.empty()) {
+        const bool ok = std::all_of(t.id.begin(), t.id.end(), [](char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '-'; })
+            && t.id.find('.') != std::string::npos && t.id.front() != '.' && t.id.back() != '.';
+        if (!ok)
+            r.error("id", "must be reverse-DNS in lower case, such as \"org.example.mytheme\"");
+    }
+    t.name = r.text(root, "name", "", true);
+    t.author = r.text(root, "author", "", true);
+    t.version = r.text(root, "themeVersion", "", true);
+    t.license = r.text(root, "license", "", true);
+    t.description = r.text(root, "description", "", false);
+
+    // Shape.
+    {
+        const QJsonObject o = r.object(root, "shape", "");
+        r.checkKeys(o, "shape", {"disc", "hub", "sliceGap", "cornerRadius", "edgeWidth", "ticks", "aimHandWidth"});
+        const std::string at = "shape.";
+        t.shape.disc = r.choice<DiscShape>(o, "disc", at,
+                                           {{"glass-disc", DiscShape::GlassDisc},
+                                            {"petals", DiscShape::Petals},
+                                            {"orbit", DiscShape::Orbit},
+                                            {"facets", DiscShape::Facets},
+                                            {"dial", DiscShape::Dial},
+                                            {"outline", DiscShape::Outline}},
+                                           std::nullopt);
+        t.shape.hub = r.choice<HubShape>(o, "hub", at, {{"disc", HubShape::Disc}, {"ring", HubShape::Ring}}, HubShape::Disc);
+        t.shape.sliceGap = r.number(o, "sliceGap", at, 0, 20, 0.0);
+        t.shape.cornerRadius = r.number(o, "cornerRadius", at, 0, 40, 0.0);
+        t.shape.edgeWidth = r.number(o, "edgeWidth", at, 0, 8, 1.0);
+        t.shape.aimHandWidth = r.number(o, "aimHandWidth", at, 0, 8, 0.0);
+        if (o.contains(QLatin1String("ticks"))) {
+            const QJsonObject k = r.object(o, "ticks", at);
+            r.checkKeys(k, "shape.ticks", {"count", "majorEvery", "length", "width"});
+            const std::string kt = "shape.ticks.";
+            t.shape.ticks.count = int(std::lround(r.number(k, "count", kt, 0, 120, std::nullopt)));
+            t.shape.ticks.majorEvery = int(std::lround(r.number(k, "majorEvery", kt, 0, 60, 0.0)));
+            t.shape.ticks.length = r.number(k, "length", kt, 0, 0.5, 0.1);
+            t.shape.ticks.width = r.number(k, "width", kt, 0, 8, 1.0);
+        }
+    }
+
+    // Colors: every token is required, so a theme reads the same everywhere.
+    {
+        const QJsonObject o = r.object(root, "colors", "");
+        r.checkKeys(o, "colors", {"surface", "surfaceEdge", "label", "labelMuted", "accent", "accentLabel", "hub", "hubLabel", "tick", "link"});
+        const std::string at = "colors.";
+        t.colors.surface = r.color(o, "surface", at);
+        t.colors.surfaceEdge = r.color(o, "surfaceEdge", at);
+        t.colors.label = r.color(o, "label", at);
+        t.colors.labelMuted = r.color(o, "labelMuted", at);
+        t.colors.accent = r.color(o, "accent", at);
+        t.colors.accentLabel = r.color(o, "accentLabel", at);
+        t.colors.hub = r.color(o, "hub", at);
+        t.colors.hubLabel = r.color(o, "hubLabel", at);
+        t.colors.tick = r.color(o, "tick", at);
+        t.colors.link = r.color(o, "link", at);
+    }
+
+    // Texture.
+    {
+        const QJsonObject o = r.object(root, "texture", "");
+        r.checkKeys(o, "texture", {"material", "opacity", "sheen", "grain", "backgroundBlur", "image"});
+        const std::string at = "texture.";
+        t.texture.material = r.choice<Material>(
+            o, "material", at, {{"glass", Material::Glass}, {"matte", Material::Matte}, {"flat", Material::Flat}, {"metal", Material::Metal}}, std::nullopt);
+        t.texture.opacity = r.number(o, "opacity", at, 0, 1, 1.0);
+        t.texture.sheen = r.number(o, "sheen", at, 0, 1, 0.0);
+        t.texture.grain = r.number(o, "grain", at, 0, 1, 0.0);
+        t.texture.backgroundBlur = r.number(o, "backgroundBlur", at, 0, 1, 0.0);
+        t.texture.image = r.file(o, "image", at, false, {".png", ".jpg", ".jpeg", ".webp", ".svg"});
+        if (t.texture.grain > 0 && t.texture.image.empty())
+            r.error("texture.grain", "needs texture.image");
+    }
+
+    // Animation: every effect is timed explicitly.
+    {
+        const QJsonObject o = r.object(root, "animation", "");
+        r.checkKeys(o, "animation", {"openStyle", "open", "close", "aimFill", "aimDrain", "rimFlash", "hubLabel", "submenu", "zoom", "aimHand"});
+        const std::string at = "animation.";
+        t.animation.openStyle = r.choice<OpenStyle>(o, "openStyle", at,
+                                                    {{"bloom", OpenStyle::Bloom},
+                                                     {"unfold", OpenStyle::Unfold},
+                                                     {"travel", OpenStyle::Travel},
+                                                     {"swing", OpenStyle::Swing},
+                                                     {"sweep", OpenStyle::Sweep},
+                                                     {"draw", OpenStyle::Draw}},
+                                                    std::nullopt);
+        t.animation.open = r.motion(o, "open", at, true);
+        t.animation.close = r.motion(o, "close", at, true);
+        t.animation.aimFill = r.motion(o, "aimFill", at, false);
+        t.animation.aimDrain = r.motion(o, "aimDrain", at, false);
+        t.animation.rimFlash = r.motion(o, "rimFlash", at, false);
+        t.animation.hubLabel = r.motion(o, "hubLabel", at, false);
+        t.animation.submenu = r.motion(o, "submenu", at, true);
+        t.animation.zoom = r.motion(o, "zoom", at, false);
+        t.animation.aimHand = r.motion(o, "aimHand", at, false);
+    }
+
+    // Sounds: optional per event; feedback and ambiance (rule 1.18).
+    {
+        const QJsonObject o = r.object(root, "sounds", "");
+        r.checkKeys(o, "sounds", {"feedback", "ambiance"});
+        const QJsonObject fb = r.object(o, "feedback", "sounds.");
+        for (auto it = fb.begin(); it != fb.end(); ++it) {
+            const std::string key = str(it.key());
+            const std::string where = "sounds.feedback." + key;
+            const auto event = soundEventFromKey(key);
+            if (!event) {
+                if (!behaviorKeys().count(key))
+                    r.warn(where, "unknown sound event, ignored");
+                continue;
+            }
+            if (!it.value().isObject()) {
+                r.error(where, "must be an object");
+                continue;
+            }
+            t.sounds.feedback[*event] = r.sound(it.value().toObject(), where);
+        }
+        if (o.contains(QLatin1String("ambiance"))) {
+            const QJsonObject a = r.object(o, "ambiance", "sounds.");
+            t.sounds.ambiance = r.sound(a, "sounds.ambiance");
+        }
+    }
+
+    if (r.result.errors.empty())
+        r.result.theme = std::move(t);
+    return std::move(r.result);
+}
+
+} // namespace ticktock::themes

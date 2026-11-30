@@ -30,6 +30,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 option(TICKTOCK_BUILD_RENDERER "Build the renderer layer (QML module on Qt Quick)" ON)
 option(TICKTOCK_BUILD_HOST "Build the Plasma host layer where a component has one" ON)
+option(TICKTOCK_THEMES_SOUND "Play feedback sounds with Qt Multimedia when it is installed" ON)
 
 ecm_setup_version(PROJECT
     VARIABLE_PREFIX TICKTOCK_THEMES
@@ -38,12 +39,20 @@ ecm_setup_version(PROJECT
     COMPATIBILITY SameMinorVersion
 )
 
-# Core layer: C++ standard library only, no Qt GUI and no Plasma.
+# Core layer: the C++ standard library, and Qt Core inside the format reader
+# only; no Qt GUI and no Plasma (KDE foundations p. 10).
+find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core)
 add_subdirectory(src/core)
 
 # Renderer layer: a QML module on Qt 6 (KDE Frameworks join as they are needed).
 if(TICKTOCK_BUILD_RENDERER)
-    find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Qml Quick)
+    find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick)
+    if(TICKTOCK_THEMES_SOUND)
+        find_package(Qt6 ${QT_MIN_VERSION} QUIET COMPONENTS Multimedia)
+        if(NOT TARGET Qt6::Multimedia)
+            message(STATUS "tick-tock-themes: Qt Multimedia not found; feedback sounds stay silent")
+        endif()
+    endif()
     add_subdirectory(src/renderer)
 endif()
 

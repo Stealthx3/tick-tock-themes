@@ -1,0 +1,89 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#include "themeicon.h"
+
+#include <QPainter>
+#include <QQuickWindow>
+
+ThemeIcon::ThemeIcon(QQuickItem *parent)
+    : QQuickPaintedItem(parent)
+{
+    setAntialiasing(true);
+}
+
+QString ThemeIcon::name() const
+{
+    return m_name;
+}
+
+void ThemeIcon::setName(const QString &name)
+{
+    if (name == m_name)
+        return;
+    m_name = name;
+    m_icon = name.isEmpty() || !QIcon::hasThemeIcon(name) ? QIcon() : QIcon::fromTheme(name);
+    update();
+    Q_EMIT nameChanged();
+}
+
+bool ThemeIcon::isValid() const
+{
+    return !m_icon.isNull();
+}
+
+QColor ThemeIcon::color() const
+{
+    return m_color;
+}
+
+void ThemeIcon::setColor(const QColor &color)
+{
+    if (color == m_color)
+        return;
+    m_color = color;
+    update();
+    Q_EMIT colorChanged();
+}
+
+namespace
+{
+/// True when every visible pixel is a shade of gray: a symbolic icon.
+bool isMonochrome(const QImage &image)
+{
+    int opaque = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        const QRgb *line = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+        for (int x = 0; x < image.width(); ++x) {
+            const QRgb p = line[x];
+            if (qAlpha(p) < 32)
+                continue;
+            ++opaque;
+            const int hi = qMax(qRed(p), qMax(qGreen(p), qBlue(p)));
+            const int lo = qMin(qRed(p), qMin(qGreen(p), qBlue(p)));
+            if (hi - lo > 40 * qAlpha(p) / 255)
+                return false;
+        }
+    }
+    return opaque > 0;
+}
+} // namespace
+
+void ThemeIcon::paint(QPainter *painter)
+{
+    if (m_icon.isNull())
+        return;
+    const QRectF r = boundingRect();
+    const int side = int(qMin(r.width(), r.height()));
+    if (side <= 0)
+        return;
+    const QRect target(int(r.x() + (r.width() - side) / 2), int(r.y() + (r.height() - side) / 2), side, side);
+    const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1.0;
+    QImage image = m_icon.pixmap(QSize(side, side), dpr).toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    if (m_color.alpha() > 0 && isMonochrome(image)) {
+        QPainter tint(&image);
+        tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        tint.fillRect(image.rect(), m_color);
+    }
+    painter->drawImage(target, image);
+}

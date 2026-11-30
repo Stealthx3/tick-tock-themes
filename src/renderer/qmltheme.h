@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// A theme, loaded for QML: reads a theme document through the core's reader
+// (docs/theme-format.md) and exposes its tokens to looks. It holds nothing
+// about slices or input, so nothing read from it can change slice order or
+// behavior (rule 1.19).
+
+#pragma once
+
+#include <QObject>
+#include <QStringList>
+#include <QUrl>
+#include <QVariantMap>
+#include <qqmlregistration.h>
+
+class Theme : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+    /// A shipped theme's short name ("ember", "petal") or id
+    /// ("org.ticktock.ember"), an installed theme's id (found in
+    /// $XDG_DATA_DIRS/tick-tock/themes/<id>/theme.json), or a theme folder
+    /// as a path or file URL.
+    Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
+    Q_PROPERTY(Status status READ status NOTIFY loaded)
+    Q_PROPERTY(QString errorString READ errorString NOTIFY loaded)
+    Q_PROPERTY(QStringList warnings READ warnings NOTIFY loaded)
+
+    Q_PROPERTY(QString themeId READ themeId NOTIFY loaded)
+    Q_PROPERTY(QString name READ name NOTIFY loaded)
+    Q_PROPERTY(QString author READ author NOTIFY loaded)
+    Q_PROPERTY(QString themeVersion READ themeVersion NOTIFY loaded)
+    Q_PROPERTY(QString license READ license NOTIFY loaded)
+    Q_PROPERTY(QString description READ description NOTIFY loaded)
+
+    /// disc ("glass-disc", "petals", ...), hub ("disc", "ring"), sliceGap,
+    /// cornerRadius, edgeWidth, aimHandWidth, ticks {count, majorEvery, length, width}.
+    Q_PROPERTY(QVariantMap shape READ shape NOTIFY loaded)
+    /// The color tokens as colors.
+    Q_PROPERTY(QVariantMap colors READ colors NOTIFY loaded)
+    /// material, opacity, sheen, grain, backgroundBlur, image (URL, may be empty).
+    Q_PROPERTY(QVariantMap texture READ texture NOTIFY loaded)
+    /// openStyle, and per effect {duration (ms at Standard), easing (Easing.Type), from}.
+    Q_PROPERTY(QVariantMap animation READ animation NOTIFY loaded)
+    /// Per feedback event: {url, volume}. Events without a sound are absent.
+    Q_PROPERTY(QVariantMap sounds READ sounds NOTIFY loaded)
+    /// {url, volume}, or empty: the ambiance, for the Table to play.
+    Q_PROPERTY(QVariantMap ambiance READ ambiance NOTIFY loaded)
+
+public:
+    enum Status { Null, Ready, Error };
+    Q_ENUM(Status)
+
+    explicit Theme(QObject *parent = nullptr);
+
+    /// The shipped themes' short names.
+    Q_INVOKABLE static QStringList builtIn();
+
+    QString source() const;
+    void setSource(const QString &source);
+    Status status() const;
+    QString errorString() const;
+    QStringList warnings() const;
+    QString themeId() const;
+    QString name() const;
+    QString author() const;
+    QString themeVersion() const;
+    QString license() const;
+    QString description() const;
+    QVariantMap shape() const;
+    QVariantMap colors() const;
+    QVariantMap texture() const;
+    QVariantMap animation() const;
+    QVariantMap sounds() const;
+    QVariantMap ambiance() const;
+
+Q_SIGNALS:
+    void sourceChanged();
+    void loaded();
+
+private:
+    void load();
+    /// The folder (as a URL prefix ending in '/') that holds theme.json, or empty.
+    QString resolve(QString *documentPath) const;
+
+    QString m_source;
+    Status m_status = Null;
+    QString m_error;
+    QStringList m_warnings;
+    QVariantMap m_info;
+    QVariantMap m_shape, m_colors, m_texture, m_animation, m_sounds, m_ambiance;
+};
