@@ -238,7 +238,11 @@ void Theme::load()
         return;
     }
     const ticktock::themes::Theme &t = *r.theme;
-    auto url = [&](const std::string &relative) { return relative.empty() ? QString() : base + q(relative); };
+    // Version 3: files the theme left out are Ember's, inside Ember's folder.
+    const QString emberBase = QStringLiteral("qrc") + QLatin1String(BuiltInPrefix) + QStringLiteral("ember/");
+    auto url = [&](const std::string &relative, bool fromDefault = false) {
+        return relative.empty() ? QString() : (fromDefault ? emberBase : base) + q(relative);
+    };
 
     m_info = {{QStringLiteral("formatVersion"), t.formatVersion},
               {QStringLiteral("id"), q(t.id)},
@@ -315,7 +319,7 @@ void Theme::load()
                  {QStringLiteral("backgroundBlur"), t.texture.backgroundBlur},
                  // Logical pixels; a version 1 theme's 0 to 1 hint maps onto 0 to 32 px (GUESS).
                  {QStringLiteral("backdropBlur"), t.texture.backdropBlur.value_or(t.texture.backgroundBlur * 32)},
-                 {QStringLiteral("image"), url(t.texture.image)}};
+                 {QStringLiteral("image"), url(t.texture.image, t.texture.imageFromDefault)}};
     const Animation &a = t.animation;
     m_animation = {{QStringLiteral("openStyle"), QString::fromLatin1(openStyleName(a.openStyle))},
                    {QStringLiteral("open"), motion(a.open)},
@@ -340,11 +344,11 @@ void Theme::load()
     }
     for (const auto &[event, sound] : t.sounds.feedback)
         m_sounds.insert(q(std::string(soundEventKey(event))),
-                        QVariantMap{{QStringLiteral("url"), url(sound.file)},
+                        QVariantMap{{QStringLiteral("url"), url(sound.file, sound.fromDefault)},
                                     {QStringLiteral("volume"), sound.volume},
                                     {QStringLiteral("loudness"), sound.loudness ? QVariant(*sound.loudness) : QVariant()}});
     if (t.sounds.ambiance)
-        m_ambiance = {{QStringLiteral("url"), url(t.sounds.ambiance->file)}, {QStringLiteral("volume"), t.sounds.ambiance->volume}};
+        m_ambiance = {{QStringLiteral("url"), url(t.sounds.ambiance->file, t.sounds.ambiance->fromDefault)}, {QStringLiteral("volume"), t.sounds.ambiance->volume}};
     m_status = Ready;
     Q_EMIT loaded();
 }

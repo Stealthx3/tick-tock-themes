@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// The theme format, versions 1 and 2 (docs/theme-format.md): the shipped themes
+// The theme format, versions 1 to 3 (docs/theme-format.md): the shipped themes
 // read cleanly and differ in all five things a theme may change; nothing that
 // reaches slice order or behavior is accepted (rule 1.19); paths stay inside
 // the theme folder; versions are checked.
@@ -46,6 +46,11 @@ QJsonObject set(QJsonObject o, const QString &key, const QJsonValue &value)
     return o;
 }
 
+/// JSON written with single quotes, for short documents in the tests.
+QByteArray json(const char *text)
+{
+    return QByteArray(text).replace('\'', '"');
+}
 bool mentions(const std::vector<std::string> &messages, const std::string &text)
 {
     for (const std::string &m : messages) {
@@ -307,10 +312,114 @@ private Q_SLOTS:
         QVERIFY(mentions(r.warnings, "colors.glow: unknown key"));
     }
 
+    // Version 3 (maintainer decision, 2026-11-30): every themeable key is
+    // optional, and what a theme leaves out is Ember's, key by key.
+    void aOneKeyThemeIsEmberWithThatKey()
+    {
+        const ThemeReadResult r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.blue', 'name': 'Blue',"
+                                    "'colors': {'accent': '#3fa9ff'}}"));
+        QVERIFY2(r.theme, r.errors.empty() ? "" : r.errors.front().c_str());
+        QVERIFY(r.warnings.empty());
+        const Theme &t = *r.theme;
+        const Theme &ember = defaultTheme();
+        QCOMPARE(ember.name, std::string("Ember"));
+        QCOMPARE(t.formatVersion, 3);
+        QCOMPARE(t.name, std::string("Blue"));
+        QCOMPARE(formatColor(t.colors.accent), std::string("#3fa9ffff"));
+        // Everything else is Ember's: colors, shape, texture, motion, sounds.
+        QCOMPARE(formatColor(t.colors.surface), formatColor(ember.colors.surface));
+        QCOMPARE(formatColor(*t.colors.flash), formatColor(*ember.colors.flash));
+        QCOMPARE(t.shape.discOuter, ember.shape.discOuter);
+        QCOMPARE(t.shape.ticks.count, ember.shape.ticks.count);
+        QVERIFY(t.shape.handArc && t.shape.labels);
+        QCOMPARE(t.texture.backdropBlur, ember.texture.backdropBlur);
+        QCOMPARE(t.animation.open.duration, ember.animation.open.duration);
+        QVERIFY(t.animation.open.easing == ember.animation.open.easing);
+        QCOMPARE(t.animation.flip->duration, ember.animation.flip->duration);
+        QCOMPARE(t.sounds.feedback.size(), ember.sounds.feedback.size());
+        for (const auto &[event, sound] : t.sounds.feedback) {
+            QCOMPARE(sound.file, ember.sounds.feedback.at(event).file);
+            QVERIFY(sound.fromDefault); // in Ember's folder
+        }
+        QVERIFY(t.sounds.ambiance && t.sounds.ambiance->fromDefault);
+    }
+
+    // Single keys inside a section, not whole sections.
+    void keysComeFromEmberOneByOne()
+    {
+        const ThemeReadResult r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.slow', 'name': 'Slow',"
+                                    "'animation': {'open': {'duration': 600}},"
+                                    "'sounds': {'feedback': {'open': {'file': 'sounds/mine.wav'}, 'aim': {'volume': 0.5}}}}"));
+        QVERIFY(r.theme);
+        const Theme &t = *r.theme;
+        const Theme &ember = defaultTheme();
+        QCOMPARE(t.animation.open.duration, 600);
+        QVERIFY(t.animation.open.easing == ember.animation.open.easing);
+        QCOMPARE(t.animation.open.from, ember.animation.open.from);
+        const Sound &open = t.sounds.feedback.at(SoundEvent::Open);
+        QCOMPARE(open.file, std::string("sounds/mine.wav"));
+        QVERIFY(!open.fromDefault);
+        QCOMPARE(open.volume, ember.sounds.feedback.at(SoundEvent::Open).volume);
+        const Sound &aim = t.sounds.feedback.at(SoundEvent::Aim);
+        QCOMPARE(aim.volume, 0.5);
+        QCOMPARE(aim.file, ember.sounds.feedback.at(SoundEvent::Aim).file);
+        QVERIFY(aim.fromDefault);
+    }
+
+    // A malformed value is Ember's, with a warning; the rest of the theme stays.
+    void aMalformedValueIsEmbers()
+    {
+        const ThemeReadResult r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.bad', 'name': 'Bad',"
+                                    "'colors': {'accent': 'blue', 'label': '#102030'},"
+                                    "'shape': {'sliceGap': 99, 'ticks': {'band': {'from': 14, 'to': 9}}},"
+                                    "'texture': {'grain': 0.5},"
+                                    "'animation': {'open': {'easing': 'wobbly'}},"
+                                    "'sounds': {'feedback': {'select': {'file': '../escape.wav'}}}}"));
+        QVERIFY2(r.theme, r.errors.empty() ? "" : r.errors.front().c_str());
+        const Theme &t = *r.theme;
+        const Theme &ember = defaultTheme();
+        QCOMPARE(formatColor(t.colors.accent), formatColor(ember.colors.accent));
+        QCOMPARE(formatColor(t.colors.label), std::string("#102030ff"));
+        QCOMPARE(t.shape.sliceGap, ember.shape.sliceGap);
+        QCOMPARE(t.shape.ticks.band->from, ember.shape.ticks.band->from);
+        QCOMPARE(t.shape.ticks.band->to, ember.shape.ticks.band->to);
+        QCOMPARE(t.texture.grain, ember.texture.grain);
+        QVERIFY(t.animation.open.easing == ember.animation.open.easing);
+        QCOMPARE(t.sounds.feedback.at(SoundEvent::Select).file, ember.sounds.feedback.at(SoundEvent::Select).file);
+        QVERIFY(t.sounds.feedback.at(SoundEvent::Select).fromDefault);
+        for (const char *key : {"colors.accent", "shape.sliceGap", "shape.ticks.band", "texture.grain", "animation.open.easing", "sounds.feedback.select.file"})
+            QVERIFY2(mentions(r.warnings, std::string(key) + ": "), key);
+        QVERIFY(mentions(r.warnings, "Ember's value used"));
+    }
+
+    // Still refused whole: behavior keys, a newer version, a missing or bad id
+    // or name, and what is not a theme document at all. Unknown keys warn.
+    void versionThreeStillRefuses()
+    {
+        QVERIFY(!read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.x', 'name': 'X', 'colors': {'order': [1]}}")).theme);
+        QVERIFY(!read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.x', 'name': 'X', 'sounds': {'feedback': {'action': {}}}}")).theme);
+        QVERIFY(!read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.x'}")).theme);
+        QVERIFY(!read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'Not An Id', 'name': 'X'}")).theme);
+        QVERIFY(read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.x', 'name': 'X', 'colors': 5}")).theme); // a malformed section is Ember's
+        QVERIFY(!read(json("{'version': 3, 'id': 'org.example.x', 'name': 'X'}")).theme);
+        QVERIFY(!read(json("{'format': 'org.ticktock.theme', 'version': 3, ")).theme);
+        const ThemeReadResult r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.x', 'name': 'X', 'colors': {'sparkle': '#ffffff'}}"));
+        QVERIFY(r.theme);
+        QVERIFY(mentions(r.warnings, "colors.sparkle: unknown key"));
+    }
+
+    // Versions 1 and 2 keep their rules: complete documents, values refused.
+    void olderVersionsStayStrict()
+    {
+        QVERIFY(!read(json("{'format': 'org.ticktock.theme', 'version': 2, 'id': 'org.example.x', 'name': 'X', 'colors': {'accent': '#3fa9ff'}}")).theme);
+        QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("colors"), set(o.value(QStringLiteral("colors")).toObject(), QStringLiteral("accent"), QStringLiteral("blue"))); })).theme);
+        QVERIFY(read(shipped("ember")).theme);
+    }
+
     void versions()
     {
-        QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 3); })).theme);
-        QVERIFY(mentions(read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 3); })).errors, "newer than this reader"));
+        QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 4); })).theme);
+        QVERIFY(mentions(read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 4); })).errors, "newer than this reader"));
         QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 0); })).theme);
         QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("version"), 1.5); })).theme);
         QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("format"), QStringLiteral("kando.theme")); })).theme);

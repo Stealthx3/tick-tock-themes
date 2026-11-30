@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "theme.h"
+#include "ember-default.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -482,37 +483,9 @@ bool isSafeThemePath(std::string_view p)
     return true;
 }
 
-ThemeReadResult readTheme(std::string_view json)
+/// The theme in a document whose format and version are already checked.
+static Theme parseBody(Reader &r, const QJsonObject &root)
 {
-    Reader r;
-    QJsonParseError parseError{};
-    const QJsonDocument doc = QJsonDocument::fromJson(QByteArray(json.data(), qsizetype(json.size())), &parseError);
-    if (parseError.error != QJsonParseError::NoError) {
-        r.error("document", "not valid JSON: " + str(parseError.errorString()) + " at offset " + std::to_string(parseError.offset));
-        return std::move(r.result);
-    }
-    if (!doc.isObject()) {
-        r.error("document", "must be a JSON object");
-        return std::move(r.result);
-    }
-    const QJsonObject root = doc.object();
-
-    // The format and its version come first: a newer document is refused whole.
-    if (root.value(QLatin1String("format")).toString() != QLatin1String(ThemeFormatName.data(), qsizetype(ThemeFormatName.size()))) {
-        r.error("format", "must be \"" + std::string(ThemeFormatName) + "\"");
-        return std::move(r.result);
-    }
-    const QJsonValue version = root.value(QLatin1String("version"));
-    if (!version.isDouble() || version.toDouble() != std::floor(version.toDouble()) || version.toDouble() < 1) {
-        r.error("version", "must be a whole number from 1");
-        return std::move(r.result);
-    }
-    if (version.toInt() > ThemeFormatVersion) {
-        r.error("version", "format version " + std::to_string(version.toInt()) + " is newer than this reader (" + std::to_string(ThemeFormatVersion) + ")");
-        return std::move(r.result);
-    }
-
-    r.version = version.toInt();
     r.scanForBehavior(root, "");
     r.checkKeys(root, "", {"format", "version", "id", "name", "author", "themeVersion", "license", "description", "shape", "colors", "texture", "animation", "sounds"});
 
@@ -526,9 +499,10 @@ ThemeReadResult readTheme(std::string_view json)
             r.error("id", "must be reverse-DNS in lower case, such as \"org.example.mytheme\"");
     }
     t.name = r.text(root, "name", "", true);
-    t.author = r.text(root, "author", "", true);
-    t.version = r.text(root, "themeVersion", "", true);
-    t.license = r.text(root, "license", "", true);
+    // Version 3: only id and name are required.
+    t.author = r.text(root, "author", "", r.version < 3);
+    t.version = r.text(root, "themeVersion", "", r.version < 3);
+    t.license = r.text(root, "license", "", r.version < 3);
     t.description = r.text(root, "description", "", false);
 
     // Shape.
@@ -740,9 +714,214 @@ ThemeReadResult readTheme(std::string_view json)
         }
     }
 
-    if (r.result.errors.empty())
-        r.result.theme = std::move(t);
-    return std::move(r.result);
+    return t;
+}
+
+namespace
+{
+
+/// "a.b[2].c" as keys: "a", "b", "c" (an index stands for its whole list).
+QStringList pathKeys(const std::string &path)
+{
+    QStringList keys;
+    for (const QString &part : QString::fromStdString(path).split(QLatin1Char('.'), Qt::SkipEmptyParts)) {
+        const qsizetype bracket = part.indexOf(QLatin1Char('['));
+        keys << (bracket < 0 ? part : part.left(bracket));
+        if (bracket >= 0)
+            break;
+    }
+    return keys;
+}
+
+
+std::optional<QJsonValue> valueAt(const QJsonObject &root, const QStringList &keys)
+{
+    QJsonValue v = root;
+    for (const QString &k : keys) {
+        if (!v.isObject() || !v.toObject().contains(k))
+            return std::nullopt;
+        v = v.toObject().value(k);
+    }
+    return v;
+}
+
+/// `root` with the value at `keys` set to `value`, or removed when there is none.
+QJsonObject withValue(QJsonObject root, const QStringList &keys, const std::optional<QJsonValue> &value)
+{
+    if (keys.isEmpty())
+        return root;
+    if (keys.size() == 1) {
+        if (value)
+            root.insert(keys.first(), *value);
+        else
+            root.remove(keys.first());
+        return root;
+    }
+    const QJsonValue child = root.value(keys.first());
+    root.insert(keys.first(), withValue(child.isObject() ? child.toObject() : QJsonObject{}, keys.mid(1), value));
+    return root;
+}
+
+/// `top` laid over `base`, key by key: objects merge, anything else replaces.
+QJsonObject overlay(QJsonObject base, const QJsonObject &top)
+{
+    for (auto it = top.begin(); it != top.end(); ++it) {
+        const QJsonValue below = base.value(it.key());
+        if (it.value().isObject() && below.isObject())
+            base.insert(it.key(), overlay(below.toObject(), it.value().toObject()));
+        else
+            base.insert(it.key(), it.value());
+    }
+    return base;
+}
+
+const QJsonObject &emberRoot()
+{
+    static const QJsonObject root = [] {
+        const std::string_view j = generated::EmberJson;
+        return QJsonDocument::fromJson(QByteArray(j.data(), qsizetype(j.size()))).object();
+    }();
+    return root;
+}
+
+bool isMetadata(const QString &key)
+{
+    static const QStringList keys{QStringLiteral("format"), QStringLiteral("version"), QStringLiteral("id"), QStringLiteral("name"),
+                                  QStringLiteral("author"), QStringLiteral("themeVersion"), QStringLiteral("license"), QStringLiteral("description")};
+    return keys.contains(key);
+}
+
+/// Version 3: the document laid over Ember, key by key; a malformed value is
+/// replaced by Ember's (or dropped where Ember has none), with a warning.
+ThemeReadResult readOverEmber(const QJsonObject &root, int version)
+{
+    // Behavior keys and a bad id or name still refuse the whole document.
+    {
+        Reader r;
+        r.version = version;
+        r.scanForBehavior(root, "");
+        r.text(root, "id", "", true);
+        r.text(root, "name", "", true);
+        if (!r.result.errors.empty())
+            return std::move(r.result);
+    }
+
+    QJsonObject merged = emberRoot();
+    for (const QString &k : merged.keys()) {
+        if (isMetadata(k))
+            merged.remove(k);
+    }
+    merged = overlay(merged, root);
+    merged.insert(QStringLiteral("version"), version);
+
+    std::vector<QStringList> replaced;
+    std::vector<std::string> fallbacks;
+    for (int round = 0; round < 64; ++round) {
+        Reader r;
+        r.version = version;
+        Theme t = parseBody(r, merged);
+        if (r.result.errors.empty()) {
+            // Files the theme left out (or got wrong) are Ember's, in Ember's folder.
+            auto fromTheme = [&](const QStringList &keys) {
+                if (!valueAt(root, keys))
+                    return false;
+                return std::none_of(replaced.begin(), replaced.end(), [&](const QStringList &p) { return keys.mid(0, p.size()) == p; });
+            };
+            const QStringList fb{QStringLiteral("sounds"), QStringLiteral("feedback")};
+            for (auto &[event, sound] : t.sounds.feedback)
+                sound.fromDefault = !fromTheme(fb + QStringList{QString::fromLatin1(soundEventKey(event).data()), QStringLiteral("file")});
+            if (t.sounds.ambiance)
+                t.sounds.ambiance->fromDefault = !fromTheme({QStringLiteral("sounds"), QStringLiteral("ambiance"), QStringLiteral("file")});
+            if (!t.texture.image.empty())
+                t.texture.imageFromDefault = !fromTheme({QStringLiteral("texture"), QStringLiteral("image")});
+            r.result.warnings.insert(r.result.warnings.end(), fallbacks.begin(), fallbacks.end());
+            r.result.theme = std::move(t);
+            return std::move(r.result);
+        }
+        bool progressed = false;
+        std::vector<QStringList> thisRound;
+        for (const std::string &e : r.result.errors) {
+            const std::string where = e.substr(0, e.find(": "));
+            QStringList keys = pathKeys(where);
+            if (std::any_of(thisRound.begin(), thisRound.end(), [&](const QStringList &p) { return keys.mid(0, p.size()) == p; }))
+                continue; // already taken from Ember with what encloses it
+            // Already replaced and still wrong (a rule between keys): take the
+            // enclosing object from Ember as a whole.
+            while (!keys.isEmpty() && std::find(replaced.begin(), replaced.end(), keys) != replaced.end())
+                keys.removeLast();
+            if (keys.isEmpty() || isMetadata(keys.first())) {
+                ThemeReadResult refused;
+                refused.errors = r.result.errors;
+                return refused;
+            }
+            merged = withValue(merged, keys, valueAt(emberRoot(), keys));
+            replaced.push_back(keys);
+            thisRound.push_back(keys);
+            fallbacks.push_back(e + "; Ember's value used");
+            progressed = true;
+        }
+        if (!progressed)
+            break;
+    }
+    ThemeReadResult refused;
+    refused.errors.push_back("document: could not be read over Ember");
+    return refused;
+}
+
+} // namespace
+
+std::string_view defaultThemeJson()
+{
+    return generated::EmberJson;
+}
+
+const Theme &defaultTheme()
+{
+    static const Theme ember = [] {
+        ThemeReadResult r = readTheme(generated::EmberJson);
+        return r.theme ? *r.theme : Theme{};
+    }();
+    return ember;
+}
+
+ThemeReadResult readTheme(std::string_view json)
+{
+    Reader r;
+    QJsonParseError parseError{};
+    const QJsonDocument doc = QJsonDocument::fromJson(QByteArray(json.data(), qsizetype(json.size())), &parseError);
+    if (parseError.error != QJsonParseError::NoError) {
+        r.error("document", "not valid JSON: " + str(parseError.errorString()) + " at offset " + std::to_string(parseError.offset));
+        return std::move(r.result);
+    }
+    if (!doc.isObject()) {
+        r.error("document", "must be a JSON object");
+        return std::move(r.result);
+    }
+    const QJsonObject root = doc.object();
+
+    // The format and its version come first: a newer document is refused whole.
+    if (root.value(QLatin1String("format")).toString() != QLatin1String(ThemeFormatName.data(), qsizetype(ThemeFormatName.size()))) {
+        r.error("format", "must be \"" + std::string(ThemeFormatName) + "\"");
+        return std::move(r.result);
+    }
+    const QJsonValue version = root.value(QLatin1String("version"));
+    if (!version.isDouble() || version.toDouble() != std::floor(version.toDouble()) || version.toDouble() < 1) {
+        r.error("version", "must be a whole number from 1");
+        return std::move(r.result);
+    }
+    if (version.toInt() > ThemeFormatVersion) {
+        r.error("version", "format version " + std::to_string(version.toInt()) + " is newer than this reader (" + std::to_string(ThemeFormatVersion) + ")");
+        return std::move(r.result);
+    }
+
+    r.version = version.toInt();
+    if (r.version < 3) {
+        Theme t = parseBody(r, root);
+        if (r.result.errors.empty())
+            r.result.theme = std::move(t);
+        return std::move(r.result);
+    }
+    return readOverEmber(root, r.version);
 }
 
 } // namespace ticktock::themes

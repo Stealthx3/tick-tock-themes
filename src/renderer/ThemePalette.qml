@@ -28,10 +28,7 @@ QtObject {
     /// Accepted for SystemPalette compatibility; a theme has one color group.
     property int colorGroup: SystemPalette.Active
 
-    readonly property var colors: ActiveTheme.theme.status === Theme.Ready ? ActiveTheme.theme.colors : fallback.colors
-    readonly property Theme fallback: Theme {
-        source: "ember"
-    }
+    readonly property var colors: ActiveTheme.theme.colors
 
     function solid(token) {
         return Qt.tint(colors.surface, token);

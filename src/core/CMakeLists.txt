@@ -4,6 +4,13 @@
 # Core layer: the theme format (docs/theme-format.md). The C++ standard
 # library, and Qt Core inside the format reader only (its JSON parser); no Qt
 # GUI and no Plasma (KDE foundations p. 10).
+# Ember, the default theme, compiled in: version 3 themes take what they leave
+# out from it (docs/theme-format.md).
+set(_ember "${PROJECT_SOURCE_DIR}/themes/ember/theme.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_ember}")
+file(READ "${_ember}" TICKTOCK_EMBER_JSON)
+configure_file(ember-default.h.in "${CMAKE_CURRENT_BINARY_DIR}/ember-default.h" @ONLY)
+
 add_library(tick_tock_themes_core STATIC version.cpp theme.cpp)
 add_library(TickTock::ThemesCore ALIAS tick_tock_themes_core)
 set_target_properties(tick_tock_themes_core PROPERTIES
