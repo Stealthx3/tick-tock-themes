@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// SystemPalette's colors, taken from the active theme instead of the desktop's
+// color scheme, so a component that still draws in palette colors shows the
+// theme's (Ember's amber for aim and live values, rule 4.9) and never the
+// desktop's accent. A drop-in for
+//   SystemPalette { id: palette; colorGroup: SystemPalette.Active }
+// in the same place:
+//   ThemePalette { id: palette; colorGroup: SystemPalette.Active }
+//
+// PLACEHOLDER mapping (docs/status.md): each role takes the theme token closest
+// to its use. A component's real look comes from the artbook through
+// tick-tock-themes, not from this table. Translucent tokens are laid over the
+// surface so each role is a solid color, as palette colors are. Version 1
+// themes resolve the version 2 tokens to their fallbacks (theme-format.md).
+
+import QtQuick
+
+QtObject {
+    id: palette
+
+    /// Accepted for SystemPalette compatibility; a theme has one color group.
+    property int colorGroup: SystemPalette.Active
+
+    readonly property var colors: ActiveTheme.theme.status === Theme.Ready ? ActiveTheme.theme.colors : fallback.colors
+    readonly property Theme fallback: Theme {
+        source: "ember"
+    }
+
+    function solid(token) {
+        return Qt.tint(colors.surface, token);
+    }
+
+    readonly property color window: colors.surface
+    readonly property color windowText: colors.label
+    readonly property color base: colors.hub
+    readonly property color alternateBase: colors.hub
+    readonly property color text: colors.label
+    readonly property color button: solid(colors.fill)
+    readonly property color buttonText: colors.label
+    readonly property color highlight: colors.accent
+    readonly property color highlightedText: colors.accentLabel
+    readonly property color accent: colors.accent
+    readonly property color placeholderText: colors.labelMuted
+    readonly property color light: solid(colors.hubEdge)
+    readonly property color midlight: Qt.tint(colors.hub, colors.hubEdge)
+    readonly property color mid: solid(colors.tick)
+    readonly property color dark: solid(colors.tickMinor)
+    readonly property color shadow: colors.shadow.a > 0 ? colors.shadow : "#000000"
+    readonly property color toolTipBase: colors.hub
+    readonly property color toolTipText: colors.hubLabel
+    readonly property color link: colors.link
+}

@@ -186,6 +186,21 @@ A theme's `volume` is its own mix, under the person's levels: the shell multipli
 
 ## Using a theme (renderer, `org.ticktock.themes`)
 
+Every component that draws a pie takes the active theme's look; the engine's `PlaceholderLook` (the desktop's colors) is only for testing the engine without a theme:
+
+```qml
+import org.ticktock.pieengine
+import org.ticktock.themes
+
+PieView { controller: pie; look: ActiveTheme.look }          // the active theme: Ember by default
+ThemePalette { id: palette; colorGroup: SystemPalette.Active }  // in place of SystemPalette
+```
+
+- `ActiveTheme` (a singleton) holds the one active `Theme` (`ActiveTheme.theme`, loaded from `ActiveTheme.source`; Ember until the shell's Theme setting exists) and `ActiveTheme.look`, a `ThemedLook` in it.
+- `ThemePalette` has `SystemPalette`'s color properties, taken from the active theme: `highlight` and `accent` are the theme's `accent`, `highlightedText` its `accentLabel`, `window` its `surface`, `windowText`, `text` and `buttonText` its `label`, `base`, `alternateBase` and `toolTipBase` its `hub`, `button` its `fill`, `mid` its `tick`, `dark` its `tickMinor`, `light` its `hubEdge` (each laid over the surface, so every role is solid), `midlight` the `hubEdge` over the hub, `placeholderText` its `labelMuted`, `toolTipText` its `hubLabel`, `link` its `link`, `shadow` its `shadow` (black when none). A bridge for surfaces not yet designed as theme tokens (docs/status.md, Open points 19).
+
+A host that sets its own theme, speeds and sound settings builds the look itself:
+
 ```qml
 import org.ticktock.pieengine
 import org.ticktock.themes
