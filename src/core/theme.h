@@ -22,7 +22,7 @@ namespace ticktock::themes
 
 /// The format this reader writes and the newest it reads.
 /// Version 2 is additive: every version 1 document reads unchanged.
-inline constexpr int ThemeFormatVersion = 2;
+inline constexpr int ThemeFormatVersion = 3;
 /// The value of the document's "format" key.
 inline constexpr std::string_view ThemeFormatName = "org.ticktock.theme";
 
@@ -167,6 +167,7 @@ struct Texture {
     double backgroundBlur = 0; ///< Version 1: a hint to the host, how much to blur behind the pie, 0 to 1.
     std::optional<double> backdropBlur; ///< Version 2: the blur behind the pie, logical pixels, 0 to 64.
     std::string image; ///< Optional texture image, a path inside the theme folder.
+    bool imageFromDefault = false; ///< Version 3: the image is Ember's (see Sound::fromDefault).
 };
 
 enum class OpenStyle {
@@ -252,6 +253,9 @@ struct Sound {
     std::string file; ///< A WAV file inside the theme folder.
     double volume = 1; ///< The theme's own level, 0 to 1, under the person's levels.
     std::optional<double> loudness; ///< Version 2: the file's mastered loudness in LUFS, -70 to 0 (a record, not applied).
+    /// Version 3: the file is the default theme's (Ember's), inherited because
+    /// the theme left it out; resolve it inside Ember's folder.
+    bool fromDefault = false;
 };
 
 struct Sounds {
@@ -282,10 +286,20 @@ struct ThemeReadResult {
     std::vector<std::string> warnings; ///< Keys it ignored.
 };
 
-/// Reads a theme document (theme.json). Refuses a newer format, a key that
-/// would change slice order or behavior, a missing or out-of-range value, and
-/// a file path that leaves the theme folder. Unknown keys only warn.
+/// Reads a theme document (theme.json). Refuses a newer format and a key that
+/// would change slice order or behavior; unknown keys only warn.
+/// Versions 1 and 2 also refuse a missing or out-of-range value and a file
+/// path that leaves the theme folder. Version 3 (maintainer decision,
+/// 2026-11-30): every themeable key is optional and comes from Ember when left
+/// out, key by key; a malformed value is replaced by Ember's, with a warning.
+/// Only `id` and `name` are required, and a bad one still refuses.
 ThemeReadResult readTheme(std::string_view json);
+
+/// The default theme, Ember, as shipped (themes/ember/theme.json, compiled in).
+/// It is complete: a version 3 theme takes every key it leaves out from it.
+std::string_view defaultThemeJson();
+/// Ember, read.
+const Theme &defaultTheme();
 
 /// "#rrggbb" or "#rrggbbaa" (alpha last).
 std::optional<Color> parseColor(std::string_view text);

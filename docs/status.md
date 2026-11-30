@@ -18,13 +18,22 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
-## Ember on screen: every host's pie in the active theme (2026-11-30, in review)
+## Theme format version 3: every key optional, Ember the default (2026-11-30, in review)
+
+Branch `ember-fallback`. **Decided (maintainer, 2026-11-30): "For themes, all themeable components should be optional, with a fallback to the ember theme, which is to be the default."**
+
+- **Theme format version 3** (`docs/theme-format.md`, "Ember is the default, and fills every gap"): a version 3 document is laid over Ember key by key. Whatever it leaves out (a section, an effect, one key of an effect, a color, a sound event or one key of it) is Ember's; a malformed value is Ember's with a warning; files it leaves out are played from Ember's folder. Only `format`, `version`, `id` and `name` are required. Behavior keys, a newer version and a bad id or name still refuse the document; unknown keys still warn. No new keys. A version number, as with version 2: a version 2 reader refuses a version 3 document as newer rather than listing what is missing. Versions 1 and 2 read as before (complete documents, malformed values refused).
+- **Ember is compiled into the core** (generated from `themes/ember/theme.json`), so every reader has the default; `defaultTheme()` and `defaultThemeJson()` expose it.
+- **`ActiveTheme`**: an empty source (the default now), a source that does not load and a refused theme are all Ember; `ActiveTheme.loaded.errorString` says why.
+- **Tests:** `core.theme_format` (a one-key theme is Ember with that key; keys come from Ember one by one; malformed values are Ember's with warnings; what is still refused; versions 1 and 2 stay strict); `renderer.second_theme` `aOneKeyThemeRendersAsEmber` (the look draws it with its accent and Ember's sounds from Ember's folder; `ActiveTheme` gives Ember for no source, a broken theme and a missing one).
+
+## Ember on screen: every host's pie in the active theme (2026-11-30, merged)
 
 Branch `active-theme`. **Found on the Dell lab** (Plasma 6.7.5, shell main `593a18b`, themes `7efb88b`): the Table pie's highlights were blue. **Cause: no component passes a look to its `PieView`**, so every pie (the Table, home, context pies and the window pie through them, the Timepiece, notifications) draws with the engine's `PlaceholderLook`, which paints with `SystemPalette` (the desktop's colors: Breeze's blue for the aimed slice and the hub's ring). The themes module is installed there and loads, but nothing used `ThemedLook`. The controls (reels, dials, pulls, the hub pad, the color wheel), the home search overlay, the Timepiece's clock face and the notification beads draw their own surfaces with `SystemPalette` too.
 
 This project's part:
 
-- **`ActiveTheme`** (QML singleton): the one active `Theme` for every host, Ember until the shell's Theme setting exists (PLACEHOLDER), and its `look`. A host writes `PieView { look: ActiveTheme.look }`.
+- **`ActiveTheme`** (QML singleton): the one active `Theme` for every host (Ember by default) and its `look`. A host writes `PieView { look: ActiveTheme.look }`.
 - **`ThemePalette`**: `SystemPalette`'s colors from the active theme (highlight is the accent, window the surface, text the label, and so on; translucent tokens laid over the surface). A component swaps `SystemPalette { id: palette; ... }` for `ThemePalette { id: themePalette }` and reads `themePalette.<role>`; never the id `palette`, which an item's own `palette` property shadows inside nested components (found by the Timepiece thread). The role mapping is a PLACEHOLDER (Open points 19).
 - **Test:** `renderer.second_theme` `hostsGetTheActiveTheme`: a host written that way draws `ThemedLook` in Ember, and its palette is Ember's, also read from inside a delegate.
 
@@ -88,8 +97,11 @@ Questions the design documents do not answer; each has a marked placeholder in c
 17. **Destructive slices:** the spec's `danger` colors are drawn on pull slices (menu format version 2, rule 2.14), the only destructive slices the menu model marks. An interpretation; a `danger` flag on any slice would be a menu format question.
 18. **Haptics:** the spec's rim flash carries a 240 ms haptic pulse and the notch sound comes with a haptic click. Haptics are not in the theme format (decision log "Theme packs": whether packs carry haptic patterns); for the input or haptics owner.
 19. **`ThemePalette`'s mapping** (Ember: highlight `accent`, highlightedText `accentLabel`, window `surface`, windowText and text and buttonText `label`, base `hub`, button `fill` over the surface, mid `tick` over the surface, placeholderText `labelMuted`, link `link`): an interim bridge so components still drawn in palette colors show the theme, not the desktop's accent. Each component's own look (reels, dials, the clock face, beads, the search overlay) is for the artbook to draw and this project to carry as theme tokens; the mapping is not that design.
+20. **Decided (maintainer, 2026-11-30): every themeable part is optional, with a fallback to Ember, the default.** Theme format version 3 does it key by key; a malformed value falls back with a warning (see "Theme format version 3" above).
 
 ## Interface needs
+
+- **tick-tock-shell: review theme format version 3** (`docs/theme-format.md`, a shared interface), in this project's `ember-fallback` pull request. The Theme setting sets `ActiveTheme.source`; leaving it empty is Ember.
 
 - **tick-tock-pie-engine, metrics:** the looks spec draws Ember's hub at 0.36 of the pie's radius (Petal 0.207, Orbit 0.186, Facet 0.333, Analog 0.077, Wire 0.293) and Ember's pie at R 140 in a 400 px specimen; the engine's placeholder hub is 48 px on a 150 px radius (0.32). Hub and radius are the engine's (rule 1.19), so the themed look follows the engine; whether the engine takes 0.36 is the engine's call.
 - **tick-tock-controls:** the theme now times the control swap (`controlSlicesOut`, `controlIn`, `controlBackOrbit`) and carries the `detent` (a dial's step) and `notch` (a detent stop, the pull's notch) sounds; `Theme.animation` and `Theme.sounds` carry them for the controls to use. The themed look sends the pie's slices out when a control opens in its place.

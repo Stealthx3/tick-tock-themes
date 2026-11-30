@@ -23,6 +23,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QSGRendererInterface>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QtMath>
 
@@ -386,6 +387,62 @@ Item {
         QMetaObject::invokeMethod(nested, "itemAt", Q_RETURN_ARG(QQuickItem *, delegate), Q_ARG(int, 0));
         QVERIFY(delegate);
         QCOMPARE(delegate->property("seen").value<QColor>(), QColor(QStringLiteral("#ffb23f")));
+    }
+
+    // Version 3 (maintainer decision, 2026-11-30): a theme with one key draws
+    // as Ember with that key changed; a broken theme, no theme, or one that is
+    // not there, is Ember.
+    void aOneKeyThemeRendersAsEmber()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto write = [&](const QString &name, const char *json) { // single quotes for double
+            QVERIFY(QDir(dir.path()).mkpath(name));
+            QFile f(dir.filePath(name + QStringLiteral("/theme.json")));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(QByteArray(json).replace('\'', '"'));
+        };
+        write(QStringLiteral("blue"), "{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.blue', 'name': 'Blue', 'colors': {'accent': '#3fa9ff'}}");
+        write(QStringLiteral("broken"), "{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.broken', 'name': 'Broken', 'colors': {'accent': ");
+
+        QScopedPointer<QObject> blue(create(dir.filePath(QStringLiteral("blue"))));
+        QVERIFY(blue);
+        QObject *theme = blue->property("theme").value<QObject *>();
+        QCOMPARE(theme->property("status").toInt(), 1); // Theme.Ready
+        QCOMPARE(theme->property("name").toString(), QStringLiteral("Blue"));
+        const QVariantMap colors = theme->property("colors").toMap();
+        QCOMPARE(colors.value(QStringLiteral("accent")).value<QColor>(), QColor(QStringLiteral("#3fa9ff")));
+        QCOMPARE(colors.value(QStringLiteral("surface")).value<QColor>(), QColor(QStringLiteral("#0e1118")));
+        QCOMPARE(theme->property("shape").toMap().value(QStringLiteral("discOuter")).toDouble(), 1.129);
+        // Ember's sounds, from Ember's folder.
+        const QString openUrl = theme->property("sounds").toMap().value(QStringLiteral("open")).toMap().value(QStringLiteral("url")).toString();
+        QVERIFY2(openUrl.startsWith(QLatin1String("qrc:/ticktock-themes/ember/sounds/")), qPrintable(openUrl));
+        QVERIFY(QFile::exists(openUrl.mid(3)));
+        // Drawn: the look reads that theme, and the aimed slice is in its accent.
+        auto *window = qobject_cast<QQuickWindow *>(blue.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *look = blue->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QCOMPARE(look->property("activeTheme").value<QObject *>(), theme);
+        QCOMPARE(look->property("colors").toMap().value(QStringLiteral("accent")).value<QColor>(), QColor(QStringLiteral("#3fa9ff")));
+
+        // ActiveTheme: no source, a broken theme and a missing one are Ember;
+        // the one-key theme is itself.
+        QQmlComponent component(&m_engine);
+        component.setData("import QtQuick\nimport org.ticktock.themes\nQtObject { property QtObject active: ActiveTheme }", QUrl(QStringLiteral("file:///active.qml")));
+        QScopedPointer<QObject> holder(component.create());
+        QVERIFY2(holder, qPrintable(component.errorString()));
+        QObject *active = holder->property("active").value<QObject *>();
+        auto activeName = [&] { return active->property("theme").value<QObject *>()->property("name").toString(); };
+        QCOMPARE(activeName(), QStringLiteral("Ember"));
+        active->setProperty("source", dir.filePath(QStringLiteral("broken")));
+        QCOMPARE(activeName(), QStringLiteral("Ember"));
+        QVERIFY(!active->property("loaded").value<QObject *>()->property("errorString").toString().isEmpty());
+        active->setProperty("source", QStringLiteral("org.example.nowhere"));
+        QCOMPARE(activeName(), QStringLiteral("Ember"));
+        active->setProperty("source", dir.filePath(QStringLiteral("blue")));
+        QCOMPARE(activeName(), QStringLiteral("Blue"));
+        active->setProperty("source", QString());
+        QCOMPARE(activeName(), QStringLiteral("Ember"));
     }
 
     // Release 1 ships Ember only: Petal is not compiled in, so its short name

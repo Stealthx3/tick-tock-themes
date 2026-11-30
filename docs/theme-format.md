@@ -2,7 +2,7 @@
 
 **Shared interface, owned by tick-tock-themes.** Every component draws with the active theme, and theme packs carry it. A change to this format is opened here as a pull request and reviewed by tick-tock-shell, the integration project, before it merges (CLAUDE.md, "Shared interfaces"). The format carries a version number from its first release (plan section 4; the theme format is part of the portable spec, case study p. 63).
 
-Format version: **2** (looks spec, artbook edition 5.13), **up for review by tick-tock-shell**. Version 2 is **additive**: every version 1 document reads unchanged, and a version 1 reader refuses a version 2 document rather than drawing it half (the history is at the end). Code: `src/core/theme.h` (the model and the reader), `src/renderer/` (loading it for QML and drawing it).
+Format version: **3**, **up for review by tick-tock-shell**. **Every themeable key is optional; what a theme leaves out is Ember's, key by key** (maintainer decision, 2026-11-30: "For themes, all themeable components should be optional, with a fallback to the ember theme, which is to be the default."). Version 3 adds no keys: versions 1 and 2 documents read unchanged, and a version 2 reader refuses a version 3 document rather than drawing it half (the history is at the end). Code: `src/core/theme.h` (the model and the reader), `src/renderer/` (loading it for QML and drawing it).
 
 ## What a theme can and cannot change
 
@@ -31,6 +31,30 @@ Every file a document names is a relative path inside its folder: no `..`, no le
 
 Where themes are found: the shipped ones are compiled into the QML module (release 1 ships `ember` only; Petal is a test theme in `themes/petal`, loaded by folder and not installed); installed ones in `$XDG_DATA_DIRS/tick-tock/themes/<id>/theme.json`; or any folder by path.
 
+## Ember is the default, and fills every gap (version 3)
+
+Ember, the default theme, is complete: it gives every key below a value, and it is compiled into the reader (`themes/ember/theme.json`; `defaultTheme()` in `src/core/theme.h`). A version 3 document is laid over Ember **key by key, not section by section**:
+
+- **Anything a theme leaves out is Ember's**: a whole section, one effect, one key of an effect, one color, one sound event, one key of a sound. A theme that sets only `animation.open.duration` keeps Ember's curve and starting scale for the opening; one that sets only `sounds.feedback.aim.volume` keeps Ember's aim sound at that volume.
+- **A malformed value is Ember's**, with a warning naming the key (`colors.accent: must be a color ...; Ember's value used`). That covers a wrong type, a value out of range, an unknown curve or enum value, a bad color and an unsafe path. Where two keys break a rule together (a band's `to` below its `from`), the object holding them is taken from Ember. A key Ember does not have (`colors.fills`, `shape.outline`) is dropped instead.
+- **Files the theme leaves out are Ember's files**, played or drawn from Ember's folder; a theme's own files are inside its own folder as always.
+- **Still refused whole**: a key that reaches into order or behavior (at any depth), a newer `version`, a missing or bad `format`, `id` or `name`, and anything that is not a JSON object. Unknown keys still only warn. `author`, `themeVersion`, `license` and `description` are optional and are never taken from Ember (they describe the theme, not its look).
+- **The active theme falls back too**: `ActiveTheme` with no source, a source that does not load or one that is refused is Ember (`ActiveTheme.loaded.errorString` says why).
+
+A whole theme can be one key. This is Ember with a blue accent:
+
+```json
+{
+  "format": "org.ticktock.theme",
+  "version": 3,
+  "id": "org.example.blue-ember",
+  "name": "Blue Ember",
+  "colors": { "accent": "#3fa9ff" }
+}
+```
+
+Versions 1 and 2 keep their rules: their documents must be complete, and a malformed value refuses them (below). The tables below give each key's version 1 and 2 status; in version 3 none is required.
+
 ## The document
 
 UTF-8 JSON. Conventions: durations in milliseconds at the shell's **Standard** speed; lengths in logical pixels at zoom 1, or fractions of the pie's radius where the key says so; the only angles are drawing angles (a gap, the hand's width), never a slice's direction; colors as `"#rrggbb"` or `"#rrggbbaa"` (alpha last, unlike Qt's `#aarrggbb`); levels from 0 to 1.
@@ -56,12 +80,12 @@ UTF-8 JSON. Conventions: durations in milliseconds at the shell's **Standard** s
 | Key | Type | Required | Meaning |
 |---|---|---|---|
 | `format` | string | yes | Always `"org.ticktock.theme"`. |
-| `version` | whole number | yes | The format version, 1 or 2. Keys marked "version 2" below are read only from a version 2 document. |
+| `version` | whole number | yes | The format version, 1 to 3. Keys marked "version 2" below are read only from a version 2 or 3 document. |
 | `id` | string | yes | Reverse-DNS in lower case (`a-z`, `0-9`, `.`, `-`), at least one dot. Names the installed folder. |
-| `name`, `author`, `license` | string | yes | A pack's name, author and license (artbook p. 30). `license` is an SPDX expression. |
-| `themeVersion` | string | yes | The theme's own version (the pack's "version" on p. 30; named apart from the format's `version`). |
+| `name`, `author`, `license` | string | yes (version 3: `name` only) | A pack's name, author and license (artbook p. 30). `license` is an SPDX expression. |
+| `themeVersion` | string | yes (version 3: no) | The theme's own version (the pack's "version" on p. 30; named apart from the format's `version`). |
 | `description` | string | no | One line for pickers. |
-| `shape`, `colors`, `texture`, `animation`, `sounds` | objects | yes | Below. |
+| `shape`, `colors`, `texture`, `animation`, `sounds` | objects | yes (version 3: no, Ember's) | Below. |
 
 ### `shape`: the disc, slices and hub
 
@@ -180,9 +204,9 @@ A theme's `volume` is its own mix, under the person's levels: the shell multipli
 
 - `format` must be `"org.ticktock.theme"`; `version` must be a whole number from 1. A **newer version is refused whole**, never half read: a version 1 reader refuses a version 2 document.
 - A version 2 key in a version 1 document is unknown there: it warns and is ignored, and a `cubic-bezier` easing refuses the document (it is not a version 1 easing).
-- A missing required key, a value out of its range, an unknown enum value, a bad color or an unsafe path refuses the document, with every reason listed.
+- Versions 1 and 2: a missing required key, a value out of its range, an unknown enum value, a bad color or an unsafe path refuses the document, with every reason listed. Version 3: each of these takes Ember's value for that key, with a warning ("Ember is the default" above).
 - **Unknown keys warn and are ignored** (as in the menu format), so a version 1 reader can read a later minor addition safely. Keys that reach into order or behavior are never "unknown": they refuse the document.
-- A future version that adds a required key, or changes a meaning, raises `version`.
+- A future version that adds a required key, or changes a meaning, raises `version` (version 3 changed what a missing or malformed key means).
 
 ## Using a theme (renderer, `org.ticktock.themes`)
 
@@ -196,7 +220,7 @@ PieView { controller: pie; look: ActiveTheme.look }          // the active theme
 ThemePalette { id: themePalette }                          // in place of SystemPalette
 ```
 
-- `ActiveTheme` (a singleton) holds the one active `Theme` (`ActiveTheme.theme`, loaded from `ActiveTheme.source`; Ember until the shell's Theme setting exists) and `ActiveTheme.look`, a `ThemedLook` in it.
+- `ActiveTheme` (a singleton) holds the one active `Theme` (`ActiveTheme.theme`: the theme `ActiveTheme.source` names, or Ember when the source is empty, does not load or is refused; the shell's Theme setting will set the source) and `ActiveTheme.look`, a `ThemedLook` in it. `ActiveTheme.loaded` is the named theme as loaded, with its `errorString`.
 - `ThemePalette` replaces `SystemPalette { id: palette; ... }`: give it the id `themePalette` and read `themePalette.highlight` and so on, **never the id `palette`**. Every Qt Quick item has its own `palette` property (the desktop's colors), and inside a nested component (a delegate, a `Loader`'s or `Repeater`'s component) that property is found before an outer id of the same name. `colorGroup` is accepted and does nothing.
 - `ThemePalette` has `SystemPalette`'s color properties, taken from the active theme: `highlight` and `accent` are the theme's `accent`, `highlightedText` its `accentLabel`, `window` its `surface`, `windowText`, `text` and `buttonText` its `label`, `base`, `alternateBase` and `toolTipBase` its `hub`, `button` its `fill`, `mid` its `tick`, `dark` its `tickMinor`, `light` its `hubEdge` (each laid over the surface, so every role is solid), `midlight` the `hubEdge` over the hub, `placeholderText` its `labelMuted`, `toolTipText` its `hubLabel`, `link` its `link`, `shadow` its `shadow` (black when none). A bridge for surfaces not yet designed as theme tokens (docs/status.md, Open points 19).
 
@@ -234,6 +258,7 @@ PieView {
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-11-29 | First version (milestone M6). |
+| 3 | 2026-11-30 | Maintainer decision: every themeable key is optional and comes from Ember, key by key; a malformed value is Ember's with a warning; only `format`, `version`, `id` and `name` are required. No new keys. A version number rather than a minor addition, because a version 2 reader refuses a document with keys missing; with version 3 it refuses it as newer instead of listing missing keys. Versions 1 and 2 read as before. |
 | 2 | 2026-11-30 | The looks spec (artbook edition 5.13): `cubic-bezier` easings; `to`, `opacityFrom`, `delay`, `stagger`, `each`, `fromDistance` on effects; the effects `selectFlash`, `flip` (rule 2.12), `aimHandSwing`, `aimHandFade`, `submenuLink`, `childRing`, `submenuFold`, `submenuRegrow`, `controlSlicesOut`, `controlIn`, `controlBackOrbit`; the shape keys `discOuter`, `sliceInset`, `dimmedOpacity`, `aimedScale`, `ticks.band`, `ticks.boundary`, `handArc`, `labels`, `shadow`, `flashBand`, `outline`; the color tokens `fill`, `fillEdge`, `hubEdge`, `tickMinor`, `flash`, `danger`, `dangerLabel`, `shadow`, `fills`; `texture.backdropBlur`; the sound event `flipOff` and a sound's `loudness`. Additive: every version 1 document reads unchanged. A version number rather than a minor addition, because version 1 readers refuse curves and values they do not know rather than ignore them. |
 
 ## The shipped themes
