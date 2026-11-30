@@ -7,7 +7,12 @@
 // desktop's accent. A drop-in for
 //   SystemPalette { id: palette; colorGroup: SystemPalette.Active }
 // in the same place:
-//   ThemePalette { id: palette; colorGroup: SystemPalette.Active }
+//   ThemePalette { id: themePalette }
+// with every palette.<role> that read it changed to themePalette.<role>.
+// Never give it the id "palette": every Item has its own palette property
+// (the desktop's colors), and inside a nested component (a delegate, a
+// Loader's or Repeater's component) that property is found before an outer
+// id of the same name.
 //
 // PLACEHOLDER mapping (docs/status.md): each role takes the theme token closest
 // to its use. A component's real look comes from the artbook through
@@ -18,7 +23,7 @@
 import QtQuick
 
 QtObject {
-    id: palette
+    id: themePalette
 
     /// Accepted for SystemPalette compatibility; a theme has one color group.
     property int colorGroup: SystemPalette.Active
