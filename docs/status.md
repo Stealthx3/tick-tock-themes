@@ -18,7 +18,19 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
-## Looks spec (artbook edition 5.13): Ember final, theme format version 2, in review
+## Ember on screen: every host's pie in the active theme (2026-11-30, in review)
+
+Branch `active-theme`. **Found on the Dell lab** (Plasma 6.7.5, shell main `593a18b`, themes `7efb88b`): the Table pie's highlights were blue. **Cause: no component passes a look to its `PieView`**, so every pie (the Table, home, context pies and the window pie through them, the Timepiece, notifications) draws with the engine's `PlaceholderLook`, which paints with `SystemPalette` (the desktop's colors: Breeze's blue for the aimed slice and the hub's ring). The themes module is installed there and loads, but nothing used `ThemedLook`. The controls (reels, dials, pulls, the hub pad, the color wheel), the home search overlay, the Timepiece's clock face and the notification beads draw their own surfaces with `SystemPalette` too.
+
+This project's part:
+
+- **`ActiveTheme`** (QML singleton): the one active `Theme` for every host, Ember until the shell's Theme setting exists (PLACEHOLDER), and its `look`. A host writes `PieView { look: ActiveTheme.look }`.
+- **`ThemePalette`**: `SystemPalette`'s colors from the active theme (highlight is the accent, window the surface, text the label, and so on; translucent tokens laid over the surface). A component swaps `SystemPalette { id: palette; ... }` for `ThemePalette { id: palette; ... }` and changes nothing else. The role mapping is a PLACEHOLDER (Open points 19).
+- **Test:** `renderer.second_theme` `hostsGetTheActiveTheme`: a host written that way draws `ThemedLook` in Ember, and its palette is Ember's.
+
+The per-component changes are in Interface needs ("Components that draw pies").
+
+## Looks spec (artbook edition 5.13): Ember final, theme format version 2, merged
 
 Branch `ember-looks-spec`. The looks spec (tick-tock-shell `docs/design/looks-spec.md` and `.json`, plates pp. 27 to 29; all 51 approved values final on 2026-11-30) is in:
 
@@ -75,14 +87,14 @@ Questions the design documents do not answer; each has a marked placeholder in c
 16. Toolchain minimums (CMake 3.24, Qt 6.8, KDE Frameworks 6.13) are the lowest that Debian 13 brings; whether release 1 needs lower or higher ones follows from the 6.6 LTS question (plan section 10).
 17. **Destructive slices:** the spec's `danger` colors are drawn on pull slices (menu format version 2, rule 2.14), the only destructive slices the menu model marks. An interpretation; a `danger` flag on any slice would be a menu format question.
 18. **Haptics:** the spec's rim flash carries a 240 ms haptic pulse and the notch sound comes with a haptic click. Haptics are not in the theme format (decision log "Theme packs": whether packs carry haptic patterns); for the input or haptics owner.
+19. **`ThemePalette`'s mapping** (Ember: highlight `accent`, highlightedText `accentLabel`, window `surface`, windowText and text and buttonText `label`, base `hub`, button `fill` over the surface, mid `tick` over the surface, placeholderText `labelMuted`, link `link`): an interim bridge so components still drawn in palette colors show the theme, not the desktop's accent. Each component's own look (reels, dials, the clock face, beads, the search overlay) is for the artbook to draw and this project to carry as theme tokens; the mapping is not that design.
 
 ## Interface needs
 
-- **tick-tock-shell: review `docs/theme-format.md`** (theme format version 2, a shared interface), in this project's looks-spec pull request.
 - **tick-tock-pie-engine, metrics:** the looks spec draws Ember's hub at 0.36 of the pie's radius (Petal 0.207, Orbit 0.186, Facet 0.333, Analog 0.077, Wire 0.293) and Ember's pie at R 140 in a 400 px specimen; the engine's placeholder hub is 48 px on a 150 px radius (0.32). Hub and radius are the engine's (rule 1.19), so the themed look follows the engine; whether the engine takes 0.36 is the engine's call.
 - **tick-tock-controls:** the theme now times the control swap (`controlSlicesOut`, `controlIn`, `controlBackOrbit`) and carries the `detent` (a dial's step) and `notch` (a detent stop, the pull's notch) sounds; `Theme.animation` and `Theme.sounds` carry them for the controls to use. The themed look sends the pie's slices out when a control opens in its place.
 - **tick-tock-pie-engine:** the geometry and look split (pull request 4, merged) is what `ThemedLook` builds on; the second-theme test pins the engine's main at `b7407b3` (`cmake/pie-engine.cmake`; pull requests 4, 5 and 6 merged; 6 adds pull slices for tick-tock-controls and leaves the look contract unchanged). Pull request 3's hubless drawing lives in `PlaceholderLook.qml`.
 - **tick-tock-shell, `ci/install-deps.sh`:** add Qt Multimedia (`qt6-multimedia` on Arch, `qt6-multimedia-dev` on Ubuntu) so the integration build plays feedback sounds; without it the themes build is silent, by design.
-- **Components that draw pies** (home, context pies, Timepiece, windows, Table): draw with `PieView { look: Component { ThemedLook { theme: ... } } }`; the shell owns the one active `Theme` and the sound and speed settings.
+- **Components that draw pies** (Table, home, context pies and through them the window pie, Timepiece, notifications): set `look: ActiveTheme.look` on every `PieView` (`import org.ticktock.themes`, and `org.ticktock.themes` in the QML module's dependencies). Components that draw surfaces with `SystemPalette` (tick-tock-controls' views and `ControlLayer`, home's `SearchOverlay`, the Timepiece's `ClockFace` and `Timepiece.qml`, notifications' `BeadPill` and `NotificationLayer`) use `ThemePalette` in its place. The shell will own the Theme setting and the sound and speed settings, and set `ActiveTheme.source`.
 - **tick-tock-table:** plays `Theme.ambiance` (a loop with its volume) on the Table.
 - **tick-tock-shell, Linux machine checklist:** on real hardware with a sound card, measure the feedback delay end to end (input event to sound at the speaker, for example with a microphone at the speaker and the click of a key), at the session's default quantum (reported as a measurement, not a pass or fail; the shell does not change the quantum, Open points 11); check whether `QSoundEffect` drops plays at quantum 1024 as it did twice in the lab; look at Ember and Petal on a real GPU at 100% and 200% scale; listen to Ember's eleven sounds on real speakers.

@@ -13,7 +13,10 @@ target_sources(TickTockThemesQml PRIVATE
     themeicon.cpp themeicon.h
     texturefill.cpp texturefill.h
 )
-ecm_target_qml_sources(TickTockThemesQml SOURCES ThemedLook.qml)
+# ActiveTheme is the one active theme for every host (a singleton); ThemePalette
+# is SystemPalette in the active theme's colors.
+set_source_files_properties(ActiveTheme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+ecm_target_qml_sources(TickTockThemesQml SOURCES ThemedLook.qml ActiveTheme.qml ThemePalette.qml)
 target_link_libraries(TickTockThemesQml PRIVATE Qt6::Qml Qt6::Quick TickTock::ThemesCore)
 
 # Feedback sounds play through Qt Multimedia's QSoundEffect when it is there

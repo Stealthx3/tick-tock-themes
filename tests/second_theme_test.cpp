@@ -14,6 +14,7 @@
 //
 // TICKTOCK_THEMES_SNAPSHOT_DIR=<dir> also saves frames of both themes to look at.
 
+#include <QColor>
 #include <QDir>
 #include <QFile>
 #include <QIcon>
@@ -339,6 +340,42 @@ private Q_SLOTS:
         QVERIFY(theme->property("errorString").toString().contains(QLatin1String("no theme called")));
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         QCOMPARE(look->property("activeTheme").value<QObject *>()->property("name").toString(), QStringLiteral("Ember"));
+    }
+
+    // What every host does: PieView's look is ActiveTheme.look, and surfaces
+    // drawn in palette colors use ThemePalette. Both are Ember, never the
+    // engine's placeholder or the desktop's accent (the Dell finding, 2026-11-30).
+    void hostsGetTheActiveTheme()
+    {
+        QQmlComponent component(&m_engine);
+        component.setData(R"(
+import QtQuick
+import org.ticktock.pieengine
+import org.ticktock.themes
+Item {
+    width: 400; height: 400
+    property alias view: view
+    property alias palette: palette
+    PieController { id: pie; screen: Qt.rect(0, 0, 400, 400) }
+    PieView { id: view; anchors.fill: parent; controller: pie; look: ActiveTheme.look }
+    ThemePalette { id: palette; colorGroup: SystemPalette.Active }
+}
+)",
+                          QUrl(QStringLiteral("file:///host_test.qml")));
+        QScopedPointer<QObject> root(component.create());
+        QVERIFY2(root, qPrintable(component.errorString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QVERIFY(look);
+        QVERIFY(QString::fromLatin1(look->metaObject()->className()).startsWith(QLatin1String("ThemedLook")));
+        QCOMPARE(look->property("activeTheme").value<QObject *>()->property("name").toString(), QStringLiteral("Ember"));
+        QObject *palette = root->property("palette").value<QObject *>();
+        QCOMPARE(palette->property("highlight").value<QColor>(), QColor(QStringLiteral("#ffb23f")));
+        QCOMPARE(palette->property("highlightedText").value<QColor>(), QColor(QStringLiteral("#0e1116")));
+        QCOMPARE(palette->property("window").value<QColor>(), QColor(QStringLiteral("#0e1118")));
+        QCOMPARE(palette->property("windowText").value<QColor>(), QColor(QStringLiteral("#e9edf3")));
+        for (const char *role : {"button", "mid", "midlight", "light", "dark", "base"}) {
+            QCOMPARE(palette->property(role).value<QColor>().alpha(), 255);
+        }
     }
 
     // Release 1 ships Ember only: Petal is not compiled in, so its short name
