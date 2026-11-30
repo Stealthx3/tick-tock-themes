@@ -355,10 +355,14 @@ import org.ticktock.themes
 Item {
     width: 400; height: 400
     property alias view: view
-    property alias palette: palette
+    property alias themePalette: themePalette
+    property alias nested: nested
     PieController { id: pie; screen: Qt.rect(0, 0, 400, 400) }
     PieView { id: view; anchors.fill: parent; controller: pie; look: ActiveTheme.look }
-    ThemePalette { id: palette; colorGroup: SystemPalette.Active }
+    ThemePalette { id: themePalette }
+    // A nested component: here an id named "palette" would lose to the
+    // delegate's own Item.palette, so hosts use the id themePalette.
+    Repeater { id: nested; model: 1; delegate: Item { property color seen: themePalette.highlight } }
 }
 )",
                           QUrl(QStringLiteral("file:///host_test.qml")));
@@ -368,7 +372,7 @@ Item {
         QVERIFY(look);
         QVERIFY(QString::fromLatin1(look->metaObject()->className()).startsWith(QLatin1String("ThemedLook")));
         QCOMPARE(look->property("activeTheme").value<QObject *>()->property("name").toString(), QStringLiteral("Ember"));
-        QObject *palette = root->property("palette").value<QObject *>();
+        QObject *palette = root->property("themePalette").value<QObject *>();
         QCOMPARE(palette->property("highlight").value<QColor>(), QColor(QStringLiteral("#ffb23f")));
         QCOMPARE(palette->property("highlightedText").value<QColor>(), QColor(QStringLiteral("#0e1116")));
         QCOMPARE(palette->property("window").value<QColor>(), QColor(QStringLiteral("#0e1118")));
@@ -376,6 +380,12 @@ Item {
         for (const char *role : {"button", "mid", "midlight", "light", "dark", "base"}) {
             QCOMPARE(palette->property(role).value<QColor>().alpha(), 255);
         }
+        auto *nested = root->property("nested").value<QQuickItem *>();
+        QVERIFY(nested);
+        QQuickItem *delegate = nullptr;
+        QMetaObject::invokeMethod(nested, "itemAt", Q_RETURN_ARG(QQuickItem *, delegate), Q_ARG(int, 0));
+        QVERIFY(delegate);
+        QCOMPARE(delegate->property("seen").value<QColor>(), QColor(QStringLiteral("#ffb23f")));
     }
 
     // Release 1 ships Ember only: Petal is not compiled in, so its short name

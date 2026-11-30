@@ -193,10 +193,11 @@ import org.ticktock.pieengine
 import org.ticktock.themes
 
 PieView { controller: pie; look: ActiveTheme.look }          // the active theme: Ember by default
-ThemePalette { id: palette; colorGroup: SystemPalette.Active }  // in place of SystemPalette
+ThemePalette { id: themePalette }                          // in place of SystemPalette
 ```
 
 - `ActiveTheme` (a singleton) holds the one active `Theme` (`ActiveTheme.theme`, loaded from `ActiveTheme.source`; Ember until the shell's Theme setting exists) and `ActiveTheme.look`, a `ThemedLook` in it.
+- `ThemePalette` replaces `SystemPalette { id: palette; ... }`: give it the id `themePalette` and read `themePalette.highlight` and so on, **never the id `palette`**. Every Qt Quick item has its own `palette` property (the desktop's colors), and inside a nested component (a delegate, a `Loader`'s or `Repeater`'s component) that property is found before an outer id of the same name. `colorGroup` is accepted and does nothing.
 - `ThemePalette` has `SystemPalette`'s color properties, taken from the active theme: `highlight` and `accent` are the theme's `accent`, `highlightedText` its `accentLabel`, `window` its `surface`, `windowText`, `text` and `buttonText` its `label`, `base`, `alternateBase` and `toolTipBase` its `hub`, `button` its `fill`, `mid` its `tick`, `dark` its `tickMinor`, `light` its `hubEdge` (each laid over the surface, so every role is solid), `midlight` the `hubEdge` over the hub, `placeholderText` its `labelMuted`, `toolTipText` its `hubLabel`, `link` its `link`, `shadow` its `shadow` (black when none). A bridge for surfaces not yet designed as theme tokens (docs/status.md, Open points 19).
 
 A host that sets its own theme, speeds and sound settings builds the look itself:
