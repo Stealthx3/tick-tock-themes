@@ -272,6 +272,23 @@ private Q_SLOTS:
         QCOMPARE(look->property("activeTheme").value<QObject *>()->property("name").toString(), QStringLiteral("Ember"));
     }
 
+    // Release 1 ships Ember only: Petal is not compiled in, so its short name
+    // finds nothing, while its folder still loads (maintainer decision,
+    // 2026-11-30).
+    void onlyEmberIsShipped()
+    {
+        QScopedPointer<QObject> ember(create(QStringLiteral("ember")));
+        QVERIFY(ember);
+        QCOMPARE(ember->property("theme").value<QObject *>()->property("status").toInt(), 1); // Theme.Ready
+        QScopedPointer<QObject> byName(create(QStringLiteral("org.ticktock.petal")));
+        QVERIFY(byName);
+        QCOMPARE(byName->property("theme").value<QObject *>()->property("status").toInt(), 2); // Theme.Error
+        QVERIFY(!QFile::exists(QStringLiteral(":/ticktock-themes/petal/theme.json")));
+        QScopedPointer<QObject> byFolder(create(QStringLiteral("petal")));
+        QVERIFY(byFolder);
+        QCOMPARE(byFolder->property("theme").value<QObject *>()->property("status").toInt(), 1);
+    }
+
     void snapshots()
     {
         const QByteArray dir = qgetenv("TICKTOCK_THEMES_SNAPSHOT_DIR");
@@ -321,11 +338,18 @@ private Q_SLOTS:
     }
 
 private:
+    // Ember is shipped (compiled into the module); Petal is not (release 1
+    // ships Ember only) and is loaded from its folder in the source tree.
+    static QString themeSource(const QString &themeName)
+    {
+        return themeName == QLatin1String("petal") ? QStringLiteral(PETAL_DIR) : themeName;
+    }
+
     QObject *create(const QString &themeName)
     {
         QQmlComponent component(&m_engine);
         component.setData(Scene, QUrl(QStringLiteral("file:///second_theme_test.qml")));
-        QObject *root = component.createWithInitialProperties({{QStringLiteral("themeName"), themeName}});
+        QObject *root = component.createWithInitialProperties({{QStringLiteral("themeName"), themeSource(themeName)}});
         if (!root) {
             qWarning("%s", qPrintable(component.errorString()));
             return nullptr;

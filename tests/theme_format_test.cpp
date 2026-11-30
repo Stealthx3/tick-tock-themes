@@ -61,11 +61,12 @@ class ThemeFormatTest : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    // Ember ships; Petal is the second-theme test's theme (not installed).
     void shippedThemesReadCleanly_data()
     {
         QTest::addColumn<QString>("name");
         QTest::newRow("ember") << QStringLiteral("ember");
-        QTest::newRow("petal") << QStringLiteral("petal");
+        QTest::newRow("petal (test only)") << QStringLiteral("petal");
     }
     void shippedThemesReadCleanly()
     {

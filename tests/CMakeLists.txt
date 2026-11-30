@@ -27,7 +27,8 @@ if(TICKTOCK_BUILD_RENDERER)
     target_compile_definitions(tick-tock-themes.renderer.second_theme PRIVATE
         QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
         TEST_MENU="${CMAKE_CURRENT_SOURCE_DIR}/data/test-home.json"
-        TEST_CONTROLS_MENU="${CMAKE_CURRENT_SOURCE_DIR}/data/test-controls.json")
+        TEST_CONTROLS_MENU="${CMAKE_CURRENT_SOURCE_DIR}/data/test-controls.json"
+        PETAL_DIR="${PROJECT_SOURCE_DIR}/themes/petal")
     set_tests_properties(tick-tock-themes.renderer.second_theme PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 300)
