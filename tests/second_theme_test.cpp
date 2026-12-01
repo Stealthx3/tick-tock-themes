@@ -25,6 +25,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QScopeGuard>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QSGRendererInterface>
 #include <QTemporaryDir>
@@ -283,6 +284,41 @@ private Q_SLOTS:
             qInfo("%s", qPrintable(line));
         QCOMPARE(results[1], results[0]);
         QVERIFY(results[0].contains(QStringLiteral("mute=true")));
+    }
+
+    // Back from a control in the pie's place, the engine's restored(): the
+    // newest level blooms again, after the regrow delay (Ember 200 ms, then
+    // 280 ms), as the parent does after Back in a chain.
+    void theLevelReblooms()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QFile f(QStringLiteral(TEST_CONTROLS_MENU));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        root->setProperty("menuJson", QString::fromUtf8(f.readAll()));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("controlsAvailable", true);
+        auto *view = root->property("view").value<QQuickItem *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        // Volume (12 o'clock): a dial in the pie's place.
+        QTest::mouseMove(window, toward(Center, 0, 110));
+        QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, 0, 110));
+        QTRY_VERIFY(pie->property("controlActive").toBool());
+        QTest::qWait(400);
+        QSignalSpy restored(pie, SIGNAL(restored()));
+        QTest::mouseClick(window, Qt::RightButton, {}, toward(Center, 0, 110)); // Back
+        QTRY_COMPARE(restored.count(), 1);
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        auto *level = findItem(look, QStringLiteral("level-0"));
+        QVERIFY(level);
+        QCOMPARE(level->property("motionKey").toString(), QStringLiteral("submenuRegrow"));
+        QVERIFY2(level->property("progress").toDouble() < 0.5, "the level did not start growing back");
+        QTRY_COMPARE_WITH_TIMEOUT(level->property("progress").toDouble(), 1.0, 2000);
+        QVERIFY(level->isVisible());
     }
 
     // Rule 2.12: a flip slice turns over like a card to show its new state
