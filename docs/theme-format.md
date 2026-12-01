@@ -67,7 +67,7 @@ The **ThemeSource** setting (`ActiveTheme.themeSource`) picks where the active t
 | `plasma` | The active Plasma style (decisions 13, 14 and 16, 2026-12-01): its colors, and its Tick-Tock extras (`ticktock/theme.json` inside the style) for shape, texture, motion and sound, else Ember's. | Built. |
 | IceTheme | An IceTheme receiver: it turns an IceTheme into a theme document and feeds it in place of, or under, the `ticktock` source. | Planned; no code yet. |
 
-- **Switching is live.** Setting `ActiveTheme.themeSource` swaps every pie and every `ThemePalette` at once. The shell's settings will own the toggle; until then the starting value comes from the `TICKTOCK_THEME_SOURCE` environment variable (`ticktock` or `plasma`).
+- **Switching is live.** Setting `ActiveTheme.themeSource` swaps every pie and every `ThemePalette` at once. It follows `ticktockrc [Theme] Source` and `Name` live (`ThemeSettings`, `docs/settings-conventions.md`), which the shell's settings page writes; the `TICKTOCK_THEME_SOURCE` environment variable (`ticktock` or `plasma`), when set, wins over `Source` for development.
 - **The Plasma source** reads the active Plasma style with `PlasmaStyle` (`docs/plasma-theme.md`, "The plasma theme source"). The style is the one `plasmarc [Theme] name` names, read through KConfig (Plasma 6's `kdedefaults` layer included).
   - **Colors** come from the style's own `colors` file, read with KColorScheme as KSvg reads it for plasmashell. A style with none (Breeze, `default`) gives the application palette, which the KDE platform theme fills from the user's color scheme and accent.
   - **Everything else** comes from the style's Tick-Tock extras folder when it has one (a version 3 theme, so what it leaves out is Ember's), else from Ember.
