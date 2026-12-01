@@ -315,4 +315,9 @@ bool isSimpleOutline(std::string_view path);
 /// True when `path` is a relative path that stays inside the theme folder.
 bool isSafeThemePath(std::string_view path);
 
+/// A theme id: reverse-DNS in lower case (a-z, 0-9, ".", "-"), with at least
+/// one dot and none at either end, such as "org.example.mytheme". It never
+/// holds a "/", so it is safe as an installed theme's folder name.
+bool isThemeId(std::string_view id);
+
 } // namespace ticktock::themes

@@ -27,7 +27,7 @@ org.example.mytheme/
   textures/*.png      surface textures (.png, .jpg, .jpeg, .webp or .svg)
 ```
 
-Every file a document names is a relative path inside its folder: no `..`, no leading `/`, no `\`, no `:` (so no URLs or drive letters), no empty segments. A **theme pack** carries one theme in a single file (artbook p. 30); how that file is packed (an archive of this folder, presumably) is an open point.
+An installed theme lives in `$XDG_DATA_DIRS/tick-tock/themes/<id>/` and is found by its id; only a real id (`isThemeId`: reverse-DNS, no `/`) is looked up there, so a theme source cannot reach a `theme.json` outside that folder. Every file a document names is a relative path inside its folder: no `..`, no leading `/`, no `\`, no `:` (so no URLs or drive letters), no empty segments. A **theme pack** carries one theme in a single file (artbook p. 30); how that file is packed (an archive of this folder, presumably) is an open point.
 
 Where themes are found: the shipped ones are compiled into the QML module (release 1 ships `ember` only; Petal is a test theme in `themes/petal`, loaded by folder and not installed); installed ones in `$XDG_DATA_DIRS/tick-tock/themes/<id>/theme.json`; or any folder by path.
 

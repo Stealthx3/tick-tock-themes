@@ -18,6 +18,7 @@ using ticktock::themes::Colors;
 using ticktock::themes::DiscShape;
 using ticktock::themes::Easing;
 using ticktock::themes::HubShape;
+using ticktock::themes::isThemeId;
 using ticktock::themes::Material;
 using ticktock::themes::Motion;
 using ticktock::themes::OpenStyle;
@@ -204,7 +205,10 @@ QString Theme::resolve(QString *documentPath) const
         *documentPath = folder + QLatin1String("/theme.json");
         return QUrl::fromLocalFile(folder + QLatin1Char('/')).toString();
     }
-    // An installed theme by id.
+    // An installed theme by id. Only a real id is looked up: it becomes a
+    // folder name under the data directories, so it must not hold a path.
+    if (!isThemeId(name.toStdString()))
+        return {};
     const QString found = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QLatin1String("tick-tock/themes/") + name + QLatin1String("/theme.json"));
     if (!found.isEmpty()) {
         *documentPath = found;
