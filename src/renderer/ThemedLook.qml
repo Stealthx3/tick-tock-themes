@@ -956,6 +956,9 @@ Item {
                             font.pixelSize: mark.textPx
                         }
                         objectName: "mark"
+                        /// The item is still loading (decision 46): a spinner
+                        /// where its icon would be.
+                        readonly property bool busy: slice.s.busy === true
                         x: slice.markX - width / 2
                         y: slice.markY - height / 2
                         width: icon.valid ? Math.max(side, named ? name.width : 0) : labelWidth
@@ -967,7 +970,43 @@ Item {
                             width: mark.side; height: mark.side
                             name: slice.s.icon
                             color: slice.labelColor
-                            visible: valid
+                            visible: valid && !mark.busy
+                        }
+                        // A busy slice's spinner. PLACEHOLDER: the artbook draws
+                        // no spinner; Ember's tick color on a small arc turning
+                        // once a second at the All effects speed (integration
+                        // session, 2026-12-01), until the artbook draws one.
+                        Shape {
+                            id: spinner
+                            objectName: "busySpinner"
+                            visible: mark.busy
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: icon.valid ? (mark.side - height) / 2 : (parent.height - height) / 2
+                            width: mark.side * 0.7
+                            height: width
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                fillColor: "transparent"
+                                strokeColor: look.colors.tick
+                                strokeWidth: Math.max(1.5, 2 * look.zoom)
+                                capStyle: ShapePath.RoundCap
+                                PathAngleArc {
+                                    centerX: spinner.width / 2
+                                    centerY: spinner.height / 2
+                                    radiusX: spinner.width / 2 - 2
+                                    radiusY: spinner.height / 2 - 2
+                                    startAngle: -90
+                                    sweepAngle: 270
+                                }
+                            }
+                            RotationAnimation on rotation {
+                                from: 0
+                                to: 360
+                                direction: RotationAnimation.Clockwise
+                                duration: Math.max(1, 1000 * look.motionScale)
+                                loops: Animation.Infinite
+                                running: spinner.visible && look.motionScale > 0
+                            }
                         }
                         Text {
                             id: name
@@ -985,7 +1024,7 @@ Item {
                         Text {
                             id: label
                             anchors.fill: parent
-                            visible: !icon.valid
+                            visible: !icon.valid && !mark.busy
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             wrapMode: Text.Wrap

@@ -18,6 +18,14 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## A spinner on busy slices (2026-12-01, in review)
+
+A busy slice (`slices[].busy`, decision 46: the item is still loading, for example the Wi-Fi list while it scans) shows a spinner where its icon would be, or in place of a text label. The slice is already dimmed by the engine.
+
+**PLACEHOLDER** (integration session, 2026-12-01; no spinner in the artbook or looks spec): a 270° arc in the theme's `tick` color, turning once a second at the All effects speed (`motionScale`). It stands still when the speed is Off. For the artbook request; a theme token follows once one is drawn.
+
+Test: `renderer.second_theme` `busySlicesSpin`.
+
 ## Screen readers: the engine's slice convention (2026-12-01, in review)
 
 `ThemedLook` follows tick-tock-pie-engine's `docs/accessibility.md` (decision 12), as `PlaceholderLook` does:
