@@ -11,7 +11,7 @@ Everything lives in `plasma/`, generated at configure time from `themes/ember/th
 | Color scheme | `TickTockEmber` | `share/color-schemes/TickTockEmber.colors` | **Built** |
 | Plasma style (desktop theme) | `org.ticktock.ember` | `share/plasma/desktoptheme/` | **Built** |
 | Tick-Tock extras | `org.ticktock.ember/ticktock/` | inside the Plasma style | **Built** (read by the shell: next) |
-| Sound theme (freedesktop) | `org.ticktock.ember` | `share/sounds/` | Planned |
+| Sound theme (freedesktop) | `org.ticktock.ember` | `share/sounds/` | **Built** |
 | Global theme (look-and-feel) | `org.ticktock.ember.desktop` | `share/plasma/look-and-feel/` | Planned |
 | Icons, cursor, splash | Breeze Dark's icons, Breeze's cursors and splash | set by the global theme | Planned |
 
@@ -48,3 +48,20 @@ Test: `plasma.color_scheme` reads the generated file with KColorScheme, as every
 - `ticktock/theme.json` and `ticktock/sounds/`: the Tick-Tock extras, generated from Ember's document with its `colors` removed and its version set to 3, with Ember's sound files beside it.
 
 Tests: `plasma.extras` (the core reads the extras with no warning, as Ember without colors, every sound beside it) and, where KSvg is installed, `plasma.style` (KSvg loads the style by its id, reads Ember's text, background and highlight colors from it, and falls back to Breeze for dialog, widget, line edit and panel frames). In the lab's arch-plasma image, `plasma-apply-desktoptheme --list-themes` lists `org.ticktock.ember`, and applying it writes `plasmarc [Theme] name=org.ticktock.ember`.
+
+## The sound theme
+
+`share/sounds/org.ticktock.ember/`: a freedesktop sound theme (`index.theme`, `Inherits=ocean`) with Ember's sounds copied under the desktop's event names. Events Ember has no sound for (warnings, errors, battery, alarms, the trash) are Ocean's, Plasma's default. **The mapping is a placeholder** (Open points 24), set in `plasma/CMakeLists.txt` (`TICKTOCK_EMBER_SOUND_EVENTS`):
+
+| Ember sound (event in the theme format) | Freedesktop names |
+|---|---|
+| Soft two-note glass chime (`notificationArrive`) | `message-new-instant`, `message-highlight`, `message-attention`, `dialog-information`, `dialog-question` |
+| Soft chime (`select`) | `completion-success`, `outcome-success`, `theme-demo` |
+| Glass breath, rising (`open`) | `desktop-login`, `service-login` |
+| Glass breath, falling (`cancel`) | `desktop-logout`, `service-logout` |
+| Glass tap, rising (`flip`) | `device-added`, `power-plug` |
+| Glass tap, falling (`flipOff`) | `device-removed`, `power-unplug` |
+| Fine glass tick (`detent`) | `audio-volume-change` |
+| Firm glass click (`notch`) | `bell`, `bell-window-system` |
+
+A global theme cannot choose the sound theme (no look-and-feel key for `kdeglobals [Sounds] Theme`): the Tick-Tock session's defaults set it, or the user picks "Tick-Tock Ember" in System Settings. Test: `plasma.sound_theme` (the index, the mapped names carry Ember's files byte for byte, warnings and errors stay Ocean's).

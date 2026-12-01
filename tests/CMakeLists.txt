@@ -82,3 +82,14 @@ if(TICKTOCK_THEMES_PLASMA)
         message(STATUS "tick-tock-themes: KF6Svg not found; the Plasma style test is skipped")
     endif()
 endif()
+
+# The sound theme: Ember's sounds under freedesktop event names, Ocean for the
+# rest.
+if(TICKTOCK_THEMES_PLASMA)
+    ecm_add_test(plasma_sound_theme_test.cpp
+        TEST_NAME tick-tock-themes.plasma.sound_theme
+        LINK_LIBRARIES TickTock::ThemesCore Qt6::Core Qt6::Test)
+    target_compile_definitions(tick-tock-themes.plasma.sound_theme PRIVATE
+        SOUND_THEME="${PROJECT_BINARY_DIR}/share/sounds/org.ticktock.ember"
+        EMBER_DIR="${PROJECT_SOURCE_DIR}/themes/ember")
+endif()
