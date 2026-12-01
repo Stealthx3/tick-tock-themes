@@ -23,7 +23,10 @@ jobs:
       - name: Install toolchain, Qt and ECM only
         # qt6-multimedia: feedback sounds (optional in the build, compiled here).
         # git: the second-theme test fetches tick-tock-pie-engine at its pin.
-        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja extra-cmake-modules qt6-base qt6-declarative qt6-multimedia
+        # kconfig, ki18n: frameworks (not Plasma) the pie engine needs from its
+        # animation speed on (engine pull request 36); kcolorscheme with
+        # kconfig: the plasma theme source reads the Plasma style.
+        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja extra-cmake-modules qt6-base qt6-declarative qt6-multimedia kconfig ki18n kcolorscheme
       - name: Check that no Plasma package is installed
         run: |
           for p in kwin plasma-workspace libplasma plasma-desktop layer-shell-qt; do

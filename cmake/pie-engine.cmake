@@ -6,10 +6,10 @@
 # already part of the build. Standalone, it comes from TICKTOCK_PIEENGINE_SOURCE_DIR
 # or is fetched at the commit pinned here.
 #
-# PIN: tick-tock-pie-engine's main with the geometry and look split (pull
-# request 4), menu format version 2 (pull request 5) and pull past the rim
-# (pull request 6) merged. Move it when the engine's look contract changes.
-set(TICKTOCK_PIEENGINE_PIN "b7407b3503b594b7bacddaa879321959501cb4b2")
+# PIN: tick-tock-pie-engine's main with the animation speed handed to looks
+# (pull request 36: PieView.speed, effectiveMotionScale). Move it when the
+# engine's look contract changes.
+set(TICKTOCK_PIEENGINE_PIN "b1918be0c65530361123591b609de674d00bb845")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)
