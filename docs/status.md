@@ -27,11 +27,29 @@ When a level's form, span or slice angles change while it is open (a zoom step n
 
 Test: `renderer.second_theme` `aChangeOfFormIsAnimated`: a pie near the left edge grown until it becomes a fan is drawn midway, then lands on the engine's geometry.
 
+## A spinner on busy slices (2026-12-01, in review)
+
+A busy slice (`slices[].busy`, decision 46: the item is still loading, for example the Wi-Fi list while it scans) shows a spinner where its icon would be, or in place of a text label. The slice is already dimmed by the engine.
+
+**PLACEHOLDER** (integration session, 2026-12-01; no spinner in the artbook or looks spec): a 270° arc in the theme's `tick` color, turning once a second at the All effects speed (`motionScale`). It stands still when the speed is Off. For the artbook request; a theme token follows once one is drawn.
+
+Test: `renderer.second_theme` `busySlicesSpin`.
+
+## Screen readers: the engine's slice convention (2026-12-01, in review)
+
+`ThemedLook` follows tick-tock-pie-engine's `docs/accessibility.md` (decision 12), as `PlaceholderLook` does:
+- **The look:** a "Pie menu" `Pane`.
+- **Each level:** a `PopupMenu` named after the item that opened it, with its description. Parent nodes, levels folding away and levels drawn by tick-tock-controls are ignored.
+- **Each slice and list row:** a `MenuItem` (the Back slice a `Button`, "Back to *level*") with its label and description. It is `selected` and `focused` while aimed, disabled while dimmed, and `checkable` and `checked` for flip slices.
+- **The aim:** announced as it changes (`Accessible.announce`), the hub's own text: name, then description.
+
+Test: `renderer.second_theme` `slicesFollowTheAccessibilityConvention`.
+
 ## Back from a control, the level blooms again (2026-12-01, merged)
 
 On the engine's `restored()` (a control or reel in the pie's place closed back to the pie, rule 2.7), `ThemedLook` grows the newest level back: the theme's `submenuRegrow`, Ember 200 ms delay then 280 ms (looks spec `effects.submenuBloom`), as the parent does after Back in a chain (tick-tock-pie-engine `docs/looks.md`). Before, the slices only faded back in. Test: `renderer.second_theme` `theLevelReblooms`.
 
-**Lab note:** with other sessions building on the shared guest (load average above 3), `sameStrokesChooseTheSameItems` and `hublessFansShowThePlate` failed once on timing, and pass alone and on a quiet rerun. They are timing-sensitive, to keep in mind if CI shows the same.
+**Lab note, corrected (2026-12-01):** the `sameStrokesChooseTheSameItems` and `hublessFansShowThePlate` failures were not load. The test's config home was a fixed folder in the build tree, and the engine remembers each pie's zoom in `ticktockrc [Pie][Zoom]`: a run that zoomed pies in left them zoomed for the next run. The test now makes a fresh config home for every run (`initTestCase`), its fixed waits between strokes and before measuring the plate are waits for state (the look closed, the submenu open, the bloom over), and both pass with six busy loops on the guest.
 
 ## The Theme settings come from ticktockrc (2026-12-01, merged)
 

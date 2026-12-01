@@ -15,12 +15,18 @@
 // TICKTOCK_THEMES_SNAPSHOT_DIR=<dir> also saves frames of both themes to look at.
 
 #include <QColor>
+#include <QAccessible>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPalette>
 #include <QQmlComponent>
+#include <QQmlContext>
+#include <QQmlProperty>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -139,6 +145,8 @@ class SecondThemeTest : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
+        QVERIFY(m_config.isValid());
+        qputenv("XDG_CONFIG_HOME", m_config.path().toLocal8Bit());
         previousHandler = qInstallMessageHandler(collectModuleWarnings);
         m_engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
         QFile f(QStringLiteral(TEST_MENU));
@@ -286,6 +294,57 @@ private Q_SLOTS:
         QVERIFY(results[0].contains(QStringLiteral("mute=true")));
     }
 
+    // Screen readers (tick-tock-pie-engine docs/accessibility.md): the look
+    // follows the engine's slice convention and speaks the aim.
+    void slicesFollowTheAccessibilityConvention()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        auto *view = root->property("view").value<QQuickItem *>();
+        auto attached = [](QObject *item, const char *name) {
+            return QQmlProperty(item, QLatin1String("Accessible.") + QLatin1String(name), qmlContext(item)).read();
+        };
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        QCOMPARE(attached(look, "role").toInt(), int(QAccessible::Pane));
+        QCOMPARE(attached(look, "name").toString(), QStringLiteral("Pie menu"));
+        auto *level = findItem(look, QStringLiteral("level-0"));
+        QVERIFY(level);
+        QCOMPARE(attached(level, "role").toInt(), int(QAccessible::PopupMenu));
+        QCOMPARE(attached(level, "name").toString(), QStringLiteral("Home"));
+        QVERIFY(!attached(level, "ignored").toBool());
+
+        // Aim at 3 o'clock: that slice is a selected, focused menu item, and
+        // what is spoken is what the hub reads.
+        QTest::mouseMove(window, toward(Center, 90, 110));
+        QTRY_VERIFY(pie->property("aimedIndex").toInt() >= 0);
+        const int aimed = pie->property("aimedIndex").toInt();
+        const QVariantMap s = pie->property("levels").toList().constFirst().toMap().value(QStringLiteral("slices")).toList().at(aimed).toMap();
+        auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(aimed));
+        QVERIFY(slice);
+        QCOMPARE(attached(slice, "role").toInt(), int(QAccessible::MenuItem));
+        QCOMPARE(attached(slice, "name").toString(), s.value(QStringLiteral("label")).toString());
+        QTRY_VERIFY(attached(slice, "selected").toBool());
+        QVERIFY(attached(slice, "focused").toBool());
+        const QString hub = pie->property("hubLabel").toString();
+        const QString spoken = look->property("spokenAim").toString();
+        QVERIFY2(spoken.startsWith(hub), qPrintable(spoken));
+
+        // A dimmed slice is disabled (rule 2.30); the others are not.
+        const QVariantList slices = pie->property("levels").toList().constFirst().toMap().value(QStringLiteral("slices")).toList();
+        for (int i = 0; i < slices.size(); ++i) {
+            auto *item = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY(item);
+            QCOMPARE(item->isEnabled(), slices.at(i).toMap().value(QStringLiteral("enabled")).toBool());
+        }
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // Back from a control in the pie's place, the engine's restored(): the
     // newest level blooms again, after the regrow delay (Ember 200 ms, then
     // 280 ms), as the parent does after Back in a chain.
@@ -319,6 +378,47 @@ private Q_SLOTS:
         QVERIFY2(level->property("progress").toDouble() < 0.5, "the level did not start growing back");
         QTRY_COMPARE_WITH_TIMEOUT(level->property("progress").toDouble(), 1.0, 2000);
         QVERIFY(level->isVisible());
+    }
+
+    // A busy slice (decision 46) shows a spinner where its icon would be,
+    // turning while the speed is not Off; other slices show none.
+    void busySlicesSpin()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QFile f(QStringLiteral(TEST_CONTROLS_MENU));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QJsonObject doc = QJsonDocument::fromJson(f.readAll()).object();
+        QJsonObject menu = doc.value(QStringLiteral("menu")).toObject();
+        QJsonArray items = menu.value(QStringLiteral("items")).toArray();
+        QJsonObject brightness = items.at(2).toObject();
+        brightness.insert(QStringLiteral("busy"), true);
+        items.replace(2, brightness);
+        menu.insert(QStringLiteral("items"), items);
+        doc.insert(QStringLiteral("menu"), menu);
+        root->setProperty("menuJson", QString::fromUtf8(QJsonDocument(doc).toJson()));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("controlsAvailable", true);
+        auto *view = root->property("view").value<QQuickItem *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        const QVariantList slices = pie->property("levels").toList().constFirst().toMap().value(QStringLiteral("slices")).toList();
+        for (int i = 0; i < slices.size(); ++i) {
+            auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY(slice);
+            auto *spinner = findItem(slice, QStringLiteral("busySpinner"));
+            QVERIFY(spinner);
+            QCOMPARE(spinner->isVisible(), slices.at(i).toMap().value(QStringLiteral("busy")).toBool());
+        }
+        auto *spinner = findItem(findItem(look, QStringLiteral("slice-0-2")), QStringLiteral("busySpinner"));
+        QVERIFY(spinner->isVisible());
+        const qreal start = spinner->rotation();
+        QTRY_VERIFY(!qFuzzyCompare(spinner->rotation() + 1, start + 1)); // it turns
+        QMetaObject::invokeMethod(pie, "dismiss");
     }
 
     // Rule 2.12: a flip slice turns over like a card to show its new state
@@ -373,8 +473,12 @@ private Q_SLOTS:
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHubless", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 0), Q_ARG(QVariant, 400)));
         QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
-        QTest::qWait(600);
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        // Measure once the bloom is over: the level and the hub fully grown,
+        // no zoom running (state, not time: the lab is often loaded).
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
         auto *plate = findItem(look, QStringLiteral("hublessPlate"));
         auto *hub = findItem(look, QStringLiteral("hub"));
         QVERIFY(plate && hub);
@@ -586,8 +690,6 @@ Item {
         QObject *style = holder->property("style").value<QObject *>();
         if (style->property("backend").toString() != QLatin1String("kde"))
             QSKIP("Built without KDE Frameworks: the plasma source follows the application palette only");
-        if (qEnvironmentVariableIsEmpty("XDG_CONFIG_HOME"))
-            QSKIP("Run through ctest: the test writes plasmarc in its own XDG_CONFIG_HOME");
 
         // A Plasma style "test.blue" with Breeze's blue and white on dark
         // grey, and extras that widen the disc.
@@ -608,7 +710,7 @@ Item {
         QVERIFY(write(styleDir + QStringLiteral("/ticktock/theme.json"),
                       "{\"format\": \"org.ticktock.theme\", \"version\": 3, \"id\": \"org.example.blue\", \"name\": \"Blue extras\","
                       " \"shape\": {\"discOuter\": 1.2}}"));
-        // plasmarc in the test's own XDG_CONFIG_HOME (set by CMake), which
+        // plasmarc in the run's own config home (initTestCase), which
         // KConfig opened when the style was first read.
         const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
         QVERIFY(QDir().mkpath(configDir));
@@ -665,8 +767,6 @@ Item {
     // theme; no file is Ember from Tick-Tock's own themes.
     void themeSettingsComeFromTicktockrc()
     {
-        if (qEnvironmentVariableIsEmpty("XDG_CONFIG_HOME"))
-            QSKIP("Run through ctest: the test writes ticktockrc in its own XDG_CONFIG_HOME");
         const QByteArray envBefore = qgetenv("TICKTOCK_THEME_SOURCE");
         qunsetenv("TICKTOCK_THEME_SOURCE");
         const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
@@ -1046,6 +1146,20 @@ private:
         return root;
     }
 
+    // Waits until the look's openings have run out: every shown level fully
+    // grown, the hub bloomed, no zoom or close running.
+    static void waitUntilSettled(QQuickItem *look)
+    {
+        QTRY_VERIFY_WITH_TIMEOUT(look->property("hubProgress").toDouble() >= 1 && look->property("zoomScale").toDouble() == 1
+                                     && !look->property("closing").toBool(),
+                                 5000);
+        for (int i = 0; i < look->property("shown").toList().size(); ++i) {
+            QQuickItem *level = findItem(look, QStringLiteral("level-%1").arg(i));
+            QVERIFY(level);
+            QTRY_COMPARE_WITH_TIMEOUT(level->property("progress").toDouble(), 1.0, 5000);
+        }
+    }
+
     Run runStrokes(const QString &themeName)
     {
         Run run;
@@ -1067,6 +1181,7 @@ private:
         QObject *pie = root->property("controller").value<QObject *>();
         const int nodeChain = 0, childRing = 1;
 
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         auto record = [&](const QString &name) {
             const QStringList chosen = root->property("activations").toStringList();
             const bool open = pie->property("open").toBool();
@@ -1077,7 +1192,10 @@ private:
             if (open)
                 QMetaObject::invokeMethod(pie, "dismiss");
             root->setProperty("activations", QVariantList());
-            QTest::qWait(400); // let the close run out before the next stroke
+            // The next stroke starts on a closed, idle look: wait for the
+            // close to run out (state, not time: the lab is often loaded).
+            if (!QTest::qWaitFor([&] { return !look->property("closing").toBool() && look->property("shown").toList().isEmpty(); }, 5000))
+                qWarning("the look did not finish closing");
         };
         // The newest level's hub, where a submenu opened as a new pie.
         auto newestHub = [&] {
@@ -1149,6 +1267,8 @@ private:
                 const QPoint sub = toward(Center, 0, 210);
                 const QPoint onApps = toward(Center, 0, 230);
                 stroke({Center, toward(Center, 0, 100), onApps}, 20);
+                if (!QTest::qWaitFor([&] { return pie->property("levels").toList().size() == 2; }, 5000)) // Apps opened
+                    qWarning("Apps opened: not reached");
                 if (mode == nodeChain) {
                     const QPoint h = newestHub();
                     stroke({h, toward(h, 120, 60), toward(h, 120, 120)}, 20);
@@ -1162,14 +1282,20 @@ private:
                 const QPoint s1 = toward(Center, 225, 210);
                 const QPoint onSettings = toward(Center, 225, 240);
                 stroke({Center, toward(Center, 225, 120), onSettings}, 20);
+                if (!QTest::qWaitFor([&] { return pie->property("levels").toList().size() == 2; }, 5000)) // Settings opened
+                    qWarning("Settings opened: not reached");
                 if (mode == nodeChain) {
                     const QPoint h1 = newestHub();
                     stroke({h1, toward(h1, 90, 120), toward(h1, 90, 240)}, 20);
+                    if (!QTest::qWaitFor([&] { return pie->property("levels").toList().size() == 3; }, 5000)) // Sound opened
+                        qWarning("Sound opened: not reached");
                     const QPoint h2 = newestHub();
                     stroke({h2, toward(h2, 0, 120)}, 20);
                 } else {
                     const QPoint onSound = onSlice(QStringLiteral("Sound"));
                     stroke({onSettings, toward(s1, 90, 120), onSound}, 20);
+                    if (!QTest::qWaitFor([&] { return pie->property("levels").toList().size() == 3; }, 5000)) // Sound opened
+                        qWarning("Sound opened: not reached");
                     stroke({onSound, onSlice(QStringLiteral("Output"))}, 20);
                 }
                 record(QStringLiteral("%1 stroke 225, then 90, then 0").arg(m));
@@ -1231,6 +1357,10 @@ private:
         return run;
     }
 
+    /// A fresh config home for every run, set before anything opens a
+    /// config file: the engine remembers each pie's zoom in ticktockrc
+    /// ([Pie][Zoom]), and a zoom left by one run must not change the next.
+    QTemporaryDir m_config;
     QQmlEngine m_engine;
     QString m_menu;
 

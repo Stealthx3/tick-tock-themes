@@ -30,10 +30,9 @@ if(TICKTOCK_BUILD_RENDERER)
         TEST_MENU="${CMAKE_CURRENT_SOURCE_DIR}/data/test-home.json"
         TEST_CONTROLS_MENU="${CMAKE_CURRENT_SOURCE_DIR}/data/test-controls.json"
         PETAL_DIR="${PROJECT_SOURCE_DIR}/themes/petal")
-    # Its own XDG_CONFIG_HOME: the Plasma style test writes plasmarc there,
-    # and no plasmarc of the machine's decides the plasma source.
+    # The test sets its own fresh XDG_CONFIG_HOME for every run (initTestCase).
     set_tests_properties(tick-tock-themes.renderer.second_theme PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/second-theme-config"
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
         TIMEOUT 300)
     add_dependencies(tick-tock-themes.renderer.second_theme TickTockThemesQml TickTockPieEngineQml)
 endif()
