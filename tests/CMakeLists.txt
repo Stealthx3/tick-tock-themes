@@ -93,3 +93,22 @@ if(TICKTOCK_THEMES_PLASMA)
         SOUND_THEME="${PROJECT_BINARY_DIR}/share/sounds/org.ticktock.ember"
         EMBER_DIR="${PROJECT_SOURCE_DIR}/themes/ember")
 endif()
+
+# The global theme as Plasma loads it (KPackage's Plasma/LookAndFeel
+# structure, from plasma-workspace): its defaults name Ember's color scheme
+# and Plasma style, and the screens it does not carry come from Breeze's.
+# Where KPackage and KConfig are installed; skipped at run time without
+# plasma-workspace.
+if(TICKTOCK_THEMES_PLASMA)
+    find_package(KF6Package ${KF_MIN_VERSION} QUIET)
+    find_package(KF6Config ${KF_MIN_VERSION} QUIET)
+    if(TARGET KF6::Package AND TARGET KF6::ConfigCore)
+        ecm_add_test(plasma_global_theme_test.cpp
+            TEST_NAME tick-tock-themes.plasma.global_theme
+            LINK_LIBRARIES KF6::Package KF6::ConfigCore Qt6::Core Qt6::Test)
+        set_tests_properties(tick-tock-themes.plasma.global_theme PROPERTIES
+            ENVIRONMENT "XDG_DATA_DIRS=${PROJECT_BINARY_DIR}/share:/usr/local/share:/usr/share")
+    else()
+        message(STATUS "tick-tock-themes: KF6Package not found; the global theme test is skipped")
+    endif()
+endif()

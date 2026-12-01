@@ -30,6 +30,10 @@ The Plasma style **`org.ticktock.ember`** (`docs/plasma-theme.md`, "The Plasma s
 
 The freedesktop sound theme **`org.ticktock.ember`** (`docs/plasma-theme.md`, "The sound theme"): Ember's sounds under the desktop's event names (notifications, success, login and logout, device and power plugging, the volume step, the bell), inheriting Ocean for everything else. The event mapping is a placeholder (open point 24). A global theme cannot set it; the session's defaults must (Interface needs). Test: `plasma.sound_theme`. Stacked on the Plasma style pull request.
 
+## Ember as a Plasma theme: the global theme (2026-12-01, in review)
+
+The global theme **`org.ticktock.ember.desktop`** (`docs/plasma-theme.md`, "The global theme"): applies the color scheme and the Plasma style together, with Breeze's icons (dark), cursors, widget style, decoration and splash as placeholders, and Breeze's global theme as the fallback for every screen it does not carry. No preview images yet (to take from the Dell once installed). Test: `plasma.global_theme`; in the lab, `plasma-apply-lookandfeel` lists and applies it. Stacked on the sound theme pull request.
+
 ## A raised token for the Timepiece's core pill (2026-11-30, merged)
 
 Merged as pull requests 14 and 15 (the button change). The Timepiece's core pill is a raised bluish grey over the bands, #1d232e on the plates (pp. 92 and 103, sampled by the Timepiece thread); no Ember token gave it (`ThemePalette.button`, the fill over the surface, comes to about #181b22). Now the color token **`raised`** (optional, read from version 2 documents on): Ember #1d232e, recorded as sampled from the plates and not in the looks spec (for the artbook to confirm); a theme without it gets its `fill` laid over its `surface`; the Plasma source gives the palette's button color. `ThemePalette.raised` exposes it, and **`ThemePalette.button` is now `raised`**: the fill over the surface (#181b22 on #0e1118) left buttons with no visible fill (the notification quick replies, Dell). An optional key, so no version change: older readers warn and ignore it (reading rules). Tests: `core.theme_format` (Ember's value; optional; refused when bad in version 2, Ember's in version 3); `renderer.second_theme` (`ThemePalette.raised` in Ember and in the Plasma source).
@@ -111,7 +115,7 @@ Checked in the lab (2026-11-29): builds and passes on all three images, arch-pla
 
 ## Next
 
-- The Ember Plasma Global Theme, one pull request per part (`docs/plasma-theme.md`): Plasma style with the Tick-Tock extras, sound theme, global theme, the `plasma` source reading the active Plasma style (KSvg), and a frame item for components' rectangular surfaces. IceTheme packs wait (decision 14).
+- The Ember Plasma Global Theme (`docs/plasma-theme.md`): the parts are built (color scheme, Plasma style with the Tick-Tock extras, sound theme, global theme); next the global theme's preview images from the Dell, the `plasma` source reading the active Plasma style (KSvg), and a frame item for components' rectangular surfaces. IceTheme packs wait (decision 14).
 - Tidepool, Graphite, Paper and Signal: the remaining shipped looks, color-only themes on Ember's shape (artbook p. 29).
 - Theme packs (single file) and the theme receiver; settings for every component; rearranging and replacing slices; Favorites (plan section 5.11).
 - The other shape families (Orbit, Facet, Analog, Wire) once they are wanted.

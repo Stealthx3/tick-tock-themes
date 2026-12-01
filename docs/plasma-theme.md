@@ -12,8 +12,8 @@ Everything lives in `plasma/`, generated at configure time from `themes/ember/th
 | Plasma style (desktop theme) | `org.ticktock.ember` | `share/plasma/desktoptheme/` | **Built** |
 | Tick-Tock extras | `org.ticktock.ember/ticktock/` | inside the Plasma style | **Built** (read by the shell: next) |
 | Sound theme (freedesktop) | `org.ticktock.ember` | `share/sounds/` | **Built** |
-| Global theme (look-and-feel) | `org.ticktock.ember.desktop` | `share/plasma/look-and-feel/` | Planned |
-| Icons, cursor, splash | Breeze Dark's icons, Breeze's cursors and splash | set by the global theme | Planned |
+| Global theme (look-and-feel) | `org.ticktock.ember.desktop` | `share/plasma/look-and-feel/` | **Built** (no previews yet) |
+| Icons, cursor, splash | Breeze Dark's icons, Breeze's cursors and splash | set by the global theme | **Built** (Breeze's) |
 
 - **The Plasma style** carries the same colors as the color scheme (its `colors` file) and, at first, no SVGs of its own: KSvg falls back to Breeze's ("default") for every SVG a style lacks and recolors it from the style's colors. Rectangular surfaces keep Breeze's shapes until the artbook draws Ember's (Open points 24).
 - **The Tick-Tock extras** are a theme format version 3 document (`ticktock/theme.json`, with its sounds beside it) with no colors: shape metrics, motion, feedback sounds and the ambient loop, laid over Ember like every version 3 theme.
@@ -65,3 +65,18 @@ Tests: `plasma.extras` (the core reads the extras with no warning, as Ember with
 | Firm glass click (`notch`) | `bell`, `bell-window-system` |
 
 A global theme cannot choose the sound theme (no look-and-feel key for `kdeglobals [Sounds] Theme`): the Tick-Tock session's defaults set it, or the user picks "Tick-Tock Ember" in System Settings. Test: `plasma.sound_theme` (the index, the mapped names carry Ember's files byte for byte, warnings and errors stay Ocean's).
+
+## The global theme
+
+`share/plasma/look-and-feel/org.ticktock.ember.desktop/`: `metadata.json` and `contents/defaults`, nothing else, as Breeze Dark's global theme is built. Applying it (System Settings, or `plasma-apply-lookandfeel -a org.ticktock.ember.desktop`) sets:
+
+| Setting | Value |
+|---|---|
+| Color scheme | `TickTockEmber` |
+| Plasma style | `org.ticktock.ember` |
+| Icons | `breeze-dark` (placeholder) |
+| Cursors | `breeze_cursors` (placeholder) |
+| Application style, window decoration | Breeze (placeholder) |
+| Splash | Breeze's (placeholder) |
+
+The splash, lock screen and logout screens come from Breeze's global theme, the package structure's fallback. **No preview images yet:** System Settings shows the theme without a thumbnail until previews are taken from a real session (the Dell). Test: `plasma.global_theme` (KPackage loads it, its defaults name Ember's scheme and style, Breeze carries the splash). In the lab's arch-plasma image, `plasma-apply-lookandfeel --list` lists it, and applying it in a throwaway home writes the scheme into `kdeglobals` and the rest into `kdedefaults` (Plasma 6's layered defaults).
