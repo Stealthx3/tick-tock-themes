@@ -7,9 +7,10 @@
 # or is fetched at the commit pinned here.
 #
 # PIN: tick-tock-pie-engine's main with the animation speed handed to looks
-# (pull request 36: PieView.speed, effectiveMotionScale). Move it when the
-# engine's look contract changes.
-set(TICKTOCK_PIEENGINE_PIN "b1918be0c65530361123591b609de674d00bb845")
+# (pull request 36) and the pie navigation rule (pull request 39: movement
+# alone never opens or chooses a slice). Move it when the engine's look
+# contract or navigation changes.
+set(TICKTOCK_PIEENGINE_PIN "f31d5bb0aa3f3266a7aa9f5de7b5308c6dff119b")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)
