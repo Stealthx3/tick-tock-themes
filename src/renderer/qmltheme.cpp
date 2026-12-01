@@ -10,6 +10,8 @@
 #include <QEasingCurve>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QStandardPaths>
 
 using ticktock::themes::Animation;
@@ -187,6 +189,21 @@ void Theme::setDocument(const QString &document)
         load();
 }
 
+QVariantMap Theme::colorOverride() const
+{
+    return m_colorOverride;
+}
+
+void Theme::setColorOverride(const QVariantMap &colors)
+{
+    if (colors == m_colorOverride)
+        return;
+    m_colorOverride = colors;
+    Q_EMIT colorOverrideChanged();
+    if (!m_source.isEmpty() || !m_document.isEmpty())
+        load();
+}
+
 QString Theme::resolve(QString *documentPath) const
 {
     QString name = m_source;
@@ -249,6 +266,19 @@ void Theme::load()
         json = file.readAll();
     } else {
         json = m_document.toUtf8();
+    }
+    if (!m_colorOverride.isEmpty()) {
+        // Lay the colors over the document's, key by key; a document that is
+        // not an object is left for the reader to refuse.
+        const QJsonDocument doc = QJsonDocument::fromJson(json);
+        if (doc.isObject()) {
+            QJsonObject root = doc.object();
+            QJsonObject colors = root.value(QLatin1String("colors")).toObject();
+            for (auto it = m_colorOverride.cbegin(); it != m_colorOverride.cend(); ++it)
+                colors.insert(it.key(), QJsonValue::fromVariant(it.value()));
+            root.insert(QLatin1String("colors"), colors);
+            json = QJsonDocument(root).toJson(QJsonDocument::Compact);
+        }
     }
     const ThemeReadResult r = readTheme(std::string_view(json.constData(), size_t(json.size())));
     for (const std::string &w : r.warnings)

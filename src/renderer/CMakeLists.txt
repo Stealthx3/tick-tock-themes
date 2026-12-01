@@ -12,13 +12,23 @@ target_sources(TickTockThemesQml PRIVATE
     feedbacksounds.cpp feedbacksounds.h
     themeicon.cpp themeicon.h
     texturefill.cpp texturefill.h
-    desktoppalette.cpp desktoppalette.h
+    plasmastyle.cpp plasmastyle.h
 )
 # ActiveTheme is the one active theme for every host (a singleton); ThemePalette
 # is SystemPalette in the active theme's colors.
 set_source_files_properties(ActiveTheme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 ecm_target_qml_sources(TickTockThemesQml SOURCES ThemedLook.qml ActiveTheme.qml ThemePalette.qml)
 target_link_libraries(TickTockThemesQml PRIVATE Qt6::Qml Qt6::Quick TickTock::ThemesCore)
+
+# The "plasma" theme source reads the active Plasma style (plasmarc, its colors
+# file, its Tick-Tock extras) with KDE Frameworks' KConfig and KColorScheme
+# when they are there; without them it follows the application palette only.
+if(TARGET KF6::ConfigCore AND TARGET KF6::ColorScheme)
+    target_link_libraries(TickTockThemesQml PRIVATE KF6::ConfigCore KF6::ColorScheme)
+    target_compile_definitions(TickTockThemesQml PRIVATE TICKTOCK_THEMES_HAVE_KDE=1)
+else()
+    target_compile_definitions(TickTockThemesQml PRIVATE TICKTOCK_THEMES_HAVE_KDE=0)
+endif()
 
 # Feedback sounds play through Qt Multimedia's QSoundEffect when it is there
 # (docs/status.md, "Check first"); without it the look stays silent.

@@ -10,7 +10,7 @@ Everything lives in `plasma/`, generated at configure time from `themes/ember/th
 |---|---|---|---|
 | Color scheme | `TickTockEmber` | `share/color-schemes/TickTockEmber.colors` | **Built** |
 | Plasma style (desktop theme) | `org.ticktock.ember` | `share/plasma/desktoptheme/` | **Built** |
-| Tick-Tock extras | `org.ticktock.ember/ticktock/` | inside the Plasma style | **Built** (read by the shell: next) |
+| Tick-Tock extras | `org.ticktock.ember/ticktock/` | inside the Plasma style | **Built**, read by the `plasma` source |
 | Sound theme (freedesktop) | `org.ticktock.ember` | `share/sounds/` | **Built** |
 | Global theme (look-and-feel) | `org.ticktock.ember.desktop` | `share/plasma/look-and-feel/` | **Built** (no previews yet) |
 | Icons, cursor, splash | Breeze Dark's icons, Breeze's cursors and splash | set by the global theme | **Built** (Breeze's) |
@@ -80,3 +80,19 @@ A global theme cannot choose the sound theme (no look-and-feel key for `kdegloba
 | Splash | Breeze's (placeholder) |
 
 The splash, lock screen and logout screens come from Breeze's global theme, the package structure's fallback. **No preview images yet:** System Settings shows the theme without a thumbnail until previews are taken from a real session (the Dell). Test: `plasma.global_theme` (KPackage loads it, its defaults name Ember's scheme and style, Breeze carries the splash). In the lab's arch-plasma image, `plasma-apply-lookandfeel --list` lists it, and applying it in a throwaway home writes the scheme into `kdeglobals` and the rest into `kdedefaults` (Plasma 6's layered defaults).
+
+## The plasma theme source
+
+With `ActiveTheme.themeSource` set to `plasma`, every pie and every `ThemePalette` takes its look from the active Plasma style (decisions 13 and 16). `PlasmaStyle` (a QML singleton in `org.ticktock.themes`) reads it:
+
+| | From |
+|---|---|
+| The style | `plasmarc [Theme] name`, through KConfig, so Plasma 6's `kdedefaults` layer counts (a global theme writes its style there) |
+| Colors | the style's `colors` file, read with KColorScheme as KSvg reads it; a style without one (Breeze) gives the application palette, which the KDE platform theme fills from the color scheme |
+| Metrics, motion, sounds, ambiance | the style's `ticktock/theme.json` when it has one; else Ember's (decision 16) |
+
+The theme is the extras (or Ember) with the colors laid over them by `Theme.colorOverride` (mapping in `docs/theme-format.md`, "Theme sources"). It follows a new style in `plasmarc` live, through KConfigWatcher, and a palette change. KConfig and KColorScheme are optional frameworks (not Plasma): without them the source knows no style and follows the application palette over Ember, as before.
+
+Under the Ember global theme, the `plasma` source therefore gives exactly Ember: Ember's colors from the style's `colors`, and Ember's metrics, motion and sounds from its extras.
+
+Test: `renderer.second_theme` `plasmaStyleGivesColorsAndExtras`. A style with its own colors and extras gives Breeze's blue and the extras' disc size with Ember's sounds. When `plasmarc` then names Breeze, the theme falls back to the palette's colors on Ember's metrics.

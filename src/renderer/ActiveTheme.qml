@@ -15,9 +15,10 @@
 // "Theme sources"): the ThemeSource setting picks where the active theme
 // comes from, and every source is laid over Ember like a version 3 theme.
 //   "ticktock"  Tick-Tock's own themes: `source` names one (the default).
-//   "plasma"    the desktop's Plasma color scheme and accent, through the
-//               application palette (the KDE platform theme keeps it in step
-//               with kdeglobals); Ember gives everything else.
+//   "plasma"    the active Plasma style (PlasmaStyle; docs/plasma-theme.md):
+//               its colors (its colors file, else the color scheme through
+//               the application palette), and its Tick-Tock extras (metrics,
+//               motion, sounds) when it has them, else Ember's.
 // A future IceTheme receiver is one more source of this kind.
 
 pragma Singleton
@@ -54,41 +55,37 @@ QtObject {
         const two = v => ("0" + Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16)).slice(-2);
         return "#" + two(c.r) + two(c.g) + two(c.b) + two(alpha === undefined ? c.a : alpha);
     }
-    /// The desktop's colors as a version 3 theme: each token is the palette
+    /// The active Plasma style's colors as theme tokens: each token is the
     /// color that plays its part, at the alpha Ember gives that token
-    /// (PLACEHOLDER mapping, docs/status.md). Shape, texture, motion and sound
-    /// stay Ember's.
-    readonly property string plasmaDocument: {
-        const p = DesktopPalette;
+    /// (PLACEHOLDER mapping, docs/status.md, open point 22).
+    readonly property var plasmaColors: {
+        const p = PlasmaStyle;
         const ink = p.windowText;
-        return JSON.stringify({
-            format: "org.ticktock.theme",
-            version: 3,
-            id: "org.kde.plasma.colors",
-            name: "Plasma colors",
-            description: "The desktop's Plasma color scheme and accent over Ember's shape, motion and sound.",
-            colors: {
-                surface: hex(p.window, 1),
-                surfaceEdge: hex(ink, 0.10),
-                fill: hex(ink, 0.043),
-                fillEdge: hex(ink, 0.07),
-                label: hex(ink, 1),
-                labelMuted: hex(ink, 0.6),
-                accent: hex(p.highlight, 1),
-                accentLabel: hex(p.highlightedText, 1),
-                hub: hex(p.base, 1),
-                hubEdge: hex(ink, 0.12),
-                hubLabel: hex(p.text, 1),
-                tick: hex(ink, 0.55),
-                tickMinor: hex(ink, 0.18),
-                flash: hex(Qt.tint(p.highlight, Qt.rgba(1, 1, 1, 0.75)), 1),
-                link: hex(p.highlight, 0.6),
-                raised: hex(p.button, 1)
-            }
-        });
+        return {
+            surface: hex(p.window, 1),
+            surfaceEdge: hex(ink, 0.10),
+            fill: hex(ink, 0.043),
+            fillEdge: hex(ink, 0.07),
+            label: hex(ink, 1),
+            labelMuted: hex(ink, 0.6),
+            accent: hex(p.highlight, 1),
+            accentLabel: hex(p.highlightedText, 1),
+            hub: hex(p.base, 1),
+            hubEdge: hex(ink, 0.12),
+            hubLabel: hex(p.text, 1),
+            tick: hex(ink, 0.55),
+            tickMinor: hex(ink, 0.18),
+            flash: hex(Qt.tint(p.highlight, Qt.rgba(1, 1, 1, 0.75)), 1),
+            link: hex(p.highlight, 0.6),
+            raised: hex(p.button, 1)
+        };
     }
+    /// The "plasma" source's theme (maintainer decision 16, 2026-12-01): the
+    /// active Plasma style's Tick-Tock extras when it has them, else Ember,
+    /// with the style's colors laid over either.
     readonly property Theme plasma: Theme {
-        document: active.themeSource === "plasma" ? active.plasmaDocument : ""
+        source: active.themeSource !== "plasma" ? "" : (PlasmaStyle.extras !== "" ? PlasmaStyle.extras : "ember")
+        colorOverride: active.themeSource === "plasma" ? active.plasmaColors : ({})
     }
 
     /// The active theme: the chosen source's theme, or Ember when there is

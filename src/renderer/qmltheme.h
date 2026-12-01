@@ -29,6 +29,10 @@ class Theme : public QObject
     /// "Theme sources"). It names no files of its own; a version 3 document
     /// takes Ember's. Used when `source` is empty.
     Q_PROPERTY(QString document READ document WRITE setDocument NOTIFY documentChanged)
+    /// Color tokens laid over the document's own, key by key, before it is
+    /// read ({"accent": "#3daee9ff", ...}): the "plasma" theme source puts the
+    /// Plasma style's colors over its Tick-Tock extras (docs/plasma-theme.md).
+    Q_PROPERTY(QVariantMap colorOverride READ colorOverride WRITE setColorOverride NOTIFY colorOverrideChanged)
     Q_PROPERTY(Status status READ status NOTIFY loaded)
     Q_PROPERTY(QString errorString READ errorString NOTIFY loaded)
     Q_PROPERTY(QStringList warnings READ warnings NOTIFY loaded)
@@ -69,6 +73,8 @@ public:
     void setSource(const QString &source);
     QString document() const;
     void setDocument(const QString &document);
+    QVariantMap colorOverride() const;
+    void setColorOverride(const QVariantMap &colors);
     Status status() const;
     QString errorString() const;
     QStringList warnings() const;
@@ -89,6 +95,7 @@ public:
 Q_SIGNALS:
     void sourceChanged();
     void documentChanged();
+    void colorOverrideChanged();
     void loaded();
 
 private:
@@ -98,6 +105,7 @@ private:
 
     QString m_source;
     QString m_document;
+    QVariantMap m_colorOverride;
     Status m_status = Null;
     QString m_error;
     QStringList m_warnings;
