@@ -173,6 +173,80 @@ Item {
     /// blooms again (tick-tock-pie-engine docs/looks.md, `restored()`).
     signal rebloom()
 
+    // ---- a change of form: a level's form, span and slice angles change
+    // while it is open (a zoom step near an edge turns a pie into a fan, and
+    // back). Animated (tick-tock-pie-engine docs/looks.md, decided
+    // 2026-12-01): every slice keeps its index and swings to its new angle
+    // the short way round, with the theme's zoom motion at the zoom speed.
+    property var _formFrom: null
+    property var _formTarget: []
+    property real formProgress: 1
+    function formKey(lv) {
+        return lv ? [lv.form, lv.spanStart.toFixed(2), lv.span.toFixed(2), lv.slices.length].join("|") : "";
+    }
+    function formChanges(from, to) {
+        if (from.length !== to.length)
+            return false;
+        for (let i = 0; i < to.length; ++i) {
+            if (from[i] && to[i] && from[i].slices.length === to[i].slices.length && formKey(from[i]) !== formKey(to[i]))
+                return true;
+        }
+        return false;
+    }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function lerpAngle(a, b, t) { return a + ((((b - a) % 360) + 540) % 360 - 180) * t; }
+    function blendLevels(from, to, t) {
+        return to.map((b, i) => {
+            const a = from[i];
+            if (!a || !b || a.slices.length !== b.slices.length)
+                return b;
+            const out = Object.assign({}, b);
+            out.x = lerp(a.x, b.x, t);
+            out.y = lerp(a.y, b.y, t);
+            out.spanStart = lerpAngle(a.spanStart, b.spanStart, t);
+            out.span = lerp(a.span, b.span, t);
+            out.slices = b.slices.map((sb, j) => {
+                const sa = a.slices[j];
+                return Object.assign({}, sb, { from: lerpAngle(sa.from, sb.from, t), to: lerpAngle(sa.to, sb.to, t), center: lerpAngle(sa.center, sb.center, t) });
+            });
+            return out;
+        });
+    }
+    function showLevels(levels) {
+        _formTarget = levels;
+        if (_wasOpen && formChanges(shown, levels) && ms("zoom", "zoom") > 0) {
+            const from = shown; // as drawn now, mid-swing included
+            formAnim.stop();
+            _formFrom = from;
+            formProgress = 0;
+            shown = _formFrom;
+            formAnim.start();
+        } else if (_formFrom !== null && formAnim.running) {
+            shown = blendLevels(_formFrom, _formTarget, formProgress);
+        } else {
+            _formFrom = null;
+            shown = levels;
+        }
+    }
+    onFormProgressChanged: {
+        if (_formFrom !== null && formAnim.running)
+            shown = blendLevels(_formFrom, _formTarget, formProgress);
+    }
+    NumberAnimation {
+        id: formAnim
+        target: look; property: "formProgress"; from: 0; to: 1
+        duration: look.ms("zoom", "zoom")
+        easing.type: look.easingOf("zoom")
+        easing.bezierCurve: look.curveOf("zoom")
+        // finished() also comes from stop(): only a swing that ran out lands.
+        onFinished: {
+            if (look.formProgress >= 1 && look._formFrom !== null) {
+                look._formFrom = null;
+                look.shown = look._formTarget;
+            }
+        }
+    }
+
     function sync() {
         const levels = controller.levels;
         if (controller.open) {
@@ -181,6 +255,8 @@ Item {
                 closing = false;
                 closeProgress = 1;
                 _selected = false;
+                formAnim.stop();
+                _formFrom = null;
                 shown = []; // a fresh pie: every level blooms again
                 folding = [];
                 _lastAimed = -1;
@@ -219,10 +295,12 @@ Item {
                 feedback.play("aim");
             _lastAimed = aimed;
             _lastDepth = levels.length;
-            shown = levels;
+            showLevels(levels);
             _wasOpen = true;
         } else if (_wasOpen) {
             _wasOpen = false;
+            formAnim.stop();
+            _formFrom = null;
             if (shown.length > 0) {
                 closing = true;
                 // After this event: a selection's activated() comes with the

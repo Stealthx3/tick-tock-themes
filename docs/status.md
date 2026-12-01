@@ -18,6 +18,15 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## A change of form is animated (2026-12-01, in review)
+
+When a level's form, span or slice angles change while it is open (a zoom step near an edge turns a pie into an edge or corner fan, and back), `ThemedLook` animates the change instead of jumping (tick-tock-pie-engine `docs/looks.md`, decided 2026-12-01).
+- It blends the drawn levels from what was on screen to the engine's new geometry: each slice keeps its index and swings to its new angle the short way round, with the fan's span, its start and the hub's position.
+- The disc, ticks, aim hand and apex plate follow the blend.
+- Timing is the theme's `zoom` motion (Ember 240 ms) at the pie's zoom speed (the engine's `ZoomSpeed` covers the form morph). Off is instant.
+
+Test: `renderer.second_theme` `aChangeOfFormIsAnimated`: a pie near the left edge grown until it becomes a fan is drawn midway, then lands on the engine's geometry.
+
 ## A spinner on busy slices (2026-12-01, in review)
 
 A busy slice (`slices[].busy`, decision 46: the item is still loading, for example the Wi-Fi list while it scans) shows a spinner where its icon would be, or in place of a text label. The slice is already dimmed by the engine.
