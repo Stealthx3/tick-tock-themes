@@ -44,6 +44,7 @@
     "flash": "#fff3dc",
     "danger": "#ff5a5a1a",
     "dangerLabel": "#ff8a8a",
+    "raised": "#1d232e",
     "shadow": "#00000073",
     "link": "#ffb23f99"
   },

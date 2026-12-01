@@ -317,6 +317,14 @@ void Theme::load()
                        QVariantMap{{QStringLiteral("path"), q(o->path)}, {QStringLiteral("center"), o->center}, {QStringLiteral("specimen"), o->specimen}});
     const Colors &c = t.colors;
     // Version 2 tokens resolve to their fallbacks here, so a look always reads every token.
+    // `top` laid over `below` (source over): a solid color from a translucent token.
+    auto over = [](const QColor &top, const QColor &below) {
+        const qreal a = top.alphaF() + below.alphaF() * (1 - top.alphaF());
+        if (a <= 0)
+            return QColor(Qt::transparent);
+        auto mix = [&](qreal t, qreal b) { return (t * top.alphaF() + b * below.alphaF() * (1 - top.alphaF())) / a; };
+        return QColor::fromRgbF(float(mix(top.redF(), below.redF())), float(mix(top.greenF(), below.greenF())), float(mix(top.blueF(), below.blueF())), float(a));
+    };
     const QColor none(Qt::transparent);
     auto orElse = [](const std::optional<Color> &v, const QColor &fallback) { return v ? toQColor(*v) : fallback; };
     QVariantList fills;
@@ -334,6 +342,7 @@ void Theme::load()
                 {QStringLiteral("danger"), orElse(c.danger, none)},
                 {QStringLiteral("dangerLabel"), orElse(c.dangerLabel, toQColor(c.label))},
                 {QStringLiteral("shadow"), orElse(c.shadow, none)},
+                {QStringLiteral("raised"), orElse(c.raised, over(orElse(c.fill, none), toQColor(c.surface)))},
                 {QStringLiteral("fills"), fills}};
     m_texture = {{QStringLiteral("material"), QString::fromLatin1(materialName(t.texture.material))},
                  {QStringLiteral("opacity"), t.texture.opacity},

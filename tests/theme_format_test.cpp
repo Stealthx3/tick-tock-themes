@@ -121,6 +121,8 @@ private Q_SLOTS:
         QCOMPARE(t.colors.accent, *parseColor("#ffb23f"));
         QCOMPARE(t.colors.label, *parseColor("#e9edf3"));
         QCOMPARE(t.colors.accentLabel, *parseColor("#0e1116"));
+        // Sampled from the plates pp. 92 and 103 (the Timepiece's core pill).
+        QCOMPARE(*t.colors.raised, *parseColor("#1d232e"));
         QCOMPARE(t.colors.hub, *parseColor("#151a23"));
         QCOMPARE(*t.colors.flash, *parseColor("#fff3dc"));
         QCOMPARE(t.texture.opacity, 0.84);
@@ -162,6 +164,19 @@ private Q_SLOTS:
 
     // Version 2 is additive: a version 1 document reads unchanged, and keys
     // that version 2 added are not read from it.
+    // The raised token is optional: a theme without it has none (the
+    // renderer then lays the fill over the surface), and a bad one is
+    // refused in version 2, Ember's in version 3.
+    void raisedIsOptional()
+    {
+        QVERIFY(!read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.x', 'name': 'X', 'colors': {'raised': '#223344'}}")).warnings.size());
+        QCOMPARE(*read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.x', 'name': 'X', 'colors': {'raised': '#223344'}}")).theme->colors.raised, *parseColor("#223344"));
+        QVERIFY(!read(emberWith([](QJsonObject &o) { QJsonObject c = o.value(QStringLiteral("colors")).toObject(); c.remove(QStringLiteral("raised")); o.insert(QStringLiteral("colors"), c); })).theme->colors.raised);
+        QVERIFY(!read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("colors"), set(o.value(QStringLiteral("colors")).toObject(), QStringLiteral("raised"), QStringLiteral("grey"))); })).theme);
+        const ThemeReadResult v3 = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.x', 'name': 'X', 'colors': {'raised': 'grey'}}"));
+        QCOMPARE(*v3.theme->colors.raised, *parseColor("#1d232e"));
+    }
+
     void versionOneStillReads()
     {
         QFile f(QStringLiteral(V1_THEME));

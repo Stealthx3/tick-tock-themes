@@ -24,6 +24,7 @@ class DesktopPalette : public QObject
     Q_PROPERTY(QColor windowText READ windowText NOTIFY changed)
     Q_PROPERTY(QColor base READ base NOTIFY changed)
     Q_PROPERTY(QColor text READ text NOTIFY changed)
+    Q_PROPERTY(QColor button READ button NOTIFY changed)
     Q_PROPERTY(QColor highlight READ highlight NOTIFY changed)
     Q_PROPERTY(QColor highlightedText READ highlightedText NOTIFY changed)
 
@@ -34,6 +35,7 @@ public:
     QColor windowText() const;
     QColor base() const;
     QColor text() const;
+    QColor button() const;
     QColor highlight() const;
     QColor highlightedText() const;
 
