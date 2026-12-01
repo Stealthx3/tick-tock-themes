@@ -48,10 +48,37 @@ if(TICKTOCK_THEMES_PLASMA)
             TEST_NAME tick-tock-themes.plasma.color_scheme
             LINK_LIBRARIES KF6::ColorScheme KF6::ConfigCore Qt6::Gui Qt6::Test)
         target_compile_definitions(tick-tock-themes.plasma.color_scheme PRIVATE
-            COLOR_SCHEME="${CMAKE_BINARY_DIR}/plasma/color-schemes/TickTockEmber.colors")
+            COLOR_SCHEME="${PROJECT_BINARY_DIR}/share/color-schemes/TickTockEmber.colors")
         set_tests_properties(tick-tock-themes.plasma.color_scheme PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     else()
         message(STATUS "tick-tock-themes: KF6ColorScheme not found; the color scheme test is skipped")
+    endif()
+endif()
+
+# The Plasma style's Tick-Tock extras (decision 16): the core reads them as a
+# version 3 theme with Ember's colors and the sounds beside it.
+if(TICKTOCK_THEMES_PLASMA)
+    ecm_add_test(plasma_extras_test.cpp
+        TEST_NAME tick-tock-themes.plasma.extras
+        LINK_LIBRARIES TickTock::ThemesCore Qt6::Core Qt6::Test)
+    target_compile_definitions(tick-tock-themes.plasma.extras PRIVATE
+        PLASMA_STYLE="${PROJECT_BINARY_DIR}/share/plasma/desktoptheme/org.ticktock.ember")
+endif()
+
+# The Plasma style as plasmashell loads it, with KSvg: Ember's colors, and
+# Breeze's frames for the SVGs it does not carry. Where KSvg and Breeze's
+# Plasma style are installed (not in the Plasma-free build).
+if(TICKTOCK_THEMES_PLASMA)
+    find_package(KF6Svg ${KF_MIN_VERSION} QUIET)
+    if(TARGET KF6::Svg)
+        find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Gui)
+        ecm_add_test(plasma_style_test.cpp
+            TEST_NAME tick-tock-themes.plasma.style
+            LINK_LIBRARIES KF6::Svg Qt6::Gui Qt6::Test)
+        set_tests_properties(tick-tock-themes.plasma.style PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_DATA_DIRS=${PROJECT_BINARY_DIR}/share:/usr/local/share:/usr/share")
+    else()
+        message(STATUS "tick-tock-themes: KF6Svg not found; the Plasma style test is skipped")
     endif()
 endif()

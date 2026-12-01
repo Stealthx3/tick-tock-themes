@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# The Plasma style's settings. No SVGs of its own yet: every one falls back to
+# Breeze's ("default"), recolored from this style's colors, as Breeze Dark
+# does (docs/plasma-theme.md; shapes are a placeholder, docs/status.md).
+
+[Settings]
+FallbackTheme=default
+
+[AdaptiveTransparency]
+enabled=true
+
+[BlurBehindEffect]
+enabled=true
