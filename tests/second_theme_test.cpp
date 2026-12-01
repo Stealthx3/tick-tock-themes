@@ -15,12 +15,15 @@
 // TICKTOCK_THEMES_SNAPSHOT_DIR=<dir> also saves frames of both themes to look at.
 
 #include <QColor>
+#include <QAccessible>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QPalette>
 #include <QQmlComponent>
+#include <QQmlContext>
+#include <QQmlProperty>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -283,6 +286,57 @@ private Q_SLOTS:
             qInfo("%s", qPrintable(line));
         QCOMPARE(results[1], results[0]);
         QVERIFY(results[0].contains(QStringLiteral("mute=true")));
+    }
+
+    // Screen readers (tick-tock-pie-engine docs/accessibility.md): the look
+    // follows the engine's slice convention and speaks the aim.
+    void slicesFollowTheAccessibilityConvention()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        auto *view = root->property("view").value<QQuickItem *>();
+        auto attached = [](QObject *item, const char *name) {
+            return QQmlProperty(item, QLatin1String("Accessible.") + QLatin1String(name), qmlContext(item)).read();
+        };
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        QCOMPARE(attached(look, "role").toInt(), int(QAccessible::Pane));
+        QCOMPARE(attached(look, "name").toString(), QStringLiteral("Pie menu"));
+        auto *level = findItem(look, QStringLiteral("level-0"));
+        QVERIFY(level);
+        QCOMPARE(attached(level, "role").toInt(), int(QAccessible::PopupMenu));
+        QCOMPARE(attached(level, "name").toString(), QStringLiteral("Home"));
+        QVERIFY(!attached(level, "ignored").toBool());
+
+        // Aim at 3 o'clock: that slice is a selected, focused menu item, and
+        // what is spoken is what the hub reads.
+        QTest::mouseMove(window, toward(Center, 90, 110));
+        QTRY_VERIFY(pie->property("aimedIndex").toInt() >= 0);
+        const int aimed = pie->property("aimedIndex").toInt();
+        const QVariantMap s = pie->property("levels").toList().constFirst().toMap().value(QStringLiteral("slices")).toList().at(aimed).toMap();
+        auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(aimed));
+        QVERIFY(slice);
+        QCOMPARE(attached(slice, "role").toInt(), int(QAccessible::MenuItem));
+        QCOMPARE(attached(slice, "name").toString(), s.value(QStringLiteral("label")).toString());
+        QTRY_VERIFY(attached(slice, "selected").toBool());
+        QVERIFY(attached(slice, "focused").toBool());
+        const QString hub = pie->property("hubLabel").toString();
+        const QString spoken = look->property("spokenAim").toString();
+        QVERIFY2(spoken.startsWith(hub), qPrintable(spoken));
+
+        // A dimmed slice is disabled (rule 2.30); the others are not.
+        const QVariantList slices = pie->property("levels").toList().constFirst().toMap().value(QStringLiteral("slices")).toList();
+        for (int i = 0; i < slices.size(); ++i) {
+            auto *item = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY(item);
+            QCOMPARE(item->isEnabled(), slices.at(i).toMap().value(QStringLiteral("enabled")).toBool());
+        }
+        QMetaObject::invokeMethod(pie, "dismiss");
     }
 
     // Rule 2.12: a flip slice turns over like a card to show its new state
