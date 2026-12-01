@@ -29,6 +29,7 @@
 | `[Home]` | tick-tock-home-search | `FavoriteApps` (desktop ids); `[Home][TakenShortcuts][<component> \| <action>]` with `Action` and `Removed`: the Meta and Meta+T takeover record | Moved from `tick-tock-homerc` (renamed `.migrated`). |
 | `[Notifications]` | tick-tock-notifications | `HideDelay` (seconds, 3 to 60, or `until-dismissed`), `DoNotDisturb`; `[Notifications][Applications][<app id>]` with `HideDelay` and `Mute` | Moved from `tick-tock-notificationsrc`. |
 | `[Table]` | tick-tock-table | `WallpaperPerDesktop` (the settings list's "Wallpaper scope", default `false`) | The Table's internal state stays in its applet config. |
+| `[Timepiece]` | tick-tock-timepiece | `Placement` (default `bottom-center`), `Face` (default `classic`), `AlwaysShow` (default `volume`), `MoveModifier` (`meta` or `alt`, default `meta`); `[Timepiece][TrayApps][<app key>]` with `Visibility` (`always`, `attention` or `never`), `FullScreen`, `Screens` (output names) and `Schedule` | Moved from `ticktock-timepiecerc` (renamed `.migrated`). Its pie zooms stay in `[Pie][Zoom]`. |
 | `[Session]` | tick-tock-shell | The session's apply-once markers, for example that the Ember global theme and sound theme were applied on the first login | Never re-applied over a theme the user picked later. |
 
 ### Per-effect speeds
