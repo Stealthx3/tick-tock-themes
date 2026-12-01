@@ -382,6 +382,8 @@ Item {
         QCOMPARE(palette->property("window").value<QColor>(), QColor(QStringLiteral("#0e1118")));
         QCOMPARE(palette->property("windowText").value<QColor>(), QColor(QStringLiteral("#e9edf3")));
         QCOMPARE(palette->property("raised").value<QColor>(), QColor(QStringLiteral("#1d232e"))); // the Timepiece's core pill
+        // Buttons are raised: visible on the surface (notification quick replies).
+        QCOMPARE(palette->property("button").value<QColor>(), QColor(QStringLiteral("#1d232e")));
         for (const char *role : {"button", "mid", "midlight", "light", "dark", "base"}) {
             QCOMPARE(palette->property(role).value<QColor>().alpha(), 255);
         }
