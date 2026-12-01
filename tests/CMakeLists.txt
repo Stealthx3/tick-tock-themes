@@ -35,3 +35,23 @@ if(TICKTOCK_BUILD_RENDERER)
         TIMEOUT 300)
     add_dependencies(tick-tock-themes.renderer.second_theme TickTockThemesQml TickTockPieEngineQml)
 endif()
+
+# Ember as a KDE color scheme: KColorScheme, the reader every KDE app and the
+# Plasma style use, reads the generated file. Where KDE Frameworks' color
+# scheme library is installed (not in the Plasma-free build).
+if(TICKTOCK_THEMES_PLASMA)
+    find_package(KF6ColorScheme ${KF_MIN_VERSION} QUIET)
+    find_package(KF6Config ${KF_MIN_VERSION} QUIET)
+    if(TARGET KF6::ColorScheme AND TARGET KF6::ConfigCore)
+        find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Gui)
+        ecm_add_test(plasma_color_scheme_test.cpp
+            TEST_NAME tick-tock-themes.plasma.color_scheme
+            LINK_LIBRARIES KF6::ColorScheme KF6::ConfigCore Qt6::Gui Qt6::Test)
+        target_compile_definitions(tick-tock-themes.plasma.color_scheme PRIVATE
+            COLOR_SCHEME="${CMAKE_BINARY_DIR}/plasma/color-schemes/TickTockEmber.colors")
+        set_tests_properties(tick-tock-themes.plasma.color_scheme PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    else()
+        message(STATUS "tick-tock-themes: KF6ColorScheme not found; the color scheme test is skipped")
+    endif()
+endif()
