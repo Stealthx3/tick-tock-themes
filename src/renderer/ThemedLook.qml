@@ -29,11 +29,16 @@ Item {
     id: look
 
     required property PieController controller
-    /// The All effects speed from PieView: 1 Standard, 0 Off, 2 Slower.
+    /// The All effects speed from PieView (its effectiveMotionScale): 1
+    /// Standard, the half-speed look with the theme's durations as they are;
+    /// 0 Off; 2 Slower (tick-tock-pie-engine docs/animation-speed.md).
     property real motionScale: 1
-    /// Per-effect speeds that override motionScale for one effect (shell
-    /// settings list, "Animation speed"): keys "open", "close", "aim",
-    /// "hubLabel", "submenu", "zoom"; values as motionScale.
+    /// The pie's per-effect speeds from PieView (`opening`, `closing`,
+    /// `aimHighlight`, `hubLabel`, `swap`, `submenu`, `zoom`), each the
+    /// person's setting for that effect or All effects. Null: motionScale.
+    property QtObject speed: null
+    /// A host's own per-effect overrides, which win over `speed`: keys "open",
+    /// "close", "aim", "hubLabel", "submenu", "zoom"; values as motionScale.
     property var effectSpeeds: ({})
     /// The theme to draw with. Null or not ready: Ember, the default.
     property Theme theme: null
@@ -70,8 +75,20 @@ Item {
     }
 
     // ---- timing: the theme's Standard durations times the person's speed ----
+    // The look's effects and the pie effect whose speed each follows:
+    // "controls" (a flip, the control swap) is tick-tock-controls' effect and
+    // follows All effects until it has its own; "hand" follows the pointer
+    // directly and has no speed (shell settings list, "How speed works").
+    readonly property var speedFactors: ({ open: "opening", close: "closing", aim: "aimHighlight", hubLabel: "hubLabel", submenu: "submenu", zoom: "zoom" })
     function speedOf(effect) {
-        return effect in effectSpeeds ? effectSpeeds[effect] : motionScale;
+        if (effect === "hand")
+            return 1;
+        if (effect in effectSpeeds)
+            return effectSpeeds[effect];
+        const factor = speedFactors[effect];
+        if (speed && factor && speed[factor] !== undefined)
+            return speed[factor];
+        return motionScale;
     }
     function has(motion) {
         return !!anim[motion];
@@ -345,7 +362,7 @@ Item {
             onElsewhereChanged: {
                 presenceAnim.stop();
                 presenceAnim.to = elsewhere ? 0 : 1;
-                presenceAnim.duration = look.ms("controlSlicesOut", "submenu");
+                presenceAnim.duration = look.ms("controlSlicesOut", "controls");
                 presenceAnim.start();
             }
             NumberAnimation {
@@ -614,7 +631,7 @@ Item {
                     property real turn: 0
                     readonly property bool checkedNow: s.checked === true
                     onCheckedNowChanged: {
-                        if (!isFlip || !look.has("flip") || look.ms("flip", "aim") <= 0) {
+                        if (!isFlip || !look.has("flip") || look.ms("flip", "controls") <= 0) {
                             shownChecked = checkedNow;
                             return;
                         }
@@ -622,9 +639,9 @@ Item {
                     }
                     SequentialAnimation {
                         id: turnAnim
-                        NumberAnimation { target: slice; property: "turn"; from: 0; to: 0.5; duration: look.ms("flip", "aim") / 2; easing.type: Easing.InSine }
+                        NumberAnimation { target: slice; property: "turn"; from: 0; to: 0.5; duration: look.ms("flip", "controls") / 2; easing.type: Easing.InSine }
                         ScriptAction { script: slice.shownChecked = slice.checkedNow }
-                        NumberAnimation { target: slice; property: "turn"; from: 0.5; to: 1; duration: look.ms("flip", "aim") / 2; easing.type: Easing.OutSine }
+                        NumberAnimation { target: slice; property: "turn"; from: 0.5; to: 1; duration: look.ms("flip", "controls") / 2; easing.type: Easing.OutSine }
                         PropertyAction { target: slice; property: "turn"; value: 0 }
                     }
                     property real fill: isFlip ? (shownChecked ? 1 : 0) : (s.aimed ? 1 : (s.chosen ? 0.35 : 0))
@@ -1044,7 +1061,7 @@ Item {
             Behavior on rotation {
                 RotationAnimation {
                     direction: RotationAnimation.Shortest
-                    duration: look.handOnPointer ? look.ms("aimHand", "aim") : (look.has("aimHandSwing") ? look.ms("aimHandSwing", "aim") : look.ms("aimHand", "aim"))
+                    duration: look.handOnPointer ? look.ms("aimHand", "hand") : (look.has("aimHandSwing") ? look.ms("aimHandSwing", "aim") : look.ms("aimHand", "aim"))
                     easing.type: look.handOnPointer || !look.has("aimHandSwing") ? look.easingOf("aimHand") : look.easingOf("aimHandSwing")
                     easing.bezierCurve: look.handOnPointer || !look.has("aimHandSwing") ? look.curveOf("aimHand") : look.curveOf("aimHandSwing")
                 }

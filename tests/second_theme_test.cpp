@@ -622,6 +622,54 @@ Item {
         active->setProperty("themeSource", QStringLiteral("ticktock"));
     }
 
+    // The look follows the pie's animation speed (tick-tock-pie-engine
+    // docs/animation-speed.md): each Theme.animation duration times its
+    // effect's factor; a flip follows All effects (it is the controls'
+    // effect); the hand following the pointer has no speed.
+    void lookFollowsTheSpeed()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *view = root->property("view").value<QQuickItem *>();
+        QObject *look = view->property("lookItem").value<QObject *>();
+        QVERIFY(look);
+        auto ms = [&](const char *motion, const char *effect) {
+            QVariant r;
+            QMetaObject::invokeMethod(look, "ms", Q_RETURN_ARG(QVariant, r), Q_ARG(QVariant, QString::fromLatin1(motion)),
+                                      Q_ARG(QVariant, QString::fromLatin1(effect)));
+            return r.toInt();
+        };
+        // Standard: Ember's durations as they are (the half-speed look).
+        QCOMPARE(ms("open", "open"), 280);
+        QCOMPARE(ms("flip", "controls"), 360);
+        // The host's override, for every effect: Slower, then Off.
+        view->setProperty("motionScale", 2);
+        QCOMPARE(ms("open", "open"), 560);
+        QCOMPARE(ms("close", "close"), 440);
+        QCOMPARE(ms("flip", "controls"), 720);
+        QCOMPARE(ms("aimHand", "hand"), 50);
+        view->setProperty("motionScale", 0);
+        QCOMPARE(ms("open", "open"), 0);
+        QCOMPARE(ms("aimHand", "hand"), 50);
+
+        // One factor per pie effect.
+        view->setProperty("motionScale", 1);
+        QQmlComponent factors(&m_engine);
+        factors.setData("import QtQuick\nQtObject { property real opening: 0.5; property real closing: 2; property real aimHighlight: 1;"
+                        " property real hubLabel: 1; property real swap: 1; property real submenu: 1.5; property real zoom: 0.75 }",
+                        QUrl(QStringLiteral("file:///speed.qml")));
+        QScopedPointer<QObject> speed(factors.create());
+        QVERIFY2(speed, qPrintable(factors.errorString()));
+        look->setProperty("speed", QVariant::fromValue(speed.data()));
+        QCOMPARE(ms("open", "open"), 140);
+        QCOMPARE(ms("close", "close"), 440);
+        QCOMPARE(ms("selectFlash", "close"), 360);
+        QCOMPARE(ms("submenu", "submenu"), 420);
+        QCOMPARE(ms("zoom", "zoom"), 180);
+        QCOMPARE(ms("flip", "controls"), 360); // All effects
+        look->setProperty("speed", QVariant::fromValue<QObject *>(nullptr));
+    }
+
     // Labels stay inside their slice: on a full ring of eight text-only
     // slices (the Timepiece's status pie, whose two top slots are Volume and
     // Do not disturb), no two neighbouring labels overlap, in either theme.

@@ -18,23 +18,35 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
-## Ember as a Plasma theme: the color scheme (2026-12-01, in review)
+## Ember follows the animation speed setting (2026-12-01, in review)
+
+`ThemedLook` takes the pie engine's `speed` (tick-tock-pie-engine#36, `docs/animation-speed.md`) and multiplies each `Theme.animation` duration by its pie effect's factor:
+- **opening:** `open`
+- **closing:** `close`, `selectFlash`
+- **aimHighlight:** `aimFill`, `aimDrain`, `rimFlash`, and the hand's key-stepped `aimHandSwing` and `aimHandFade`
+- **hubLabel:** `hubLabel`
+- **submenu:** the submenu bloom, link, child ring, fold and regrow
+- **zoom:** `zoom`
+
+A flip and the control swap are the controls' effect, so they follow All effects (`motionScale`) until tick-tock-controls names its own key. The hand following the pointer has no speed (shell settings list). Standard is the half-speed look, Ember's durations as they are (maintainer, 2026-12-01). The second-theme test's engine pin moves to `b1918be`. Test: `renderer.second_theme` `lookFollowsTheSpeed`.
+
+## Ember as a Plasma theme: the color scheme (2026-12-01, merged)
 
 **Decided (maintainer, 2026-12-01; decisions 13, 14 and 16):** until the IceTheme receiver is built, the shell uses Plasma's theme system, and this project ships an Ember Plasma Global Theme (color scheme, Plasma style, sound theme, global theme, plus Tick-Tock extras the shell reads). The plan and the package layout are in `docs/plasma-theme.md`. First step: the color scheme **`TickTockEmber`**, generated from `themes/ember/theme.json` at configure time and installed to `share/color-schemes/` (`-DTICKTOCK_THEMES_PLASMA=OFF` leaves it out). Test: `plasma.color_scheme` (KColorScheme reads Ember's tokens in their roles); in the lab's arch-plasma image, `plasma-apply-colorscheme TickTockEmber` applies it. Next: the Plasma style `org.ticktock.ember` with the `ticktock/` extras, the sound theme, the global theme, then the `plasma` source reading the active Plasma style.
 
-## Ember as a Plasma theme: the Plasma style and the Tick-Tock extras (2026-12-01, in review)
+## Ember as a Plasma theme: the Plasma style and the Tick-Tock extras (2026-12-01, merged)
 
-The Plasma style **`org.ticktock.ember`** (`docs/plasma-theme.md`, "The Plasma style"): Breeze's SVGs in Ember's colors, exactly as Breeze Dark is built (a `colors` file, `plasmarc` and metadata, no SVGs of its own), so the folder card, widget frames, edit mode and panels in plasmashell take Ember's colors. Inside it, **`ticktock/theme.json`** plus `ticktock/sounds/`: the Tick-Tock extras (decision 16), a version 3 theme with no colors holding Ember's shape, texture, motion and sounds, all generated from `themes/ember/theme.json`. Tests: `plasma.extras`, `plasma.style` (KSvg); in the lab, `plasma-apply-desktoptheme` lists and applies it. Stacked on the color scheme pull request.
+The Plasma style **`org.ticktock.ember`** (`docs/plasma-theme.md`, "The Plasma style"): Breeze's SVGs in Ember's colors, exactly as Breeze Dark is built (a `colors` file, `plasmarc` and metadata, no SVGs of its own), so the folder card, widget frames, edit mode and panels in plasmashell take Ember's colors. Inside it, **`ticktock/theme.json`** plus `ticktock/sounds/`: the Tick-Tock extras (decision 16), a version 3 theme with no colors holding Ember's shape, texture, motion and sounds, all generated from `themes/ember/theme.json`. Tests: `plasma.extras`, `plasma.style` (KSvg); in the lab, `plasma-apply-desktoptheme` lists and applies it.
 
-## Ember as a Plasma theme: the sound theme (2026-12-01, in review)
+## Ember as a Plasma theme: the sound theme (2026-12-01, merged)
 
-The freedesktop sound theme **`org.ticktock.ember`** (`docs/plasma-theme.md`, "The sound theme"): Ember's sounds under the desktop's event names (notifications, success, login and logout, device and power plugging, the volume step, the bell), inheriting Ocean for everything else. The event mapping is a placeholder (open point 24). A global theme cannot set it; the session's defaults must (Interface needs). Test: `plasma.sound_theme`. Stacked on the Plasma style pull request.
+The freedesktop sound theme **`org.ticktock.ember`** (`docs/plasma-theme.md`, "The sound theme"): Ember's sounds under the desktop's event names (notifications, success, login and logout, device and power plugging, the volume step, the bell), inheriting Ocean for everything else. The event mapping is a placeholder (open point 24). A global theme cannot set it; the session's defaults must (Interface needs). Test: `plasma.sound_theme`.
 
-## Ember as a Plasma theme: the global theme (2026-12-01, in review)
+## Ember as a Plasma theme: the global theme (2026-12-01, merged)
 
-The global theme **`org.ticktock.ember.desktop`** (`docs/plasma-theme.md`, "The global theme"): applies the color scheme and the Plasma style together, with Breeze's icons (dark), cursors, widget style, decoration and splash as placeholders, and Breeze's global theme as the fallback for every screen it does not carry. No preview images yet (to take from the Dell once installed). Test: `plasma.global_theme`; in the lab, `plasma-apply-lookandfeel` lists and applies it. Stacked on the sound theme pull request.
+The global theme **`org.ticktock.ember.desktop`** (`docs/plasma-theme.md`, "The global theme"): applies the color scheme and the Plasma style together, with Breeze's icons (dark), cursors, widget style, decoration and splash as placeholders, and Breeze's global theme as the fallback for every screen it does not carry. No preview images yet (to take from the Dell once installed). Test: `plasma.global_theme`; in the lab, `plasma-apply-lookandfeel` lists and applies it.
 
-## Ember as a Plasma theme: the plasma source reads the active Plasma style (2026-12-01, in review)
+## Ember as a Plasma theme: the plasma source reads the active Plasma style (2026-12-01, merged)
 
 The `plasma` theme source now follows the active Plasma style, not only the palette (decisions 13 and 16; `docs/plasma-theme.md`, "The plasma theme source").
 - **Colors:** the style's own `colors` file (KColorScheme, as KSvg reads it), else the application palette.
@@ -42,7 +54,7 @@ The `plasma` theme source now follows the active Plasma style, not only the pale
 - **New QML API:** the `PlasmaStyle` singleton (replacing `DesktopPalette`: `name`, `extras`, `ownColors`, `backend`, the seven colors, `reload()`) and `Theme.colorOverride`.
 - **Dependencies:** KConfig and KColorScheme (frameworks) are optional; without them the source follows the palette as before. Live: `plasmarc` through KConfigWatcher, and palette changes.
 
-Test: `renderer.second_theme` `plasmaStyleGivesColorsAndExtras`. Stacked on the global theme pull request.
+Test: `renderer.second_theme` `plasmaStyleGivesColorsAndExtras`.
 
 ## A raised token for the Timepiece's core pill (2026-11-30, merged)
 
@@ -185,7 +197,7 @@ Questions the design documents do not answer; each has a marked placeholder in c
 - **tick-tock-timepiece:** draw the core pill with `themePalette.raised` in place of its `coreColor` placeholder (#1d232e, the same value in Ember); available since pull request 14.
 - **tick-tock-pie-engine, metrics:** the looks spec draws Ember's hub at 0.36 of the pie's radius (Petal 0.207, Orbit 0.186, Facet 0.333, Analog 0.077, Wire 0.293) and Ember's pie at R 140 in a 400 px specimen; the engine's placeholder hub is 48 px on a 150 px radius (0.32). Hub and radius are the engine's (rule 1.19), so the themed look follows the engine; whether the engine takes 0.36 is the engine's call.
 - **tick-tock-controls:** the theme now times the control swap (`controlSlicesOut`, `controlIn`, `controlBackOrbit`) and carries the `detent` (a dial's step) and `notch` (a detent stop, the pull's notch) sounds; `Theme.animation` and `Theme.sounds` carry them for the controls to use. The themed look sends the pie's slices out when a control opens in its place.
-- **tick-tock-pie-engine:** the geometry and look split (pull request 4, merged) is what `ThemedLook` builds on; the second-theme test pins the engine's main at `b7407b3` (`cmake/pie-engine.cmake`; pull requests 4, 5 and 6 merged; 6 adds pull slices for tick-tock-controls and leaves the look contract unchanged). Pull request 3's hubless drawing lives in `PlaceholderLook.qml`.
+- **tick-tock-pie-engine:** the geometry and look split (pull request 4, merged) is what `ThemedLook` builds on; the second-theme test pins the engine's main at `b1918be` (`cmake/pie-engine.cmake`: pull request 36, the animation speed handed to looks). Pull request 3's hubless drawing lives in `PlaceholderLook.qml`.
 - **Done:** tick-tock-shell installs Qt Multimedia in CI (shell pull request 28), so the integration build plays feedback sounds.
 - **Done:** every component that draws a pie sets `look: ActiveTheme.look`, and the surfaces drawn in palette colors use `ThemePalette { id: themePalette }` (never the id `palette`).
 - **tick-tock-table:** plays `Theme.ambiance` (a loop with its volume) on the Table.
