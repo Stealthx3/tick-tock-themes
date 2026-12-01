@@ -624,6 +624,65 @@ Item {
         active->setProperty("themeSource", QStringLiteral("ticktock"));
     }
 
+    // The Theme settings in ticktockrc [Theme] (docs/settings-conventions.md)
+    // start the active theme: Source picks the source, Name the Tick-Tock
+    // theme; no file is Ember from Tick-Tock's own themes.
+    void themeSettingsComeFromTicktockrc()
+    {
+        if (qEnvironmentVariableIsEmpty("XDG_CONFIG_HOME"))
+            QSKIP("Run through ctest: the test writes ticktockrc in its own XDG_CONFIG_HOME");
+        const QByteArray envBefore = qgetenv("TICKTOCK_THEME_SOURCE");
+        qunsetenv("TICKTOCK_THEME_SOURCE");
+        const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+        QVERIFY(QDir().mkpath(configDir));
+        const QString rc = configDir + QStringLiteral("/ticktockrc");
+        auto write = [&rc](const QByteArray &contents) {
+            QFile f(rc);
+            return f.open(QIODevice::WriteOnly) && f.write(contents) == contents.size();
+        };
+        auto restore = qScopeGuard([&] {
+            QFile::remove(rc);
+            if (!envBefore.isEmpty())
+                qputenv("TICKTOCK_THEME_SOURCE", envBefore);
+        });
+
+        // Its own engine: ActiveTheme and ThemeSettings fresh, bindings intact.
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
+        QQmlComponent component(&engine);
+        component.setData("import QtQuick\nimport org.ticktock.themes\n"
+                          "QtObject { property QtObject active: ActiveTheme; property QtObject settings: ThemeSettings; property QtObject style: PlasmaStyle }",
+                          QUrl(QStringLiteral("file:///theme-settings.qml")));
+        QScopedPointer<QObject> holder(component.create());
+        QVERIFY2(holder, qPrintable(component.errorString()));
+        QObject *active = holder->property("active").value<QObject *>();
+        QObject *settings = holder->property("settings").value<QObject *>();
+        auto name = [&] { return active->property("theme").value<QObject *>()->property("name").toString(); };
+        QCOMPARE(active->property("themeSource").toString(), QStringLiteral("ticktock"));
+        QCOMPARE(name(), QStringLiteral("Ember"));
+        if (holder->property("style").value<QObject *>()->property("backend").toString() != QLatin1String("kde"))
+            QSKIP("Built without KDE Frameworks: ticktockrc is not read");
+
+        QVERIFY(write("[Theme]\nName=" PETAL_DIR "\n"));
+        QMetaObject::invokeMethod(settings, "reload");
+        QCOMPARE(active->property("source").toString(), QStringLiteral(PETAL_DIR));
+        QCOMPARE(name(), QStringLiteral("Petal"));
+
+        QVERIFY(write("[Theme]\nSource=plasma\nName=" PETAL_DIR "\n"));
+        QMetaObject::invokeMethod(settings, "reload");
+        QCOMPARE(active->property("themeSource").toString(), QStringLiteral("plasma"));
+
+        // The environment wins over the file; a value that is no source is ignored.
+        qputenv("TICKTOCK_THEME_SOURCE", "ticktock");
+        QMetaObject::invokeMethod(settings, "reload");
+        QCOMPARE(active->property("themeSource").toString(), QStringLiteral("ticktock"));
+        qunsetenv("TICKTOCK_THEME_SOURCE");
+        QVERIFY(write("[Theme]\nSource=sideways\n"));
+        QMetaObject::invokeMethod(settings, "reload");
+        QCOMPARE(active->property("themeSource").toString(), QStringLiteral("ticktock"));
+        QCOMPARE(name(), QStringLiteral("Ember"));
+    }
+
     // The look follows the pie's animation speed (tick-tock-pie-engine
     // docs/animation-speed.md): each Theme.animation duration times its
     // effect's factor; a flip follows All effects (it is the controls'
