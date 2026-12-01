@@ -2,7 +2,7 @@
 
 **Shared interface, owned by tick-tock-themes.** Every component draws with the active theme, and theme packs carry it. A change to this format is opened here as a pull request and reviewed by tick-tock-shell, the integration project, before it merges (CLAUDE.md, "Shared interfaces"). The format carries a version number from its first release (plan section 4; the theme format is part of the portable spec, case study p. 63).
 
-Format version: **3**, **up for review by tick-tock-shell**. **Every themeable key is optional; what a theme leaves out is Ember's, key by key** (maintainer decision, 2026-11-30: "For themes, all themeable components should be optional, with a fallback to the ember theme, which is to be the default."). Version 3 adds no keys: versions 1 and 2 documents read unchanged, and a version 2 reader refuses a version 3 document rather than drawing it half (the history is at the end). Code: `src/core/theme.h` (the model and the reader), `src/renderer/` (loading it for QML and drawing it).
+Format version: **3**, reviewed by tick-tock-shell (pull request 10; the `raised` token, pull request 14, and the theme sources, pull request 12, likewise). **Every themeable key is optional; what a theme leaves out is Ember's, key by key** (maintainer decision, 2026-11-30: "For themes, all themeable components should be optional, with a fallback to the ember theme, which is to be the default."). Version 3 adds no keys: versions 1 and 2 documents read unchanged, and a version 2 reader refuses a version 3 document rather than drawing it half (the history is at the end). Code: `src/core/theme.h` (the model and the reader), `src/renderer/` (loading it for QML and drawing it).
 
 ## What a theme can and cannot change
 
