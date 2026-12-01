@@ -562,6 +562,54 @@ Item {
         }
     }
 
+    // Fans at the screen's corners (a quarter, 90°) and edges (a half) draw
+    // their disc across the whole fan (the Table's widget fan broke in every
+    // corner on the Dell): next to the hub, the pixels are the disc's, not
+    // the desktop behind it, at both ends of the fan and in its middle.
+    void fansDrawTheirDisc_data()
+    {
+        QTest::addColumn<QPoint>("at");
+        QTest::newRow("top left") << QPoint(10, 10);
+        QTest::newRow("top right") << QPoint(1270, 10);
+        QTest::newRow("bottom right") << QPoint(1270, 790);
+        QTest::newRow("bottom left") << QPoint(10, 790);
+        QTest::newRow("left edge") << QPoint(10, 400);
+        QTest::newRow("bottom edge") << QPoint(640, 790);
+    }
+    void fansDrawTheirDisc()
+    {
+        QFETCH(QPoint, at);
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, at.x()), Q_ARG(QVariant, at.y())));
+        QVERIFY(ok.toBool());
+        QTest::qWait(700);
+        const QVariantMap lv = root->property("controller").value<QObject *>()->property("levels").toList().at(0).toMap();
+        const double cx = lv.value(QStringLiteral("x")).toDouble(), cy = lv.value(QStringLiteral("y")).toDouble();
+        const double start = lv.value(QStringLiteral("spanStart")).toDouble(), span = lv.value(QStringLiteral("span")).toDouble();
+        // Just outside the hub, under the slices (they are translucent, so
+        // the disc shows through), inside the slices' marks, off the slice
+        // boundaries: where a fan's disc drawn as the outer arc's segment
+        // was missing.
+        const double r = lv.value(QStringLiteral("hubRadius")).toDouble() + 14;
+        const QImage frame = window->grabWindow();
+        const QString snapshots = qEnvironmentVariable("TICKTOCK_THEMES_SNAPSHOT_DIR");
+        if (!snapshots.isEmpty())
+            frame.save(QStringLiteral("%1/fan-%2-%3.png").arg(snapshots).arg(at.x()).arg(at.y()));
+        const double scale = frame.width() / double(window->width());
+        for (double a : {start + 7, start + span * 0.43, start + span - 7}) {
+            const double rad = qDegreesToRadians(a);
+            const QPoint p(int((cx + r * std::sin(rad)) * scale), int((cy - r * std::cos(rad)) * scale));
+            const QColor c = frame.pixelColor(p);
+            // The desktop behind is #4d5866; Ember's disc is far darker.
+            QVERIFY2(c.lightness() < 60, qPrintable(QStringLiteral("span %1 from %2: at %3° (%4,%5) the pixel is %6, not the disc")
+                                                         .arg(span).arg(start).arg(a).arg(p.x()).arg(p.y()).arg(c.name())));
+        }
+    }
+
     // Release 1 ships Ember only: Petal is not compiled in, so its short name
     // finds nothing, while its folder still loads (maintainer decision,
     // 2026-11-30).

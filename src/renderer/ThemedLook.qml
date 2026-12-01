@@ -436,12 +436,23 @@ Item {
                 readonly property real r1: level.discR
                 readonly property real a0: level.a0
                 readonly property real sweep: level.sweep
+                // A fan's disc goes along the outer arc, in to the inner arc's
+                // start, and back along it. The explicit line matters when the
+                // inner radius is 0 (a fan with a hub): Qt drops an arc of
+                // radius 0, and the path then closed along the outer arc's
+                // chord, which only passes through the center for a half fan
+                // (a corner's quarter fan drew a triangle, Dell, 2026-11-30).
+                // A whole ring has two separate circles: the line goes nowhere.
+                readonly property real innerAngle: (a0 - 90 + sweep) * Math.PI / 180
+                readonly property real innerX: sweep >= 360 ? cx + r1 * Math.cos(innerAngle) : cx + r0 * Math.cos(innerAngle)
+                readonly property real innerY: sweep >= 360 ? cy + r1 * Math.sin(innerAngle) : cy + r0 * Math.sin(innerAngle)
                 // The disc.
                 ShapePath {
                     fillColor: look.colors.surface
                     strokeColor: "transparent"
                     fillRule: ShapePath.OddEvenFill
                     PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r1; radiusY: discShape.r1; startAngle: discShape.a0 - 90; sweepAngle: discShape.sweep; moveToStart: true }
+                    PathLine { x: discShape.innerX; y: discShape.innerY }
                     PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r0; radiusY: discShape.r0; startAngle: discShape.a0 - 90 + discShape.sweep; sweepAngle: -discShape.sweep; moveToStart: discShape.sweep >= 360 }
                 }
                 // Sheen: light falling across the glass (none in Ember).
@@ -455,6 +466,7 @@ Item {
                         GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
                     }
                     PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r1; radiusY: discShape.r1; startAngle: discShape.a0 - 90; sweepAngle: discShape.sweep; moveToStart: true }
+                    PathLine { x: discShape.innerX; y: discShape.innerY }
                     PathAngleArc { centerX: discShape.cx; centerY: discShape.cy; radiusX: discShape.r0; radiusY: discShape.r0; startAngle: discShape.a0 - 90 + discShape.sweep; sweepAngle: -discShape.sweep; moveToStart: discShape.sweep >= 360 }
                 }
             }
