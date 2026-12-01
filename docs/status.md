@@ -22,7 +22,7 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 
 On the engine's `restored()` (a control or reel in the pie's place closed back to the pie, rule 2.7), `ThemedLook` grows the newest level back: the theme's `submenuRegrow`, Ember 200 ms delay then 280 ms (looks spec `effects.submenuBloom`), as the parent does after Back in a chain (tick-tock-pie-engine `docs/looks.md`). Before, the slices only faded back in. Test: `renderer.second_theme` `theLevelReblooms`.
 
-**Lab note:** with other sessions building on the shared guest (load average above 3), `sameStrokesChooseTheSameItems` and `hublessFansShowThePlate` failed once on timing, and pass alone and on a quiet rerun. They are timing-sensitive, to keep in mind if CI shows the same.
+**Lab note, corrected (2026-12-01):** the `sameStrokesChooseTheSameItems` and `hublessFansShowThePlate` failures were not load. The test's config home was a fixed folder in the build tree, and the engine remembers each pie's zoom in `ticktockrc [Pie][Zoom]`: a run that zoomed pies in left them zoomed for the next run. The test now makes a fresh config home for every run (`initTestCase`), its fixed waits between strokes and before measuring the plate are waits for state (the look closed, the submenu open, the bloom over), and both pass with six busy loops on the guest.
 
 ## The Theme settings come from ticktockrc (2026-12-01, merged)
 

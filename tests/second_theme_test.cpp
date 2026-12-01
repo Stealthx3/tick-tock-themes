@@ -139,6 +139,8 @@ class SecondThemeTest : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
+        QVERIFY(m_config.isValid());
+        qputenv("XDG_CONFIG_HOME", m_config.path().toLocal8Bit());
         previousHandler = qInstallMessageHandler(collectModuleWarnings);
         m_engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
         QFile f(QStringLiteral(TEST_MENU));
@@ -373,8 +375,12 @@ private Q_SLOTS:
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHubless", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 0), Q_ARG(QVariant, 400)));
         QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
-        QTest::qWait(600);
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        // Measure once the bloom is over: the level and the hub fully grown,
+        // no zoom running (state, not time: the lab is often loaded).
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
         auto *plate = findItem(look, QStringLiteral("hublessPlate"));
         auto *hub = findItem(look, QStringLiteral("hub"));
         QVERIFY(plate && hub);
@@ -586,8 +592,6 @@ Item {
         QObject *style = holder->property("style").value<QObject *>();
         if (style->property("backend").toString() != QLatin1String("kde"))
             QSKIP("Built without KDE Frameworks: the plasma source follows the application palette only");
-        if (qEnvironmentVariableIsEmpty("XDG_CONFIG_HOME"))
-            QSKIP("Run through ctest: the test writes plasmarc in its own XDG_CONFIG_HOME");
 
         // A Plasma style "test.blue" with Breeze's blue and white on dark
         // grey, and extras that widen the disc.
@@ -608,7 +612,7 @@ Item {
         QVERIFY(write(styleDir + QStringLiteral("/ticktock/theme.json"),
                       "{\"format\": \"org.ticktock.theme\", \"version\": 3, \"id\": \"org.example.blue\", \"name\": \"Blue extras\","
                       " \"shape\": {\"discOuter\": 1.2}}"));
-        // plasmarc in the test's own XDG_CONFIG_HOME (set by CMake), which
+        // plasmarc in the run's own config home (initTestCase), which
         // KConfig opened when the style was first read.
         const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
         QVERIFY(QDir().mkpath(configDir));
@@ -665,8 +669,6 @@ Item {
     // theme; no file is Ember from Tick-Tock's own themes.
     void themeSettingsComeFromTicktockrc()
     {
-        if (qEnvironmentVariableIsEmpty("XDG_CONFIG_HOME"))
-            QSKIP("Run through ctest: the test writes ticktockrc in its own XDG_CONFIG_HOME");
         const QByteArray envBefore = qgetenv("TICKTOCK_THEME_SOURCE");
         qunsetenv("TICKTOCK_THEME_SOURCE");
         const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
@@ -996,6 +998,20 @@ private:
         return root;
     }
 
+    // Waits until the look's openings have run out: every shown level fully
+    // grown, the hub bloomed, no zoom or close running.
+    static void waitUntilSettled(QQuickItem *look)
+    {
+        QTRY_VERIFY_WITH_TIMEOUT(look->property("hubProgress").toDouble() >= 1 && look->property("zoomScale").toDouble() == 1
+                                     && !look->property("closing").toBool(),
+                                 5000);
+        for (int i = 0; i < look->property("shown").toList().size(); ++i) {
+            QQuickItem *level = findItem(look, QStringLiteral("level-%1").arg(i));
+            QVERIFY(level);
+            QTRY_COMPARE_WITH_TIMEOUT(level->property("progress").toDouble(), 1.0, 5000);
+        }
+    }
+
     Run runStrokes(const QString &themeName)
     {
         Run run;
@@ -1017,6 +1033,7 @@ private:
         QObject *pie = root->property("controller").value<QObject *>();
         const int nodeChain = 0, childRing = 1;
 
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         auto record = [&](const QString &name) {
             const QStringList chosen = root->property("activations").toStringList();
             const bool open = pie->property("open").toBool();
@@ -1027,7 +1044,10 @@ private:
             if (open)
                 QMetaObject::invokeMethod(pie, "dismiss");
             root->setProperty("activations", QVariantList());
-            QTest::qWait(400); // let the close run out before the next stroke
+            // The next stroke starts on a closed, idle look: wait for the
+            // close to run out (state, not time: the lab is often loaded).
+            if (!QTest::qWaitFor([&] { return !look->property("closing").toBool() && look->property("shown").toList().isEmpty(); }, 5000))
+                qWarning("the look did not finish closing");
         };
         // The newest level's hub, where a submenu opened as a new pie.
         auto newestHub = [&] {
@@ -1099,6 +1119,8 @@ private:
                 const QPoint sub = toward(Center, 0, 210);
                 const QPoint onApps = toward(Center, 0, 230);
                 stroke({Center, toward(Center, 0, 100), onApps}, 20);
+                if (!QTest::qWaitFor([&] { return pie->property("levels").toList().size() == 2; }, 5000)) // Apps opened
+                    qWarning("Apps opened: not reached");
                 if (mode == nodeChain) {
                     const QPoint h = newestHub();
                     stroke({h, toward(h, 120, 60), toward(h, 120, 120)}, 20);
@@ -1112,14 +1134,20 @@ private:
                 const QPoint s1 = toward(Center, 225, 210);
                 const QPoint onSettings = toward(Center, 225, 240);
                 stroke({Center, toward(Center, 225, 120), onSettings}, 20);
+                if (!QTest::qWaitFor([&] { return pie->property("levels").toList().size() == 2; }, 5000)) // Settings opened
+                    qWarning("Settings opened: not reached");
                 if (mode == nodeChain) {
                     const QPoint h1 = newestHub();
                     stroke({h1, toward(h1, 90, 120), toward(h1, 90, 240)}, 20);
+                    if (!QTest::qWaitFor([&] { return pie->property("levels").toList().size() == 3; }, 5000)) // Sound opened
+                        qWarning("Sound opened: not reached");
                     const QPoint h2 = newestHub();
                     stroke({h2, toward(h2, 0, 120)}, 20);
                 } else {
                     const QPoint onSound = onSlice(QStringLiteral("Sound"));
                     stroke({onSettings, toward(s1, 90, 120), onSound}, 20);
+                    if (!QTest::qWaitFor([&] { return pie->property("levels").toList().size() == 3; }, 5000)) // Sound opened
+                        qWarning("Sound opened: not reached");
                     stroke({onSound, onSlice(QStringLiteral("Output"))}, 20);
                 }
                 record(QStringLiteral("%1 stroke 225, then 90, then 0").arg(m));
@@ -1181,6 +1209,10 @@ private:
         return run;
     }
 
+    /// A fresh config home for every run, set before anything opens a
+    /// config file: the engine remembers each pie's zoom in ticktockrc
+    /// ([Pie][Zoom]), and a zoom left by one run must not change the next.
+    QTemporaryDir m_config;
     QQmlEngine m_engine;
     QString m_menu;
 
