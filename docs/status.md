@@ -18,9 +18,17 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
-## Corner fans draw their whole disc (2026-11-30, in review)
+## A raised token for the Timepiece's core pill (2026-11-30, in review)
 
-Branch `quarter-fan`. **Found on the Dell** (the Table's widget fan): in every corner, the quarter fan's glass disc showed only a triangle along the rim; edge fans were fine. The disc's path runs along the outer arc and back along the inner one, and a first-level fan with a hub has an inner radius of 0. Qt drops an arc of radius 0, so the path closed along the outer arc's chord. For a half fan that chord passes through the center, which hid the bug. Now the path draws an explicit line to the inner arc's start (disc and sheen). The engine's geometry was right. Test: `renderer.second_theme` `fansDrawTheirDisc`: the four corners and two edges; next to the hub the pixels are the disc's. It fails in all four corners without the change, on the software backend and on OpenGL (nested `kwin_wayland --virtual`).
+Branch `raised-token`. The Timepiece's core pill is a raised bluish grey over the bands, #1d232e on the plates (pp. 92 and 103, sampled by the Timepiece thread); no Ember token gave it (`ThemePalette.button`, the fill over the surface, comes to about #181b22). Now the color token **`raised`** (optional, read from version 2 documents on): Ember #1d232e, recorded as sampled from the plates and not in the looks spec (for the artbook to confirm); a theme without it gets its `fill` laid over its `surface`; the Plasma source gives the palette's button color. `ThemePalette.raised` exposes it. An optional key, so no version change: older readers warn and ignore it (reading rules). Tests: `core.theme_format` (Ember's value; optional; refused when bad in version 2, Ember's in version 3); `renderer.second_theme` (`ThemePalette.raised` in Ember and in the Plasma source).
+
+## Audio on the Dell: works (2026-11-30, closed)
+
+The maintainer's "no audio" predated the hosts' Ember look. Checked on the Dell (read-only, with an inaudible probe): every host's feedback sounds play through Qt Multimedia (FFmpeg backend) and PipeWire, the Table's and the Timepiece's streams ran while pies were used, and the maintainer hears the whooshes, clicks and chimes at normal volume. **No change to the loudness targets** (integration session, 2026-11-30).
+
+## Corner fans draw their whole disc (2026-11-30, merged)
+
+Merged as pull request 13. **Found on the Dell** (the Table's widget fan): in every corner, the quarter fan's glass disc showed only a triangle along the rim; edge fans were fine. The disc's path runs along the outer arc and back along the inner one, and a first-level fan with a hub has an inner radius of 0. Qt drops an arc of radius 0, so the path closed along the outer arc's chord. For a half fan that chord passes through the center, which hid the bug. Now the path draws an explicit line to the inner arc's start (disc and sheen). The engine's geometry was right. Test: `renderer.second_theme` `fansDrawTheirDisc`: the four corners and two edges; next to the hub the pixels are the disc's. It fails in all four corners without the change, on the software backend and on OpenGL (nested `kwin_wayland --virtual`).
 
 ## Theme sources: Tick-Tock or Plasma (2026-11-30, merged)
 

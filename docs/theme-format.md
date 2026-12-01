@@ -151,6 +151,7 @@ The ten version 1 tokens are required, so a theme reads the same in every compon
 | `danger`, `dangerLabel` | Version 2. A destructive slice's fill [none] and its icon and label [`label`]. The renderer treats pull slices (menu format version 2, rule 2.14) as destructive. |
 | `shadow` | Version 2. The shadow under the disc [none]. |
 | `fills` | Version 2. A list of 1 to 32 colors, one per slice by slice index, repeating (Petal) [`surface`]. |
+| `raised` | Version 2 and later (added 2026-11-30, see the version history). A raised surface over the `surface`, such as the Timepiece's core pill [`fill` laid over `surface`]. `ThemePalette.raised`. |
 
 The looks spec names some tokens differently: its `disc` is `surface`, `rim` is `surfaceEdge`, `fillStroke` is `fillEdge`, `hubStroke` is `hubEdge`, `hubTitle` is `hubLabel`, `hubSub` is `labelMuted`, `labelOnAccent` is `accentLabel`; the boundary ticks' color is `tick` and the minor ticks' `tickMinor`. Its `dimmed` overlay (the disc's color at 66 percent over the slice) is `shape.dimmedOpacity` (0.34).
 
@@ -274,6 +275,7 @@ PieView {
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-11-29 | First version (milestone M6). |
+| 3, addition | 2026-11-30 | The color token `raised` (read from version 2 documents on). An optional key, so older readers warn and ignore it and draw the fallback; no version change (reading rules: unknown keys warn). |
 | 3 | 2026-11-30 | Maintainer decision: every themeable key is optional and comes from Ember, key by key; a malformed value is Ember's with a warning; only `format`, `version`, `id` and `name` are required. No new keys. A version number rather than a minor addition, because a version 2 reader refuses a document with keys missing; with version 3 it refuses it as newer instead of listing missing keys. Versions 1 and 2 read as before. |
 | 2 | 2026-11-30 | The looks spec (artbook edition 5.13): `cubic-bezier` easings; `to`, `opacityFrom`, `delay`, `stagger`, `each`, `fromDistance` on effects; the effects `selectFlash`, `flip` (rule 2.12), `aimHandSwing`, `aimHandFade`, `submenuLink`, `childRing`, `submenuFold`, `submenuRegrow`, `controlSlicesOut`, `controlIn`, `controlBackOrbit`; the shape keys `discOuter`, `sliceInset`, `dimmedOpacity`, `aimedScale`, `ticks.band`, `ticks.boundary`, `handArc`, `labels`, `shadow`, `flashBand`, `outline`; the color tokens `fill`, `fillEdge`, `hubEdge`, `tickMinor`, `flash`, `danger`, `dangerLabel`, `shadow`, `fills`; `texture.backdropBlur`; the sound event `flipOff` and a sound's `loudness`. Additive: every version 1 document reads unchanged. A version number rather than a minor addition, because version 1 readers refuse curves and values they do not know rather than ignore them. |
 
@@ -305,6 +307,7 @@ Ember's values are the **looks spec's** (artbook edition 5.13, tick-tock-shell `
 | `colors.tick` #ffffff8c, `tickMinor` #ffffff2e | geometry.ticks boundary and minor colors |
 | `colors.danger` #ff5a5a1a, `dangerLabel` #ff8a8a | colors.danger |
 | `colors.shadow` #00000073 | colors.shadow.color |
+| `colors.raised` #1d232e | **Not in the spec**: sampled from the plates pp. 92 and 103 (the Timepiece's core pill, by the Timepiece thread). For the artbook to confirm. |
 | `colors.flash` #fff3dc | effects.selectFlash color (approved) |
 | `colors.link` #ffb23f99 | **Not in the spec**: the accent at 60 percent, a PLACEHOLDER. Open point. |
 | `texture`: glass, no sheen, no grain | texture.kind: translucency only, no grain image |

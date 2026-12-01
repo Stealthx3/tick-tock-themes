@@ -149,6 +149,9 @@ struct Colors {
     std::optional<Color> danger; ///< A destructive (pull) slice's fill [none].
     std::optional<Color> dangerLabel; ///< Its icon and label [label].
     std::optional<Color> shadow; ///< The shadow under the disc [none].
+    /// A raised surface over the surface, such as the Timepiece's core pill
+    /// [fill laid over surface]. Read from version 2 documents on.
+    std::optional<Color> raised;
     std::vector<Color> fills; ///< One fill per slice, by slice index, repeating (Petal) [surface].
 };
 

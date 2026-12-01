@@ -45,6 +45,10 @@ QColor DesktopPalette::text() const
 {
     return role(QPalette::Text);
 }
+QColor DesktopPalette::button() const
+{
+    return role(QPalette::Button);
+}
 QColor DesktopPalette::highlight() const
 {
     return role(QPalette::Highlight);

@@ -53,4 +53,7 @@ QtObject {
     readonly property color toolTipBase: colors.hub
     readonly property color toolTipText: colors.hubLabel
     readonly property color link: colors.link
+    /// Not a SystemPalette color: a raised surface over the surface, such as
+    /// the Timepiece's core pill (the theme's `raised` token, solid).
+    readonly property color raised: solid(colors.raised)
 }

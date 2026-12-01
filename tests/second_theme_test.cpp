@@ -381,6 +381,7 @@ Item {
         QCOMPARE(palette->property("highlightedText").value<QColor>(), QColor(QStringLiteral("#0e1116")));
         QCOMPARE(palette->property("window").value<QColor>(), QColor(QStringLiteral("#0e1118")));
         QCOMPARE(palette->property("windowText").value<QColor>(), QColor(QStringLiteral("#e9edf3")));
+        QCOMPARE(palette->property("raised").value<QColor>(), QColor(QStringLiteral("#1d232e"))); // the Timepiece's core pill
         for (const char *role : {"button", "mid", "midlight", "light", "dark", "base"}) {
             QCOMPARE(palette->property(role).value<QColor>().alpha(), 255);
         }
@@ -462,6 +463,7 @@ Item {
         breeze.setColor(QPalette::Text, QColor(QStringLiteral("#fcfcfc")));
         breeze.setColor(QPalette::Highlight, QColor(QStringLiteral("#3daee9")));
         breeze.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#fcfcfc")));
+        breeze.setColor(QPalette::Button, QColor(QStringLiteral("#292c30")));
         QGuiApplication::setPalette(breeze);
 
         QQmlComponent component(&m_engine);
@@ -488,6 +490,7 @@ Item {
         const QVariantMap colors = theme()->property("colors").toMap();
         QCOMPARE(colors.value(QStringLiteral("surface")).value<QColor>(), QColor(QStringLiteral("#202326")));
         QCOMPARE(colors.value(QStringLiteral("label")).value<QColor>(), QColor(QStringLiteral("#fcfcfc")));
+        QCOMPARE(themePalette->property("raised").value<QColor>(), QColor(QStringLiteral("#292c30"))); // Plasma's button
         // Everything else is Ember's, its sounds from Ember's folder.
         QCOMPARE(theme()->property("shape").toMap().value(QStringLiteral("discOuter")).toDouble(), 1.129);
         QCOMPARE(theme()->property("animation").toMap().value(QStringLiteral("open")).toMap().value(QStringLiteral("duration")).toInt(),

@@ -82,7 +82,8 @@ QtObject {
                 tick: hex(ink, 0.55),
                 tickMinor: hex(ink, 0.18),
                 flash: hex(Qt.tint(p.highlight, Qt.rgba(1, 1, 1, 0.75)), 1),
-                link: hex(p.highlight, 0.6)
+                link: hex(p.highlight, 0.6),
+                raised: hex(p.button, 1)
             }
         });
     }
