@@ -660,51 +660,6 @@ Item {
         active->setProperty("themeSource", QStringLiteral("ticktock"));
     }
 
-    // A change of form is animated (tick-tock-pie-engine docs/looks.md): a
-    // zoom step near an edge turns the pie into a fan, and the look swings
-    // its slices there over the theme's zoom motion instead of jumping.
-    void aChangeOfFormIsAnimated()
-    {
-        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
-        QVERIFY(root);
-        auto *window = qobject_cast<QQuickWindow *>(root.data());
-        QVERIFY(QTest::qWaitForWindowExposed(window));
-        QObject *pie = root->property("controller").value<QObject *>();
-        auto *view = root->property("view").value<QQuickItem *>();
-        QObject *look = view->property("lookItem").value<QObject *>();
-        QVERIFY(look);
-        auto engineLevel = [&] { return pie->property("levels").toList().constFirst().toMap(); };
-        auto drawnLevel = [&] { return look->property("shown").toList().constFirst().toMap(); };
-
-        QVariant ok;
-        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 180), Q_ARG(QVariant, 400)));
-        QVERIFY(ok.toBool());
-        QTest::qWait(400); // the bloom
-        const int formBefore = engineLevel().value(QStringLiteral("form")).toInt();
-        const double spanBefore = engineLevel().value(QStringLiteral("span")).toDouble();
-        // Slow motion (the zoom's 240 ms becomes 2.4 s), then grow until the
-        // pie no longer fits beside the edge.
-        view->setProperty("motionScale", 10);
-        int steps = 0;
-        while (engineLevel().value(QStringLiteral("form")).toInt() == formBefore && steps < 12) {
-            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 1));
-            ++steps;
-        }
-        const QVariantMap target = engineLevel();
-        QVERIFY2(target.value(QStringLiteral("form")).toInt() != formBefore, "no change of form after 12 zoom steps");
-        const double spanAfter = target.value(QStringLiteral("span")).toDouble();
-        QVERIFY(spanAfter < spanBefore);
-
-        QTest::qWait(900);
-        const double midway = drawnLevel().value(QStringLiteral("span")).toDouble();
-        QVERIFY2(midway < spanBefore - 1 && midway > spanAfter + 1,
-                 qPrintable(QStringLiteral("drawn span %1 is not between %2 and %3").arg(midway).arg(spanBefore).arg(spanAfter)));
-        QCOMPARE(drawnLevel().value(QStringLiteral("slices")).toList().size(), target.value(QStringLiteral("slices")).toList().size());
-
-        QTRY_COMPARE_WITH_TIMEOUT(drawnLevel().value(QStringLiteral("span")).toDouble(), spanAfter, 4000);
-        QCOMPARE(drawnLevel().value(QStringLiteral("spanStart")).toDouble(), engineLevel().value(QStringLiteral("spanStart")).toDouble());
-        view->setProperty("motionScale", 1);
-        QMetaObject::invokeMethod(pie, "dismiss");
     // The Theme settings in ticktockrc [Theme] (docs/settings-conventions.md)
     // start the active theme: Source picks the source, Name the Tick-Tock
     // theme; no file is Ember from Tick-Tock's own themes.
@@ -762,6 +717,53 @@ Item {
         QMetaObject::invokeMethod(settings, "reload");
         QCOMPARE(active->property("themeSource").toString(), QStringLiteral("ticktock"));
         QCOMPARE(name(), QStringLiteral("Ember"));
+    }
+
+    // A change of form is animated (tick-tock-pie-engine docs/looks.md): a
+    // zoom step near an edge turns the pie into a fan, and the look swings
+    // its slices there over the theme's zoom motion instead of jumping.
+    void aChangeOfFormIsAnimated()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        auto *view = root->property("view").value<QQuickItem *>();
+        QObject *look = view->property("lookItem").value<QObject *>();
+        QVERIFY(look);
+        auto engineLevel = [&] { return pie->property("levels").toList().constFirst().toMap(); };
+        auto drawnLevel = [&] { return look->property("shown").toList().constFirst().toMap(); };
+
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 180), Q_ARG(QVariant, 400)));
+        QVERIFY(ok.toBool());
+        QTest::qWait(400); // the bloom
+        const int formBefore = engineLevel().value(QStringLiteral("form")).toInt();
+        const double spanBefore = engineLevel().value(QStringLiteral("span")).toDouble();
+        // Slow motion (the zoom's 240 ms becomes 2.4 s), then grow until the
+        // pie no longer fits beside the edge.
+        view->setProperty("motionScale", 10);
+        int steps = 0;
+        while (engineLevel().value(QStringLiteral("form")).toInt() == formBefore && steps < 12) {
+            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 1));
+            ++steps;
+        }
+        const QVariantMap target = engineLevel();
+        QVERIFY2(target.value(QStringLiteral("form")).toInt() != formBefore, "no change of form after 12 zoom steps");
+        const double spanAfter = target.value(QStringLiteral("span")).toDouble();
+        QVERIFY(spanAfter < spanBefore);
+
+        QTest::qWait(900);
+        const double midway = drawnLevel().value(QStringLiteral("span")).toDouble();
+        QVERIFY2(midway < spanBefore - 1 && midway > spanAfter + 1,
+                 qPrintable(QStringLiteral("drawn span %1 is not between %2 and %3").arg(midway).arg(spanBefore).arg(spanAfter)));
+        QCOMPARE(drawnLevel().value(QStringLiteral("slices")).toList().size(), target.value(QStringLiteral("slices")).toList().size());
+
+        QTRY_COMPARE_WITH_TIMEOUT(drawnLevel().value(QStringLiteral("span")).toDouble(), spanAfter, 4000);
+        QCOMPARE(drawnLevel().value(QStringLiteral("spanStart")).toDouble(), engineLevel().value(QStringLiteral("spanStart")).toDouble());
+        view->setProperty("motionScale", 1);
+        QMetaObject::invokeMethod(pie, "dismiss");
     }
 
     // The look follows the pie's animation speed (tick-tock-pie-engine
