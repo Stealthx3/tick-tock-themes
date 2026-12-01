@@ -19,9 +19,10 @@
 | Group | Owner | What it holds | Notes |
 |---|---|---|---|
 | `[Theme]` | tick-tock-themes | `Source` (`ticktock` or `plasma`), `Name` (the Tick-Tock theme: a shipped name, an installed id or a folder; empty is Ember) | Shared: every component's `ActiveTheme` reads it. Not wired yet; `TICKTOCK_THEME_SOURCE` starts the source until then. |
-| `[Motion]` | tick-tock-themes | `Speed`: the All effects speed as a duration multiplier, default `1.0` (Standard). `[Motion][Effects]` holds one key per effect that overrides it (same values; absent means it follows `Speed`). | Shared: every animated component and the KWin effects read it. **PLACEHOLDER range:** the shell settings list's six steps, Off `0`, Faster `0.5`, Fast `0.75`, Standard `1.0`, Slow `1.5`, Slower `2.0`, are marked "a first guess and open for review". `0` makes the effect instant. Effect key names are listed below. |
+| `[Animation]` | tick-tock-themes | `AllEffects`: the shell settings list's "All effects" speed, one of `off`, `faster`, `fast`, `standard`, `slow`, `slower`; default `standard` | Shared: every animated component and the KWin effects read it. A component's own per-effect speeds are keys in its own group, with the same values (for example `[Windows] OverviewSpeed`, `CardFlipSpeed`); a per-effect key that is absent follows `AllEffects`. **Standard is the motion studies' timings (1x)** and speed stays configurable (maintainer, 2026-12-01). Durations: off instant, faster 0.5x, fast 0.75x, standard 1x, slow 1.5x, slower 2x (the settings list's steps; the list calls the steps and names "a first guess"). |
 | `[Sound]` | tick-tock-themes | Theme sounds on or off, feedback and ambiance volumes, per-sound levels (`[Sound][Levels]`) | Shared. Reserved; keys follow when the sound settings are built (shell settings list, "Sound"). |
 | `[Pie]` | tick-tock-pie-engine | The pie's zoom | |
+| `[Windows]` | tick-tock-windows | Its per-effect speeds, for example `OverviewSpeed`, `CardFlipSpeed` (values as `[Animation] AllEffects`) | |
 | `[Input]` | tick-tock-input | Input settings | |
 | `[ContextMenus]` | tick-tock-context-pies | `Style` (`pie` or `list`), `ListApps` (desktop ids that keep list menus) | Decision 45 ("Classic list"). |
 | `[Home]` | tick-tock-home-search | `FavoriteApps` (desktop ids); `[Home][TakenShortcuts][<component> \| <action>]` with `Action` and `Removed`: the Meta and Meta+T takeover record | Moved from `tick-tock-homerc` (renamed `.migrated`). |
@@ -29,6 +30,6 @@
 | `[Table]` | tick-tock-table | `WallpaperPerDesktop` (the settings list's "Wallpaper scope", default `false`) | The Table's internal state stays in its applet config. |
 | `[Session]` | tick-tock-shell | The session's apply-once markers, for example that the Ember global theme and sound theme were applied on the first login | Never re-applied over a theme the user picked later. |
 
-### `[Motion][Effects]` keys
+### Per-effect speeds
 
-One per effect in the shell settings list's "Animation speed" table: `PieOpen`, `PieClose`, `AimHighlight`, `HubLabel`, `HomeContextSwap`, `Submenus`, `PieZoom`, `Controls`, `VideoPeek`, `Timepiece`, `Notifications`, `RecallList`, `WidgetOverlay`, `WindowOverview`, `AltTabFlip`, `WindowTiling`, `DesktopSwitch`, `WallpaperChange`, `XrClusters`. A theme sets how an effect moves; the speed only scales its duration. Movement that follows the hand directly has no speed.
+Each component names its own per-effect speed keys in its own group, `<Effect>Speed`, after the effects in the shell settings list's "Animation speed" table (pie opening and closing, aim highlight, hub label, home and context swap, child rings and node chains, pie zoom, controls, video pie peek, the Timepiece, notifications, the recall list, the widget overlay, the window overview, the Alt+Tab card flip, window tiling, the virtual desktop switch, the wallpaper change, XR clusters). A theme sets how an effect moves; the speed only scales its duration. Movement that follows the hand directly has no speed.
