@@ -8,6 +8,9 @@
 set(_ember "${PROJECT_SOURCE_DIR}/themes/ember/theme.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_ember}")
 file(READ "${_ember}" _ember_json)
+# Generated into a share/ folder laid out as installed, so tests can point
+# XDG_DATA_DIRS at it.
+set(_data "${PROJECT_BINARY_DIR}/share")
 
 # A color token ("#rrggbb" or "#rrggbbaa") as KConfig's "r,g,b", laid over
 # `over` (a token too) when it is translucent.
@@ -79,7 +82,29 @@ string(JSON _muted GET "${_ember_json}" colors labelMuted)
 string(SUBSTRING "${_muted}" 7 2 _muted_alpha)
 _ticktock_rgb_over(EMBER_ACCENT_LABEL_MUTED "${_accent_label}${_muted_alpha}" accent)
 
-configure_file(color-schemes/TickTockEmber.colors.in
-    "${CMAKE_CURRENT_BINARY_DIR}/color-schemes/TickTockEmber.colors" @ONLY)
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/color-schemes/TickTockEmber.colors"
+configure_file(color-schemes/TickTockEmber.colors.in "${_data}/color-schemes/TickTockEmber.colors" @ONLY)
+install(FILES "${_data}/color-schemes/TickTockEmber.colors"
     DESTINATION "${KDE_INSTALL_DATADIR}/color-schemes")
+
+# ---- The Plasma style, org.ticktock.ember (plasmashell's surfaces: the folder
+# card, widget frames, edit mode, panels). Breeze's SVGs in Ember's colors, as
+# Breeze Dark is Breeze's SVGs in its own colors.
+set(_style_src "${CMAKE_CURRENT_SOURCE_DIR}/desktoptheme/org.ticktock.ember")
+set(_style "${_data}/plasma/desktoptheme/org.ticktock.ember")
+configure_file("${_style_src}/metadata.json" "${_style}/metadata.json" @ONLY)
+configure_file("${_style_src}/plasmarc" "${_style}/plasmarc" COPYONLY)
+configure_file("${_data}/color-schemes/TickTockEmber.colors" "${_style}/colors" COPYONLY)
+
+# The Tick-Tock extras (decision 16): what Plasma has no slot for, read by the
+# shell in the `plasma` theme source and ignored by stock Plasma. A version 3
+# theme with no colors (they come from the Plasma style): Ember's shape,
+# texture, motion, feedback sounds and ambiance, with its sounds beside it.
+string(JSON _extras REMOVE "${_ember_json}" colors)
+string(JSON _extras SET "${_extras}" version 3)
+string(JSON _extras SET "${_extras}" description
+    "\"Tick-Tock's extras for the Ember Plasma style: Ember's shape, texture, motion and sound. Colors come from the Plasma style.\"")
+file(CONFIGURE OUTPUT "${_style}/ticktock/theme.json" CONTENT "${_extras}\n" @ONLY)
+file(GLOB _ember_sounds CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/themes/ember/sounds/*.wav")
+file(COPY ${_ember_sounds} DESTINATION "${_style}/ticktock/sounds")
+
+install(DIRECTORY "${_style}" DESTINATION "${KDE_INSTALL_DATADIR}/plasma/desktoptheme")
