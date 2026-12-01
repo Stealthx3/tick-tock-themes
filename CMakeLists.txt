@@ -31,6 +31,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(TICKTOCK_BUILD_RENDERER "Build the renderer layer (QML module on Qt Quick)" ON)
 option(TICKTOCK_BUILD_HOST "Build the Plasma host layer where a component has one" ON)
 option(TICKTOCK_THEMES_SOUND "Play feedback sounds with Qt Multimedia when it is installed" ON)
+option(TICKTOCK_THEMES_PLASMA "Install Ember as a Plasma theme (color scheme and the packages in plasma/)" ON)
 
 ecm_setup_version(PROJECT
     VARIABLE_PREFIX TICKTOCK_THEMES
@@ -59,6 +60,12 @@ if(TICKTOCK_BUILD_RENDERER)
         endif()
     endif()
     add_subdirectory(src/renderer)
+endif()
+
+# Ember as a Plasma theme: data only, generated from themes/ember/theme.json
+# (docs/plasma-theme.md).
+if(TICKTOCK_THEMES_PLASMA)
+    add_subdirectory(plasma)
 endif()
 
 if(BUILD_TESTING)
