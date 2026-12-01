@@ -20,6 +20,9 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPalette>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -373,6 +376,47 @@ private Q_SLOTS:
         QVERIFY2(level->property("progress").toDouble() < 0.5, "the level did not start growing back");
         QTRY_COMPARE_WITH_TIMEOUT(level->property("progress").toDouble(), 1.0, 2000);
         QVERIFY(level->isVisible());
+    }
+
+    // A busy slice (decision 46) shows a spinner where its icon would be,
+    // turning while the speed is not Off; other slices show none.
+    void busySlicesSpin()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QFile f(QStringLiteral(TEST_CONTROLS_MENU));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QJsonObject doc = QJsonDocument::fromJson(f.readAll()).object();
+        QJsonObject menu = doc.value(QStringLiteral("menu")).toObject();
+        QJsonArray items = menu.value(QStringLiteral("items")).toArray();
+        QJsonObject brightness = items.at(2).toObject();
+        brightness.insert(QStringLiteral("busy"), true);
+        items.replace(2, brightness);
+        menu.insert(QStringLiteral("items"), items);
+        doc.insert(QStringLiteral("menu"), menu);
+        root->setProperty("menuJson", QString::fromUtf8(QJsonDocument(doc).toJson()));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("controlsAvailable", true);
+        auto *view = root->property("view").value<QQuickItem *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        const QVariantList slices = pie->property("levels").toList().constFirst().toMap().value(QStringLiteral("slices")).toList();
+        for (int i = 0; i < slices.size(); ++i) {
+            auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY(slice);
+            auto *spinner = findItem(slice, QStringLiteral("busySpinner"));
+            QVERIFY(spinner);
+            QCOMPARE(spinner->isVisible(), slices.at(i).toMap().value(QStringLiteral("busy")).toBool());
+        }
+        auto *spinner = findItem(findItem(look, QStringLiteral("slice-0-2")), QStringLiteral("busySpinner"));
+        QVERIFY(spinner->isVisible());
+        const qreal start = spinner->rotation();
+        QTRY_VERIFY(!qFuzzyCompare(spinner->rotation() + 1, start + 1)); // it turns
+        QMetaObject::invokeMethod(pie, "dismiss");
     }
 
     // Rule 2.12: a flip slice turns over like a card to show its new state
