@@ -23,6 +23,7 @@
 | `[Sound]` | tick-tock-themes | Theme sounds on or off, feedback and ambiance volumes, per-sound levels (`[Sound][Levels]`) | Shared. Reserved; keys follow when the sound settings are built (shell settings list, "Sound"). |
 | `[Pie]` | tick-tock-pie-engine | The pie's zoom | |
 | `[Windows]` | tick-tock-windows | Its per-effect speeds, for example `OverviewSpeed`, `CardFlipSpeed` (values as `[Animation] AllEffects`) | |
+| `[Controls]` | tick-tock-controls | `ControlsSpeed` (values as `[Animation] AllEffects`; absent follows it) | Reel and dial momentum is not scaled (it follows the hand). |
 | `[Input]` | tick-tock-input | Input settings | |
 | `[ContextMenus]` | tick-tock-context-pies | `Style` (`pie` or `list`), `ListApps` (desktop ids that keep list menus) | Decision 45 ("Classic list"). |
 | `[Home]` | tick-tock-home-search | `FavoriteApps` (desktop ids); `[Home][TakenShortcuts][<component> \| <action>]` with `Action` and `Removed`: the Meta and Meta+T takeover record | Moved from `tick-tock-homerc` (renamed `.migrated`). |
