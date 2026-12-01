@@ -108,3 +108,32 @@ file(GLOB _ember_sounds CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/themes/ember/so
 file(COPY ${_ember_sounds} DESTINATION "${_style}/ticktock/sounds")
 
 install(DIRECTORY "${_style}" DESTINATION "${KDE_INSTALL_DATADIR}/plasma/desktoptheme")
+
+# ---- The sound theme, org.ticktock.ember (freedesktop sound theme spec): the
+# desktop's event sounds in Ember's voice. Which Ember sound plays for which
+# event is a PLACEHOLDER mapping (docs/status.md, open point 24); events Ember
+# has no sound for (warnings, errors, battery, alarms) inherit Ocean's.
+# A global theme cannot choose the sound theme: the session or the user sets
+# kdeglobals [Sounds] Theme=org.ticktock.ember.
+set(TICKTOCK_EMBER_SOUND_EVENTS
+    # Ember event        freedesktop sound names
+    "notificationArrive  message-new-instant message-highlight message-attention dialog-information dialog-question"
+    "select              completion-success outcome-success theme-demo"
+    "open                desktop-login service-login"
+    "cancel              desktop-logout service-logout"
+    "flip                device-added power-plug"
+    "flipOff             device-removed power-unplug"
+    "detent              audio-volume-change"
+    "notch               bell bell-window-system"
+)
+set(_sound_theme "${_data}/sounds/org.ticktock.ember")
+configure_file(sounds/index.theme "${_sound_theme}/index.theme" COPYONLY)
+foreach(_line IN LISTS TICKTOCK_EMBER_SOUND_EVENTS)
+    string(REGEX REPLACE " +" ";" _words "${_line}")
+    list(POP_FRONT _words _event)
+    string(JSON _file GET "${_ember_json}" sounds feedback ${_event} file)
+    foreach(_name IN LISTS _words)
+        configure_file("${PROJECT_SOURCE_DIR}/themes/ember/${_file}" "${_sound_theme}/stereo/${_name}.wav" COPYONLY)
+    endforeach()
+endforeach()
+install(DIRECTORY "${_sound_theme}" DESTINATION "${KDE_INSTALL_SOUNDDIR}")

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Ember's sounds as a freedesktop sound theme (docs/plasma-theme.md). The
+# events Ember has a sound for are in plasma/CMakeLists.txt; every other event
+# is Ocean's, Plasma's default sound theme.
+
+[Sound Theme]
+Name=Tick-Tock Ember
+Comment=Ember's glass ticks and chimes, from Tick-Tock
+Inherits=ocean
+Directories=stereo
+Example=theme-demo
+
+[stereo]
+OutputProfile=stereo
