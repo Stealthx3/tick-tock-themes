@@ -29,9 +29,23 @@
 #include <QTest>
 #include <QtMath>
 
+#include <utility>
+
 namespace
 {
 constexpr QPoint Center(640, 400);
+
+// Every warning the themes module's QML prints (a binding on undefined, a
+// type error, a bad property): a test fails on any (see cleanup()).
+QStringList moduleWarnings;
+QtMessageHandler previousHandler = nullptr;
+void collectModuleWarnings(QtMsgType type, const QMessageLogContext &context, const QString &message)
+{
+    if (type == QtWarningMsg && (message.contains(QLatin1String("org/ticktock/themes/")) || QByteArray(context.file ? context.file : "").contains("org/ticktock/themes/")))
+        moduleWarnings << message;
+    if (previousHandler)
+        previousHandler(type, context, message);
+}
 
 /// Repeater delegates are visual children, not QObject children.
 QQuickItem *findItem(QQuickItem *in, const QString &name)
@@ -122,6 +136,7 @@ class SecondThemeTest : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
+        previousHandler = qInstallMessageHandler(collectModuleWarnings);
         m_engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
         QFile f(QStringLiteral(TEST_MENU));
         QVERIFY(f.open(QIODevice::ReadOnly));
@@ -855,6 +870,14 @@ private:
 
     QQmlEngine m_engine;
     QString m_menu;
+
+private Q_SLOTS:
+    // The themes module's QML prints no warning in any test.
+    void cleanup()
+    {
+        const QStringList warnings = std::exchange(moduleWarnings, {});
+        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join(QLatin1Char('\n'))));
+    }
 };
 
 QTEST_MAIN(SecondThemeTest)
