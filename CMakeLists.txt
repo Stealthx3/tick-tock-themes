@@ -59,6 +59,14 @@ if(TICKTOCK_BUILD_RENDERER)
             message(STATUS "tick-tock-themes: Qt Multimedia not found; building without feedback sounds")
         endif()
     endif()
+    # The "plasma" theme source reads the active Plasma style with these
+    # frameworks (not Plasma); without them it follows the application palette.
+    find_package(KF6Config ${KF_MIN_VERSION} QUIET)
+    find_package(KF6ColorScheme ${KF_MIN_VERSION} QUIET)
+    set_package_properties(KF6Config PROPERTIES TYPE OPTIONAL
+        PURPOSE "The plasma theme source reads the active Plasma style and its Tick-Tock extras")
+    set_package_properties(KF6ColorScheme PROPERTIES TYPE OPTIONAL
+        PURPOSE "The plasma theme source reads the Plasma style's colors")
     add_subdirectory(src/renderer)
 endif()
 

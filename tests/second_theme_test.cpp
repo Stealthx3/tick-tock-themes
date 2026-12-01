@@ -24,6 +24,8 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QScopeGuard>
+#include <QStandardPaths>
 #include <QSGRendererInterface>
 #include <QTemporaryDir>
 #include <QTest>
@@ -501,7 +503,9 @@ Item {
 
         active->setProperty("themeSource", QStringLiteral("plasma"));
         QCOMPARE(theme()->property("status").toInt(), 1); // Theme.Ready
-        QCOMPARE(theme()->property("name").toString(), QStringLiteral("Plasma colors"));
+        // Breeze ("default", the test's plasmarc names none) has no colors
+        // file and no Tick-Tock extras: the palette's colors over Ember.
+        QCOMPARE(theme()->property("name").toString(), QStringLiteral("Ember"));
         QCOMPARE(accent(), blue);
         QCOMPARE(themePalette->property("highlight").value<QColor>(), blue);
         const QVariantMap colors = theme()->property("colors").toMap();
@@ -527,6 +531,95 @@ Item {
         QCOMPARE(themePalette->property("highlight").value<QColor>(), amber);
 
         QGuiApplication::setPalette(before);
+    }
+
+    // The "plasma" source reads the active Plasma style (decision 16): its
+    // own colors file and its Tick-Tock extras, followed when plasmarc names
+    // another style; a style without extras gives Ember's metrics.
+    void plasmaStyleGivesColorsAndExtras()
+    {
+        QQmlComponent component(&m_engine);
+        component.setData("import QtQuick\nimport org.ticktock.themes\n"
+                          "QtObject { property QtObject active: ActiveTheme; property QtObject style: PlasmaStyle }",
+                          QUrl(QStringLiteral("file:///plasma-style.qml")));
+        QScopedPointer<QObject> holder(component.create());
+        QVERIFY2(holder, qPrintable(component.errorString()));
+        QObject *active = holder->property("active").value<QObject *>();
+        QObject *style = holder->property("style").value<QObject *>();
+        if (style->property("backend").toString() != QLatin1String("kde"))
+            QSKIP("Built without KDE Frameworks: the plasma source follows the application palette only");
+        if (qEnvironmentVariableIsEmpty("XDG_CONFIG_HOME"))
+            QSKIP("Run through ctest: the test writes plasmarc in its own XDG_CONFIG_HOME");
+
+        // A Plasma style "test.blue" with Breeze's blue and white on dark
+        // grey, and extras that widen the disc.
+        QTemporaryDir data;
+        QVERIFY(data.isValid());
+        const QString styleDir = data.path() + QStringLiteral("/plasma/desktoptheme/test.blue");
+        QVERIFY(QDir().mkpath(styleDir + QStringLiteral("/ticktock")));
+        auto write = [](const QString &path, const QByteArray &contents) {
+            QFile f(path);
+            return f.open(QIODevice::WriteOnly) && f.write(contents) == contents.size();
+        };
+        QVERIFY(write(styleDir + QStringLiteral("/metadata.json"), "{\"KPlugin\": {\"Id\": \"test.blue\", \"Name\": \"Test blue\"}}"));
+        QVERIFY(write(styleDir + QStringLiteral("/colors"),
+                      "[Colors:Window]\nBackgroundNormal=32,35,38\nForegroundNormal=252,252,252\n"
+                      "[Colors:View]\nBackgroundNormal=20,22,24\nForegroundNormal=252,252,252\n"
+                      "[Colors:Button]\nBackgroundNormal=41,44,48\n"
+                      "[Colors:Selection]\nBackgroundNormal=61,174,233\nForegroundNormal=252,252,252\n"));
+        QVERIFY(write(styleDir + QStringLiteral("/ticktock/theme.json"),
+                      "{\"format\": \"org.ticktock.theme\", \"version\": 3, \"id\": \"org.example.blue\", \"name\": \"Blue extras\","
+                      " \"shape\": {\"discOuter\": 1.2}}"));
+        // plasmarc in the test's own XDG_CONFIG_HOME (set by CMake), which
+        // KConfig opened when the style was first read.
+        const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+        QVERIFY(QDir().mkpath(configDir));
+        const QString plasmarc = configDir + QStringLiteral("/plasmarc");
+        QVERIFY(write(plasmarc, "[Theme]\nname=test.blue\n"));
+
+        const QByteArray dataBefore = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", data.path().toLocal8Bit());
+        auto restore = qScopeGuard([&] {
+            if (dataBefore.isEmpty())
+                qunsetenv("XDG_DATA_HOME");
+            else
+                qputenv("XDG_DATA_HOME", dataBefore);
+            QFile::remove(plasmarc);
+            QMetaObject::invokeMethod(style, "reload");
+        });
+        QMetaObject::invokeMethod(style, "reload");
+
+        active->setProperty("themeSource", QStringLiteral("plasma"));
+        auto theme = [&] { return active->property("theme").value<QObject *>(); };
+        auto color = [&](const char *token) { return theme()->property("colors").toMap().value(QLatin1String(token)).value<QColor>(); };
+        QCOMPARE(style->property("name").toString(), QStringLiteral("test.blue"));
+        QVERIFY(style->property("ownColors").toBool());
+        QCOMPARE(QDir(style->property("extras").toString()), QDir(styleDir + QStringLiteral("/ticktock")));
+        QCOMPARE(theme()->property("status").toInt(), 1); // Theme.Ready
+        QCOMPARE(theme()->property("name").toString(), QStringLiteral("Blue extras"));
+        QCOMPARE(color("accent"), QColor(QStringLiteral("#3daee9")));
+        QCOMPARE(color("surface"), QColor(QStringLiteral("#202326")));
+        QCOMPARE(color("label"), QColor(QStringLiteral("#fcfcfc")));
+        QCOMPARE(color("hub"), QColor(QStringLiteral("#141618")));
+        QCOMPARE(color("raised"), QColor(QStringLiteral("#292c30")));
+        QCOMPARE(theme()->property("shape").toMap().value(QStringLiteral("discOuter")).toDouble(), 1.2); // the extras'
+        // What the extras leave out is Ember's, its sounds from Ember's folder.
+        QCOMPARE(theme()->property("shape").toMap().value(QStringLiteral("dimmedOpacity")).toDouble(), 0.34);
+        const QString openUrl = theme()->property("sounds").toMap().value(QStringLiteral("open")).toMap().value(QStringLiteral("url")).toString();
+        QVERIFY2(openUrl.startsWith(QLatin1String("qrc:/ticktock-themes/ember/sounds/")), qPrintable(openUrl));
+
+        // plasmarc names Breeze ("default", no colors file, no extras): the
+        // palette's colors on Ember's metrics.
+        QVERIFY(write(plasmarc, "[Theme]\nname=default\n"));
+        QMetaObject::invokeMethod(style, "reload");
+        QCOMPARE(style->property("name").toString(), QStringLiteral("default"));
+        QVERIFY(!style->property("ownColors").toBool());
+        QCOMPARE(style->property("extras").toString(), QString());
+        QCOMPARE(theme()->property("name").toString(), QStringLiteral("Ember"));
+        QCOMPARE(theme()->property("shape").toMap().value(QStringLiteral("discOuter")).toDouble(), 1.129);
+        QCOMPARE(color("accent"), QGuiApplication::palette().color(QPalette::Active, QPalette::Highlight));
+
+        active->setProperty("themeSource", QStringLiteral("ticktock"));
     }
 
     // Labels stay inside their slice: on a full ring of eight text-only
