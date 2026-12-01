@@ -630,6 +630,40 @@ Item {
         }
     }
 
+    // An installed theme is found by id under $XDG_DATA_HOME/tick-tock/themes;
+    // only a real id is looked up there, so a source cannot reach a
+    // theme.json outside that folder.
+    void installedThemesAreFoundById()
+    {
+        QTemporaryDir data;
+        QVERIFY(data.isValid());
+        auto write = [&](const QString &folder) {
+            QVERIFY(QDir(data.path()).mkpath(folder));
+            QFile f(data.filePath(folder + QStringLiteral("/theme.json")));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(QByteArray("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.blue', 'name': 'Blue'}").replace('\'', '"'));
+        };
+        write(QStringLiteral("tick-tock/themes/org.example.blue"));
+        write(QStringLiteral("outside"));
+        const QByteArray before = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", data.path().toLocal8Bit());
+        QQmlComponent component(&m_engine);
+        component.setData("import QtQuick\nimport org.ticktock.themes\nTheme {}", QUrl(QStringLiteral("file:///installed.qml")));
+        QScopedPointer<QObject> theme(component.create());
+        QVERIFY2(theme, qPrintable(component.errorString()));
+        theme->setProperty("source", QStringLiteral("org.example.blue"));
+        QCOMPARE(theme->property("status").toInt(), 1); // Theme.Ready
+        QCOMPARE(theme->property("name").toString(), QStringLiteral("Blue"));
+        for (const QString &escape : {QStringLiteral("../../outside"), QStringLiteral("org.example.blue/../../../outside")}) {
+            theme->setProperty("source", escape);
+            QCOMPARE(theme->property("status").toInt(), 2); // Theme.Error
+        }
+        if (before.isNull())
+            qunsetenv("XDG_DATA_HOME");
+        else
+            qputenv("XDG_DATA_HOME", before);
+    }
+
     // Release 1 ships Ember only: Petal is not compiled in, so its short name
     // finds nothing, while its folder still loads (maintainer decision,
     // 2026-11-30).

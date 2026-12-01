@@ -177,6 +177,14 @@ private Q_SLOTS:
         QCOMPARE(*v3.theme->colors.raised, *parseColor("#1d232e"));
     }
 
+    void themeIds()
+    {
+        for (const char *ok : {"org.ticktock.ember", "org.example.my-theme", "a.b", "org.example.v2"})
+            QVERIFY2(isThemeId(ok), ok);
+        for (const char *bad : {"", "ember", ".org.x", "org.x.", "Org.Example.X", "org/x.y", "../../x.y", "org.x y", "org.x\\y"})
+            QVERIFY2(!isThemeId(bad), bad);
+    }
+
     void versionOneStillReads()
     {
         QFile f(QStringLiteral(V1_THEME));

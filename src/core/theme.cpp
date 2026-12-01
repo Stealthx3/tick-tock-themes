@@ -467,6 +467,12 @@ bool isSimpleOutline(std::string_view p)
     return started && finish();
 }
 
+bool isThemeId(std::string_view id)
+{
+    return !id.empty() && std::all_of(id.begin(), id.end(), [](char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '-'; })
+        && id.find('.') != std::string_view::npos && id.front() != '.' && id.back() != '.';
+}
+
 bool isSafeThemePath(std::string_view p)
 {
     if (p.empty() || p.front() == '/' || p.find('\\') != std::string_view::npos || p.find(':') != std::string_view::npos)
@@ -493,9 +499,7 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
     t.formatVersion = r.version;
     t.id = r.text(root, "id", "", true);
     if (!t.id.empty()) {
-        const bool ok = std::all_of(t.id.begin(), t.id.end(), [](char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '-'; })
-            && t.id.find('.') != std::string::npos && t.id.front() != '.' && t.id.back() != '.';
-        if (!ok)
+        if (!isThemeId(t.id))
             r.error("id", "must be reverse-DNS in lower case, such as \"org.example.mytheme\"");
     }
     t.name = r.text(root, "name", "", true);
