@@ -734,6 +734,9 @@ Item {
         QVERIFY(look);
         auto engineLevel = [&] { return pie->property("levels").toList().constFirst().toMap(); };
         auto drawnLevel = [&] { return look->property("shown").toList().constFirst().toMap(); };
+        // Zoom this pie without remembering it: a remembered zoom
+        // (ticktockrc [Pie][Zoom]) would carry into later tests.
+        pie->setProperty("rememberZoom", false);
 
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 180), Q_ARG(QVariant, 400)));
