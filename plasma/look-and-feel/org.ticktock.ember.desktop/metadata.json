@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Tick-Tock contributors"
+            }
+        ],
+        "Category": "",
+        "Description": "Ember, Tick-Tock's default look, across the whole desktop: smoked glass and one warm amber accent",
+        "Id": "org.ticktock.ember.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Tick-Tock Ember",
+        "Version": "@PROJECT_VERSION@",
+        "Website": "https://github.com/Stealthx3/tick-tock-themes"
+    }
+}

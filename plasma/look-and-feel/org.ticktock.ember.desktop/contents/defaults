@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# What applying the Tick-Tock Ember global theme sets (docs/plasma-theme.md).
+# Ember's own parts: the color scheme and the Plasma style. Icons, cursors,
+# the widget style, the window decoration and the splash are Breeze's until
+# the artbook draws Ember's (PLACEHOLDERS, docs/status.md, open point 24).
+# Every screen this package does not carry (splash, lock screen, logout) comes
+# from Breeze's global theme, its fallback, as for Breeze Dark. The sound
+# theme cannot be set here: the session sets kdeglobals [Sounds] Theme.
+
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kdeglobals][General]
+ColorScheme=TickTockEmber
+
+[kdeglobals][Icons]
+Theme=breeze-dark
+
+[plasmarc][Theme]
+name=org.ticktock.ember
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+
+[ksplashrc][KSplash]
+Theme=org.kde.breeze.desktop

@@ -137,3 +137,12 @@ foreach(_line IN LISTS TICKTOCK_EMBER_SOUND_EVENTS)
     endforeach()
 endforeach()
 install(DIRECTORY "${_sound_theme}" DESTINATION "${KDE_INSTALL_SOUNDDIR}")
+
+# ---- The global theme, org.ticktock.ember.desktop (look-and-feel package):
+# applies the color scheme and the Plasma style together, with Breeze's
+# icons, cursors and splash, and Breeze's global theme as its fallback.
+set(_lnf_src "${CMAKE_CURRENT_SOURCE_DIR}/look-and-feel/org.ticktock.ember.desktop")
+set(_lnf "${_data}/plasma/look-and-feel/org.ticktock.ember.desktop")
+configure_file("${_lnf_src}/metadata.json" "${_lnf}/metadata.json" @ONLY)
+configure_file("${_lnf_src}/contents/defaults" "${_lnf}/contents/defaults" COPYONLY)
+install(DIRECTORY "${_lnf}" DESTINATION "${KDE_INSTALL_DATADIR}/plasma/look-and-feel")
