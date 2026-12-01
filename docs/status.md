@@ -28,7 +28,13 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 
 Test: `renderer.second_theme` `slicesFollowTheAccessibilityConvention`.
 
-## The Theme settings come from ticktockrc (2026-12-01, in review)
+## Back from a control, the level blooms again (2026-12-01, merged)
+
+On the engine's `restored()` (a control or reel in the pie's place closed back to the pie, rule 2.7), `ThemedLook` grows the newest level back: the theme's `submenuRegrow`, Ember 200 ms delay then 280 ms (looks spec `effects.submenuBloom`), as the parent does after Back in a chain (tick-tock-pie-engine `docs/looks.md`). Before, the slices only faded back in. Test: `renderer.second_theme` `theLevelReblooms`.
+
+**Lab note:** with other sessions building on the shared guest (load average above 3), `sameStrokesChooseTheSameItems` and `hublessFansShowThePlate` failed once on timing, and pass alone and on a quiet rerun. They are timing-sensitive, to keep in mind if CI shows the same.
+
+## The Theme settings come from ticktockrc (2026-12-01, merged)
 
 `ActiveTheme` now follows `ticktockrc [Theme] Source` and `Name` (`docs/settings-conventions.md`) through a new `ThemeSettings` singleton.
 - It reads the file through KConfig and follows changes live with KConfigWatcher.
