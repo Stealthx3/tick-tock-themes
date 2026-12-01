@@ -39,7 +39,9 @@ QtObject {
     readonly property color base: colors.hub
     readonly property color alternateBase: colors.hub
     readonly property color text: colors.label
-    readonly property color button: solid(colors.fill)
+    // A button is a raised surface (the theme's `raised`): the fill over the
+    // surface was too close to it to see (notification quick replies, Dell).
+    readonly property color button: solid(colors.raised)
     readonly property color buttonText: colors.label
     readonly property color highlight: colors.accent
     readonly property color highlightedText: colors.accentLabel
