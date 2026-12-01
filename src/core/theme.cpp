@@ -28,7 +28,7 @@ namespace
 const std::set<std::string> &behaviorKeys()
 {
     static const std::set<std::string> keys = {
-        "action",     "actions",   "angle",     "angles",   "bindings",  "code",        "commitDistance", "direction", "directions",
+        "action",     "actions",   "angle",     "angles",   "bindings",  "code",        "commitDistance", "commitDistanceMm", "direction", "directions",
         "enabled",    "hitTest",   "hubRadius", "input",    "items",     "keys",        "layout",         "maxSlices", "menu",
         "metrics",    "mode",      "order",     "qml",      "radius",    "ringWidth",   "script",         "scripts",   "shortcut",
         "shortcuts",  "slices",    "spanStart", "targets",  "zoomLimits", "zoomStep",

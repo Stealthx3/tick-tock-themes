@@ -302,6 +302,9 @@ private Q_SLOTS:
             a.insert(QStringLiteral("open"), set(a.value(QStringLiteral("open")).toObject(), QStringLiteral("commitDistance"), 10));
             o.insert(QStringLiteral("animation"), a);
         }) << QStringLiteral("animation.open.commitDistance");
+        QTest::newRow("commit distance in mm") << emberWith([](QJsonObject &o) {
+            o.insert(QStringLiteral("shape"), set(o.value(QStringLiteral("shape")).toObject(), QStringLiteral("commitDistanceMm"), 12));
+        }) << QStringLiteral("shape.commitDistanceMm");
         QTest::newRow("pie mode") << top("mode", QStringLiteral("child-ring")) << QStringLiteral("mode");
         QTest::newRow("input") << top("input", QJsonObject{}) << QStringLiteral("input");
         QTest::newRow("shortcuts") << top("shortcuts", QJsonObject{}) << QStringLiteral("shortcuts");
