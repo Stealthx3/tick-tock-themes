@@ -187,6 +187,8 @@ private Q_SLOTS:
         QCOMPARE(line(QStringLiteral("chain flick 6 fast")), QStringLiteral("- | open 1 levels, hub Home")); // Music is dimmed: it takes no aim and nothing runs (rule 2.30)
         QCOMPARE(line(QStringLiteral("chain stroke up, then 120")), QStringLiteral("apps/files | closed"));
         QCOMPARE(line(QStringLiteral("chain stroke 225, then 90, then 0")), QStringLiteral("settings/sound/output | closed"));
+        QCOMPARE(line(QStringLiteral("ring stroke up, then 120")), QStringLiteral("apps/files | closed"));
+        QCOMPARE(line(QStringLiteral("ring stroke 225, then 90, then 0")), QStringLiteral("settings/sound/output | closed"));
         QCOMPARE(line(QStringLiteral("chain hover click 4")), QStringLiteral("power | closed"));
         QCOMPARE(line(QStringLiteral("ring flick 2 fast")), QStringLiteral("context | closed"));
     }
@@ -932,7 +934,28 @@ private:
             root->setProperty("activations", QVariantList());
             QTest::qWait(400); // let the close run out before the next stroke
         };
-        // A held stroke: press on the desktop (summons), travel, release.
+        // The newest level's hub, where a submenu opened as a new pie.
+        auto newestHub = [&] {
+            const QVariantMap level = pie->property("levels").toList().constLast().toMap();
+            return QPoint(qRound(level.value(QStringLiteral("x")).toDouble()), qRound(level.value(QStringLiteral("y")).toDouble()));
+        };
+        // The middle of a slice of the newest level, found by its label (a
+        // child ring opens around the same hub, so its slices are found by
+        // where the engine drew them).
+        auto onSlice = [&](const QString &label) {
+            const QVariantMap level = pie->property("levels").toList().constLast().toMap();
+            const QPoint hub(qRound(level.value(QStringLiteral("x")).toDouble()), qRound(level.value(QStringLiteral("y")).toDouble()));
+            const double band = (level.value(QStringLiteral("innerRadius")).toDouble() + level.value(QStringLiteral("radius")).toDouble()) / 2;
+            for (const QVariant &v : level.value(QStringLiteral("slices")).toList()) {
+                const QVariantMap slice = v.toMap();
+                if (slice.value(QStringLiteral("label")).toString() == label)
+                    return toward(hub, slice.value(QStringLiteral("center")).toDouble(), band);
+            }
+            qWarning("no slice %s in the newest level", qPrintable(label));
+            return hub;
+        };
+        // A held stroke: press (on the desktop it summons; in an open pie it
+        // is the held activate), travel, release.
         auto stroke = [&](const QList<QPoint> &points, int stepMs) {
             QTest::mousePress(window, Qt::LeftButton, {}, points.first());
             for (qsizetype i = 1; i < points.size(); ++i) {
@@ -972,18 +995,38 @@ private:
                 flick(Center, a, 330, 0, 0);
                 record(QStringLiteral("%1 flick %2 far").arg(m).arg(a));
             }
-            // Into a submenu and on: up to Apps, then toward Files (in a node
-            // chain past the commit distance; a child ring reads it its own way).
+            // Into a submenu and on. Movement alone never opens a submenu
+            // (the pie navigation rule, tick-tock-pie-engine docs/decisions.md,
+            // 2026-12-01): the held stroke's release on Apps opens it, a new
+            // pie where it happened in a node chain, a child ring in place;
+            // then a press, a move and a release choose in the new level.
             {
                 const QPoint sub = toward(Center, 0, 210);
-                stroke({Center, toward(Center, 0, 100), toward(Center, 0, 230), toward(sub, 120, 60), toward(sub, 120, 120)}, 20);
+                const QPoint onApps = toward(Center, 0, 230);
+                stroke({Center, toward(Center, 0, 100), onApps}, 20);
+                if (mode == nodeChain) {
+                    const QPoint h = newestHub();
+                    stroke({h, toward(h, 120, 60), toward(h, 120, 120)}, 20);
+                } else {
+                    stroke({onApps, toward(sub, 120, 60), onSlice(QStringLiteral("Files"))}, 20);
+                }
                 record(QStringLiteral("%1 stroke up, then 120").arg(m));
             }
-            // Settings, then Sound, then Output: three levels.
+            // Settings, then Sound, then Output: three levels, one release each.
             {
                 const QPoint s1 = toward(Center, 225, 210);
-                const QPoint s2 = toward(s1, 90, 210);
-                stroke({Center, toward(Center, 225, 120), toward(Center, 225, 240), toward(s1, 90, 120), toward(s1, 90, 240), toward(s2, 0, 120)}, 20);
+                const QPoint onSettings = toward(Center, 225, 240);
+                stroke({Center, toward(Center, 225, 120), onSettings}, 20);
+                if (mode == nodeChain) {
+                    const QPoint h1 = newestHub();
+                    stroke({h1, toward(h1, 90, 120), toward(h1, 90, 240)}, 20);
+                    const QPoint h2 = newestHub();
+                    stroke({h2, toward(h2, 0, 120)}, 20);
+                } else {
+                    const QPoint onSound = onSlice(QStringLiteral("Sound"));
+                    stroke({onSettings, toward(s1, 90, 120), onSound}, 20);
+                    stroke({onSound, onSlice(QStringLiteral("Output"))}, 20);
+                }
                 record(QStringLiteral("%1 stroke 225, then 90, then 0").arg(m));
             }
             // Opened from the keyboard (not held): hover, then click.
