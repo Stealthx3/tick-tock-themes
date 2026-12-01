@@ -28,6 +28,21 @@ import org.ticktock.pieengine
 Item {
     id: look
 
+    // Screen readers (tick-tock-pie-engine docs/accessibility.md): the pie
+    // takes no keyboard focus from its host, so what is aimed is announced
+    // as it changes: the aimed slice's name and its line of metadata, or the
+    // level's at rest, as the hub reads.
+    Accessible.role: Accessible.Pane
+    Accessible.name: qsTr("Pie menu")
+    readonly property string spokenAim: {
+        const c = controller;
+        if (!c.open)
+            return "";
+        const name = c.backAimed ? qsTr("Back to %1").arg(c.hubLabel) : c.hubLabel;
+        return c.hubDescription ? name + ", " + c.hubDescription : name;
+    }
+    onSpokenAimChanged: if (spokenAim !== "") Accessible.announce(spokenAim)
+
     required property PieController controller
     /// The All effects speed from PieView (its effectiveMotionScale): 1
     /// Standard, the half-speed look with the theme's durations as they are;
@@ -315,6 +330,13 @@ Item {
 
             anchors.fill: parent
             objectName: ghost ? "folding-" + levelIndex : "level-" + index
+            // A level is a popup menu named after the item that opened it;
+            // parent nodes, levels folding away and levels drawn by
+            // tick-tock-controls are not read out.
+            Accessible.role: Accessible.PopupMenu
+            Accessible.name: lv ? (lv.label ?? "") : ""
+            Accessible.description: lv ? (lv.description ?? "") : ""
+            Accessible.ignored: ghost || asNode || elsewhere
             visible: lv !== null && presence > 0.001
             opacity: presence
 
@@ -673,6 +695,16 @@ Item {
 
                     anchors.fill: parent
                     objectName: level.ghost ? "folding-slice-" + index : "slice-" + level.levelIndex + "-" + index
+                    // A menu item (the Back slice: a button), selected and
+                    // focused while aimed, disabled while dimmed (rule 2.30).
+                    Accessible.role: s.back === true ? Accessible.Button : Accessible.MenuItem
+                    Accessible.name: s.back === true ? qsTr("Back to %1").arg(s.label) : (s.label ?? "")
+                    Accessible.description: s.description ?? ""
+                    Accessible.checkable: s.flip === true
+                    Accessible.checked: s.flip === true && s.checked === true
+                    Accessible.selected: s.aimed === true
+                    Accessible.focused: s.aimed === true
+                    enabled: s.enabled !== false
                     // Dimmed in place (rule 2.30).
                     opacity: (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)) * (level.fromOpacity + (1 - level.fromOpacity) * p)
                     // A petal's parts overlap: while translucent, blend them as one.
@@ -979,6 +1011,15 @@ Item {
                     delegate: Rectangle {
                         required property int index
                         readonly property var s: level.lv.slices[index]
+                        objectName: "row-" + level.levelIndex + "-" + index
+                        Accessible.role: Accessible.MenuItem
+                        Accessible.name: s.label ?? ""
+                        Accessible.description: s.description ?? ""
+                        Accessible.checkable: s.flip === true
+                        Accessible.checked: s.flip === true && s.checked === true
+                        Accessible.selected: s.aimed === true
+                        Accessible.focused: s.aimed === true
+                        enabled: s.enabled !== false
                         width: level.lv.width
                         height: level.lv.rowHeight
                         radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 0

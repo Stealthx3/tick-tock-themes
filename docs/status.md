@@ -18,7 +18,17 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
-## Back from a control, the level blooms again (2026-12-01, in review)
+## Screen readers: the engine's slice convention (2026-12-01, in review)
+
+`ThemedLook` follows tick-tock-pie-engine's `docs/accessibility.md` (decision 12), as `PlaceholderLook` does:
+- **The look:** a "Pie menu" `Pane`.
+- **Each level:** a `PopupMenu` named after the item that opened it, with its description. Parent nodes, levels folding away and levels drawn by tick-tock-controls are ignored.
+- **Each slice and list row:** a `MenuItem` (the Back slice a `Button`, "Back to *level*") with its label and description. It is `selected` and `focused` while aimed, disabled while dimmed, and `checkable` and `checked` for flip slices.
+- **The aim:** announced as it changes (`Accessible.announce`), the hub's own text: name, then description.
+
+Test: `renderer.second_theme` `slicesFollowTheAccessibilityConvention`.
+
+## Back from a control, the level blooms again (2026-12-01, merged)
 
 On the engine's `restored()` (a control or reel in the pie's place closed back to the pie, rule 2.7), `ThemedLook` grows the newest level back: the theme's `submenuRegrow`, Ember 200 ms delay then 280 ms (looks spec `effects.submenuBloom`), as the parent does after Back in a chain (tick-tock-pie-engine `docs/looks.md`). Before, the slices only faded back in. Test: `renderer.second_theme` `theLevelReblooms`.
 
