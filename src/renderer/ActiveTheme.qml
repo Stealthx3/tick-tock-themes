@@ -29,16 +29,16 @@ QtObject {
     id: active
 
     /// The ThemeSource setting: "ticktock" or "plasma". Changing it switches
-    /// live. The shell's settings will set it; until then it starts from the
-    /// TICKTOCK_THEME_SOURCE environment variable, else "ticktock".
-    property string themeSource: ModuleInfo.environmentThemeSource
+    /// live. It follows ticktockrc [Theme] Source (ThemeSettings; the
+    /// TICKTOCK_THEME_SOURCE environment variable wins), else "ticktock".
+    property string themeSource: ThemeSettings.source
     /// The sources there are, in the order a settings page lists them.
     readonly property var themeSources: ["ticktock", "plasma"]
 
     /// The "ticktock" source: what to load, a shipped name, an installed id or
-    /// a folder. Empty (no theme chosen) is Ember. The shell's Theme setting
-    /// sets it (shell settings list, "Theme").
-    property string source: ""
+    /// a folder. Empty (no theme chosen) is Ember. It follows ticktockrc
+    /// [Theme] Name, the shell's Theme setting (shell settings list, "Theme").
+    property string source: ThemeSettings.name
 
     /// The theme `source` names, as loaded; its `errorString` says why it did
     /// not load, for the settings to show.

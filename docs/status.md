@@ -27,7 +27,23 @@ When a level's form, span or slice angles change while it is open (a zoom step n
 
 Test: `renderer.second_theme` `aChangeOfFormIsAnimated`: a pie near the left edge grown until it becomes a fan is drawn midway, then lands on the engine's geometry.
 
-## Ember follows the animation speed setting (2026-12-01, in review)
+## Back from a control, the level blooms again (2026-12-01, merged)
+
+On the engine's `restored()` (a control or reel in the pie's place closed back to the pie, rule 2.7), `ThemedLook` grows the newest level back: the theme's `submenuRegrow`, Ember 200 ms delay then 280 ms (looks spec `effects.submenuBloom`), as the parent does after Back in a chain (tick-tock-pie-engine `docs/looks.md`). Before, the slices only faded back in. Test: `renderer.second_theme` `theLevelReblooms`.
+
+**Lab note:** with other sessions building on the shared guest (load average above 3), `sameStrokesChooseTheSameItems` and `hublessFansShowThePlate` failed once on timing, and pass alone and on a quiet rerun. They are timing-sensitive, to keep in mind if CI shows the same.
+
+## The Theme settings come from ticktockrc (2026-12-01, merged)
+
+`ActiveTheme` now follows `ticktockrc [Theme] Source` and `Name` (`docs/settings-conventions.md`) through a new `ThemeSettings` singleton.
+- It reads the file through KConfig and follows changes live with KConfigWatcher.
+- `TICKTOCK_THEME_SOURCE`, when set, still wins over `Source` for development. A value that is not a source is ignored.
+- Without KConfig nothing is read: the result is Ember from Tick-Tock's own themes.
+- Hosts that set `themeSource` or `source` themselves keep working.
+
+Test: `renderer.second_theme` `themeSettingsComeFromTicktockrc`.
+
+## Ember follows the animation speed setting (2026-12-01, merged)
 
 `ThemedLook` takes the pie engine's `speed` (tick-tock-pie-engine#36, `docs/animation-speed.md`) and multiplies each `Theme.animation` duration by its pie effect's factor:
 - **opening:** `open`
@@ -200,9 +216,8 @@ Questions the design documents do not answer; each has a marked placeholder in c
 
 ## Interface needs
 
-- **tick-tock-shell, the Theme setting:** sets `ActiveTheme.source`; leaving it empty is Ember (theme format version 3, reviewed and merged).
+- **tick-tock-shell, the Theme settings page:** writes `ticktockrc [Theme] Name` (empty is Ember) and `Source` (`ticktock` or `plasma`) with `KConfig::Notify`; every `ActiveTheme` follows them live.
 - **tick-tock-shell, session defaults (decision 14):** install the Ember Plasma packages (this project's install) and make `org.ticktock.ember.desktop` the session's default global theme once it lands; set `kdeglobals [Sounds] Theme=org.ticktock.ember` there too, since a global theme cannot. Recommended: ThemeSource defaults to `plasma` once the Plasma source reads the active Plasma style.
-- **tick-tock-shell, the ThemeSource setting:** a toggle between `ticktock` and `plasma` that sets `ActiveTheme.themeSource` (theme sources reviewed and merged); until then `TICKTOCK_THEME_SOURCE` starts it.
 - **tick-tock-timepiece:** draw the core pill with `themePalette.raised` in place of its `coreColor` placeholder (#1d232e, the same value in Ember); available since pull request 14.
 - **tick-tock-pie-engine, metrics:** the looks spec draws Ember's hub at 0.36 of the pie's radius (Petal 0.207, Orbit 0.186, Facet 0.333, Analog 0.077, Wire 0.293) and Ember's pie at R 140 in a 400 px specimen; the engine's placeholder hub is 48 px on a 150 px radius (0.32). Hub and radius are the engine's (rule 1.19), so the themed look follows the engine; whether the engine takes 0.36 is the engine's call.
 - **tick-tock-controls:** the theme now times the control swap (`controlSlicesOut`, `controlIn`, `controlBackOrbit`) and carries the `detent` (a dial's step) and `notch` (a detent stop, the pull's notch) sounds; `Theme.animation` and `Theme.sounds` carry them for the controls to use. The themed look sends the pie's slices out when a control opens in its place.

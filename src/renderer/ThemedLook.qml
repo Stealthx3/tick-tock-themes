@@ -154,6 +154,9 @@ Item {
 
     /// The chosen slice flashes before the close (selectFlash).
     signal selectFlashed()
+    /// A control in the pie's place closed back to the pie: the newest level
+    /// blooms again (tick-tock-pie-engine docs/looks.md, `restored()`).
+    signal rebloom()
 
     // ---- a change of form: a level's form, span and slice angles change
     // while it is open (a zoom step near an edge turns a pie into a fan, and
@@ -302,6 +305,7 @@ Item {
     Connections {
         target: look.controller
         function onChanged() { look.sync(); }
+        function onRestored() { look.rebloom(); }
         function onActivated(path, actionType, actionArgs) {
             feedback.play("select");
             if (look.has("selectFlash")) {
@@ -434,6 +438,21 @@ Item {
                     duration: look.ms("submenuRegrow", "submenu")
                     easing.type: look.easingOf("submenuRegrow")
                     easing.bezierCurve: look.curveOf("submenuRegrow")
+                }
+            }
+            // Back from a control in the pie's place: the newest level grows
+            // back as the parent does after Back in a chain (looks spec,
+            // effects.submenuBloom: parentRegrowDelayMs, parentRegrowMs).
+            Connections {
+                target: look
+                function onRebloom() {
+                    if (level.ghost || !level.lv || !level.lv.newest || !look.has("submenuRegrow"))
+                        return;
+                    presenceAnim.stop();
+                    level.presence = 1;
+                    level.motionKey = "submenuRegrow";
+                    level.progress = 0;
+                    regrowAnim.restart();
                 }
             }
             // A control in the pie's place: the slices go, and come back after.

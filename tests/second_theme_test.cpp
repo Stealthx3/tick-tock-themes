@@ -25,6 +25,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QScopeGuard>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QSGRendererInterface>
 #include <QTemporaryDir>
@@ -283,6 +284,41 @@ private Q_SLOTS:
             qInfo("%s", qPrintable(line));
         QCOMPARE(results[1], results[0]);
         QVERIFY(results[0].contains(QStringLiteral("mute=true")));
+    }
+
+    // Back from a control in the pie's place, the engine's restored(): the
+    // newest level blooms again, after the regrow delay (Ember 200 ms, then
+    // 280 ms), as the parent does after Back in a chain.
+    void theLevelReblooms()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QFile f(QStringLiteral(TEST_CONTROLS_MENU));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        root->setProperty("menuJson", QString::fromUtf8(f.readAll()));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("controlsAvailable", true);
+        auto *view = root->property("view").value<QQuickItem *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        // Volume (12 o'clock): a dial in the pie's place.
+        QTest::mouseMove(window, toward(Center, 0, 110));
+        QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, 0, 110));
+        QTRY_VERIFY(pie->property("controlActive").toBool());
+        QTest::qWait(400);
+        QSignalSpy restored(pie, SIGNAL(restored()));
+        QTest::mouseClick(window, Qt::RightButton, {}, toward(Center, 0, 110)); // Back
+        QTRY_COMPARE(restored.count(), 1);
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        auto *level = findItem(look, QStringLiteral("level-0"));
+        QVERIFY(level);
+        QCOMPARE(level->property("motionKey").toString(), QStringLiteral("submenuRegrow"));
+        QVERIFY2(level->property("progress").toDouble() < 0.5, "the level did not start growing back");
+        QTRY_COMPARE_WITH_TIMEOUT(level->property("progress").toDouble(), 1.0, 2000);
+        QVERIFY(level->isVisible());
     }
 
     // Rule 2.12: a flip slice turns over like a card to show its new state
@@ -669,6 +705,63 @@ Item {
         QCOMPARE(drawnLevel().value(QStringLiteral("spanStart")).toDouble(), engineLevel().value(QStringLiteral("spanStart")).toDouble());
         view->setProperty("motionScale", 1);
         QMetaObject::invokeMethod(pie, "dismiss");
+    // The Theme settings in ticktockrc [Theme] (docs/settings-conventions.md)
+    // start the active theme: Source picks the source, Name the Tick-Tock
+    // theme; no file is Ember from Tick-Tock's own themes.
+    void themeSettingsComeFromTicktockrc()
+    {
+        if (qEnvironmentVariableIsEmpty("XDG_CONFIG_HOME"))
+            QSKIP("Run through ctest: the test writes ticktockrc in its own XDG_CONFIG_HOME");
+        const QByteArray envBefore = qgetenv("TICKTOCK_THEME_SOURCE");
+        qunsetenv("TICKTOCK_THEME_SOURCE");
+        const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+        QVERIFY(QDir().mkpath(configDir));
+        const QString rc = configDir + QStringLiteral("/ticktockrc");
+        auto write = [&rc](const QByteArray &contents) {
+            QFile f(rc);
+            return f.open(QIODevice::WriteOnly) && f.write(contents) == contents.size();
+        };
+        auto restore = qScopeGuard([&] {
+            QFile::remove(rc);
+            if (!envBefore.isEmpty())
+                qputenv("TICKTOCK_THEME_SOURCE", envBefore);
+        });
+
+        // Its own engine: ActiveTheme and ThemeSettings fresh, bindings intact.
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
+        QQmlComponent component(&engine);
+        component.setData("import QtQuick\nimport org.ticktock.themes\n"
+                          "QtObject { property QtObject active: ActiveTheme; property QtObject settings: ThemeSettings; property QtObject style: PlasmaStyle }",
+                          QUrl(QStringLiteral("file:///theme-settings.qml")));
+        QScopedPointer<QObject> holder(component.create());
+        QVERIFY2(holder, qPrintable(component.errorString()));
+        QObject *active = holder->property("active").value<QObject *>();
+        QObject *settings = holder->property("settings").value<QObject *>();
+        auto name = [&] { return active->property("theme").value<QObject *>()->property("name").toString(); };
+        QCOMPARE(active->property("themeSource").toString(), QStringLiteral("ticktock"));
+        QCOMPARE(name(), QStringLiteral("Ember"));
+        if (holder->property("style").value<QObject *>()->property("backend").toString() != QLatin1String("kde"))
+            QSKIP("Built without KDE Frameworks: ticktockrc is not read");
+
+        QVERIFY(write("[Theme]\nName=" PETAL_DIR "\n"));
+        QMetaObject::invokeMethod(settings, "reload");
+        QCOMPARE(active->property("source").toString(), QStringLiteral(PETAL_DIR));
+        QCOMPARE(name(), QStringLiteral("Petal"));
+
+        QVERIFY(write("[Theme]\nSource=plasma\nName=" PETAL_DIR "\n"));
+        QMetaObject::invokeMethod(settings, "reload");
+        QCOMPARE(active->property("themeSource").toString(), QStringLiteral("plasma"));
+
+        // The environment wins over the file; a value that is no source is ignored.
+        qputenv("TICKTOCK_THEME_SOURCE", "ticktock");
+        QMetaObject::invokeMethod(settings, "reload");
+        QCOMPARE(active->property("themeSource").toString(), QStringLiteral("ticktock"));
+        qunsetenv("TICKTOCK_THEME_SOURCE");
+        QVERIFY(write("[Theme]\nSource=sideways\n"));
+        QMetaObject::invokeMethod(settings, "reload");
+        QCOMPARE(active->property("themeSource").toString(), QStringLiteral("ticktock"));
+        QCOMPARE(name(), QStringLiteral("Ember"));
     }
 
     // The look follows the pie's animation speed (tick-tock-pie-engine
