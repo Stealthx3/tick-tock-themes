@@ -57,3 +57,8 @@ qt6_add_resources(TickTockThemesQml ticktock_shipped_themes
 )
 
 ecm_finalize_qml_module(TickTockThemesQml DESTINATION ${KDE_INSTALL_QMLDIR})
+
+# The settings tick-tock-themes owns in ticktockrc ([Theme], [Animation],
+# [Sound]), as a KConfigXT schema in the kcfg folder: the settings pies read
+# every group's schema from there (docs/settings-conventions.md).
+install(FILES settings/ticktock-themes.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR})

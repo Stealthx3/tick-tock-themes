@@ -18,7 +18,16 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
-## Settings for every component (plan task 6.3): the settings map (2026-12-02, in review)
+## Settings: themes' schema in the kcfg folder (2026-12-02, in review)
+
+`src/renderer/settings/ticktock-themes.kcfg`, installed to the kcfg folder, is the schema of the groups themes owns in `ticktockrc`:
+- `[Theme] Source` and `Name`;
+- `[Animation] AllEffects` (off to slower, default standard);
+- `[Sound] ThemeSounds`, `FeedbackVolume`, `AmbianceVolume`, and one `<Event>Level` per feedback event (the levels are the settings list's guesses, PLACEHOLDER).
+
+The settings pies read schemas at run time with KConfigLoader. KConfigLoader has no subgroups and ignores a Double's `max`, so the levels are plain `[Sound]` keys, and a setting's range will be read from the schema file itself. Test: `settings.schema` (where KConfigGui is installed).
+
+## Settings for every component (plan task 6.3): the settings map (2026-12-02, merged)
 
 `docs/settings-map.md` is the exit check 6.4's checklist: every shell settings list item with its owner, its path today, its `ticktockrc` key and its state.
 - **Built:** 13.

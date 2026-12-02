@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: Tick-Tock contributors
+SPDX-License-Identifier: GPL-2.0-or-later
+
+The settings tick-tock-themes owns in ~/.config/ticktockrc
+(docs/settings-conventions.md; maintainer decision 18). They are shared:
+every component reads them, and only the settings pies write them, through
+this schema. Installed to the kcfg folder so they can read it at run time.
+-->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name="ticktockrc"/>
+
+  <!-- The shell settings list, "Theme"; theme sources: docs/theme-format.md. -->
+  <group name="Theme">
+    <entry name="Source" type="Enum">
+      <label>Where the theme comes from: Tick-Tock's own themes, or the active Plasma theme</label>
+      <choices>
+        <choice name="ticktock"/>
+        <choice name="plasma"/>
+      </choices>
+      <default>ticktock</default>
+    </entry>
+    <entry name="Name" type="String">
+      <label>The Tick-Tock theme: a shipped name, an installed id or a folder; empty is Ember</label>
+      <default></default>
+    </entry>
+  </group>
+
+  <!-- The shell settings list, "Animation speed": All effects. Standard is
+       the half-speed look, the theme's durations as they are (maintainer,
+       2026-12-01). Each component's per-effect speeds are in its own group. -->
+  <group name="Animation">
+    <entry name="AllEffects" type="Enum">
+      <label>The speed of every animated effect</label>
+      <choices>
+      <choice name="off"/>
+      <choice name="faster"/>
+      <choice name="fast"/>
+      <choice name="standard"/>
+      <choice name="slow"/>
+      <choice name="slower"/>
+      </choices>
+      <default>standard</default>
+    </entry>
+  </group>
+
+  <!-- The shell settings list, "Sound". The levels are the list's guesses
+       (PLACEHOLDER): every level at full, under the theme's own volumes.
+       FeedbackVolume is the All sounds master; each <Event>Level is one
+       feedback event's own level beside it (plain keys, not a subgroup:
+       KConfigLoader, which reads schemas at run time, has no subgroups). -->
+  <group name="Sound">
+    <entry name="ThemeSounds" type="Enum">
+      <label>The active theme's sound layer, or none</label>
+      <choices>
+        <choice name="theme"/>
+        <choice name="none"/>
+      </choices>
+      <default>theme</default>
+    </entry>
+    <entry name="FeedbackVolume" type="Double">
+      <label>Feedback volume: the short sounds of pies, controls, notifications and the Timepiece</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <entry name="AmbianceVolume" type="Double">
+      <label>Ambiance volume: the quiet bed on the Table</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: opening (open, the theme format's event). -->
+    <entry name="OpenLevel" type="Double">
+      <label>Opening</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: aiming across a slice (aim, the theme format's event). -->
+    <entry name="AimLevel" type="Double">
+      <label>Aiming across a slice</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: selecting (select, the theme format's event). -->
+    <entry name="SelectLevel" type="Double">
+      <label>Selecting</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: going back (back, the theme format's event). -->
+    <entry name="BackLevel" type="Double">
+      <label>Going back</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: cancelling (cancel, the theme format's event). -->
+    <entry name="CancelLevel" type="Double">
+      <label>Cancelling</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: a submenu or node opening (submenu, the theme format's event). -->
+    <entry name="SubmenuLevel" type="Double">
+      <label>A submenu or node opening</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: a dial's step (detent, the theme format's event). -->
+    <entry name="DetentLevel" type="Double">
+      <label>A dial's step</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: a detent stop or the pull's notch (notch, the theme format's event). -->
+    <entry name="NotchLevel" type="Double">
+      <label>A detent stop or the pull's notch</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: a flip slice turning on (flip, the theme format's event). -->
+    <entry name="FlipLevel" type="Double">
+      <label>A flip slice turning on</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: a flip slice turning off (flipOff, the theme format's event). -->
+    <entry name="FlipOffLevel" type="Double">
+      <label>A flip slice turning off</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: a notification arriving (notificationArrive, the theme format's event). -->
+    <entry name="NotificationArriveLevel" type="Double">
+      <label>A notification arriving</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+  </group>
+
+</kcfg>

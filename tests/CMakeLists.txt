@@ -113,3 +113,17 @@ if(TICKTOCK_THEMES_PLASMA)
         message(STATUS "tick-tock-themes: KF6Package not found; the global theme test is skipped")
     endif()
 endif()
+
+# Themes' settings schema (src/renderer/settings/ticktock-themes.kcfg), read at
+# run time with KConfigLoader as the settings pies read every group's schema.
+# Where KDE Frameworks' KConfigGui is installed.
+find_package(KF6Config ${KF_MIN_VERSION} QUIET COMPONENTS Gui)
+if(TARGET KF6::ConfigGui)
+    ecm_add_test(settings_schema_test.cpp
+        TEST_NAME tick-tock-themes.settings.schema
+        LINK_LIBRARIES KF6::ConfigGui KF6::ConfigCore Qt6::Test)
+    target_compile_definitions(tick-tock-themes.settings.schema PRIVATE
+        THEMES_KCFG="${PROJECT_SOURCE_DIR}/src/renderer/settings/ticktock-themes.kcfg")
+else()
+    message(STATUS "tick-tock-themes: KF6ConfigGui not found; the settings schema test is skipped")
+endif()
