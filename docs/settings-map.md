@@ -38,7 +38,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Theme packs (install) | tick-tock-themes | | | Waits (the IceTheme receiver, decision 14) |
 | Clock face | tick-tock-timepiece | Tray → Clock face; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Face` | Built |
 | Wallpaper | tick-tock-table | Table → Wallpaper (Next, Choose…, Dial, Slideshow) | Plasma's wallpaper config | Built |
-| Wallpaper scope | tick-tock-table | Table → Settings (the Table's page) | `[Table] WallpaperPerDesktop` | Built |
+| Wallpaper scope | tick-tock-table | Table → Settings (the Table's page); System Settings → Tick-Tock → The Table | `[Table] WallpaperPerDesktop` | Built |
 
 ### Animation speed
 
@@ -72,9 +72,9 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Tray app visibility | tick-tock-timepiece | Tray → Configure… | `[Timepiece][TrayApps][<app>]` | Built (the window) |
 | Icon order | tick-tock-timepiece | Tray → Order | none yet | Disabled |
 | Timepiece size | tick-tock-timepiece | Tray → Size | none yet | Disabled |
-| Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list | `[Notifications] DoNotDisturb` | Built |
+| Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list; System Settings → Tick-Tock → Notifications | `[Notifications] DoNotDisturb` | Built |
 | Do not disturb hours | tick-tock-notifications | Tray → Notifications | none yet | Disabled |
-| Notification hide delay (all, and per app) | tick-tock-notifications | Tray → Notifications | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | Disabled |
+| Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Tick-Tock → Notifications (for all); Tray → Notifications (disabled) | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | Built for all; per app missing |
 | Widgets | tick-tock-table | Table → Widgets → Add widget… | Plasma's containment | Built |
 | Per widget | tick-tock-table | The widget pie | Plasma's applet config | Built |
 | Desktop folder card | tick-tock-table | Added on the first drop on bare wallpaper | | By design (automatic, rule 5.6) |

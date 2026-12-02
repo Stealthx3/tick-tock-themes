@@ -18,6 +18,13 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Settings: System Settings → Tick-Tock → Notifications and → The Table (2026-12-02, in review)
+
+- **Notifications** (`kcm_ticktock_notifications`): the hide delay, with the settings list's eight choices (3 to 30 seconds, 1 minute, until dismissed), and Do not disturb, through tick-tock-notifications' schema. Per-app rules (`[Notifications][Applications][<app>]`, a subgroup) and Do not disturb hours (no key yet) come later.
+- **The Table** (`kcm_ticktock_table`): a wallpaper for each virtual desktop, through tick-tock-table's schema, with links to KDE's Virtual Desktops and Display Configuration.
+
+Test: `host.settings_small_modules`.
+
 ## Settings: System Settings → Tick-Tock → The Timepiece (2026-12-02, in review)
 
 `kcm_ticktock_timepiece`: the Tray pie's settings, which stay as quick controls (maintainer, 2026-12-02, Q8), also in System Settings, through tick-tock-timepiece's schema:

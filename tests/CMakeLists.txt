@@ -183,3 +183,17 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_timepiece)
     set_tests_properties(tick-tock-themes.host.settings_timepiece PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_dependencies(tick-tock-themes.host.settings_timepiece kcm_ticktock_timepiece)
 endif()
+
+# System Settings → Tick-Tock → Notifications and → The Table.
+if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_notifications AND TARGET kcm_ticktock_table)
+    ecm_add_test(settings_small_modules_test.cpp
+        TEST_NAME tick-tock-themes.host.settings_small_modules
+        LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.settings_small_modules PRIVATE
+        NOTIFICATIONS_KCM="$<TARGET_FILE:kcm_ticktock_notifications>"
+        TABLE_KCM="$<TARGET_FILE:kcm_ticktock_table>"
+        STUB_NOTIFICATIONS_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-notificationssettings.kcfg"
+        STUB_TABLE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-table.kcfg")
+    set_tests_properties(tick-tock-themes.host.settings_small_modules PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_dependencies(tick-tock-themes.host.settings_small_modules kcm_ticktock_notifications kcm_ticktock_table)
+endif()
