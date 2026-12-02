@@ -1,0 +1,98 @@
+# Settings map: every settings-list item and where it is reached
+
+The checklist for release 1 plan task 6.3 and its exit check 6.4 ("every settings item is reachable"). One row per item of the shell settings list (tick-tock-shell `docs/design/shell-settings.md`, "SL"): who owns it, the path that reaches it today, its `ticktockrc` key (`docs/settings-conventions.md`) and its state. Kept by tick-tock-themes; the plan for the missing ones is in this project's `docs/status.md`.
+
+**States:** **Built**: reachable now. **Missing**: no path yet, to build. **Disabled**: the slice exists but is dimmed. **By design**: not a setting in release 1 (fixed, automatic or always on). **Not release 1**: a platform or pie that comes later (XR, watch, TV, the video pie). **Waits**: on a decision. Items the SL marks *Proposed* are not listed: they are not decided.
+
+Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** its status pie, **Table** the Table pie, **Shell** the planned Shell settings pie (Home → Settings → Shell, today a dimmed placeholder in tick-tock-home-search).
+
+## Pies and navigation
+
+| Setting | Owner | Reached from | Key | State |
+|---|---|---|---|---|
+| Home pie slices (rearrange, replace, add) | tick-tock-home-search | Shell → Home slices (planned) | `[Home]` (layout keys to add; `FavoriteApps` exists) | Missing; waits (editor interaction; Context off 3 o'clock, SL open item 4) |
+| Context menu style (pie or classic list) | tick-tock-context-pies | Shell → Pies (planned); Shift with a right-click shows the list once (rule 2.43) | `[ContextMenus] Style` | Missing |
+| Classic list scope (per app or system-wide) | tick-tock-context-pies | Shell → Pies (planned) | `[ContextMenus] ListApps`, `Style` | Missing |
+| Pie size (zoom) | tick-tock-pie-engine | Any open pie: Ctrl and scroll, pinch, controller triggers; remembered per pie | `[Pie][Zoom]` | Built |
+| Typing in a pie (system index search) | tick-tock-home-search | Shell → Pies (planned) | none yet | Missing (always on today) |
+| Quick-selects (shown outside the rim) | tick-tock-pie-engine | Assigned per slice | none | By design (remapping is Proposed) |
+| Watch entry | | | | Not release 1 |
+| Pie mode per device | tick-tock-input | The approved matrix | none | By design ("design defaults, not user settings yet") |
+
+## Input
+
+| Setting | Owner | Reached from | Key | State |
+|---|---|---|---|---|
+| Gaze dwell (XR) | | | | Not release 1 |
+| Widget overlay summon (each summon on or off) | tick-tock-table, tick-tock-input | Shell → Input (planned) | none yet | Missing |
+| Overlay scope (tap: this screen; hold: every screen) | tick-tock-table | Both always available | none | By design |
+| Pie size input (each zoom input on or off) | tick-tock-pie-engine, tick-tock-input | Shell → Input (planned) | none yet | Missing |
+
+## Looks
+
+| Setting | Owner | Reached from | Key | State |
+|---|---|---|---|---|
+| Theme | tick-tock-themes | Shell → Look (planned) | `[Theme] Name`, `Source` (and the Plasma global theme, decision 14) | Missing; waits (what Theme lists in release 1) |
+| Theme packs (install) | tick-tock-themes | | | Waits (the IceTheme receiver, decision 14) |
+| Clock face | tick-tock-timepiece | Tray → Clock face | `[Timepiece] Face` | Built |
+| Wallpaper | tick-tock-table | Table → Wallpaper (Next, Choose…, Dial, Slideshow) | Plasma's wallpaper config | Built |
+| Wallpaper scope | tick-tock-table | Table → Settings (the Table's page) | `[Table] WallpaperPerDesktop` | Built |
+
+### Animation speed
+
+| Setting | Owner | Reached from | Key | State |
+|---|---|---|---|---|
+| All effects | tick-tock-themes | Shell → Look → Animation speed (planned) | `[Animation] AllEffects` | Missing |
+| Pie opening, closing, aim highlight, hub label, home and context swap, child rings and node chains, pie zoom | tick-tock-pie-engine | Shell → Look → Animation speed (planned) | `[Pie] OpeningSpeed`, `ClosingSpeed`, `AimHighlightSpeed`, `HubLabelSpeed`, `SwapSpeed`, `SubmenuSpeed`, `ZoomSpeed` | Missing |
+| Controls | tick-tock-controls | the same | `[Controls] ControlsSpeed` | Missing |
+| The Timepiece | tick-tock-timepiece | the same | `[Timepiece] TimepieceSpeed` | Missing |
+| Window overview, Alt+Tab card flip | tick-tock-windows | the same | `[Windows] OverviewSpeed`, `CardFlipSpeed` | Missing |
+| Notifications, recall list | tick-tock-notifications | the same | none yet | Missing |
+| Widget overlay, wallpaper change | tick-tock-table | the same | none yet | Missing |
+| Window tiling, virtual desktop switch | tick-tock-windows | the same | none yet | Missing |
+| Video pie peek, XR clusters | | | | Not release 1 |
+
+### Sound
+
+| Setting | Owner | Reached from | Key | State |
+|---|---|---|---|---|
+| Theme sounds (the pack's sound layer, or None) | tick-tock-themes | Shell → Look → Sound (planned) | `[Sound] ThemeSounds` | Missing |
+| Feedback volume | tick-tock-themes | the same | `[Sound] FeedbackVolume` | Missing |
+| Ambiance volume | tick-tock-themes | the same | `[Sound] AmbianceVolume` | Missing |
+| Per-sound levels | tick-tock-themes | the same | `[Sound] <Event>Level` | Missing |
+
+## The Timepiece, notifications, the Table and windows
+
+| Setting | Owner | Reached from | Key | State |
+|---|---|---|---|---|
+| Timepiece placement | tick-tock-timepiece | Tray → Move; dragging | `[Timepiece] Placement` | Built |
+| Always-shown icons | tick-tock-timepiece | Tray → Always show (flip slices) | `[Timepiece] AlwaysShow` | Built |
+| Tray app visibility | tick-tock-timepiece | Tray → Configure… | `[Timepiece][TrayApps][<app>]` | Built (the window) |
+| Icon order | tick-tock-timepiece | Tray → Order | none yet | Disabled |
+| Timepiece size | tick-tock-timepiece | Tray → Size | none yet | Disabled |
+| Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list | `[Notifications] DoNotDisturb` | Built |
+| Do not disturb hours | tick-tock-notifications | Tray → Notifications | none yet | Disabled |
+| Notification hide delay (all, and per app) | tick-tock-notifications | Tray → Notifications | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | Disabled |
+| Widgets | tick-tock-table | Table → Widgets → Add widget… | Plasma's containment | Built |
+| Per widget | tick-tock-table | The widget pie | Plasma's applet config | Built |
+| Desktop folder card | tick-tock-table | Added on the first drop on bare wallpaper | | By design (automatic, rule 5.6) |
+| Virtual desktops | tick-tock-table | Table → Desktops → New | KWin's | Built |
+| Screens | tick-tock-table | Table → Screens (Mirror, Extend, Arrange, Only this) | KScreen's | Built |
+| Overview grouping | tick-tock-windows | In the window overview | to check with tick-tock-windows | To check |
+
+## Media, XR, watch and accessibility
+
+| Setting | Owner | Reached from | Key | State |
+|---|---|---|---|---|
+| Subtitles, Audio, Picture | | The video pie | | Not release 1 (media after release 1, plan 5.4) |
+| XR selection, XR pinboards, XR mode | | | | Not release 1 |
+| Watch | | | | Not release 1 |
+| High contrast (the Signal theme) | tick-tock-themes | Shell → Accessibility (planned) | `[Theme]` | Waits (whether Signal ships in release 1) |
+| Screen readers (classic list system-wide) | tick-tock-context-pies | Shell → Accessibility (planned) | `[ContextMenus] Style=list` | Missing |
+| Keyboard only | tick-tock-pie-engine, tick-tock-input | Always on | none | By design |
+
+## For the components
+
+- **Install your `.kcfg`** to `${KDE_INSTALL_KCFGDIR}` (as tick-tock-pie-engine and tick-tock-table do). The Shell settings pie reads each group's schema from there at run time (KConfigLoader) and writes through it. Not installed yet: tick-tock-notifications, tick-tock-context-pies, tick-tock-windows, tick-tock-home-search, tick-tock-timepiece, tick-tock-controls.
+- **`[Animation] AllEffects`** is shared and owned by tick-tock-themes; its schema is themes'. Several components declare it in their own `.kcfg` to read it (as an enum or a string); keep reading it, but the settings pie writes it through themes' schema only.
+- **Keys still to add** (owners): `[Home]` slice layout (home-search), typing in a pie (home-search), widget overlay summons and pie size inputs (table, input, engine), icon order, Timepiece size, Do not disturb hours (timepiece, notifications), the remaining per-effect speeds (notifications, table, windows).
