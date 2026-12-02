@@ -127,3 +127,17 @@ if(TARGET KF6::ConfigGui)
 else()
     message(STATUS "tick-tock-themes: KF6ConfigGui not found; the settings schema test is skipped")
 endif()
+
+# SettingBinding: one ticktockrc key as a control binding, through its
+# owner's schema (docs/settings-map.md).
+if(TICKTOCK_BUILD_RENDERER)
+    ecm_add_test(settings_binding_test.cpp
+        TEST_NAME tick-tock-themes.settings.binding
+        LINK_LIBRARIES Qt6::Qml Qt6::Test)
+    target_compile_definitions(tick-tock-themes.settings.binding PRIVATE
+        QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
+        TEST_SCHEMA="${CMAKE_CURRENT_SOURCE_DIR}/data/test-settings.kcfg")
+    set_tests_properties(tick-tock-themes.settings.binding PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_DATA_DIRS=${PROJECT_BINARY_DIR}/share:/usr/local/share:/usr/share")
+    add_dependencies(tick-tock-themes.settings.binding TickTockThemesQml)
+endif()

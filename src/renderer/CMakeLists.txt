@@ -14,6 +14,7 @@ target_sources(TickTockThemesQml PRIVATE
     texturefill.cpp texturefill.h
     plasmastyle.cpp plasmastyle.h
     themesettings.cpp themesettings.h
+    settingbinding.cpp settingbinding.h
 )
 # ActiveTheme is the one active theme for every host (a singleton); ThemePalette
 # is SystemPalette in the active theme's colors.
@@ -62,3 +63,5 @@ ecm_finalize_qml_module(TickTockThemesQml DESTINATION ${KDE_INSTALL_QMLDIR})
 # [Sound]), as a KConfigXT schema in the kcfg folder: the settings pies read
 # every group's schema from there (docs/settings-conventions.md).
 install(FILES settings/ticktock-themes.kcfg DESTINATION ${KDE_INSTALL_KCFGDIR})
+# The same file in the build's share/ folder, for the tests (XDG_DATA_DIRS).
+configure_file(settings/ticktock-themes.kcfg "${PROJECT_BINARY_DIR}/share/config.kcfg/ticktock-themes.kcfg" COPYONLY)
