@@ -8,12 +8,33 @@
 #include <KCoreConfigSkeleton>
 #include <KSharedConfig>
 #include <QFile>
+#include <QSet>
 #include <QStandardPaths>
+#include <QXmlStreamReader>
 
 namespace
 {
 const QLatin1String ThemesSchema("ticktock-themes.kcfg");
+
+/// The groups a schema declares as subgroups (parentGroupName). KConfigLoader
+/// ignores the parent and would read and write them as top-level groups, so
+/// modules edit these with KConfigGroup instead (integration session,
+/// 2026-12-02).
+QSet<QString> subgroupsOf(const QString &path)
+{
+    QSet<QString> names;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return names;
+    QXmlStreamReader xml(&f);
+    while (!xml.atEnd()) {
+        if (xml.readNext() == QXmlStreamReader::StartElement && xml.name() == QLatin1String("group")
+            && !xml.attributes().value(QLatin1String("parentGroupName")).isEmpty())
+            names.insert(xml.attributes().value(QLatin1String("name")).toString());
+    }
+    return names;
 }
+} // namespace
 
 TickTockSettingsModule::TickTockSettingsModule(QObject *parent, const KPluginMetaData &data, const QStringList &schemas)
     : KQuickManagedConfigModule(parent, data)
@@ -29,13 +50,13 @@ TickTockSettingsModule::TickTockSettingsModule(QObject *parent, const KPluginMet
         auto *file = new QFile(path, this); // KConfigLoader opens it
         Loaded l;
         l.loader = new KConfigLoader(rc, file, this);
-        if (schema != ThemesSchema) {
-            // The shared speed is written only through themes' schema.
-            const auto items = l.loader->items();
-            for (KConfigSkeletonItem *item : items) {
-                if (item->group() == QLatin1String("Animation"))
-                    l.loader->removeItem(item->name());
-            }
+        // Not written from here: the shared speed outside themes' schema, and
+        // a schema's subgroups, which KConfigLoader cannot place.
+        const QSet<QString> subgroups = subgroupsOf(path);
+        const auto items = l.loader->items();
+        for (KConfigSkeletonItem *item : items) {
+            if ((schema != ThemesSchema && item->group() == QLatin1String("Animation")) || subgroups.contains(item->group()))
+                l.loader->removeItem(item->name());
         }
         registerSettings(l.loader);
         l.map = new KConfigPropertyMap(l.loader, this);

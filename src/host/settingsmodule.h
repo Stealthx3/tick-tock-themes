@@ -12,7 +12,10 @@
 //   kcm.settings("ticktock-themes.kcfg").FeedbackVolume
 //
 // `[Animation] AllEffects` is tick-tock-themes' own: other schemas that
-// declare it (to read it) do not write it from here.
+// declare it (to read it) do not write it from here. Subgroups
+// (parentGroupName, such as `[Pie][Zoom]`) are left out of the property
+// maps, because KConfigLoader cannot place them; a module edits them with
+// KConfigGroup.
 
 #pragma once
 

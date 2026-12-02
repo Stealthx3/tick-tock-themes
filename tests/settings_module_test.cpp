@@ -91,6 +91,9 @@ private Q_SLOTS:
         m_module->save();
         // The engine's schema declares AllEffects too, but does not write it.
         QVERIFY2(rc().contains("AllEffects=slow"), rc().constData());
+        // Its subgroup is not in the map, and nothing lands in a top-level [Zoom].
+        QVERIFY(!pie->property("Home").isValid());
+        QVERIFY2(!rc().contains("[Zoom]"), rc().constData());
         QVERIFY2(rc().contains("[Pie]") && rc().contains("OpeningSpeed=faster"), rc().constData());
     }
 
