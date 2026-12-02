@@ -56,10 +56,10 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
-| Theme sounds (the pack's sound layer, or None) | tick-tock-themes | Shell → Look → Sound (planned) | `[Sound]` (keys to add) | Missing |
-| Feedback volume | tick-tock-themes | the same | `[Sound]` | Missing |
-| Ambiance volume | tick-tock-themes | the same | `[Sound]` | Missing |
-| Per-sound levels | tick-tock-themes | the same | `[Sound][Levels]` | Missing |
+| Theme sounds (the pack's sound layer, or None) | tick-tock-themes | Shell → Look → Sound (planned) | `[Sound] ThemeSounds` | Missing |
+| Feedback volume | tick-tock-themes | the same | `[Sound] FeedbackVolume` | Missing |
+| Ambiance volume | tick-tock-themes | the same | `[Sound] AmbianceVolume` | Missing |
+| Per-sound levels | tick-tock-themes | the same | `[Sound] <Event>Level` | Missing |
 
 ## The Timepiece, notifications, the Table and windows
 
@@ -95,4 +95,4 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 
 - **Install your `.kcfg`** to `${KDE_INSTALL_KCFGDIR}` (as tick-tock-pie-engine and tick-tock-table do). The Shell settings pie reads each group's schema from there at run time (KConfigLoader) and writes through it. Not installed yet: tick-tock-notifications, tick-tock-context-pies, tick-tock-windows, tick-tock-home-search, tick-tock-timepiece, tick-tock-controls.
 - **`[Animation] AllEffects`** is shared and owned by tick-tock-themes; its schema is themes'. Several components declare it in their own `.kcfg` to read it (as an enum or a string); keep reading it, but the settings pie writes it through themes' schema only.
-- **Keys still to add** (owners): `[Home]` slice layout (home-search), typing in a pie (home-search), widget overlay summons and pie size inputs (table, input, engine), icon order, Timepiece size, Do not disturb hours (timepiece, notifications), the remaining per-effect speeds (notifications, table, windows), `[Sound]` (themes).
+- **Keys still to add** (owners): `[Home]` slice layout (home-search), typing in a pie (home-search), widget overlay summons and pie size inputs (table, input, engine), icon order, Timepiece size, Do not disturb hours (timepiece, notifications), the remaining per-effect speeds (notifications, table, windows).
