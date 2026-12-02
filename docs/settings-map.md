@@ -36,7 +36,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 |---|---|---|---|---|
 | Theme | tick-tock-themes | System Settings → Global Theme (Ember among the installed global themes); System Settings → Tick-Tock → Look and Sound: which theme the pies follow | `[Theme] Source` (and Plasma's global theme, decision 14) | Built |
 | Theme packs (install) | tick-tock-themes | | | Waits (the IceTheme receiver, decision 14) |
-| Clock face | tick-tock-timepiece | Tray → Clock face | `[Timepiece] Face` | Built |
+| Clock face | tick-tock-timepiece | Tray → Clock face; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Face` | Built |
 | Wallpaper | tick-tock-table | Table → Wallpaper (Next, Choose…, Dial, Slideshow) | Plasma's wallpaper config | Built |
 | Wallpaper scope | tick-tock-table | Table → Settings (the Table's page) | `[Table] WallpaperPerDesktop` | Built |
 
@@ -67,8 +67,8 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
-| Timepiece placement | tick-tock-timepiece | Tray → Move; dragging | `[Timepiece] Placement` | Built |
-| Always-shown icons | tick-tock-timepiece | Tray → Always show (flip slices) | `[Timepiece] AlwaysShow` | Built |
+| Timepiece placement | tick-tock-timepiece | Tray → Move; dragging (an exception: in place); System Settings → Tick-Tock → The Timepiece, with the drag modifier | `[Timepiece] Placement`, `MoveModifier` | Built |
+| Always-shown icons | tick-tock-timepiece | Tray → Always show (flip slices); System Settings → Tick-Tock → The Timepiece (the status glyphs) | `[Timepiece] AlwaysShow` | Built |
 | Tray app visibility | tick-tock-timepiece | Tray → Configure… | `[Timepiece][TrayApps][<app>]` | Built (the window) |
 | Icon order | tick-tock-timepiece | Tray → Order | none yet | Disabled |
 | Timepiece size | tick-tock-timepiece | Tray → Size | none yet | Disabled |

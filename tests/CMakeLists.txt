@@ -171,3 +171,15 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_pies)
     set_tests_properties(tick-tock-themes.host.settings_pies PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_dependencies(tick-tock-themes.host.settings_pies kcm_ticktock_pies)
 endif()
+
+# System Settings → Tick-Tock → The Timepiece.
+if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_timepiece)
+    ecm_add_test(settings_timepiece_test.cpp
+        TEST_NAME tick-tock-themes.host.settings_timepiece
+        LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.settings_timepiece PRIVATE
+        TIMEPIECE_KCM="$<TARGET_FILE:kcm_ticktock_timepiece>"
+        STUB_TIMEPIECE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-timepiecesettings.kcfg")
+    set_tests_properties(tick-tock-themes.host.settings_timepiece PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_dependencies(tick-tock-themes.host.settings_timepiece kcm_ticktock_timepiece)
+endif()
