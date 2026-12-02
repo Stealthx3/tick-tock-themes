@@ -18,6 +18,16 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Settings for every component (plan task 6.3): the settings map (2026-12-02, in review)
+
+`docs/settings-map.md` is the exit check 6.4's checklist: every shell settings list item with its owner, its path today, its `ticktockrc` key and its state.
+- **Built:** 13.
+- **Missing:** 17, mostly the planned Shell settings pie (Home → Settings → Shell): Look (Theme, Animation speed, Sound), Pies (context menu style and classic list, typing in a pie), Input (overlay summons, zoom inputs), Accessibility.
+- **Disabled:** 4 Tray pie slices.
+- The rest is by design, not release 1, or waiting on a decision.
+
+The plan (integration session, 2026-12-02): settings are pie-native, as the settings list and plan 5.11 say. Each setting is a control slice bound to its `ticktockrc` key through the owner's installed `.kcfg`. New convention: components install their `.kcfg`. Questions for the maintainer are with the integration session (who writes other groups, what Theme lists in release 1, the home-slice editor, the Shell pie's layout, Context off 3 o'clock, what 6.4 counts).
+
 ## A change of form is animated (2026-12-01, in review)
 
 When a level's form, span or slice angles change while it is open (a zoom step near an edge turns a pie into an edge or corner fan, and back), `ThemedLook` animates the change instead of jumping (tick-tock-pie-engine `docs/looks.md`, decided 2026-12-01).
