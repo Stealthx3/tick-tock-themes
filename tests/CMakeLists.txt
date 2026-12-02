@@ -157,3 +157,17 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
     set_tests_properties(tick-tock-themes.host.settings_module PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_dependencies(tick-tock-themes.host.settings_module kcm_ticktock_look)
 endif()
+
+# System Settings → Tick-Tock → Pies.
+if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_pies)
+    ecm_add_test(settings_pies_test.cpp
+        TEST_NAME tick-tock-themes.host.settings_pies
+        LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.settings_pies PRIVATE
+        PIES_KCM="$<TARGET_FILE:kcm_ticktock_pies>"
+        STUB_MENUS_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-contextmenusettings.kcfg"
+        STUB_HOME_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-homesettings.kcfg"
+        STUB_PIE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-pie.kcfg")
+    set_tests_properties(tick-tock-themes.host.settings_pies PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_dependencies(tick-tock-themes.host.settings_pies kcm_ticktock_pies)
+endif()
