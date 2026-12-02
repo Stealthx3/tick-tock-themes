@@ -844,9 +844,10 @@ Item {
         QTest::qWait(400); // the bloom
         const int formBefore = engineLevel().value(QStringLiteral("form")).toInt();
         const double spanBefore = engineLevel().value(QStringLiteral("span")).toDouble();
-        // Slow motion (the zoom's 240 ms becomes 2.4 s), then grow until the
-        // pie no longer fits beside the edge.
-        view->setProperty("motionScale", 10);
+        // Slow motion (the zoom's 240 ms becomes 4.8 s, so the swing is long
+        // enough to catch midway on any runner), then grow until the pie no
+        // longer fits beside the edge.
+        view->setProperty("motionScale", 20);
         int steps = 0;
         while (engineLevel().value(QStringLiteral("form")).toInt() == formBefore && steps < 12) {
             QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 1));
@@ -857,13 +858,23 @@ Item {
         const double spanAfter = target.value(QStringLiteral("span")).toDouble();
         QVERIFY(spanAfter < spanBefore);
 
-        QTest::qWait(900);
-        const double midway = drawnLevel().value(QStringLiteral("span")).toDouble();
+        // State, not time (a fast or loaded runner): wait until the look's
+        // own swing is under way and not yet over, and read what it draws in
+        // the same turn of the event loop.
+        double progress = -1, midway = -1;
+        const bool swinging = QTest::qWaitFor([&] {
+            progress = look->property("formProgress").toDouble();
+            if (progress <= 0.05 || progress >= 0.95)
+                return false;
+            midway = drawnLevel().value(QStringLiteral("span")).toDouble();
+            return true;
+        }, 10000);
+        QVERIFY2(swinging, qPrintable(QStringLiteral("no swing under way (progress %1)").arg(progress)));
         QVERIFY2(midway < spanBefore - 1 && midway > spanAfter + 1,
-                 qPrintable(QStringLiteral("drawn span %1 is not between %2 and %3").arg(midway).arg(spanBefore).arg(spanAfter)));
+                 qPrintable(QStringLiteral("drawn span %1 at progress %2 is not between %3 and %4").arg(midway).arg(progress).arg(spanBefore).arg(spanAfter)));
         QCOMPARE(drawnLevel().value(QStringLiteral("slices")).toList().size(), target.value(QStringLiteral("slices")).toList().size());
 
-        QTRY_COMPARE_WITH_TIMEOUT(drawnLevel().value(QStringLiteral("span")).toDouble(), spanAfter, 4000);
+        QTRY_COMPARE_WITH_TIMEOUT(drawnLevel().value(QStringLiteral("span")).toDouble(), spanAfter, 10000);
         QCOMPARE(drawnLevel().value(QStringLiteral("spanStart")).toDouble(), engineLevel().value(QStringLiteral("spanStart")).toDouble());
         view->setProperty("motionScale", 1);
         QMetaObject::invokeMethod(pie, "dismiss");
