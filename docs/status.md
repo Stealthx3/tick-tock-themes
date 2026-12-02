@@ -18,6 +18,20 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Settings: SettingBinding, a ticktockrc key as a control binding (2026-12-02, in review)
+
+`SettingBinding` (QML, `org.ticktock.themes`) is a control binding in tick-tock-controls' by-name shape (`docs/bindings.md`) for one `ticktockrc` key. It works through the owner's installed schema: `schema` (a file name in the kcfg folder), `group` (subgroups as `A][B`) and `key`.
+- **From the schema:** type, label, default, range and choices, read with `QXmlStreamReader`. So subgroups and a Double's range work, which KConfigLoader can't do.
+- **Value types:**
+  - Double and Int: a value in the schema's range. A level from 0 to 1 shows as %, with 20 steps (PLACEHOLDER).
+  - Bool: 0 or 1, for a flip slice.
+  - Enum: its choice's index, plus `choices`, `choiceLabels`, `currentChoice` and `requestChoice()`.
+- **Writes:** with `KConfig::Notify`. Changes from elsewhere are followed through KConfigWatcher.
+- **Refused:** a key the schema lacks, or a relative schema path, is unavailable and never written.
+- **Without KConfig:** never available.
+
+Test: `settings.binding` (a level, a choice, a switch, a range and a subgroup, and refusals).
+
 ## Settings: themes' schema in the kcfg folder (2026-12-02, in review)
 
 `src/renderer/settings/ticktock-themes.kcfg`, installed to the kcfg folder, is the schema of the groups themes owns in `ticktockrc`:
