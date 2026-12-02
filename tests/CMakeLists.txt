@@ -141,3 +141,19 @@ if(TICKTOCK_BUILD_RENDERER)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_DATA_DIRS=${PROJECT_BINARY_DIR}/share:/usr/local/share:/usr/share")
     add_dependencies(tick-tock-themes.settings.binding TickTockThemesQml)
 endif()
+
+# System Settings → Tick-Tock → Look and Sound, driven as System Settings
+# drives it (the host layer).
+if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
+    find_package(KF6KCMUtils ${KF_MIN_VERSION} REQUIRED)
+    find_package(KF6CoreAddons ${KF_MIN_VERSION} REQUIRED)
+    ecm_add_test(settings_module_test.cpp
+        TEST_NAME tick-tock-themes.host.settings_module
+        LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.settings_module PRIVATE
+        LOOK_KCM="$<TARGET_FILE:kcm_ticktock_look>"
+        THEMES_KCFG="${PROJECT_SOURCE_DIR}/src/renderer/settings/ticktock-themes.kcfg"
+        STUB_PIE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-pie.kcfg")
+    set_tests_properties(tick-tock-themes.host.settings_module PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_dependencies(tick-tock-themes.host.settings_module kcm_ticktock_look)
+endif()

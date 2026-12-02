@@ -4,7 +4,9 @@ The checklist for release 1 plan task 6.3 and its exit check 6.4 ("every setting
 
 **States:** **Built**: reachable now. **Missing**: no path yet, to build. **Disabled**: the slice exists but is dimmed. **By design**: not a setting in release 1 (fixed, automatic or always on). **Not release 1**: a platform or pie that comes later (XR, watch, TV, the video pie). **Waits**: on a decision. Items the SL marks *Proposed* are not listed: they are not decided.
 
-Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** its status pie, **Table** the Table pie, **Shell** the planned Shell settings pie (Home → Settings → Shell, today a dimmed placeholder in tick-tock-home-search).
+Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** its status pie, **Table** the Table pie. **System Settings → Tick-Tock** is where every Tick-Tock setting lives (maintainer, 2026-12-02: modules in KDE's System Settings, reusing KDE's own where they cover a setting, with the pies as shortcuts). Its modules: **Look and Sound** (built), **Pies**, **Input** and **Accessibility** (planned), and links to the Timepiece's, Notifications' and the Table's pages. "Shell → …" below is planned. Home → Settings → Shell will open the Tick-Tock category.
+
+**Exceptions** (stay outside System Settings): editing the home pie's slices in place (edit mode: aim at a slice to Move, Replace or Remove it, at a gap to Add one; Undo in the hub; a placeholder accepted 2026-12-02); moving and ordering the Timepiece in place; the pie size gesture; the quick settings toggles; per-widget settings (Plasma's own dialog); the video pie's choices.
 
 ## Pies and navigation
 
@@ -32,7 +34,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
-| Theme | tick-tock-themes | Shell → Look (planned) | `[Theme] Name`, `Source` (and the Plasma global theme, decision 14) | Missing; waits (what Theme lists in release 1) |
+| Theme | tick-tock-themes | System Settings → Global Theme (Ember among the installed global themes); System Settings → Tick-Tock → Look and Sound: which theme the pies follow | `[Theme] Source` (and Plasma's global theme, decision 14) | Built |
 | Theme packs (install) | tick-tock-themes | | | Waits (the IceTheme receiver, decision 14) |
 | Clock face | tick-tock-timepiece | Tray → Clock face | `[Timepiece] Face` | Built |
 | Wallpaper | tick-tock-table | Table → Wallpaper (Next, Choose…, Dial, Slideshow) | Plasma's wallpaper config | Built |
@@ -42,11 +44,11 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
-| All effects | tick-tock-themes | Shell → Look → Animation speed (planned) | `[Animation] AllEffects` | Missing |
-| Pie opening, closing, aim highlight, hub label, home and context swap, child rings and node chains, pie zoom | tick-tock-pie-engine | Shell → Look → Animation speed (planned) | `[Pie] OpeningSpeed`, `ClosingSpeed`, `AimHighlightSpeed`, `HubLabelSpeed`, `SwapSpeed`, `SubmenuSpeed`, `ZoomSpeed` | Missing |
-| Controls | tick-tock-controls | the same | `[Controls] ControlsSpeed` | Missing |
-| The Timepiece | tick-tock-timepiece | the same | `[Timepiece] TimepieceSpeed` | Missing |
-| Window overview, Alt+Tab card flip | tick-tock-windows | the same | `[Windows] OverviewSpeed`, `CardFlipSpeed` | Missing |
+| All effects | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Animation] AllEffects` | Built |
+| Pie opening, closing, aim highlight, hub label, home and context swap, child rings and node chains, pie zoom | tick-tock-pie-engine | System Settings → Tick-Tock → Look and Sound | `[Pie] OpeningSpeed`, `ClosingSpeed`, `AimHighlightSpeed`, `HubLabelSpeed`, `SwapSpeed`, `SubmenuSpeed`, `ZoomSpeed` | Built |
+| Controls | tick-tock-controls | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Controls] ControlsSpeed` | Built (shown when installed) |
+| The Timepiece | tick-tock-timepiece | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Timepiece] TimepieceSpeed` | Built (shown when installed) |
+| Window overview, Alt+Tab card flip | tick-tock-windows | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Windows] OverviewSpeed`, `CardFlipSpeed` | Built (shown when installed) |
 | Notifications, recall list | tick-tock-notifications | the same | none yet | Missing |
 | Widget overlay, wallpaper change | tick-tock-table | the same | none yet | Missing |
 | Window tiling, virtual desktop switch | tick-tock-windows | the same | none yet | Missing |
@@ -56,10 +58,10 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
-| Theme sounds (the pack's sound layer, or None) | tick-tock-themes | Shell → Look → Sound (planned) | `[Sound] ThemeSounds` | Missing |
-| Feedback volume | tick-tock-themes | the same | `[Sound] FeedbackVolume` | Missing |
-| Ambiance volume | tick-tock-themes | the same | `[Sound] AmbianceVolume` | Missing |
-| Per-sound levels | tick-tock-themes | the same | `[Sound] <Event>Level` | Missing |
+| Theme sounds (the pack's sound layer, or None) | tick-tock-themes | System Settings → Tick-Tock → Look and Sound; the sound theme in System Settings → System Sounds | `[Sound] ThemeSounds` | Built |
+| Feedback volume | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] FeedbackVolume` | Built |
+| Ambiance volume | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] AmbianceVolume` | Built |
+| Per-sound levels | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] <Event>Level` | Built |
 
 ## The Timepiece, notifications, the Table and windows
 
