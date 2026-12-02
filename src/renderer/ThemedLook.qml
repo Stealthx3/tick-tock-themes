@@ -248,7 +248,10 @@ Item {
     }
 
     function sync() {
-        const levels = controller.levels;
+        // A copy, not the property: on Qt 6.8 a list read from a property
+        // stays a live reference to it, so `shown` would change with the
+        // controller and a change of form would never be seen as one.
+        const levels = Array.from(controller.levels, lv => Object.assign({}, lv));
         if (controller.open) {
             if (!_wasOpen) {
                 closeAnim.stop();
