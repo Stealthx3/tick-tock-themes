@@ -41,6 +41,16 @@ Test: `settings.binding` (a level, a choice, a switch, a range and a subgroup, a
 
 The settings pies read schemas at run time with KConfigLoader. KConfigLoader has no subgroups and ignores a Double's `max`, so the levels are plain `[Sound]` keys, and a setting's range will be read from the schema file itself. Test: `settings.schema` (where KConfigGui is installed).
 
+## Settings for every component (plan task 6.3): the settings map (2026-12-02, merged)
+
+`docs/settings-map.md` is the exit check 6.4's checklist: every shell settings list item with its owner, its path today, its `ticktockrc` key and its state.
+- **Built:** 13.
+- **Missing:** 17, mostly the planned Shell settings pie (Home → Settings → Shell): Look (Theme, Animation speed, Sound), Pies (context menu style and classic list, typing in a pie), Input (overlay summons, zoom inputs), Accessibility.
+- **Disabled:** 4 Tray pie slices.
+- The rest is by design, not release 1, or waiting on a decision.
+
+The plan (integration session, 2026-12-02): settings are pie-native, as the settings list and plan 5.11 say. Each setting is a control slice bound to its `ticktockrc` key through the owner's installed `.kcfg`. New convention: components install their `.kcfg`. Questions for the maintainer are with the integration session (who writes other groups, what Theme lists in release 1, the home-slice editor, the Shell pie's layout, Context off 3 o'clock, what 6.4 counts).
+
 ## A change of form is animated (2026-12-01, in review)
 
 When a level's form, span or slice angles change while it is open (a zoom step near an edge turns a pie into an edge or corner fan, and back), `ThemedLook` animates the change instead of jumping (tick-tock-pie-engine `docs/looks.md`, decided 2026-12-01).
