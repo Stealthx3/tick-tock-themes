@@ -12,6 +12,7 @@
 - **A value no design document fixes** is marked PLACEHOLDER in the `.kcfg`'s `<whatsthis>` or a comment, and in the component's `docs/status.md`.
 - **Moving from an older file** (`tick-tock-<component>rc`): copy it into the group once, while the group is still empty, then rename the old file to `<name>.migrated`. Never delete it.
 - **Live changes:** components that follow a setting live watch `ticktockrc` with `KConfigWatcher` and write with `KConfig::Notify`.
+- **Install the schema:** every component installs its `.kcfg` to `${KDE_INSTALL_KCFGDIR}`, so the shell's settings pies can read each group's keys, types, choices and defaults at run time (`docs/settings-map.md`).
 - **Nothing secret** in `ticktockrc`: no tokens, passwords or account details.
 
 ## Groups
