@@ -70,6 +70,11 @@ if(TICKTOCK_BUILD_RENDERER)
     add_subdirectory(src/renderer)
 endif()
 
+# Host layer: Tick-Tock's modules in System Settings (KCMUtils).
+if(TICKTOCK_BUILD_HOST)
+    add_subdirectory(src/host)
+endif()
+
 # Ember as a Plasma theme: data only, generated from themes/ember/theme.json
 # (docs/plasma-theme.md).
 if(TICKTOCK_THEMES_PLASMA)

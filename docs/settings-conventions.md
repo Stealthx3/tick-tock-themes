@@ -5,7 +5,7 @@
 ## Conventions
 
 - **One file:** `ticktockrc`, opened as `KSharedConfig::openConfig(QStringLiteral("ticktockrc"))`; in a `.kcfg`, `<kcfgfile name="ticktockrc"/>`. KConfig's cascade applies: the user's `~/.config/ticktockrc` over system defaults in `$XDG_CONFIG_DIRS/ticktockrc` (for example `/etc/xdg/ticktockrc`, where a distribution or the session may ship defaults).
-- **One top-level group per component**, named in CamelCase after what it configures, not after the repository (`[Home]`, not `[tick-tock-home-search]`). A component writes only its own group. It may read a shared group (below) but never writes it.
+- **One top-level group per component**, named in CamelCase after what it configures, not after the repository (`[Home]`, not `[tick-tock-home-search]`). A component writes only its own group, and may read a shared group (below) but never writes it. **The one exception is Tick-Tock's System Settings modules** (tick-tock-themes, `src/host`; integration session, 2026-12-02). They may write any group, but only through its owner's installed `.kcfg` (the owner's keys, types, choices and defaults), and only the entries that schema declares. A subgroup such as `[Pie][Zoom]` is written with KConfigGroup, never flattened.
 - **Subgroups** for keyed collections, written `[Group][Sub]` or `[Group][Sub][Key]`, for example `[Notifications][Applications][org.kde.dolphin]`. Prefer a subgroup over a key that encodes a name.
 - **Keys** in CamelCase (`HideDelay`, `FavoriteApps`). Lists are KConfig string lists. Booleans are `true`/`false`.
 - **Defaults live in the `.kcfg`** and are not written to the file: KConfigXT leaves a key out while it equals its default, so a later default change reaches users who never touched it.

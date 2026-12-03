@@ -18,6 +18,27 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Settings: System Settings → Tick-Tock → Look and Sound (2026-12-02, in review)
+
+**Decided (maintainer, 2026-12-02):** every Tick-Tock setting lives in System Settings modules, in one Tick-Tock category, reusing KDE's own modules where they cover a setting, with the pies as shortcuts. Further answers: modules may write other components' groups through their installed `.kcfg`; release 1's theme is Ember plus any installed global theme (Signal and packs wait); the home pie's edit mode is accepted as a placeholder; Context may leave 3 o'clock; exit check 6.4 leaves out XR, watch, TV, the video pie and Proposed items.
+
+The first module, built in a new host layer (`src/host`, KCMUtils; with `TICKTOCK_BUILD_HOST`):
+- **The Tick-Tock category** (`share/systemsettings/categories/settings-ticktock.desktop`, icon PLACEHOLDER).
+- **`TickTockSettingsModule`**, the base of every Tick-Tock module. It loads each owner's installed schema with KConfigLoader and hands QML a `KConfigPropertyMap` per schema, so Apply, Defaults and the saved state work as in any KDE module. `[Animation] AllEffects` is written only through themes' schema, even where another schema declares it.
+- **Look and Sound** (`kcm_ticktock_look`):
+  - which theme the pies follow, with a link to KDE's Global Theme;
+  - theme sounds on or off, with a link to KDE's System Sounds;
+  - feedback and ambiance volume, and a level per sound;
+  - All effects and every installed component's own effect speeds. A component whose schema isn't installed is named in a note.
+
+Test: `host.settings_module` drives the module as System Settings does:
+- a change reaches `ticktockrc` only on Apply;
+- the shared speed stays themes';
+- Defaults restores the schema's values;
+- the page loads (`TICKTOCK_THEMES_SNAPSHOT_DIR` saves a picture of it).
+
+Next: the Pies, Input and Accessibility modules, the Home → Settings → Shell entry point (tick-tock-home-search), and the home pie's edit mode.
+
 ## Settings: SettingBinding, a ticktockrc key as a control binding (2026-12-02, in review)
 
 `SettingBinding` (QML, `org.ticktock.themes`) is a control binding in tick-tock-controls' by-name shape (`docs/bindings.md`) for one `ticktockrc` key. It works through the owner's installed schema: `schema` (a file name in the kcfg folder), `group` (subgroups as `A][B`) and `key`.

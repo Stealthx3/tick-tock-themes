@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: Tick-Tock contributors
+SPDX-License-Identifier: GPL-2.0-or-later
+
+A stand-in for the pie engine's installed schema in the settings module test:
+one per-effect speed, a subgroup ([Pie][Zoom], as the engine's), and
+[Animation] AllEffects declared for reading, as components do.
+-->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name="ticktockrc"/>
+  <group name="Pie">
+    <entry name="OpeningSpeed" type="String">
+      <default></default>
+    </entry>
+  </group>
+  <group name="Zoom" parentGroupName="Pie">
+    <entry name="Home" key="home" type="Double">
+      <default>1.0</default>
+    </entry>
+  </group>
+  <group name="Animation">
+    <entry name="AllEffects" type="String">
+      <default>standard</default>
+    </entry>
+  </group>
+</kcfg>

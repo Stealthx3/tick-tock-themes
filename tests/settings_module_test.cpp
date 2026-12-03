@@ -1,0 +1,133 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// System Settings → Tick-Tock → Look and Sound, driven as System Settings
+// drives it (docs/settings-map.md): values go through each owner's installed
+// schema and reach ticktockrc only on Apply; Defaults restores the schemas'
+// defaults; [Animation] AllEffects is written only through themes' schema;
+// the page loads.
+
+#include <KPluginMetaData>
+#include <KQuickConfigModule>
+#include <KQuickConfigModuleLoader>
+#include <QDir>
+#include <QFile>
+#include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QTemporaryDir>
+#include <QTest>
+
+class SettingsModuleTest : public QObject
+{
+    Q_OBJECT
+
+    QTemporaryDir m_config, m_data;
+    std::shared_ptr<QQmlEngine> m_engine;
+    KQuickConfigModule *m_module = nullptr;
+
+    QByteArray rc() const
+    {
+        QFile f(m_config.filePath(QStringLiteral("ticktockrc")));
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    }
+    QObject *settings(const QString &schema)
+    {
+        QObject *map = nullptr;
+        QMetaObject::invokeMethod(m_module, "settings", Q_RETURN_ARG(QObject *, map), Q_ARG(QString, schema));
+        return map;
+    }
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        QVERIFY(m_config.isValid() && m_data.isValid());
+        qputenv("XDG_CONFIG_HOME", m_config.path().toLocal8Bit());
+        // Installed schemas: themes' own and a stand-in for the pie engine's.
+        QVERIFY(QDir().mkpath(m_data.filePath(QStringLiteral("config.kcfg"))));
+        QVERIFY(QFile::copy(QStringLiteral(THEMES_KCFG), m_data.filePath(QStringLiteral("config.kcfg/ticktock-themes.kcfg"))));
+        QVERIFY(QFile::copy(QStringLiteral(STUB_PIE_KCFG), m_data.filePath(QStringLiteral("config.kcfg/ticktock-pie.kcfg"))));
+        qputenv("XDG_DATA_DIRS", m_data.path().toLocal8Bit());
+
+        m_engine = std::make_shared<QQmlEngine>();
+        const KPluginMetaData data(QStringLiteral(LOOK_KCM));
+        QVERIFY2(data.isValid(), LOOK_KCM);
+        QCOMPARE(data.value(QStringLiteral("X-KDE-System-Settings-Parent-Category")), QStringLiteral("ticktock"));
+        auto result = KQuickConfigModuleLoader::loadModule(data, this, {}, m_engine);
+        QVERIFY2(result, qPrintable(result.errorString));
+        m_module = result.plugin;
+        m_module->load();
+    }
+
+    void schemasThatAreMissingAreNamed()
+    {
+        const QStringList missing = m_module->property("missingSchemas").toStringList();
+        QVERIFY(!missing.contains(QStringLiteral("ticktock-themes.kcfg")));
+        QVERIFY(!missing.contains(QStringLiteral("ticktock-pie.kcfg")));
+        QVERIFY(missing.contains(QStringLiteral("windowssettings.kcfg")));
+    }
+
+    void changesReachTheFileOnApply()
+    {
+        QObject *themes = settings(QStringLiteral("ticktock-themes.kcfg"));
+        QVERIFY(themes);
+        QCOMPARE(themes->property("FeedbackVolume").toDouble(), 1.0);
+        QVERIFY(!m_module->needsSave());
+        themes->setProperty("FeedbackVolume", 0.3);
+        QVERIFY(m_module->needsSave());
+        QVERIFY2(!rc().contains("FeedbackVolume"), rc().constData()); // not before Apply
+        m_module->save();
+        QVERIFY2(rc().contains("[Sound]") && rc().contains("FeedbackVolume=0.3"), rc().constData());
+        QVERIFY(!m_module->needsSave());
+    }
+
+    void theSharedSpeedIsThemes()
+    {
+        QObject *themes = settings(QStringLiteral("ticktock-themes.kcfg"));
+        QObject *pie = settings(QStringLiteral("ticktock-pie.kcfg"));
+        QVERIFY(themes && pie);
+        themes->setProperty("AllEffects", 4); // slow
+        pie->setProperty("OpeningSpeed", QStringLiteral("faster"));
+        m_module->save();
+        // The engine's schema declares AllEffects too, but does not write it.
+        QVERIFY2(rc().contains("AllEffects=slow"), rc().constData());
+        // Its subgroup is not in the map, and nothing lands in a top-level [Zoom].
+        QVERIFY(!pie->property("Home").isValid());
+        QVERIFY2(!rc().contains("[Zoom]"), rc().constData());
+        QVERIFY2(rc().contains("[Pie]") && rc().contains("OpeningSpeed=faster"), rc().constData());
+    }
+
+    void defaultsAreTheSchemas()
+    {
+        m_module->defaults();
+        QObject *themes = settings(QStringLiteral("ticktock-themes.kcfg"));
+        QCOMPARE(themes->property("FeedbackVolume").toDouble(), 1.0);
+        QCOMPARE(themes->property("AllEffects").toInt(), 3); // standard
+        QVERIFY(m_module->needsSave());
+        m_module->save();
+        QVERIFY2(!rc().contains("FeedbackVolume=0.3"), rc().constData());
+    }
+
+    void thePageLoads()
+    {
+        QQuickItem *page = m_module->mainUi();
+        QVERIFY2(page, qPrintable(m_module->errorString()));
+        // To look at it: TICKTOCK_THEMES_SNAPSHOT_DIR=<dir> saves the page.
+        const QByteArray dir = qgetenv("TICKTOCK_THEMES_SNAPSHOT_DIR");
+        if (!dir.isEmpty()) {
+            QQuickWindow window;
+            window.resize(720, 1100);
+            window.setColor(Qt::white);
+            page->setParentItem(window.contentItem());
+            page->setSize(QSizeF(window.width(), window.height()));
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QTest::qWait(300);
+            window.grabWindow().save(QString::fromLocal8Bit(dir) + QStringLiteral("/kcm-look.png"));
+            page->setParentItem(nullptr);
+        }
+    }
+};
+
+QTEST_MAIN(SettingsModuleTest)
+#include "settings_module_test.moc"
