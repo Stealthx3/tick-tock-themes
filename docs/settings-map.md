@@ -74,7 +74,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Timepiece size | tick-tock-timepiece | Tray → Size | none yet | Disabled |
 | Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list; System Settings → Tick-Tock → Notifications | `[Notifications] DoNotDisturb` | Built |
 | Do not disturb hours | tick-tock-notifications | Tray → Notifications | none yet | Disabled |
-| Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Tick-Tock → Notifications (for all); Tray → Notifications (disabled) | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | Built for all; per app missing |
+| Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Tick-Tock → Notifications (for all, and per app); Tray → Notifications (disabled) | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | Built |
 | Widgets | tick-tock-table | Table → Widgets → Add widget… | Plasma's containment | Built |
 | Per widget | tick-tock-table | The widget pie | Plasma's applet config | Built |
 | Desktop folder card | tick-tock-table | Added on the first drop on bare wallpaper | | By design (automatic, rule 5.6) |

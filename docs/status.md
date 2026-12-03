@@ -20,7 +20,7 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 
 ## Settings: System Settings → Tick-Tock → Notifications and → The Table (2026-12-02, in review)
 
-- **Notifications** (`kcm_ticktock_notifications`): the hide delay, with the settings list's eight choices (3 to 30 seconds, 1 minute, until dismissed), and Do not disturb, through tick-tock-notifications' schema. Per-app rules (`[Notifications][Applications][<app>]`, a subgroup) and Do not disturb hours (no key yet) come later.
+- **Notifications** (`kcm_ticktock_notifications`): the hide delay, with the settings list's eight choices (3 to 30 seconds, 1 minute, until dismissed), and Do not disturb, through tick-tock-notifications' schema. An app's own hide delay (`[Notifications][Applications][<app>] HideDelay`, a subgroup, edited with KConfigGroup; the app's other keys stay). Do not disturb hours have no key yet.
 - **The Table** (`kcm_ticktock_table`): a wallpaper for each virtual desktop, through tick-tock-table's schema, with links to KDE's Virtual Desktops and Display Configuration.
 
 Test: `host.settings_small_modules`.

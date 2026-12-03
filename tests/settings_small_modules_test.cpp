@@ -88,6 +88,16 @@ private Q_SLOTS:
         n->setProperty("DoNotDisturb", true);
         m->save();
         QVERIFY2(rc().contains("[Notifications]") && rc().contains("HideDelay=until-dismissed") && rc().contains("DoNotDisturb=true"), rc().constData());
+        // Per-app delays: staged, written on Apply, other keys kept.
+        QMetaObject::invokeMethod(m, "setAppDelay", Q_ARG(QString, QStringLiteral("org.kde.kate")), Q_ARG(QString, QStringLiteral("30")));
+        QVERIFY(m->needsSave());
+        QVERIFY(!rc().contains("org.kde.kate"));
+        m->save();
+        QVERIFY2(rc().contains("[Notifications][Applications][org.kde.kate]") && rc().contains("HideDelay=30"), rc().constData());
+        QCOMPARE(m->property("appDelays").toList().size(), 1);
+        QMetaObject::invokeMethod(m, "setAppDelay", Q_ARG(QString, QStringLiteral("org.kde.kate")), Q_ARG(QString, QString()));
+        m->save();
+        QVERIFY2(!rc().contains("HideDelay=30"), rc().constData());
         snapshot(m, QStringLiteral("kcm-notifications.png"));
     }
 
