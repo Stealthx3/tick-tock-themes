@@ -11,7 +11,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_ember}")
 file(READ "${_ember}" TICKTOCK_EMBER_JSON)
 configure_file(ember-default.h.in "${CMAKE_CURRENT_BINARY_DIR}/ember-default.h" @ONLY)
 
-add_library(tick_tock_themes_core STATIC version.cpp theme.cpp)
+add_library(tick_tock_themes_core STATIC version.cpp theme.cpp homelayout.cpp)
 add_library(TickTock::ThemesCore ALIAS tick_tock_themes_core)
 set_target_properties(tick_tock_themes_core PROPERTIES
     EXPORT_NAME ThemesCore
@@ -29,6 +29,7 @@ install(TARGETS tick_tock_themes_core EXPORT TickTockThemesTargets ${KDE_INSTALL
 install(FILES
     ticktock_themes.h
     theme.h
+    homelayout.h
     "${CMAKE_CURRENT_BINARY_DIR}/ticktock_themes_version.h"
     DESTINATION "${KDE_INSTALL_INCLUDEDIR}/TickTock/Themes"
 )

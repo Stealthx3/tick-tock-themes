@@ -18,6 +18,17 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## The home pie's layout: the edit mode's model (2026-12-02, in review)
+
+`src/core/homelayout.h` (standard C++, installed with the core) is the model of the home pie's edit mode. The maintainer accepted the mode as a placeholder: aim at a slice to Move, Replace or Remove it, at a gap to Add one, changes apply at once, Undo in the hub, and Context may leave 3 o'clock. tick-tock-home-search hosts it, links the core from its host only, and builds its home menu from the layout, stored as `[Home] Slices` in its schema.
+- **Entries** (agreed with home-search): `builtin:<id>`, `app:<desktop id>` (no ".desktop"), `folder:<URL>` (a path becomes a file:// URL), and `empty` (a gap that keeps every other direction). Slot i is the i-th clockwise from 12.
+- **Defaults:** the eight builtins in rule 1.5's order; on a phone, the six of the settings list.
+- **Edits:** Move swaps, so others keep their places; Remove leaves a gap; Replace and Add touch one slot, with no duplicates and at most 8 slices (6 on a phone); Undo steps back.
+- **Protected:** removing or replacing Power actions and Settings is refused (PLACEHOLDER, a question with the integration session); moving them is allowed.
+- **Loading:** unknown and repeated entries are dropped with a warning; a list without the protected slices, or with no slice at all, falls back to the default.
+
+Test: `core.home_layout`.
+
 ## Settings: System Settings → Tick-Tock → Notifications and → The Table (2026-12-02, in review)
 
 - **Notifications** (`kcm_ticktock_notifications`): the hide delay, with the settings list's eight choices (3 to 30 seconds, 1 minute, until dismissed), and Do not disturb, through tick-tock-notifications' schema. Per-app rules (`[Notifications][Applications][<app>]`, a subgroup) and Do not disturb hours (no key yet) come later.
