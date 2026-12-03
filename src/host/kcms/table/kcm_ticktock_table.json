@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "The Table's wallpaper scope",
+        "Icon": "preferences-desktop-wallpaper",
+        "Name": "The Table"
+    },
+    "X-KDE-Keywords": "tick-tock,table,desktop,wallpaper,virtual desktops",
+    "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-Weight": 50
+}
