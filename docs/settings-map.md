@@ -80,7 +80,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Desktop folder card | tick-tock-table | Added on the first drop on bare wallpaper | | By design (automatic, rule 5.6) |
 | Virtual desktops | tick-tock-table | Table → Desktops → New | KWin's | Built |
 | Screens | tick-tock-table | Table → Screens (Mirror, Extend, Arrange, Only this) | KScreen's | Built |
-| Overview grouping | tick-tock-windows | In the window overview | to check with tick-tock-windows | To check |
+| Overview grouping | tick-tock-windows | The window overview's chips: By app, Tile sets, Custom, Ungrouped | none (the choice lasts the session) | Built |
 
 ## Media, XR, watch and accessibility
 
@@ -98,3 +98,11 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 - **Install your `.kcfg`** to `${KDE_INSTALL_KCFGDIR}` (as tick-tock-pie-engine and tick-tock-table do). The Shell settings pie reads each group's schema from there at run time (KConfigLoader) and writes through it. Not installed yet: tick-tock-notifications, tick-tock-context-pies, tick-tock-windows, tick-tock-home-search, tick-tock-timepiece, tick-tock-controls.
 - **`[Animation] AllEffects`** is shared and owned by tick-tock-themes; its schema is themes'. Several components declare it in their own `.kcfg` to read it (as an enum or a string); keep reading it, but the settings pie writes it through themes' schema only.
 - **Keys still to add** (owners): `[Home]` slice layout (home-search), typing in a pie (home-search), widget overlay summons and pie size inputs (table, input, engine), icon order, Timepiece size, Do not disturb hours (timepiece, notifications), the remaining per-effect speeds (notifications, table, windows).
+
+## Check 6.4, run 2026-12-03
+
+Of the release 1 items: 27 built, 5 by design, **13 not reachable yet**, so the check does not pass. Not release 1 (6 rows) is left out.
+- **No key yet (owners):** typing in a pie (home-search); widget overlay summons and zoom inputs (table, input, engine); per-effect speeds for notifications and recall, widget overlay and wallpaper change, tiling and desktop switch (notifications, table, windows).
+- **Dimmed in the Tray pie:** icon order, Timepiece size (timepiece), Do not disturb hours (notifications).
+- **In progress:** home pie slices (home-search hosts the edit mode on `homelayout.h`).
+- **Waiting:** theme packs (IceTheme), Signal.
