@@ -1,0 +1,139 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// System Settings → Tick-Tock → Pies. Every value is written through its
+// owner's installed schema (kcm.settings(<schema>), docs/settings-map.md).
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+
+KCM.SimpleKCM {
+    id: root
+
+    readonly property var menus: kcm.settings("contextmenusettings.kcfg")
+    readonly property var home: kcm.settings("homesettings.kcfg")
+    readonly property bool hasMenus: kcm.has("contextmenusettings.kcfg", "Style")
+    readonly property bool hasLayout: kcm.has("homesettings.kcfg", "Slices")
+
+    readonly property var componentNames: ({
+        "contextmenusettings.kcfg": i18n("context pies"),
+        "homesettings.kcfg": i18n("the home pie"),
+        "ticktock-pie.kcfg": i18n("the pie engine")
+    })
+
+    ColumnLayout {
+        spacing: Kirigami.Units.largeSpacing
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: kcm.missingSchemas.length > 0
+            type: Kirigami.MessageType.Information
+            text: i18n("Some Tick-Tock components are not installed, so their settings are not shown: %1",
+                        kcm.missingSchemas.map(s => root.componentNames[s] ?? s).join(", "))
+        }
+
+        Kirigami.FormLayout {
+            Layout.fillWidth: true
+
+            // ---- Context menus (rules 2.41 to 2.43) ----
+            Kirigami.Separator {
+                visible: root.hasMenus
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18n("Context menus")
+            }
+            QQC2.RadioButton {
+                visible: root.hasMenus
+                Kirigami.FormData.label: i18n("Menus open as:")
+                text: i18n("Pies (Shift with a right-click shows the list once)")
+                checked: root.hasMenus && root.menus.Style === 0
+                onToggled: if (checked) root.menus.Style = 0
+            }
+            QQC2.RadioButton {
+                visible: root.hasMenus
+                text: i18n("The classic list, in every app (suits screen readers)")
+                checked: root.hasMenus && root.menus.Style === 1
+                onToggled: if (checked) root.menus.Style = 1
+            }
+            ColumnLayout {
+                visible: root.hasMenus && root.menus.Style === 0
+                Kirigami.FormData.label: i18n("Classic list in:")
+                Repeater {
+                    model: root.hasMenus ? root.menus.ListApps : []
+                    delegate: RowLayout {
+                        required property string modelData
+                        readonly property var app: kcm.application(modelData)
+                        Kirigami.Icon {
+                            source: app.icon ?? "application-x-executable"
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        }
+                        QQC2.Label { text: app.name ?? modelData }
+                        QQC2.ToolButton {
+                            icon.name: "list-remove"
+                            display: QQC2.AbstractButton.IconOnly
+                            text: i18n("Use pies in %1", app.name ?? modelData)
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: hovered
+                            onClicked: root.menus.ListApps = root.menus.ListApps.filter(id => id !== modelData)
+                        }
+                    }
+                }
+                QQC2.Label {
+                    visible: root.hasMenus && root.menus.ListApps.length === 0
+                    text: i18n("No app: every menu opens as a pie.")
+                    opacity: 0.7
+                }
+                QQC2.ComboBox {
+                    id: addApp
+                    readonly property var apps: root.hasMenus ? kcm.applications().filter(a => root.menus.ListApps.indexOf(a.id) < 0) : []
+                    model: [i18n("Add an app…")].concat(apps.map(a => a.name))
+                    implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+                    onActivated: index => {
+                        if (index > 0)
+                            root.menus.ListApps = root.menus.ListApps.concat([apps[index - 1].id]);
+                        currentIndex = 0;
+                    }
+                }
+            }
+
+            // ---- Pie sizes (rule 1.15) ----
+            Kirigami.Separator {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18n("Pie sizes")
+            }
+            QQC2.Label {
+                Kirigami.FormData.label: i18n("Remembered sizes:")
+                text: kcm.forgetZooms ? i18n("Forgotten when you apply")
+                    : kcm.rememberedZooms === 0 ? i18n("None: every pie opens at its theme size")
+                    : i18np("%1 pie opens at the size you last gave it", "%1 pies open at the size you last gave them", kcm.rememberedZooms)
+            }
+            QQC2.Button {
+                text: i18n("Forget remembered sizes")
+                icon.name: "edit-clear-history"
+                enabled: kcm.rememberedZooms > 0 && !kcm.forgetZooms
+                onClicked: kcm.forgetZooms = true
+            }
+            QQC2.Label {
+                text: i18n("Grow or shrink an open pie with Ctrl and scroll, or a pinch.")
+                opacity: 0.7
+            }
+
+            // ---- The home pie (artbook p. 30) ----
+            Kirigami.Separator {
+                visible: root.hasLayout
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18n("Home pie")
+            }
+            QQC2.Button {
+                visible: root.hasLayout
+                Kirigami.FormData.label: i18n("Slices:")
+                text: i18n("Restore the default slices")
+                icon.name: "edit-undo"
+                onClicked: kcm.resetToDefault("homesettings.kcfg", "Slices")
+            }
+        }
+    }
+}

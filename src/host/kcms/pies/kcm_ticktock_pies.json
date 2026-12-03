@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "Context menus, remembered pie sizes and the home pie",
+        "Icon": "preferences-desktop",
+        "Name": "Pies"
+    },
+    "X-KDE-Keywords": "tick-tock,pie,context menu,classic list,zoom,size,home pie,slices",
+    "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-Weight": 20
+}

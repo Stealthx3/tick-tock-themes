@@ -96,6 +96,17 @@ QStringList TickTockSettingsModule::choices(const QString &schema, const QString
     return names;
 }
 
+void TickTockSettingsModule::resetToDefault(const QString &schema, const QString &entry)
+{
+    const Loaded l = m_loaded.value(schema);
+    KConfigSkeletonItem *item = l.loader ? l.loader->findItemByName(entry) : nullptr;
+    if (!item)
+        return;
+    item->setDefault();
+    refreshMaps();
+    settingsChanged();
+}
+
 void TickTockSettingsModule::refreshMaps()
 {
     // The property maps follow their skeletons when these say they changed.

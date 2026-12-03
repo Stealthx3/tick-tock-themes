@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: Tick-Tock contributors
+SPDX-License-Identifier: GPL-2.0-or-later
+
+A stand-in for tick-tock-home-search's installed schema in the settings
+module test, with the agreed [Home] Slices layout.
+-->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name="ticktockrc"/>
+  <group name="Home">
+    <entry name="Slices" type="StringList">
+      <default>builtin:apps,builtin:windows,builtin:context,builtin:table,builtin:power,builtin:settings,builtin:music,builtin:favorites</default>
+    </entry>
+  </group>
+</kcfg>

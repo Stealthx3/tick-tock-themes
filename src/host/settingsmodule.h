@@ -44,6 +44,8 @@ public:
     Q_INVOKABLE bool has(const QString &schema, const QString &entry) const;
     /// An Enum entry's choice names, in order (the value is the index).
     Q_INVOKABLE QStringList choices(const QString &schema, const QString &entry) const;
+    /// Sets one entry back to its schema's default (saved on Apply).
+    Q_INVOKABLE void resetToDefault(const QString &schema, const QString &entry);
 
     void load() override;
     void defaults() override;

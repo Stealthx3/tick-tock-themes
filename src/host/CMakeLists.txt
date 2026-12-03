@@ -25,6 +25,7 @@ target_include_directories(TickTockSettingsModule PUBLIC "${CMAKE_CURRENT_SOURCE
 target_link_libraries(TickTockSettingsModule PUBLIC KF6::KCMUtilsQuick KF6::ConfigCore KF6::ConfigGui KF6::ConfigQml)
 
 add_subdirectory(kcms/look)
+add_subdirectory(kcms/pies)
 
 # The Tick-Tock category in System Settings.
 install(FILES categories/settings-ticktock.desktop DESTINATION "${KDE_INSTALL_DATADIR}/systemsettings/categories")
