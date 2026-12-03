@@ -146,3 +146,59 @@ if(TICKTOCK_BUILD_RENDERER)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_DATA_DIRS=${PROJECT_BINARY_DIR}/share:/usr/local/share:/usr/share")
     add_dependencies(tick-tock-themes.settings.binding TickTockThemesQml)
 endif()
+
+# System Settings → Tick-Tock → Look and Sound, driven as System Settings
+# drives it (the host layer).
+if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
+    find_package(KF6KCMUtils ${KF_MIN_VERSION} REQUIRED)
+    find_package(KF6CoreAddons ${KF_MIN_VERSION} REQUIRED)
+    ecm_add_test(settings_module_test.cpp
+        TEST_NAME tick-tock-themes.host.settings_module
+        LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.settings_module PRIVATE
+        LOOK_KCM="$<TARGET_FILE:kcm_ticktock_look>"
+        THEMES_KCFG="${PROJECT_SOURCE_DIR}/src/renderer/settings/ticktock-themes.kcfg"
+        STUB_PIE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-pie.kcfg")
+    set_tests_properties(tick-tock-themes.host.settings_module PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_dependencies(tick-tock-themes.host.settings_module kcm_ticktock_look)
+endif()
+
+# System Settings → Tick-Tock → Pies.
+if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_pies)
+    ecm_add_test(settings_pies_test.cpp
+        TEST_NAME tick-tock-themes.host.settings_pies
+        LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.settings_pies PRIVATE
+        PIES_KCM="$<TARGET_FILE:kcm_ticktock_pies>"
+        STUB_MENUS_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-contextmenusettings.kcfg"
+        STUB_HOME_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-homesettings.kcfg"
+        STUB_PIE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-pie.kcfg")
+    set_tests_properties(tick-tock-themes.host.settings_pies PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_dependencies(tick-tock-themes.host.settings_pies kcm_ticktock_pies)
+endif()
+
+# System Settings → Tick-Tock → The Timepiece.
+if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_timepiece)
+    ecm_add_test(settings_timepiece_test.cpp
+        TEST_NAME tick-tock-themes.host.settings_timepiece
+        LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.settings_timepiece PRIVATE
+        TIMEPIECE_KCM="$<TARGET_FILE:kcm_ticktock_timepiece>"
+        STUB_TIMEPIECE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-timepiecesettings.kcfg")
+    set_tests_properties(tick-tock-themes.host.settings_timepiece PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_dependencies(tick-tock-themes.host.settings_timepiece kcm_ticktock_timepiece)
+endif()
+
+# System Settings → Tick-Tock → Notifications and → The Table.
+if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_notifications AND TARGET kcm_ticktock_table)
+    ecm_add_test(settings_small_modules_test.cpp
+        TEST_NAME tick-tock-themes.host.settings_small_modules
+        LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.settings_small_modules PRIVATE
+        NOTIFICATIONS_KCM="$<TARGET_FILE:kcm_ticktock_notifications>"
+        TABLE_KCM="$<TARGET_FILE:kcm_ticktock_table>"
+        STUB_NOTIFICATIONS_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-notificationssettings.kcfg"
+        STUB_TABLE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-table.kcfg")
+    set_tests_properties(tick-tock-themes.host.settings_small_modules PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_dependencies(tick-tock-themes.host.settings_small_modules kcm_ticktock_notifications kcm_ticktock_table)
+endif()

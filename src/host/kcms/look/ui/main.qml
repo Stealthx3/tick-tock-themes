@@ -1,0 +1,200 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// System Settings → Tick-Tock → Look and Sound. Every value is written through
+// its owner's installed schema (kcm.settings(<schema>), docs/settings-map.md).
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+
+KCM.SimpleKCM {
+    id: root
+
+    readonly property var themes: kcm.settings("ticktock-themes.kcfg")
+
+    /// Who owns each schema, for the note when one is not installed.
+    readonly property var componentNames: ({
+        "ticktock-pie.kcfg": i18n("the pie engine"),
+        "controlssettings.kcfg": i18n("the controls"),
+        "timepiecesettings.kcfg": i18n("the Timepiece"),
+        "windowssettings.kcfg": i18n("windows")
+    })
+
+    /// The speed steps (shell settings list, "Animation speed").
+    readonly property var stepNames: ["off", "faster", "fast", "standard", "slow", "slower"]
+    readonly property var stepLabels: [i18n("Off"), i18n("Faster"), i18n("Fast"), i18n("Standard"), i18n("Slow"), i18n("Slower")]
+
+    /// Every effect with its own speed, by owner (shell settings list,
+    /// "Animation speed"); a row shows when its owner's schema is installed.
+    readonly property var effects: [
+        { schema: "ticktock-pie.kcfg", entry: "OpeningSpeed", label: i18n("Pie opening") },
+        { schema: "ticktock-pie.kcfg", entry: "ClosingSpeed", label: i18n("Pie closing") },
+        { schema: "ticktock-pie.kcfg", entry: "AimHighlightSpeed", label: i18n("Aim highlight") },
+        { schema: "ticktock-pie.kcfg", entry: "HubLabelSpeed", label: i18n("Hub label") },
+        { schema: "ticktock-pie.kcfg", entry: "SwapSpeed", label: i18n("Home and context swap") },
+        { schema: "ticktock-pie.kcfg", entry: "SubmenuSpeed", label: i18n("Child rings and node chains") },
+        { schema: "ticktock-pie.kcfg", entry: "ZoomSpeed", label: i18n("Pie zoom") },
+        { schema: "controlssettings.kcfg", entry: "ControlsSpeed", label: i18n("Controls") },
+        { schema: "timepiecesettings.kcfg", entry: "TimepieceSpeed", label: i18n("The Timepiece") },
+        { schema: "windowssettings.kcfg", entry: "OverviewSpeed", label: i18n("Window overview") },
+        { schema: "windowssettings.kcfg", entry: "CardFlipSpeed", label: i18n("Alt+Tab card flip") }
+    ]
+
+    /// The feedback events with a level of their own (the theme format's).
+    readonly property var levels: [
+        { entry: "OpenLevel", label: i18n("Opening a pie") },
+        { entry: "AimLevel", label: i18n("Aiming across slices") },
+        { entry: "SelectLevel", label: i18n("Selecting") },
+        { entry: "BackLevel", label: i18n("Going back") },
+        { entry: "CancelLevel", label: i18n("Cancelling") },
+        { entry: "SubmenuLevel", label: i18n("Opening a submenu") },
+        { entry: "DetentLevel", label: i18n("Dial steps") },
+        { entry: "NotchLevel", label: i18n("Detent stops") },
+        { entry: "FlipLevel", label: i18n("Turning a switch on") },
+        { entry: "FlipOffLevel", label: i18n("Turning a switch off") },
+        { entry: "NotificationArriveLevel", label: i18n("Notifications") }
+    ]
+
+    // A per-effect speed: "Same as all effects", then the six steps. Owners
+    // store it as a string ("" is the same as all effects) or as an Enum whose
+    // first choice is "all".
+    function effectIndex(e) {
+        const s = kcm.settings(e.schema);
+        const v = s[e.entry];
+        if (kcm.choices(e.schema, e.entry).length > 0)
+            return v;
+        const i = root.stepNames.indexOf(String(v).toLowerCase());
+        return i < 0 ? 0 : i + 1;
+    }
+    function setEffect(e, index) {
+        const s = kcm.settings(e.schema);
+        if (kcm.choices(e.schema, e.entry).length > 0)
+            s[e.entry] = index;
+        else
+            s[e.entry] = index === 0 ? "" : root.stepNames[index - 1];
+    }
+
+    ColumnLayout {
+        spacing: Kirigami.Units.largeSpacing
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: kcm.missingSchemas.length > 0
+            type: Kirigami.MessageType.Information
+            text: i18n("Some Tick-Tock components are not installed, so their settings are not shown: %1",
+                        kcm.missingSchemas.map(s => root.componentNames[s] ?? s).join(", "))
+        }
+
+        Kirigami.FormLayout {
+            Layout.fillWidth: true
+
+            // ---- Theme ----
+            Kirigami.Separator {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18n("Theme")
+            }
+            QQC2.Button {
+                Kirigami.FormData.label: i18n("Global theme:")
+                text: i18n("Choose in Global Theme…")
+                icon.name: "preferences-desktop-theme-global"
+                onClicked: KCM.KCMLauncher.openSystemSettings("kcm_lookandfeel")
+            }
+            QQC2.RadioButton {
+                Kirigami.FormData.label: i18n("Pies follow:")
+                text: i18n("Tick-Tock's theme (Ember)")
+                checked: root.themes.Source === 0
+                onToggled: if (checked) root.themes.Source = 0
+            }
+            QQC2.RadioButton {
+                text: i18n("The Plasma theme")
+                checked: root.themes.Source === 1
+                onToggled: if (checked) root.themes.Source = 1
+            }
+
+            // ---- Sound ----
+            Kirigami.Separator {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18n("Sound")
+            }
+            QQC2.Switch {
+                Kirigami.FormData.label: i18n("Theme sounds:")
+                text: checked ? i18n("On") : i18n("Off")
+                checked: root.themes.ThemeSounds === 0
+                onToggled: root.themes.ThemeSounds = checked ? 0 : 1
+            }
+            QQC2.Button {
+                Kirigami.FormData.label: i18n("System sounds:")
+                text: i18n("Choose in System Sounds…")
+                icon.name: "preferences-desktop-sound"
+                onClicked: KCM.KCMLauncher.openSystemSettings("kcm_soundtheme")
+            }
+            LevelSlider {
+                Kirigami.FormData.label: i18n("Feedback volume:")
+                settings: root.themes
+                entry: "FeedbackVolume"
+            }
+            LevelSlider {
+                Kirigami.FormData.label: i18n("Ambiance volume:")
+                settings: root.themes
+                entry: "AmbianceVolume"
+            }
+            QQC2.CheckBox {
+                id: showLevels
+                Kirigami.FormData.label: i18n("Each sound:")
+                text: i18n("Show a level for each sound")
+            }
+            Repeater {
+                model: showLevels.checked ? root.levels : []
+                delegate: LevelSlider {
+                    required property var modelData
+                    Kirigami.FormData.label: modelData.label + ":"
+                    settings: root.themes
+                    entry: modelData.entry
+                }
+            }
+
+            // ---- Animation speed ----
+            Kirigami.Separator {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18n("Animation speed")
+            }
+            QQC2.ComboBox {
+                Kirigami.FormData.label: i18n("All effects:")
+                implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+                model: root.stepLabels
+                currentIndex: root.themes.AllEffects
+                onActivated: index => root.themes.AllEffects = index
+            }
+            Repeater {
+                model: root.effects.filter(e => kcm.has(e.schema, e.entry))
+                delegate: QQC2.ComboBox {
+                    required property var modelData
+                    implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+                    Kirigami.FormData.label: modelData.label + ":"
+                    model: [i18n("Same as all effects")].concat(root.stepLabels)
+                    currentIndex: root.effectIndex(modelData)
+                    onActivated: index => root.setEffect(modelData, index)
+                }
+            }
+        }
+    }
+
+    component LevelSlider: RowLayout {
+        property var settings
+        property string entry
+        QQC2.Slider {
+            id: slider
+            from: 0
+            to: 1
+            stepSize: 0.05
+            value: parent.settings[parent.entry]
+            onMoved: parent.settings[parent.entry] = value
+        }
+        QQC2.Label {
+            text: i18nc("a sound level", "%1%", Math.round(slider.value * 100))
+        }
+    }
+}

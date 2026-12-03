@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "Tick-Tock's theme source, sounds and animation speed",
+        "Icon": "preferences-desktop-theme-global",
+        "Name": "Look and Sound"
+    },
+    "X-KDE-Keywords": "tick-tock,theme,ember,sound,volume,animation,speed,motion",
+    "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-Weight": 10
+}

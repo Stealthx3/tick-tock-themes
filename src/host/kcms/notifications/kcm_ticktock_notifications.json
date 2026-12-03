@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "How long notifications stay, and Do not disturb",
+        "Icon": "preferences-desktop-notification",
+        "Name": "Notifications"
+    },
+    "X-KDE-Keywords": "tick-tock,notifications,hide delay,do not disturb,bead,pill",
+    "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-Weight": 40
+}

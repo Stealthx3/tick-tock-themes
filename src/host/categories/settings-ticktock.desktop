@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Tick-Tock's category in System Settings (maintainer, 2026-12-02: every
+# Tick-Tock setting in System Settings modules, in one Tick-Tock category).
+# The icon is a PLACEHOLDER: the artbook draws no Tick-Tock icon.
+[Desktop Entry]
+Type=Service
+X-KDE-System-Settings-Category=ticktock
+X-KDE-System-Settings-Parent-Category=
+X-KDE-Weight=200
+Icon=preferences-desktop
+Name=Tick-Tock
+Comment=The pie-driven shell's own settings

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: Tick-Tock contributors
+SPDX-License-Identifier: GPL-2.0-or-later
+
+A stand-in for tick-tock-context-pies' installed schema in the settings
+module test (the same entries).
+-->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name="ticktockrc"/>
+  <group name="ContextMenus">
+    <entry name="Style" type="Enum">
+      <choices>
+        <choice name="pie"/>
+        <choice name="list"/>
+      </choices>
+      <default>pie</default>
+    </entry>
+    <entry name="ListApps" type="StringList">
+    </entry>
+  </group>
+</kcfg>

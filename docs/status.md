@@ -29,6 +29,56 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 
 Test: `core.home_layout`.
 
+## Settings: System Settings → Tick-Tock → Notifications and → The Table (2026-12-02, in review)
+
+- **Notifications** (`kcm_ticktock_notifications`): the hide delay, with the settings list's eight choices (3 to 30 seconds, 1 minute, until dismissed), and Do not disturb, through tick-tock-notifications' schema. Per-app rules (`[Notifications][Applications][<app>]`, a subgroup) and Do not disturb hours (no key yet) come later.
+- **The Table** (`kcm_ticktock_table`): a wallpaper for each virtual desktop, through tick-tock-table's schema, with links to KDE's Virtual Desktops and Display Configuration.
+
+Test: `host.settings_small_modules`.
+
+## Settings: System Settings → Tick-Tock → The Timepiece (2026-12-02, in review)
+
+`kcm_ticktock_timepiece`: the Tray pie's settings, which stay as quick controls (maintainer, 2026-12-02, Q8), also in System Settings, through tick-tock-timepiece's schema:
+- the placement (rule 4.8's ten) and the drag modifier (Meta or Alt);
+- the clock face (rule 4.3's five);
+- the status glyphs that always show (rule 4.12; tray apps' keys in the list are kept).
+
+The schema stores these as strings, so the page lists the names, mirroring the Timepiece's `placement.cpp` and `tray.cpp`. Tray app visibility (per-app subgroups) stays in the Timepiece's Configure… window. Order and Size have no keys yet.
+
+Test: `host.settings_timepiece`.
+
+## Settings: System Settings → Tick-Tock → Pies (2026-12-02, in review)
+
+`kcm_ticktock_pies`, the second module:
+- **Context menus:** pies, or the classic list in every app (`[ContextMenus] Style`); and, with pies, the apps that keep the classic list (`ListApps`), picked from the installed applications (KService).
+- **Pie sizes:** how many pies have a remembered size, and "Forget remembered sizes". `[Pie][Zoom]` is a subgroup, deleted with KConfigGroup on Apply; the rest of `[Pie]` stays.
+- **Home pie:** "Restore the default slices" (`[Home] Slices` back to its schema's default, not written), shown once home-search's schema has `Slices`.
+
+The base module gains `resetToDefault(schema, entry)`. Each section shows when its owner's schema is installed. "Edit home pie…" waits for the decision on where the edit mode is entered.
+
+Test: `host.settings_pies`.
+
+## Settings: System Settings → Tick-Tock → Look and Sound (2026-12-02, in review)
+
+**Decided (maintainer, 2026-12-02):** every Tick-Tock setting lives in System Settings modules, in one Tick-Tock category, reusing KDE's own modules where they cover a setting, with the pies as shortcuts. Further answers: modules may write other components' groups through their installed `.kcfg`; release 1's theme is Ember plus any installed global theme (Signal and packs wait); the home pie's edit mode is accepted as a placeholder; Context may leave 3 o'clock; exit check 6.4 leaves out XR, watch, TV, the video pie and Proposed items.
+
+The first module, built in a new host layer (`src/host`, KCMUtils; with `TICKTOCK_BUILD_HOST`):
+- **The Tick-Tock category** (`share/systemsettings/categories/settings-ticktock.desktop`, icon PLACEHOLDER).
+- **`TickTockSettingsModule`**, the base of every Tick-Tock module. It loads each owner's installed schema with KConfigLoader and hands QML a `KConfigPropertyMap` per schema, so Apply, Defaults and the saved state work as in any KDE module. `[Animation] AllEffects` is written only through themes' schema, even where another schema declares it.
+- **Look and Sound** (`kcm_ticktock_look`):
+  - which theme the pies follow, with a link to KDE's Global Theme;
+  - theme sounds on or off, with a link to KDE's System Sounds;
+  - feedback and ambiance volume, and a level per sound;
+  - All effects and every installed component's own effect speeds. A component whose schema isn't installed is named in a note.
+
+Test: `host.settings_module` drives the module as System Settings does:
+- a change reaches `ticktockrc` only on Apply;
+- the shared speed stays themes';
+- Defaults restores the schema's values;
+- the page loads (`TICKTOCK_THEMES_SNAPSHOT_DIR` saves a picture of it).
+
+Next: the Pies, Input and Accessibility modules, the Home → Settings → Shell entry point (tick-tock-home-search), and the home pie's edit mode.
+
 ## Settings: SettingBinding, a ticktockrc key as a control binding (2026-12-02, in review)
 
 `SettingBinding` (QML, `org.ticktock.themes`) is a control binding in tick-tock-controls' by-name shape (`docs/bindings.md`) for one `ticktockrc` key. It works through the owner's installed schema: `schema` (a file name in the kcfg folder), `group` (subgroups as `A][B`) and `key`.
