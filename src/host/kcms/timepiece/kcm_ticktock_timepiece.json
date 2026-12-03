@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "Where the Timepiece sits, its clock face and the status icons it always shows",
+        "Icon": "preferences-system-time",
+        "Name": "The Timepiece"
+    },
+    "X-KDE-Keywords": "tick-tock,timepiece,clock,face,placement,tray,status,icons",
+    "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-Weight": 30
+}

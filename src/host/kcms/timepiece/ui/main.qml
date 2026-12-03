@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// System Settings → Tick-Tock → The Timepiece. The Tray pie's Move, Clock
+// face and Always show set the same keys (rule 4.15); they stay as quick
+// controls (maintainer, 2026-12-02).
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+
+KCM.SimpleKCM {
+    id: root
+
+    readonly property var timepiece: kcm.settings("timepiecesettings.kcfg")
+    readonly property bool installed: kcm.has("timepiecesettings.kcfg", "Placement")
+
+    // The schema stores these as strings; the names mirror tick-tock-timepiece
+    // (src/core/placement.cpp: rule 4.8's ten placements; src/core/tray.cpp:
+    // rule 4.3's faces; Timepiece.qml's status glyphs, rule 4.12).
+    readonly property var placements: [
+        { id: "bottom-center", label: i18n("Bottom, centered") },
+        { id: "bottom-left", label: i18n("Bottom, left") },
+        { id: "bottom-right", label: i18n("Bottom, right") },
+        { id: "top-center", label: i18n("Top, centered") },
+        { id: "top-left", label: i18n("Top, left") },
+        { id: "top-right", label: i18n("Top, right") },
+        { id: "left-top", label: i18n("Left edge, top") },
+        { id: "left-bottom", label: i18n("Left edge, bottom") },
+        { id: "right-top", label: i18n("Right edge, top") },
+        { id: "right-bottom", label: i18n("Right edge, bottom") }
+    ]
+    readonly property var faces: [
+        { id: "minimal", label: i18n("Minimal") },
+        { id: "classic", label: i18n("Classic") },
+        { id: "detailed", label: i18n("Detailed") },
+        { id: "digital", label: i18n("Digital") },
+        { id: "wide-digital", label: i18n("Wide digital") }
+    ]
+    readonly property var glyphs: [
+        { id: "volume", label: i18n("Volume") },
+        { id: "microphone", label: i18n("Microphone") },
+        { id: "network", label: i18n("Network") },
+        { id: "vpn", label: i18n("VPN") },
+        { id: "battery", label: i18n("Battery") }
+    ]
+
+    function indexOf(list, id) {
+        return Math.max(0, list.findIndex(e => e.id === id));
+    }
+
+    ColumnLayout {
+        spacing: Kirigami.Units.largeSpacing
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: !root.installed
+            type: Kirigami.MessageType.Information
+            text: i18n("The Timepiece is not installed, so its settings are not shown.")
+        }
+
+        Kirigami.FormLayout {
+            Layout.fillWidth: true
+            visible: root.installed
+
+            QQC2.ComboBox {
+                Kirigami.FormData.label: i18n("Placement:")
+                model: root.placements.map(p => p.label)
+                implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+                currentIndex: root.installed ? root.indexOf(root.placements, root.timepiece.Placement) : 0
+                onActivated: index => root.timepiece.Placement = root.placements[index].id
+            }
+            QQC2.Label {
+                text: i18n("You can also drag the Timepiece, or use Move in its Tray pie.")
+                opacity: 0.7
+            }
+            QQC2.RadioButton {
+                Kirigami.FormData.label: i18n("Drag it with:")
+                text: i18nc("a modifier key", "Meta")
+                checked: root.installed && root.timepiece.MoveModifier !== "alt"
+                onToggled: if (checked) root.timepiece.MoveModifier = "meta"
+            }
+            QQC2.RadioButton {
+                text: i18nc("a modifier key", "Alt")
+                checked: root.installed && root.timepiece.MoveModifier === "alt"
+                onToggled: if (checked) root.timepiece.MoveModifier = "alt"
+            }
+
+            QQC2.ComboBox {
+                Kirigami.FormData.label: i18n("Clock face:")
+                model: root.faces.map(f => f.label)
+                currentIndex: root.installed ? root.indexOf(root.faces, root.timepiece.Face) : 0
+                onActivated: index => root.timepiece.Face = root.faces[index].id
+            }
+
+            Repeater {
+                model: root.glyphs
+                delegate: QQC2.CheckBox {
+                    required property var modelData
+                    required property int index
+                    Kirigami.FormData.label: index === 0 ? i18n("Always show:") : ""
+                    text: modelData.label
+                    checked: root.installed && root.timepiece.AlwaysShow.indexOf(modelData.id) >= 0
+                    // Other entries (tray apps' keys) are kept as they are.
+                    onToggled: {
+                        const now = root.timepiece.AlwaysShow.filter(id => id !== modelData.id);
+                        root.timepiece.AlwaysShow = checked ? now.concat([modelData.id]) : now;
+                    }
+                }
+            }
+            QQC2.Label {
+                text: i18n("Other icons show only when they are off, in use or need attention. Tray apps are set from Configure… in the Tray pie.")
+                opacity: 0.7
+                wrapMode: Text.Wrap
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+            }
+        }
+    }
+}
