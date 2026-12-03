@@ -17,12 +17,13 @@ endif()
 find_package(KF6Config ${KF_MIN_VERSION} REQUIRED)
 find_package(KF6CoreAddons ${KF_MIN_VERSION} REQUIRED)
 find_package(KF6I18n ${KF_MIN_VERSION} REQUIRED)
+find_package(KF6Service ${KF_MIN_VERSION} REQUIRED)
 
 # The base of every module: each owner's installed schema, as property maps.
 add_library(TickTockSettingsModule STATIC settingsmodule.cpp settingsmodule.h)
 set_target_properties(TickTockSettingsModule PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(TickTockSettingsModule PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(TickTockSettingsModule PUBLIC KF6::KCMUtilsQuick KF6::ConfigCore KF6::ConfigGui KF6::ConfigQml)
+target_link_libraries(TickTockSettingsModule PUBLIC KF6::KCMUtilsQuick KF6::ConfigCore KF6::ConfigGui KF6::ConfigQml PRIVATE KF6::Service)
 
 add_subdirectory(kcms/look)
 add_subdirectory(kcms/pies)

@@ -4,7 +4,9 @@
 #include "settingsmodule.h"
 
 #include <KConfigLoader>
+#include <KApplicationTrader>
 #include <KConfigPropertyMap>
+#include <KService>
 #include <KCoreConfigSkeleton>
 #include <KSharedConfig>
 #include <QFile>
@@ -105,6 +107,29 @@ void TickTockSettingsModule::resetToDefault(const QString &schema, const QString
     item->setDefault();
     refreshMaps();
     settingsChanged();
+}
+
+QVariantList TickTockSettingsModule::applications() const
+{
+    QVariantList apps;
+    const KService::List services = KApplicationTrader::query([](const KService::Ptr &s) {
+        return !s->noDisplay();
+    });
+    for (const KService::Ptr &s : services) {
+        QString id = s->desktopEntryName();
+        apps << QVariantMap{{QStringLiteral("id"), id}, {QStringLiteral("name"), s->name()}, {QStringLiteral("icon"), s->icon()}};
+    }
+    std::sort(apps.begin(), apps.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap().value(QStringLiteral("name")).toString().localeAwareCompare(b.toMap().value(QStringLiteral("name")).toString()) < 0;
+    });
+    return apps;
+}
+QVariantMap TickTockSettingsModule::application(const QString &id) const
+{
+    const KService::Ptr s = KService::serviceByDesktopName(id);
+    if (!s)
+        return {};
+    return {{QStringLiteral("id"), id}, {QStringLiteral("name"), s->name()}, {QStringLiteral("icon"), s->icon()}};
 }
 
 void TickTockSettingsModule::refreshMaps()

@@ -61,6 +61,44 @@ KCM.SimpleKCM {
                 checked: root.installed && root.notifications.DoNotDisturb
                 onToggled: root.notifications.DoNotDisturb = checked
             }
+
+            // An app's own delay (rule 6.2: "an override per app").
+            ColumnLayout {
+                Kirigami.FormData.label: i18n("Per app:")
+                Repeater {
+                    model: kcm.appDelays
+                    delegate: RowLayout {
+                        id: row
+                        required property var modelData
+                        readonly property string appName: kcm.application(modelData.id).name ?? modelData.id
+                        QQC2.Label { text: row.appName }
+                        QQC2.ComboBox {
+                            model: root.delays.map(d => d.label)
+                            implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+                            currentIndex: Math.max(0, root.delays.findIndex(d => d.id === row.modelData.delay))
+                            onActivated: index => kcm.setAppDelay(row.modelData.id, root.delays[index].id)
+                        }
+                        QQC2.ToolButton {
+                            icon.name: "list-remove"
+                            display: QQC2.AbstractButton.IconOnly
+                            text: i18n("Use the general delay for %1", row.appName)
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: hovered
+                            onClicked: kcm.setAppDelay(row.modelData.id, "")
+                        }
+                    }
+                }
+                QQC2.ComboBox {
+                    readonly property var apps: root.installed ? kcm.applications().filter(a => !kcm.appDelays.some(d => d.id === a.id)) : []
+                    model: [i18n("Add an app…")].concat(apps.map(a => a.name))
+                    implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+                    onActivated: index => {
+                        if (index > 0)
+                            kcm.setAppDelay(apps[index - 1].id, String(root.notifications.HideDelay));
+                        currentIndex = 0;
+                    }
+                }
+            }
         }
     }
 }

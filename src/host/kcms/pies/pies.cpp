@@ -9,12 +9,9 @@
 
 #include "settingsmodule.h"
 
-#include <KApplicationTrader>
 #include <KConfigGroup>
 #include <KPluginFactory>
-#include <KService>
 #include <KSharedConfig>
-#include <QVariantMap>
 
 class PiesModule : public TickTockSettingsModule
 {
@@ -48,32 +45,6 @@ public:
         m_forgetZooms = forget;
         Q_EMIT zoomsChanged();
         settingsChanged();
-    }
-
-    /// The installed applications, for the classic-list picker: id (the
-    /// desktop id without ".desktop"), name and icon, by name.
-    Q_INVOKABLE QVariantList applications() const
-    {
-        QVariantList apps;
-        const KService::List services = KApplicationTrader::query([](const KService::Ptr &s) {
-            return !s->noDisplay();
-        });
-        for (const KService::Ptr &s : services) {
-            QString id = s->desktopEntryName();
-            apps << QVariantMap{{QStringLiteral("id"), id}, {QStringLiteral("name"), s->name()}, {QStringLiteral("icon"), s->icon()}};
-        }
-        std::sort(apps.begin(), apps.end(), [](const QVariant &a, const QVariant &b) {
-            return a.toMap().value(QStringLiteral("name")).toString().localeAwareCompare(b.toMap().value(QStringLiteral("name")).toString()) < 0;
-        });
-        return apps;
-    }
-    /// An application's name and icon by id, for the list ({} when unknown).
-    Q_INVOKABLE QVariantMap application(const QString &id) const
-    {
-        const KService::Ptr s = KService::serviceByDesktopName(id);
-        if (!s)
-            return {};
-        return {{QStringLiteral("id"), id}, {QStringLiteral("name"), s->name()}, {QStringLiteral("icon"), s->icon()}};
     }
 
     void load() override

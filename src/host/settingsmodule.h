@@ -22,6 +22,7 @@
 #include <KQuickManagedConfigModule>
 #include <QHash>
 #include <QStringList>
+#include <QVariantMap>
 
 class KConfigLoader;
 class KConfigPropertyMap;
@@ -46,6 +47,12 @@ public:
     Q_INVOKABLE QStringList choices(const QString &schema, const QString &entry) const;
     /// Sets one entry back to its schema's default (saved on Apply).
     Q_INVOKABLE void resetToDefault(const QString &schema, const QString &entry);
+
+    /// The installed applications, for per-app pickers: id (the desktop id
+    /// without ".desktop"), name and icon, by name.
+    Q_INVOKABLE QVariantList applications() const;
+    /// An application's name and icon by id ({} when unknown).
+    Q_INVOKABLE QVariantMap application(const QString &id) const;
 
     void load() override;
     void defaults() override;
