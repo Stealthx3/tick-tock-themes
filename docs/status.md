@@ -20,7 +20,7 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 
 ## Notification speeds in Look and Sound (2026-12-04, in review)
 
-`[Notifications] NotificationSpeed` and `RecallSpeed` (tick-tock-notifications#29) are with the other effect speeds. **Fixed:** Look and Sound loaded other components' whole schemas, so its Defaults button would have reset settings it does not show (the Timepiece's placement, the notification hide delay). It now loads only their speed entries.
+`[Notifications] NotificationSpeed` and `RecallSpeed` (tick-tock-notifications#29) are with the other effect speeds. **Fixed:** Look and Sound loaded other components' whole schemas, so its Defaults button would have reset settings it does not show (the Timepiece's placement, the notification hide delay). It now loads only their speed entries, and the component pages leave the speeds alone for the same reason.
 
 ## Do not disturb hours and zoom inputs (2026-12-04, in review)
 

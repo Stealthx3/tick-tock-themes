@@ -58,7 +58,10 @@ TickTockSettingsModule::TickTockSettingsModule(QObject *parent, const KPluginMet
         const auto items = l.loader->items();
         for (KConfigSkeletonItem *item : items) {
             if ((schema != ThemesSchema && item->group() == QLatin1String("Animation")) || subgroups.contains(item->group())
-                || (speedsOnly.contains(schema) && !item->name().endsWith(QLatin1String("Speed"))))
+                // Speeds belong to the one page that shows them (Look and Sound,
+                // which names its schemas in speedsOnly); elsewhere they are
+                // left alone.
+                || (schema != ThemesSchema && speedsOnly.contains(schema) != item->name().endsWith(QLatin1String("Speed"))))
                 l.loader->removeItem(item->name());
         }
         registerSettings(l.loader);

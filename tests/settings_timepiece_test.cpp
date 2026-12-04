@@ -54,6 +54,7 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(m_module, "settings", Q_RETURN_ARG(QObject *, t), Q_ARG(QString, QStringLiteral("timepiecesettings.kcfg")));
         QVERIFY(t);
         QCOMPARE(t->property("Placement").toString(), QStringLiteral("bottom-center"));
+        QVERIFY(!t->property("TimepieceSpeed").isValid()); // set in Look and Sound only
         t->setProperty("Placement", QStringLiteral("right-top"));
         t->setProperty("Face", QStringLiteral("wide-digital"));
         t->setProperty("AlwaysShow", QStringList({QStringLiteral("volume"), QStringLiteral("battery")}));
