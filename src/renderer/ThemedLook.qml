@@ -386,9 +386,14 @@ Item {
             readonly property bool firstLevel: levelIndex === 0
             readonly property int sliceCount: lv ? lv.slices.length : 0
             readonly property bool elsewhere: !ghost && look.drawnElsewhere(lv)
+            /// A child ring drawn as a short arc outside its slice (engine
+            /// form Arc, PieController.Arc; plates p. 20 and desktop-1).
+            readonly property bool isArc: lv !== null && lv.form === 6
             /// The outermost level carries the disc's rim and ticks: every pie
-            /// of a chain, and the newest of concentric rings.
-            readonly property bool outerFrame: look.controller.mode === PieController.NodeChain || ghost || (lv !== null && lv.newest)
+            /// of a chain, and the newest of concentric rings; an arc carries
+            /// none, so the pie it hangs on keeps them.
+            readonly property bool outerFrame: look.controller.mode === PieController.NodeChain || ghost
+                || (lv !== null && !isArc && (lv.newest || (look.shown[levelIndex + 1] ?? null)?.form === 6))
             readonly property real cx: lv ? lv.x : 0
             readonly property real cy: lv ? lv.y : 0
             readonly property real radiusR: lv ? lv.radius : 0
