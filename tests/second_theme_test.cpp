@@ -546,6 +546,38 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // A slice label breaks between words only.
+    void aLongWordIsNeverSplit()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QJsonObject doc = QJsonDocument::fromJson(root->property("menuJson").toString().toUtf8()).object();
+        QJsonObject menu = doc.value(QStringLiteral("menu")).toObject();
+        QJsonArray items = menu.value(QStringLiteral("items")).toArray();
+        QJsonObject first = items.at(0).toObject();
+        first.insert(QStringLiteral("label"), QStringLiteral("Wallpaperconfigurationsettings"));
+        first.remove(QStringLiteral("icon"));
+        items.replace(0, first);
+        menu.insert(QStringLiteral("items"), items);
+        doc.insert(QStringLiteral("menu"), menu);
+        root->setProperty("menuJson", QString::fromUtf8(QJsonDocument(doc).toJson()));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        auto *label = findItem(findItem(look, QStringLiteral("slice-0-0")), QStringLiteral("label"));
+        QVERIFY(label && label->isVisible());
+        QCOMPARE(label->property("lineCount").toInt(), 1);
+        QVERIFY(label->property("contentWidth").toDouble() <= label->width() + 0.5);
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // Ember's slice icons (docs/icons.md): every tt-<key> resolves from the
     // hicolor theme, renders, and is monochrome, so the look can tint it.
     void emberIconsResolve()
