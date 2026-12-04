@@ -49,7 +49,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Controls | tick-tock-controls | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Controls] ControlsSpeed` | Built (shown when installed) |
 | The Timepiece | tick-tock-timepiece | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Timepiece] TimepieceSpeed` | Built (shown when installed) |
 | Window overview, Alt+Tab card flip | tick-tock-windows | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Windows] OverviewSpeed`, `CardFlipSpeed` | Built (shown when installed) |
-| Notifications, recall list | tick-tock-notifications | the same | none yet | Missing |
+| Notifications, recall list | tick-tock-notifications | System Settings → Tick-Tock → Look and Sound | `[Notifications] NotificationSpeed`, `RecallSpeed` | Built |
 | Widget overlay, wallpaper change | tick-tock-table | the same | none yet | Missing |
 | Window tiling, virtual desktop switch | tick-tock-windows | the same | none yet | Missing |
 | Video pie peek, XR clusters | | | | Not release 1 |

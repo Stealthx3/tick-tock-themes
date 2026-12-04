@@ -20,7 +20,8 @@ KCM.SimpleKCM {
         "ticktock-pie.kcfg": i18n("the pie engine"),
         "controlssettings.kcfg": i18n("the controls"),
         "timepiecesettings.kcfg": i18n("the Timepiece"),
-        "windowssettings.kcfg": i18n("windows")
+        "windowssettings.kcfg": i18n("windows"),
+        "notificationssettings.kcfg": i18n("notifications")
     })
 
     /// The speed steps (shell settings list, "Animation speed").
@@ -40,7 +41,9 @@ KCM.SimpleKCM {
         { schema: "controlssettings.kcfg", entry: "ControlsSpeed", label: i18n("Controls") },
         { schema: "timepiecesettings.kcfg", entry: "TimepieceSpeed", label: i18n("The Timepiece") },
         { schema: "windowssettings.kcfg", entry: "OverviewSpeed", label: i18n("Window overview") },
-        { schema: "windowssettings.kcfg", entry: "CardFlipSpeed", label: i18n("Alt+Tab card flip") }
+        { schema: "windowssettings.kcfg", entry: "CardFlipSpeed", label: i18n("Alt+Tab card flip") },
+        { schema: "notificationssettings.kcfg", entry: "NotificationSpeed", label: i18n("Notifications") },
+        { schema: "notificationssettings.kcfg", entry: "RecallSpeed", label: i18n("Recall list") }
     ]
 
     /// The feedback events with a level of their own (the theme format's).

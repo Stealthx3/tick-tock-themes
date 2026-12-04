@@ -46,6 +46,7 @@ private Q_SLOTS:
         // Installed schemas: themes' own and a stand-in for the pie engine's.
         QVERIFY(QDir().mkpath(m_data.filePath(QStringLiteral("config.kcfg"))));
         QVERIFY(QFile::copy(QStringLiteral(THEMES_KCFG), m_data.filePath(QStringLiteral("config.kcfg/ticktock-themes.kcfg"))));
+        QVERIFY(QFile::copy(QStringLiteral(STUB_NOTIFICATIONS_KCFG), m_data.filePath(QStringLiteral("config.kcfg/notificationssettings.kcfg"))));
         QVERIFY(QFile::copy(QStringLiteral(STUB_PIE_KCFG), m_data.filePath(QStringLiteral("config.kcfg/ticktock-pie.kcfg"))));
         qputenv("XDG_DATA_DIRS", m_data.path().toLocal8Bit());
 
@@ -95,6 +96,18 @@ private Q_SLOTS:
         QVERIFY(!pie->property("Home").isValid());
         QVERIFY2(!rc().contains("[Zoom]"), rc().constData());
         QVERIFY2(rc().contains("[Pie]") && rc().contains("OpeningSpeed=faster"), rc().constData());
+    }
+
+    void notificationSpeeds()
+    {
+        QObject *n = settings(QStringLiteral("notificationssettings.kcfg"));
+        QVERIFY(n);
+        n->setProperty("RecallSpeed", QStringLiteral("slow"));
+        m_module->save();
+        QVERIFY2(rc().contains("[Notifications]") && rc().contains("RecallSpeed=slow"), rc().constData());
+        // Only the speeds of other components are here: Defaults and Apply
+        // cannot reset their other settings.
+        QVERIFY(!n->property("HideDelay").isValid());
     }
 
     void defaultsAreTheSchemas()
