@@ -39,7 +39,7 @@ Item {
         if (!c.open)
             return "";
         const name = c.backAimed ? qsTr("Back to %1").arg(c.hubLabel) : c.hubLabel;
-        return c.hubDescription ? name + ", " + c.hubDescription : name;
+        return c.hubAccessibleDescription ? name + ", " + c.hubAccessibleDescription : name;
     }
     onSpokenAimChanged: if (spokenAim !== "") Accessible.announce(spokenAim)
 
@@ -416,7 +416,7 @@ Item {
             // tick-tock-controls are not read out.
             Accessible.role: Accessible.PopupMenu
             Accessible.name: lv ? (lv.label ?? "") : ""
-            Accessible.description: lv ? (lv.description ?? "") : ""
+            Accessible.description: lv ? (lv.accessibleDescription ?? lv.description ?? "") : ""
             Accessible.ignored: ghost || asNode || elsewhere
             visible: lv !== null && presence > 0.001
             opacity: presence
@@ -780,7 +780,11 @@ Item {
                     // focused while aimed, disabled while dimmed (rule 2.30).
                     Accessible.role: s.back === true ? Accessible.Button : Accessible.MenuItem
                     Accessible.name: s.back === true ? qsTr("Back to %1").arg(s.label) : (s.label ?? "")
-                    Accessible.description: s.description ?? ""
+                    Accessible.description: s.accessibleDescription ?? s.description ?? ""
+                    // A gap (an empty slot that keeps every direction): nothing
+                    // is drawn or read.
+                    Accessible.ignored: s.gap === true
+                    visible: s.gap !== true
                     Accessible.checkable: s.flip === true
                     Accessible.checked: s.flip === true && s.checked === true
                     Accessible.selected: s.aimed === true
@@ -1134,7 +1138,9 @@ Item {
                         objectName: "row-" + level.levelIndex + "-" + index
                         Accessible.role: Accessible.MenuItem
                         Accessible.name: s.label ?? ""
-                        Accessible.description: s.description ?? ""
+                        Accessible.description: s.accessibleDescription ?? s.description ?? ""
+                        Accessible.ignored: s.gap === true
+                        opacity: s.gap === true ? 0 : (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35))
                         Accessible.checkable: s.flip === true
                         Accessible.checked: s.flip === true && s.checked === true
                         Accessible.selected: s.aimed === true
@@ -1145,7 +1151,6 @@ Item {
                         radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 0
                         color: s.aimed ? look.colors.accent : Qt.alpha(look.colors.surface, look.textureSpec.opacity)
                         border.color: look.colors.surfaceEdge
-                        opacity: s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)
                         Text {
                             anchors.fill: parent
                             anchors.leftMargin: 10

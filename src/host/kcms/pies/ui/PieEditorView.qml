@@ -7,6 +7,7 @@
 
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
@@ -60,7 +61,10 @@ ColumnLayout {
             Layout.preferredHeight: Kirigami.Units.gridUnit * 20
             Layout.alignment: Qt.AlignTop
             source: "PiePreview.qml"
-            onLoaded: item.menu = Qt.binding(() => view.editor.menu)
+            onLoaded: {
+                item.fan = Qt.binding(() => view.editor.fan);
+                item.menu = Qt.binding(() => view.editor.menu);
+            }
             QQC2.Label {
                 anchors.centerIn: parent
                 visible: parent.status === Loader.Error
@@ -146,10 +150,27 @@ ColumnLayout {
                 view.editor.replace(at, c.entry);
         }
 
-        QQC2.ComboBox {
-            id: choice
-            model: view.editor.choices.map(c => c.label)
+        ColumnLayout {
+            QQC2.ComboBox {
+                id: choice
+                Layout.fillWidth: true
+                model: view.editor.choices.map(c => c.label)
+            }
+            QQC2.Button {
+                visible: view.editor.acceptsFolders
+                text: i18n("Choose a folder…")
+                icon.name: "folder"
+                onClicked: {
+                    picker.close();
+                    folders.open();
+                }
+            }
         }
+    }
+
+    FolderDialog {
+        id: folders
+        onAccepted: view.editor.addFolder(picker.at, selectedFolder, !picker.adding)
     }
 
     component SliceButton: QQC2.ToolButton {
