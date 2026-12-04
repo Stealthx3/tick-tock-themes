@@ -403,4 +403,4 @@ Questions the design documents do not answer; each has a marked placeholder in c
 
 ## The close is reported to the host (2026-12-04, in review)
 
-`ThemedLook` declares `closeMs` and `closeDone()` for tick-tock-pie-engine pull request 57, so hosts keep the surface up until the close has played. Tested without that change; to be seen in a host once the engine pin includes it.
+`ThemedLook` declares `closeMs` and `closeDone()` for tick-tock-pie-engine pull request 57, so hosts keep the surface up until the close has played. The engine pin is now `e0f7397`, which includes it; the test checks that `PieView` waits for the look.

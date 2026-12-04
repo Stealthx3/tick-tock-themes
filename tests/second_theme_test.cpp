@@ -496,10 +496,21 @@ private Q_SLOTS:
         if (QTest::currentTestFailed())
             return;
         QVERIFY(look->property("closeMs").toInt() > 0);
+        auto *view = root->property("view").value<QQuickItem *>();
         QSignalSpy done(look, SIGNAL(closeDone()));
+        QSignalSpy finished(view, SIGNAL(closeFinished(int)));
         QMetaObject::invokeMethod(pie, "dismiss");
         QCOMPARE(done.count(), 0);
-        QTRY_COMPARE(done.count(), 1);
+        // PieView keeps the pie up while the look plays the close.
+        QVERIFY(view->property("closing").toBool());
+        QCOMPARE(finished.count(), 0);
+        if (qEnvironmentVariableIsSet("TT_CLOSE_FRAME")) {
+            QTest::qWait(look->property("closeMs").toInt() / 2);
+            window->grabWindow().save(qEnvironmentVariable("TT_CLOSE_FRAME"));
+        }
+        QTRY_COMPARE(finished.count(), 1);
+        QCOMPARE(done.count(), 1);
+        QVERIFY(!view->property("closing").toBool());
         QCOMPARE(look->property("shown").toList().size(), 0);
     }
 
