@@ -15,8 +15,9 @@
 # accessibleDescription (pull requests 45 and 43). Move it when the engine's
 # look contract or navigation changes. Now also child-ring arcs, hubAimed,
 # slice badges and hubTextX/Y (pull requests 51, 47, 54 and 56), and the host
-# waiting for the look's close (pull request 57).
-set(TICKTOCK_PIEENGINE_PIN "e0f739762bfef380cf2958b858e32d0a5f25779a")
+# waiting for the look's close (pull request 57), and a hub aimed only once
+# the pointer has left it and come back (pull request 59).
+set(TICKTOCK_PIEENGINE_PIN "f4e972de536c503801306257f8124eefff48dd94")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)
