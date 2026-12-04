@@ -18,6 +18,10 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Slice count badges and the hub's text position (2026-12-04, in review)
+
+`ThemedLook` draws a slice's `badge` (tick-tock-pie-engine#54) as a small accent pill on its rim and adds it to the spoken description, and centers the hub's text at the level's `hubTextX`/`hubTextY` (engine#56) when given. Both are inert until the engine sends those keys; no test until the pin moves.
+
 ## KWin's tiling preview in Ember (2026-12-04, in review)
 
 **Decided (maintainer, 2026-12-04):** the tiling preview is Ember's amber dashed outline: `widgets/translucentbackground.svg` in the Plasma style (the frame KWin's outline draws). Not yet seen in a live KWin session.
