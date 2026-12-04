@@ -22,6 +22,8 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 
 `ThemedLook` draws a slice's `badge` (tick-tock-pie-engine#54) as a small accent pill on its rim and adds it to the spoken description, and centers the hub's text at the level's `hubTextX`/`hubTextY` (engine#56) when given. Both are inert until the engine sends those keys; no test until the pin moves.
 
+**Update:** the engine pin is now `c21901e` (child-ring arcs, `hubAimed`, badges, `hubTextX`/`hubTextY`). The hub lights from the engine's `hubAimed`, and its texts and icon come from the engine. Badges and the fan's hub text have tests and were rendered with `render-state`.
+
 ## KWin's tiling preview in Ember (2026-12-04, in review)
 
 **Decided (maintainer, 2026-12-04):** the tiling preview is Ember's amber dashed outline: `widgets/translucentbackground.svg` in the Plasma style (the frame KWin's outline draws). Not yet seen in a live KWin session.
