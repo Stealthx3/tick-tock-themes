@@ -17,6 +17,8 @@
 
 ## Groups
 
+`[Layouts]` (owned by tick-tock-themes, written by its modules, read by every pie's owner): one list per static pie, `docs/pie-layouts.md`. It replaces `[Home] Slices`.
+
 | Group | Owner | What it holds | Notes |
 |---|---|---|---|
 | `[Theme]` | tick-tock-themes | `Source` (`ticktock` or `plasma`), `Name` (the Tick-Tock theme: a shipped name, an installed id or a folder; empty is Ember) | Shared: every component's `ActiveTheme` follows it live (`ThemeSettings`); `TICKTOCK_THEME_SOURCE`, when set, wins over `Source` for development. |

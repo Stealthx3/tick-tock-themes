@@ -17,9 +17,9 @@ ecm_add_test(theme_format_test.cpp
 target_compile_definitions(tick-tock-themes.core.theme_format PRIVATE THEMES_DIR="${PROJECT_SOURCE_DIR}/themes"
     V1_THEME="${CMAKE_CURRENT_SOURCE_DIR}/data/ember-v1.json")
 
-# The home pie's layout and its edit mode's operations (homelayout.h).
-ecm_add_test(home_layout_test.cpp
-    TEST_NAME tick-tock-themes.core.home_layout
+# A static pie's layout and its edit operations (pielayout.h).
+ecm_add_test(pie_layout_test.cpp
+    TEST_NAME tick-tock-themes.core.pie_layout
     LINK_LIBRARIES TickTock::ThemesCore Qt6::Core Qt6::Test)
 
 # Milestone M6's exit check: the same strokes choose the same items in both
