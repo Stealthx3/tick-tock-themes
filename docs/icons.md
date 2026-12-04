@@ -148,3 +148,7 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-bell` |  |
 | `tt-saver` |  |
 | `tt-vpn` |  |
+| `tt-addwidget` | Add widget (placeholder, not in the artbook) |
+| `tt-lock` | Lock in place (placeholder, not in the artbook) |
+| `tt-widgetactions` | Widget actions (placeholder, not in the artbook) |
+| `tt-overlayonly` | Overlay only (placeholder, not in the artbook) |
