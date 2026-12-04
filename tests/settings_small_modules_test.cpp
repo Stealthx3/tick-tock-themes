@@ -109,8 +109,10 @@ private Q_SLOTS:
         QVERIFY(t);
         QCOMPARE(t->property("WallpaperPerDesktop").toBool(), false);
         t->setProperty("WallpaperPerDesktop", true);
+        QCOMPARE(t->property("OverlaySummonGesture").toBool(), true);
+        t->setProperty("OverlaySummonGesture", false);
         m->save();
-        QVERIFY2(rc().contains("[Table]") && rc().contains("WallpaperPerDesktop=true"), rc().constData());
+        QVERIFY2(rc().contains("[Table]") && rc().contains("WallpaperPerDesktop=true") && rc().contains("OverlaySummonGesture=false"), rc().constData());
         snapshot(m, QStringLiteral("kcm-table.png"));
     }
 };
