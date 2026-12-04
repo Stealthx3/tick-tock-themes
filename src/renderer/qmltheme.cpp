@@ -242,6 +242,7 @@ void Theme::load()
     m_info.clear();
     m_shape.clear();
     m_colors.clear();
+    m_overview.clear();
     m_texture.clear();
     m_animation.clear();
     m_sounds.clear();
@@ -364,6 +365,26 @@ void Theme::load()
     QVariantList fills;
     for (const Color &f : c.fills)
         fills << toQColor(f);
+    if (t.overview) {
+        const auto &v = *t.overview;
+        auto put = [this](const char *key, const auto &color) {
+            if (color)
+                m_overview.insert(QLatin1String(key), toQColor(*color));
+        };
+        put("dim", v.dim);
+        put("card", v.card);
+        put("cardBar", v.cardBar);
+        put("cardBorder", v.cardBorder);
+        put("glow", v.glow);
+        put("chip", v.chip);
+        QVariantList badges;
+        for (const auto &b : v.badges)
+            badges << toQColor(b);
+        m_overview.insert(QStringLiteral("badges"), badges);
+        m_overview.insert(QStringLiteral("cardRadius"), v.cardRadius);
+        m_overview.insert(QStringLiteral("glowRadius"), v.glowRadius);
+        m_overview.insert(QStringLiteral("dropFrameRadius"), v.dropFrameRadius);
+    }
     m_colors = {{QStringLiteral("surface"), toQColor(c.surface)},       {QStringLiteral("surfaceEdge"), toQColor(c.surfaceEdge)},
                 {QStringLiteral("label"), toQColor(c.label)},           {QStringLiteral("labelMuted"), toQColor(c.labelMuted)},
                 {QStringLiteral("accent"), toQColor(c.accent)},         {QStringLiteral("accentLabel"), toQColor(c.accentLabel)},
@@ -463,6 +484,11 @@ QVariantMap Theme::shape() const
 {
     return m_shape;
 }
+QVariantMap Theme::overview() const
+{
+    return m_overview;
+}
+
 QVariantMap Theme::colors() const
 {
     return m_colors;

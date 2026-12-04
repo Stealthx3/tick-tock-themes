@@ -18,6 +18,10 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Overview tokens in the theme format (2026-12-04, in review)
+
+**Decided (maintainer, 2026-12-04):** an optional `overview` section (`docs/theme-format.md`), with the values tick-tock-windows measured on the `wov` plates, in Ember. `Theme.overview` in QML. Test: `core.theme_format` `overviewTokens`.
+
 ## Child-ring arcs (2026-12-04, in review)
 
 With the engine drawing a child ring as a short arc outside its slice (form `Arc`, tick-tock-pie-engine#51), `ThemedLook` gives the arc no rim or ticks and leaves them on the pie it hangs on, as on plates p. 20 and `desktop-1`. Checked with `render-state` against the engine's branch; no test until the engine merges and the pin moves.

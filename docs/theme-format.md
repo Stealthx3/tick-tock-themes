@@ -55,6 +55,21 @@ A whole theme can be one key. This is Ember with a blue accent:
 
 Versions 1 and 2 keep their rules: their documents must be complete, and a malformed value refuses them (below). The tables below give each key's version 1 and 2 status; in version 3 none is required.
 
+## The window overview (optional section)
+
+`overview`, read from version 2 documents on; a version 3 theme gets what it leaves out from Ember. Older readers warn and ignore it. Text, muted text, accent and the label on accent are `colors.label`, `labelMuted`, `accent`, `accentLabel`.
+
+| Key | Is | Ember |
+|---|---|---|
+| `dim` | over the desktop | #0e1118 |
+| `card`, `cardBar`, `cardBorder` | a group's card, its bar and edge | #1c2029, #232834, white 8% |
+| `glow` | around the aimed card | accent 22% |
+| `chip` | a mode chip at rest | white 10% |
+| `badges` | 1 to 32 group badge colors, repeating | six |
+| `cardRadius`, `glowRadius`, `dropFrameRadius` | logical pixels, 0 to 64 | 10, 14, 16 |
+
+Ember's values were measured on the `wov` plates by tick-tock-windows (maintainer decision 2026-12-04; not in the looks spec). In QML: `ActiveTheme.theme.overview`, empty when the theme has none. In the `plasma` source it is Ember's (or the Plasma style's extras'): a component there should keep Plasma's colors.
+
 ## Theme sources: Tick-Tock, Plasma, and later IceTheme
 
 **Decided (maintainer, 2026-11-30):** "we should set aside the ability to use plasma themes specifically within tick-tock. Eventually, the tick-tock specific theme system will become an IceTheme receiver, but the user should be able to toggle the use of either."
