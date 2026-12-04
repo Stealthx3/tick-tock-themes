@@ -3,11 +3,19 @@
 //
 // Writes the artbook's slice icons as SVG files:
 //   node tools/generate-glyphs.js <path to the artbook's mockup-gen/icons.js>
+// The status glyphs come from tray-scenes.js beside it.
 // Each key becomes icons/hicolor/scalable/actions/tt-<key>.svg, and
 // docs/icons.md lists the names with the slice labels the artbook gives them.
 const fs = require("fs");
 const path = require("path");
 const { I, ICON_FOR } = require(path.resolve(process.argv[2]));
+// The tray scenes add status glyphs (battery, VPN, brightness and so on) to
+// the same set; only their definitions are run.
+const tray = fs.readFileSync(path.join(path.dirname(path.resolve(process.argv[2])), "tray-scenes.js"), "utf8");
+const defs = tray.slice(tray.indexOf("// Extra line icons"), tray.indexOf("const wall ="));
+if (!defs.includes("I.battery"))
+    throw new Error("tray-scenes.js: the status glyphs were not found");
+new Function("I", "f", defs)(I, n => n.toFixed(1));
 const root = path.join(__dirname, "..");
 const out = path.join(root, "icons/hicolor/scalable/actions");
 fs.mkdirSync(out, { recursive: true });

@@ -532,6 +532,44 @@ Item {
                 color: look.colors.hub
                 border.color: look.colors.accent
                 border.width: 2
+                id: node
+                objectName: "node-" + level.levelIndex
+                // The level's icon, else its letter; its name below; a dot on
+                // the side the chain went (mode-node plate).
+                readonly property var went: level.lv ? level.lv.slices.find(s => s.chosen === true) ?? null : null
+                ThemeIcon {
+                    id: nodeIcon
+                    anchors.centerIn: parent
+                    width: parent.width * 0.5
+                    height: width
+                    name: level.lv ? (level.lv.icon || (level.levelIndex === 0 ? "tt-home" : "")) : ""
+                    color: look.colors.hubLabel
+                }
+                Text {
+                    anchors.centerIn: parent
+                    visible: !nodeIcon.valid
+                    text: level.lv && level.lv.label ? level.lv.label.charAt(0) : ""
+                    color: look.colors.hubLabel
+                    font.bold: true
+                    font.pixelSize: Math.max(9, parent.width * 0.36)
+                }
+                Text {
+                    anchors.top: parent.bottom
+                    anchors.topMargin: 2
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: level.lv ? (level.lv.label ?? "") : ""
+                    color: look.colors.label
+                    font.pixelSize: Math.max(9, 11 * look.zoom)
+                }
+                Rectangle {
+                    visible: node.went !== null
+                    width: Math.max(4, 7 * look.zoom)
+                    height: width
+                    radius: width / 2
+                    color: look.colors.accent
+                    x: node.width / 2 + (node.went ? Math.sin(node.went.center * Math.PI / 180) : 0) * node.width / 2 - width / 2
+                    y: node.height / 2 - (node.went ? Math.cos(node.went.center * Math.PI / 180) : 0) * node.height / 2 - height / 2
+                }
             }
 
             // ---- the shadow under the disc (Ember) ----
@@ -983,6 +1021,18 @@ Item {
 
                     // Icon first (rule 1.13), the label as the fallback (1.14).
                     // The aimed slice may show its name under the icon.
+                    // A submenu's chevron sits on the rim (rule 2.23).
+                    Text {
+                        objectName: "chevron"
+                        visible: slice.s.submenu === true
+                        readonly property real at: slice.r1 - 8 * look.zoom
+                        x: look.px(slice.lv.x, at, slice.s.center) - width / 2
+                        y: look.py(slice.lv.y, at, slice.s.center) - height / 2
+                        rotation: slice.s.center - 90
+                        text: "›"
+                        color: slice.labelColor
+                        font.pixelSize: Math.max(10, 14 * look.zoom)
+                    }
                     Item {
                         id: mark
                         readonly property var spec: look.labelSpec
@@ -1028,7 +1078,7 @@ Item {
                         // where two fit along the ring, else one (elided).
                         readonly property real lineHeight: metrics.height
                         readonly property real widest: Math.max(40, band * 1.1)
-                        readonly property string labelText: slice.s.label + (slice.s.submenu ? " ›" : "")
+                        readonly property string labelText: slice.s.label
                         readonly property bool oneLine: metrics.advanceWidth(labelText) <= Math.min(widest, roomFor(lineHeight))
                         readonly property int lines: !oneLine && fitsHeight(2 * lineHeight) ? 2 : 1
                         readonly property real labelWidth: Math.min(widest, roomFor(lines * lineHeight))
@@ -1215,9 +1265,19 @@ Item {
             model: look.folding
             delegate: levelDelegate
         }
+        // The count is set, not bound: building a level can reach back into
+        // `shown`, which a binding on the model reported as a loop.
         Repeater {
-            model: look.shown.length
+            id: levelRepeater
             delegate: levelDelegate
+            Component.onCompleted: model = look.shown.length
+        }
+        Connections {
+            target: look
+            function onShownChanged() {
+                if (levelRepeater.model !== look.shown.length)
+                    levelRepeater.model = look.shown.length;
+            }
         }
 
         // ---- the aim hand ----

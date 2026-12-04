@@ -18,6 +18,10 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Artbook walk: render tool, nodes, chevron, status glyphs (2026-12-04, in review)
+
+`tools/render-state` draws a pie state to PNG with Ember (for every walking thread). `ThemedLook`: parent nodes carry their icon or letter, name and a direction dot; a submenu's chevron sits on the rim (rule 2.23); a binding loop is gone. Twelve status glyphs from the artbook's Tray scenes. `ThemePalette.mid` is a hairline, and it gains `danger` and `dangerLabel`.
+
 ## Artbook walk, first pass; the hub offers Home (2026-12-04, in review)
 
 `docs/artbook-walk.md`: what was compared, what matches and what was not looked at. Fixed: the pointer on the hub of any pie but home turns the hub amber with the home icon (`hub-home` plate). Test: `renderer.second_theme` `theHubOffersHome`.
@@ -337,7 +341,7 @@ Questions the design documents do not answer; each has a marked placeholder in c
 16. Toolchain minimums (CMake 3.24, Qt 6.8, KDE Frameworks 6.13) are the lowest that Debian 13 brings; whether release 1 needs lower or higher ones follows from the 6.6 LTS question (plan section 10).
 17. **Destructive slices:** the spec's `danger` colors are drawn on pull slices (menu format version 2, rule 2.14), the only destructive slices the menu model marks. An interpretation; a `danger` flag on any slice would be a menu format question.
 18. **Haptics:** the spec's rim flash carries a 240 ms haptic pulse and the notch sound comes with a haptic click. Haptics are not in the theme format (decision log "Theme packs": whether packs carry haptic patterns); for the input or haptics owner.
-19. **`ThemePalette`'s mapping** (Ember: highlight `accent`, highlightedText `accentLabel`, window `surface`, windowText and text and buttonText `label`, base `hub`, button `raised`, mid `tick` over the surface, placeholderText `labelMuted`, link `link`): an interim bridge so components still drawn in palette colors show the theme, not the desktop's accent. Each component's own look (reels, dials, the clock face, beads, the search overlay) is for the artbook to draw and this project to carry as theme tokens; the mapping is not that design.
+19. **`ThemePalette`'s mapping** (Ember: highlight `accent`, highlightedText `accentLabel`, window `surface`, windowText and text and buttonText `label`, base `hub`, button `raised`, mid `hubEdge` over the surface, placeholderText `labelMuted`, link `link`): an interim bridge so components still drawn in palette colors show the theme, not the desktop's accent. Each component's own look (reels, dials, the clock face, beads, the search overlay) is for the artbook to draw and this project to carry as theme tokens; the mapping is not that design.
 20. **Decided (maintainer, 2026-11-30): every themeable part is optional, with a fallback to Ember, the default.** Theme format version 3 does it key by key; a malformed value falls back with a warning (see "Theme format version 3" above).
 21. **Text labels in narrow slices:** a text-only slice in a 22.5° slice (an eight-slice fan) has about 26 to 35 px for its label, so a label like "Do not disturb" wraps or elides. Labels no longer overlap, but how text should fit a narrow slice (smaller text, text along the radius, the label outside the rim) is not in the artbook; for the artbook request. Icons fit (rule 1.13, icon first: Ember's icon is about 34 px), so pies with narrow slices should carry icons.
 22. **The Plasma source's mapping and metrics:** which palette color plays which token (window for the surface, highlight for the accent, the window text at Ember's alphas for edges, fills and ticks) is an interpretation, and the Plasma style's metrics (sizes, corner radii, line widths) are not used. For the artbook request: how a pie looks in the user's Plasma theme. **Decided (maintainer, 2026-11-30):** the user can switch between Tick-Tock's themes and Plasma's (see "Theme sources").
@@ -361,6 +365,7 @@ Questions the design documents do not answer; each has a marked placeholder in c
     - **The ambiance fades (decision 39):** fade-out and fade-in durations, 400 and 1500 ms in the Table today. These are motion tokens.
 
     These would be new optional keys (a theme format change, reviewed by tick-tock-shell), added once the artbook gives the values. For the artbook request.
+26. **Looks the artbook does not give (artbook walk, 2026-12-04):** a night light glyph and a Bluetooth-off glyph; colors for the call buttons (tick-tock-notifications uses #2f7d57 and #8c2f2f as PLACEHOLDERs); tokens for the window overview. For the artbook request.
 
 ## Interface needs
 

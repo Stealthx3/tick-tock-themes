@@ -136,3 +136,15 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-context` | Context |
 | `tt-pinboard` | To pinboard |
 | `tt-cluster` | Cluster |
+| `tt-battery` |  |
+| `tt-batlow` |  |
+| `tt-charging` |  |
+| `tt-offline` |  |
+| `tt-mic` |  |
+| `tt-cloud` |  |
+| `tt-key` |  |
+| `tt-sun` |  |
+| `tt-tray` |  |
+| `tt-bell` |  |
+| `tt-saver` |  |
+| `tt-vpn` |  |

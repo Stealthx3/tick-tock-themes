@@ -1,0 +1,187 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// Renders one state of a pie to a PNG, offscreen, with the Ember look, for
+// comparing with the artbook's plates (docs/artbook-walk.md).
+//
+//   render-state menu.json out.png [options]      (--help lists them)
+
+#include <QCommandLineParser>
+#include <QFile>
+#include <QGuiApplication>
+#include <QIcon>
+#include <QQmlEngine>
+#include <QQmlContext>
+#include <QQuickItem>
+#include <QQuickView>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <QVariantMap>
+#include <QtMath>
+
+namespace
+{
+const char Scene[] = R"(
+import QtQuick
+import org.ticktock.pieengine
+import org.ticktock.themes
+
+Item {
+    id: root
+    width: opts.width; height: opts.height
+    readonly property alias pie: pie
+    Rectangle {
+        anchors.fill: parent
+        // The plates' backdrop.
+        gradient: Gradient { GradientStop { position: 0; color: "#16303a" } GradientStop { position: 1; color: "#2b2230" } }
+    }
+    PieController { id: pie; screen: Qt.rect(0, 0, root.width, root.height); rememberZoom: false }
+    PieView {
+        anchors.fill: parent
+        controller: pie
+        motionScale: opts.motion
+        look: Component { ThemedLook { theme: ActiveTheme.theme; soundMuted: true } }
+    }
+    function summon() {
+        if (opts.form === "full")
+            return pie.summonJson(opts.menu, opts.x, opts.y, opts.rings ? PieController.ChildRing : PieController.NodeChain, opts.home, false);
+        return pie.summonFanJson(opts.menu, opts.x, opts.y, opts.form === "corner" ? PieController.CornerFan : PieController.EdgeFan,
+                                 opts.spanStart, opts.hubless, -1, opts.rings ? PieController.ChildRing : PieController.NodeChain, opts.home, false);
+    }
+    /// The middle of slice `index` of the newest level; null when there is none.
+    function slicePoint(index) {
+        const lv = pie.levels[pie.levels.length - 1];
+        const s = lv.slices[index];
+        if (!s)
+            return null;
+        const r = (lv.innerRadius + lv.radius) / 2, a = s.center * Math.PI / 180;
+        return Qt.point(lv.x + r * Math.sin(a), lv.y - r * Math.cos(a));
+    }
+    function open(index) {
+        const p = slicePoint(index);
+        if (!p) return false;
+        pie.pointerMoved(p.x, p.y); pie.pointerPressed(p.x, p.y); pie.pointerReleased(p.x, p.y);
+        return true;
+    }
+    function aim(index) {
+        const p = slicePoint(index);
+        if (!p) return false;
+        pie.pointerMoved(p.x, p.y);
+        return true;
+    }
+    function aimHub() {
+        const lv = pie.levels[pie.levels.length - 1];
+        pie.pointerMoved(lv.x + 2, lv.y + 2);
+    }
+    function zoom(notches) { pie.zoomBy(notches) }
+    function error() { return pie.lastError }
+}
+)";
+} // namespace
+
+int main(int argc, char **argv)
+{
+    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    // Never the person's own settings (remembered zooms, theme).
+    QTemporaryDir config;
+    qputenv("XDG_CONFIG_HOME", config.path().toLocal8Bit());
+    QByteArray dataDirs = SHARE_DIR;
+    dataDirs += ':';
+    dataDirs += qEnvironmentVariableIsSet("XDG_DATA_DIRS") ? qgetenv("XDG_DATA_DIRS") : QByteArray("/usr/local/share:/usr/share");
+    qputenv("XDG_DATA_DIRS", dataDirs);
+    QGuiApplication app(argc, argv);
+    QIcon::setThemeSearchPaths(QIcon::themeSearchPaths() << QStringLiteral(SHARE_DIR "/icons") << QStringLiteral("/usr/share/icons"));
+    QIcon::setThemeName(QStringLiteral("breeze-dark"));
+    QIcon::setFallbackThemeName(QStringLiteral("hicolor"));
+
+    QCommandLineParser p;
+    p.setApplicationDescription(QStringLiteral("Render a pie state to PNG with the Ember look."));
+    p.addHelpOption();
+    p.addPositionalArgument(QStringLiteral("menu"), QStringLiteral("Menu document (org.ticktock.menu JSON)"));
+    p.addPositionalArgument(QStringLiteral("png"), QStringLiteral("Output file"));
+    const auto opt = [&p](const char *name, const char *help, const char *value, const char *def) {
+        p.addOption({QString::fromLatin1(name), QString::fromLatin1(help), QString::fromLatin1(value), QString::fromLatin1(def)});
+    };
+    opt("form", "full, edge or corner", "form", "full");
+    opt("span-start", "a fan's spanStart, degrees", "deg", "270");
+    opt("size", "image size", "WxH", "600x600");
+    opt("at", "where the pie is summoned (default: the middle)", "X,Y", "");
+    opt("open", "slices to open first, level by level, e.g. 0,2", "list", "");
+    opt("aim", "slice of the newest level to aim", "index", "");
+    opt("zoom", "zoom notches", "n", "0");
+    p.addOption({QStringLiteral("rings"), QStringLiteral("submenus as child rings (default: node chain)")});
+    p.addOption({QStringLiteral("hubless"), QStringLiteral("a hubless fan")});
+    p.addOption({QStringLiteral("home"), QStringLiteral("the home pie (its hub offers no Home)")});
+    p.addOption({QStringLiteral("aim-hub"), QStringLiteral("pointer on the hub")});
+    p.process(app);
+    const QStringList args = p.positionalArguments();
+    if (args.size() != 2)
+        p.showHelp(2);
+
+    QFile menu(args.at(0));
+    if (!menu.open(QIODevice::ReadOnly)) {
+        qCritical("cannot read %s", qPrintable(args.at(0)));
+        return 1;
+    }
+    const QStringList size = p.value(QStringLiteral("size")).split(QLatin1Char('x'));
+    const int w = size.value(0).toInt(), h = size.value(1).toInt();
+    const QStringList at = p.value(QStringLiteral("at")).split(QLatin1Char(','), Qt::SkipEmptyParts);
+
+    QQuickView view;
+    view.engine()->addImportPath(QStringLiteral(QML_IMPORT_DIR));
+    view.rootContext()->setContextProperty(QStringLiteral("opts"),
+                                           QVariantMap{{QStringLiteral("menu"), QString::fromUtf8(menu.readAll())},
+                                                       {QStringLiteral("width"), w},
+                                                       {QStringLiteral("height"), h},
+                                                       {QStringLiteral("x"), at.size() == 2 ? at.at(0).toInt() : w / 2},
+                                                       {QStringLiteral("y"), at.size() == 2 ? at.at(1).toInt() : h / 2},
+                                                       {QStringLiteral("form"), p.value(QStringLiteral("form"))},
+                                                       {QStringLiteral("spanStart"), p.value(QStringLiteral("span-start")).toDouble()},
+                                                       {QStringLiteral("rings"), p.isSet(QStringLiteral("rings"))},
+                                                       {QStringLiteral("hubless"), p.isSet(QStringLiteral("hubless"))},
+                                                       {QStringLiteral("home"), p.isSet(QStringLiteral("home"))},
+                                                       {QStringLiteral("motion"), 0}});
+    QTemporaryDir qml;
+    QFile scene(qml.filePath(QStringLiteral("scene.qml")));
+    if (!scene.open(QIODevice::WriteOnly) || scene.write(Scene) < 0)
+        return 1;
+    scene.close();
+    view.setSource(QUrl::fromLocalFile(scene.fileName()));
+    QObject *root = view.rootObject();
+    if (!root)
+        return 1;
+    view.show();
+
+    QVariant ok;
+    QMetaObject::invokeMethod(root, "summon", Q_RETURN_ARG(QVariant, ok));
+    if (!ok.toBool()) {
+        QVariant why;
+        QMetaObject::invokeMethod(root, "error", Q_RETURN_ARG(QVariant, why));
+        qCritical("the pie did not open: %s", qPrintable(why.toString()));
+        return 1;
+    }
+    const auto pump = [] {
+        QEventLoop loop;
+        QTimer::singleShot(250, &loop, &QEventLoop::quit);
+        loop.exec();
+    };
+    pump();
+    if (const int z = p.value(QStringLiteral("zoom")).toInt())
+        QMetaObject::invokeMethod(root, "zoom", Q_ARG(QVariant, z));
+    for (const QString &i : p.value(QStringLiteral("open")).split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+        QMetaObject::invokeMethod(root, "open", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, i.toInt()));
+        pump();
+    }
+    if (p.isSet(QStringLiteral("aim")))
+        QMetaObject::invokeMethod(root, "aim", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, p.value(QStringLiteral("aim")).toInt()));
+    if (p.isSet(QStringLiteral("aim-hub")))
+        QMetaObject::invokeMethod(root, "aimHub");
+    pump();
+    pump();
+    if (!view.grabWindow().save(args.at(1))) {
+        qCritical("cannot write %s", qPrintable(args.at(1)));
+        return 1;
+    }
+    return 0;
+}

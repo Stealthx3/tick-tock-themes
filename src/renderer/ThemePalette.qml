@@ -49,7 +49,12 @@ QtObject {
     readonly property color placeholderText: colors.labelMuted
     readonly property color light: solid(colors.hubEdge)
     readonly property color midlight: Qt.tint(colors.hub, colors.hubEdge)
-    readonly property color mid: solid(colors.tick)
+    // Hairlines and rims (the plates' faint white): the tick color read much
+    // brighter than the plates (artbook walk, 2026-12-04).
+    // A destructive control (a pull): the theme's danger fill and its label.
+    readonly property color danger: Qt.tint(colors.surface, colors.danger ?? colors.fill)
+    readonly property color dangerLabel: solid(colors.dangerLabel ?? colors.label)
+    readonly property color mid: solid(colors.hubEdge ?? colors.surfaceEdge)
     readonly property color dark: solid(colors.tickMinor)
     readonly property color shadow: colors.shadow.a > 0 ? colors.shadow : "#000000"
     readonly property color toolTipBase: colors.hub
