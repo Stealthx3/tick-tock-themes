@@ -182,6 +182,14 @@ KCM.SimpleKCM {
                     onActivated: index => root.setEffect(modelData, index)
                 }
             }
+            // Tiling and the desktop switch are KWin's own animations, set by
+            // Plasma's animation speed; Tick-Tock has no setting of its own.
+            QQC2.Button {
+                Kirigami.FormData.label: i18n("Window tiling and desktop switch:")
+                text: i18n("Plasma's animation speed…")
+                icon.name: "preferences-desktop-effects"
+                onClicked: KCM.KCMLauncher.openSystemSettings("kcm_animations")
+            }
         }
     }
 

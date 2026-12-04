@@ -51,7 +51,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Window overview, Alt+Tab card flip | tick-tock-windows | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Windows] OverviewSpeed`, `CardFlipSpeed` | Built (shown when installed) |
 | Notifications, recall list | tick-tock-notifications | System Settings → Tick-Tock → Look and Sound | `[Notifications] NotificationSpeed`, `RecallSpeed` | Built |
 | Widget overlay, wallpaper change | tick-tock-table | the same | none yet | Missing |
-| Window tiling, virtual desktop switch | tick-tock-windows | the same | none yet | Missing |
+| Window tiling, virtual desktop switch | KWin | System Settings → Animations (Plasma's animation speed), linked from Look and Sound | KWin's own (`kdeglobals` `AnimationDurationFactor`) | By design: KWin's own animations |
 | Video pie peek, XR clusters | | | | Not release 1 |
 
 ### Sound
