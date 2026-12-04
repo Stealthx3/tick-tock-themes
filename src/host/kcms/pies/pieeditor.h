@@ -13,6 +13,7 @@
 #include <QMap>
 #include <QObject>
 #include <QStringList>
+#include <QUrl>
 #include <QVariantList>
 
 #include <memory>
@@ -34,6 +35,8 @@ class PieEditor : public QObject
     Q_PROPERTY(bool isDefault READ isCurrentDefault NOTIFY changed)
     Q_PROPERTY(bool acceptsFolders READ acceptsFolders NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
+    /// The current pie's fan, from its descriptor ({start, hubless, corner}); empty: a full pie.
+    Q_PROPERTY(QVariantMap fan READ fan NOTIFY changed)
 
 public:
     /// `applications` lists what app: entries may name: {id, name, icon}.
@@ -56,7 +59,9 @@ public:
     bool isCurrentDefault() const;
     bool acceptsFolders() const;
     QString error() const;
+    QVariantMap fan() const;
 
+    Q_INVOKABLE void addFolder(int at, const QUrl &folder, bool replacing);
     Q_INVOKABLE void move(int from, int to);
     Q_INVOKABLE void replace(int at, const QString &entry);
     Q_INVOKABLE void remove(int at);
@@ -76,6 +81,7 @@ private:
         QStringList order;
         std::unique_ptr<ticktock::themes::PieLayout> layout;
         QStringList saved;
+        QVariantMap fan;
     };
     const Pie *pie() const;
     Pie *pie();

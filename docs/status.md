@@ -45,6 +45,9 @@ The three `[Table] OverlaySummon*` toggles (tick-tock-table#50) are on the Table
 ## The Timepiece module: size and icon order (2026-12-04, in review)
 
 `[Timepiece] Size` and `IconOrder` (tick-tock-timepiece#68) are on the Timepiece page; the page reorders the status glyphs and keeps tray apps' places. Shown only when the installed schema has them.
+## Gaps, fans and folders in pie editing; screen-reader text (2026-12-04, in review)
+
+`ThemedLook` draws nothing in a gap slot and ignores it for screen readers, and uses the engine's `accessibleDescription` and `hubAccessibleDescription` (engine pin `05b9b80`). The Pies editor previews a gap as a gap and a fan as a fan (descriptor `fan`), and can add a folder where the pie accepts them. Tests: `renderer.second_theme` `aGapIsNotDrawn`, `host.settings_pies`.
 
 ## System Settings → Tick-Tock → Pies edits every static pie (2026-12-04, in review)
 

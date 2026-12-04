@@ -476,6 +476,25 @@ private Q_SLOTS:
         QTRY_VERIFY(!hub->property("offersHome").toBool());
     }
 
+    // A gap (an empty slot that keeps every direction): nothing is drawn or
+    // read in its sector, and the others stay where they were.
+    void aGapIsNotDrawn()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        root->setProperty("menuJson", QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"m","label":"M","items":[
+            {"id":"a","label":"A","action":{"type":"t","args":{}}},{"gap":true},{"id":"c","label":"C","action":{"type":"t","args":{}}}]}})"));
+        auto *view = root->property("view").value<QQuickItem *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(root->property("controller").value<QObject *>()->property("lastError").toString()));
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        auto *gap = findItem(look, QStringLiteral("slice-0-1"));
+        QVERIFY(gap);
+        QVERIFY(!gap->isVisible());
+        QVERIFY(findItem(look, QStringLiteral("slice-0-2"))->isVisible());
+    }
+
     // Rule 2.12: a flip slice turns over like a card to show its new state
     // (the looks spec's flip, 360 ms in Ember).
     void flipSlicesTurnOver()
