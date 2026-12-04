@@ -126,6 +126,7 @@ const char *Scene = R"(
         }
         function summonHover(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, true, false) }
         function summonContext(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, false, false) }
+        function summonHubbedFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, false, -1, win.mode, true, false) }
         // A fan from The Timepiece at the left edge, facing right (rule 4.2).
         function summonBottomFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false) }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
@@ -419,6 +420,63 @@ private Q_SLOTS:
         QVERIFY(spinner->isVisible());
         const qreal start = spinner->rotation();
         QTRY_VERIFY(!qFuzzyCompare(spinner->rotation() + 1, start + 1)); // it turns
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A slice's badge is drawn on its rim and said after its description.
+    void badgesSitOnTheirSlices()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QJsonObject doc = QJsonDocument::fromJson(root->property("menuJson").toString().toUtf8()).object();
+        doc.insert(QStringLiteral("version"), 2);
+        QJsonObject menu = doc.value(QStringLiteral("menu")).toObject();
+        QJsonArray items = menu.value(QStringLiteral("items")).toArray();
+        QJsonObject first = items.at(0).toObject();
+        first.insert(QStringLiteral("badge"), QStringLiteral("99+"));
+        items.replace(0, first);
+        menu.insert(QStringLiteral("items"), items);
+        doc.insert(QStringLiteral("menu"), menu);
+        root->setProperty("menuJson", QString::fromUtf8(QJsonDocument(doc).toJson()));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto *slice = findItem(look, QStringLiteral("slice-0-0"));
+        QVERIFY(slice);
+        QVERIFY(findItem(slice, QStringLiteral("badge"))->isVisible());
+        QVERIFY(!findItem(findItem(look, QStringLiteral("slice-0-1")), QStringLiteral("badge"))->isVisible());
+        QAccessibleInterface *spoken = QAccessible::queryAccessibleInterface(slice);
+        QVERIFY(spoken);
+        QVERIFY(spoken->text(QAccessible::Description).endsWith(QStringLiteral("99+")));
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A hubbed edge fan's hub text is centred where the engine says.
+    void aFansHubTextSitsInItsVisibleHalf()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHubbedFan", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 0), Q_ARG(QVariant, 400)));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        auto *text = findItem(look, QStringLiteral("hubText"));
+        QVERIFY(text);
+        const QVariantMap lv = pie->property("levels").toList().at(0).toMap();
+        QVERIFY(lv.value(QStringLiteral("hubTextX")).toDouble() > lv.value(QStringLiteral("x")).toDouble() + 1);
+        const QPointF center = text->mapToScene(QPointF(text->width() / 2, text->height() / 2));
+        QVERIFY(std::fabs(center.x() - lv.value(QStringLiteral("hubTextX")).toDouble()) < 1.5);
+        QVERIFY(std::fabs(center.y() - lv.value(QStringLiteral("hubTextY")).toDouble()) < 1.5);
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 

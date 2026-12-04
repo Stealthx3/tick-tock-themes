@@ -1407,13 +1407,10 @@ Item {
             width: lv ? lv.hubRadius * 2 : 0
             height: width
             radius: width / 2
-            // The pointer on the hub of any pie but the home pie: the hub
-            // turns amber and offers Home (artbook, hub-home plate; rule 1.2).
-            readonly property bool offersHome: {
-                const c = look.controller;
-                const p = c.pointer;
-                return c.open && !c.home && c.aimedIndex < 0 && lv !== null && Math.hypot(p.x - lv.x, p.y - lv.y) < lv.hubRadius;
-            }
+            // The engine says when the pointer is over a hub that leads home
+            // (or back): the hub turns amber (artbook, hub-home plate). Its
+            // texts and icon come from the engine too.
+            readonly property bool offersHome: look.controller.hubAimed === true
             color: offersHome ? look.colors.accent : (look.shapeSpec.hub === "ring" ? "transparent" : look.colors.hub)
             // Version 1 outlines the hub in the accent while a slice is aimed;
             // version 2 keeps its own edge (Ember shows the aim with the hand).
@@ -1425,6 +1422,7 @@ Item {
             opacity: look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress
             Column {
                 id: hubText
+                objectName: "hubText"
                 // Where the engine puts the hub's text (hubTextX/Y: the
                 // visible half of a hubbed fan's hub); else the hub's center.
                 readonly property real dx: hub.lv && hub.lv.hubTextX !== undefined ? hub.lv.hubTextX - hub.lv.x : 0
@@ -1438,7 +1436,7 @@ Item {
                 NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
                 ThemeIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    name: hub.offersHome ? "tt-home" : look.controller.hubIcon
+                    name: look.controller.hubIcon === "go-home" ? "tt-home" : look.controller.hubIcon
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     visible: valid
                     width: hub.width * 0.3; height: width
@@ -1447,7 +1445,7 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    text: hub.offersHome ? qsTr("Home") : look.controller.hubLabel
+                    text: look.controller.hubLabel
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     font.bold: true
                     font.pixelSize: Math.max(10, 12 * look.zoom)
@@ -1456,7 +1454,7 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    visible: text.length > 0 && !hub.offersHome
+                    visible: text.length > 0
                     text: look.controller.hubDescription
                     color: look.colors.labelMuted
                     font.pixelSize: Math.max(9, 10 * look.zoom)
