@@ -125,6 +125,7 @@ const char *Scene = R"(
             onReleased: (m) => { if (m.button === Qt.LeftButton) pie.pointerReleased(m.x, m.y) }
         }
         function summonHover(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, true, false) }
+        function summonContext(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, false, false) }
         // A fan from The Timepiece at the left edge, facing right (rule 4.2).
         function summonBottomFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false) }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
@@ -419,6 +420,60 @@ private Q_SLOTS:
         const qreal start = spinner->rotation();
         QTRY_VERIFY(!qFuzzyCompare(spinner->rotation() + 1, start + 1)); // it turns
         QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // Ember's slice icons (docs/icons.md): every tt-<key> resolves from the
+    // hicolor theme, renders, and is monochrome, so the look can tint it.
+    void emberIconsResolve()
+    {
+        const QStringList before = QIcon::themeSearchPaths();
+        const QString themeBefore = QIcon::themeName();
+        QIcon::setThemeSearchPaths({QStringLiteral(ICONS_DIR)});
+        QIcon::setThemeName(QStringLiteral("hicolor"));
+        auto restore = qScopeGuard([&] {
+            QIcon::setThemeSearchPaths(before);
+            QIcon::setThemeName(themeBefore);
+        });
+        const QStringList files = QDir(QStringLiteral(ICONS_DIR "/hicolor/scalable/actions")).entryList({QStringLiteral("tt-*.svg")});
+        QVERIFY(files.size() > 100);
+        for (const QString &file : files) {
+            const QImage image = QIcon(QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/") + file).pixmap(48, 48).toImage();
+            int opaque = 0;
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    const QColor c = image.pixelColor(x, y);
+                    if (c.alpha() > 64) {
+                        ++opaque;
+                        QVERIFY2(c.red() < 40 && c.green() < 40 && c.blue() < 40, qPrintable(file));
+                    }
+                }
+            }
+            QVERIFY2(opaque > 20, qPrintable(file));
+        }
+    }
+
+    // The pointer on the hub of any pie but the home pie: the hub turns
+    // amber and offers Home (artbook, hub-home plate).
+    void theHubOffersHome()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *view = root->property("view").value<QQuickItem *>();
+        QObject *pie = root->property("controller").value<QObject *>();
+        // A context pie (not the home pie), then the pointer onto its hub.
+        pie->setProperty("rememberZoom", false);
+        QVariant summoned;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, summoned), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(summoned.toBool());
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        auto *hub = findItem(look, QStringLiteral("hub"));
+        QVERIFY(hub);
+        QTest::mouseMove(window, Center + QPoint(3, 3));
+        QTRY_VERIFY(hub->property("offersHome").toBool());
+        QTest::mouseMove(window, toward(Center, 90, 110));
+        QTRY_VERIFY(!hub->property("offersHome").toBool());
     }
 
     // A gap (an empty slot that keeps every direction): nothing is drawn or

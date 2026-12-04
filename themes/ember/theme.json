@@ -48,6 +48,18 @@
     "shadow": "#00000073",
     "link": "#ffb23f99"
   },
+  "overview": {
+    "dim": "#0e1118",
+    "card": "#1c2029",
+    "cardBar": "#232834",
+    "cardBorder": "#ffffff14",
+    "glow": "#ffb23f38",
+    "chip": "#ffffff1a",
+    "badges": ["#6fa8ff", "#57c7a4", "#e58a5c", "#c79bff", "#f2c14e", "#ff8a8a"],
+    "cardRadius": 10,
+    "glowRadius": 14,
+    "dropFrameRadius": 16
+  },
   "texture": {
     "material": "glass",
     "opacity": 0.84,

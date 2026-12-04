@@ -155,6 +155,22 @@ struct Colors {
     std::vector<Color> fills; ///< One fill per slice, by slice index, repeating (Petal) [surface].
 };
 
+/// The window overview's look (optional, version 2 documents on; the wov
+/// plates' values in Ember). Text, muted text, accent and the label on accent
+/// are the theme's colors.
+struct Overview {
+    std::optional<Color> dim; ///< Over the desktop.
+    std::optional<Color> card; ///< A group's card.
+    std::optional<Color> cardBar; ///< Its title bar.
+    std::optional<Color> cardBorder;
+    std::optional<Color> glow; ///< Around the aimed card.
+    std::optional<Color> chip; ///< A mode chip at rest.
+    std::vector<Color> badges; ///< Group badges, by group, repeating.
+    double cardRadius = 10; ///< Logical pixels.
+    double glowRadius = 14;
+    double dropFrameRadius = 16;
+};
+
 enum class Material {
     Glass, ///< Translucent, with a sheen; may ask the host to blur what is behind.
     Matte, ///< Opaque with a grain.
@@ -278,6 +294,7 @@ struct Theme {
 
     Shape shape;
     Colors colors;
+    std::optional<Overview> overview;
     Texture texture;
     Animation animation;
     Sounds sounds;

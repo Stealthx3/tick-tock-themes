@@ -340,6 +340,23 @@ private Q_SLOTS:
 
     // Version 3 (maintainer decision, 2026-11-30): every themeable key is
     // optional, and what a theme leaves out is Ember's, key by key.
+    // The window overview's optional section: Ember's values, a partial
+    // theme's from Ember, and a bad one replaced.
+    void overviewTokens()
+    {
+        const Theme &ember = defaultTheme();
+        QVERIFY(ember.overview);
+        QCOMPARE(formatColor(*ember.overview->card), std::string("#1c2029ff"));
+        QCOMPARE(ember.overview->badges.size(), std::size_t(6));
+        const ThemeReadResult r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.o', 'name': 'O',"
+                                            "'overview': {'card': '#000000', 'cardRadius': 999}}"));
+        QVERIFY(r.theme && r.theme->overview);
+        QCOMPARE(formatColor(*r.theme->overview->card), std::string("#000000ff"));
+        QCOMPARE(formatColor(*r.theme->overview->dim), formatColor(*ember.overview->dim));
+        QCOMPARE(r.theme->overview->cardRadius, ember.overview->cardRadius);
+        QVERIFY(!r.warnings.empty());
+    }
+
     void aOneKeyThemeIsEmberWithThatKey()
     {
         const ThemeReadResult r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.blue', 'name': 'Blue',"

@@ -83,6 +83,10 @@ endif()
 
 if(BUILD_TESTING)
     add_subdirectory(tests)
+    # The pie engine's target comes with the tests (cmake/pie-engine.cmake).
+    if(TICKTOCK_BUILD_RENDERER)
+        add_subdirectory(tools/render-state)
+    endif()
 endif()
 
 # Exported, versioned CMake package: find_package(TickTockThemes 0.1 REQUIRED)

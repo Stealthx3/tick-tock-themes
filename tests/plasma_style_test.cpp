@@ -29,6 +29,16 @@ private Q_SLOTS:
             QVERIFY2(!svg.fromCurrentImageSet(), qPrintable(frame)); // Breeze's, for now
         }
 
+        // KWin's outline (the tiling preview) is the style's own, with the
+        // nine parts a frame needs.
+        KSvg::Svg outline;
+        outline.setImageSet(&style);
+        outline.setImagePath(QStringLiteral("widgets/translucentbackground"));
+        QVERIFY(outline.isValid());
+        QVERIFY(outline.fromCurrentImageSet());
+        for (const char *part : {"topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom", "bottomright"})
+            QVERIFY2(outline.hasElement(QLatin1String(part)), part);
+
         KSvg::Svg svg;
         svg.setImageSet(&style);
         svg.setImagePath(QStringLiteral("dialogs/background"));

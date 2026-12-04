@@ -51,6 +51,9 @@ class Theme : public QObject
     Q_PROPERTY(QVariantMap shape READ shape NOTIFY loaded)
     /// The color tokens as colors.
     Q_PROPERTY(QVariantMap colors READ colors NOTIFY loaded)
+    /// The window overview's tokens (docs/theme-format.md); empty when the
+    /// theme has none.
+    Q_PROPERTY(QVariantMap overview READ overview NOTIFY loaded)
     /// material, opacity, sheen, grain, backgroundBlur, image (URL, may be empty).
     Q_PROPERTY(QVariantMap texture READ texture NOTIFY loaded)
     /// openStyle, and per effect {duration (ms at Standard), easing (Easing.Type), from}.
@@ -87,6 +90,7 @@ public:
     QString description() const;
     QVariantMap shape() const;
     QVariantMap colors() const;
+    QVariantMap overview() const;
     QVariantMap texture() const;
     QVariantMap animation() const;
     QVariantMap sounds() const;
@@ -110,5 +114,6 @@ private:
     QString m_error;
     QStringList m_warnings;
     QVariantMap m_info;
+    QVariantMap m_overview;
     QVariantMap m_shape, m_colors, m_texture, m_animation, m_sounds, m_ambiance;
 };

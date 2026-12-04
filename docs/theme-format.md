@@ -55,6 +55,21 @@ A whole theme can be one key. This is Ember with a blue accent:
 
 Versions 1 and 2 keep their rules: their documents must be complete, and a malformed value refuses them (below). The tables below give each key's version 1 and 2 status; in version 3 none is required.
 
+## The window overview (optional section)
+
+`overview`, read from version 2 documents on; a version 3 theme gets what it leaves out from Ember. Older readers warn and ignore it. Text, muted text, accent and the label on accent are `colors.label`, `labelMuted`, `accent`, `accentLabel`.
+
+| Key | Is | Ember |
+|---|---|---|
+| `dim` | over the desktop | #0e1118 |
+| `card`, `cardBar`, `cardBorder` | a group's card, its bar and edge | #1c2029, #232834, white 8% |
+| `glow` | around the aimed card | accent 22% |
+| `chip` | a mode chip at rest | white 10% |
+| `badges` | 1 to 32 group badge colors, repeating | six |
+| `cardRadius`, `glowRadius`, `dropFrameRadius` | logical pixels, 0 to 64 | 10, 14, 16 |
+
+Ember's values were measured on the `wov` plates by tick-tock-windows (maintainer decision 2026-12-04; not in the looks spec). In QML: `ActiveTheme.theme.overview`, empty when the theme has none. In the `plasma` source it is Ember's (or the Plasma style's extras'): a component there should keep Plasma's colors.
+
 ## Theme sources: Tick-Tock, Plasma, and later IceTheme
 
 **Decided (maintainer, 2026-11-30):** "we should set aside the ability to use plasma themes specifically within tick-tock. Eventually, the tick-tock specific theme system will become an IceTheme receiver, but the user should be able to toggle the use of either."
@@ -244,7 +259,7 @@ ThemePalette { id: themePalette }                          // in place of System
 
 - `ActiveTheme` (a singleton) has `themeSource` (`"ticktock"` or `"plasma"`, see "Theme sources") and holds the one active `Theme` (`ActiveTheme.theme`: the theme `ActiveTheme.source` names, or Ember when the source is empty, does not load or is refused; the shell's Theme setting will set the source) and `ActiveTheme.look`, a `ThemedLook` in it. `ActiveTheme.loaded` is the named theme as loaded, with its `errorString`.
 - `ThemePalette` replaces `SystemPalette { id: palette; ... }`: give it the id `themePalette` and read `themePalette.highlight` and so on, **never the id `palette`**. Every Qt Quick item has its own `palette` property (the desktop's colors), and inside a nested component (a delegate, a `Loader`'s or `Repeater`'s component) that property is found before an outer id of the same name. `colorGroup` is accepted and does nothing.
-- `ThemePalette` has `SystemPalette`'s color properties, taken from the active theme: `highlight` and `accent` are the theme's `accent`, `highlightedText` its `accentLabel`, `window` its `surface`, `windowText`, `text` and `buttonText` its `label`, `base`, `alternateBase` and `toolTipBase` its `hub`, `button` its `raised`, `mid` its `tick`, `dark` its `tickMinor`, `light` its `hubEdge` (each laid over the surface, so every role is solid), `midlight` the `hubEdge` over the hub, `placeholderText` its `labelMuted`, `toolTipText` its `hubLabel`, `link` its `link`, `shadow` its `shadow` (black when none). A bridge for surfaces not yet designed as theme tokens (docs/status.md, Open points 19).
+- `ThemePalette` has `SystemPalette`'s color properties, taken from the active theme: `highlight` and `accent` are the theme's `accent`, `highlightedText` its `accentLabel`, `window` its `surface`, `windowText`, `text` and `buttonText` its `label`, `base`, `alternateBase` and `toolTipBase` its `hub`, `button` its `raised`, `mid` its `hubEdge` (a hairline), `danger` its `danger` over the surface and `dangerLabel` its `dangerLabel` (additions to `SystemPalette`'s names, for destructive controls), `dark` its `tickMinor`, `light` its `hubEdge` (each laid over the surface, so every role is solid), `midlight` the `hubEdge` over the hub, `placeholderText` its `labelMuted`, `toolTipText` its `hubLabel`, `link` its `link`, `shadow` its `shadow` (black when none). A bridge for surfaces not yet designed as theme tokens (docs/status.md, Open points 19).
 
 A host that sets its own theme, speeds and sound settings builds the look itself:
 

@@ -44,7 +44,8 @@ Test: `plasma.color_scheme` reads the generated file with KColorScheme, as every
 - `metadata.json` (from `plasma/desktoptheme/org.ticktock.ember/`, with the project's version),
 - `colors`: the color scheme above, so plasmashell's surfaces and Kirigami's colors inside it are Ember's whatever the session's color scheme is,
 - `plasmarc`: `FallbackTheme=default`, adaptive transparency and blur behind on, as Breeze's,
-- **no SVGs**: every frame (dialogs, widget backgrounds, panels, line edits, tooltips) is Breeze's, recolored from `colors`. This is how Breeze Dark itself is built.
+- **one SVG of its own**, `widgets/translucentbackground.svg`: KWin's outline, the tiling preview, as an amber dashed frame (tile-desk plate; maintainer, 2026-12-04). Other users of that frame in Plasma get it too.
+- every other frame (dialogs, widget backgrounds, panels, line edits, tooltips) is Breeze's, recolored from `colors`. This is how Breeze Dark itself is built.
 - `ticktock/theme.json` and `ticktock/sounds/`: the Tick-Tock extras, generated from Ember's document with its `colors` removed and its version set to 3, with Ember's sound files beside it.
 
 Tests: `plasma.extras` (the core reads the extras with no warning, as Ember without colors, every sound beside it) and, where KSvg is installed, `plasma.style` (KSvg loads the style by its id, reads Ember's text, background and highlight colors from it, and falls back to Breeze for dialog, widget, line edit and panel frames). In the lab's arch-plasma image, `plasma-apply-desktoptheme --list-themes` lists `org.ticktock.ember`, and applying it writes `plasmarc [Theme] name=org.ticktock.ember`.

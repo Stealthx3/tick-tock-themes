@@ -493,7 +493,8 @@ bool isSafeThemePath(std::string_view p)
 static Theme parseBody(Reader &r, const QJsonObject &root)
 {
     r.scanForBehavior(root, "");
-    r.checkKeys(root, "", {"format", "version", "id", "name", "author", "themeVersion", "license", "description", "shape", "colors", "texture", "animation", "sounds"});
+    r.checkKeys(root, "", {"format", "version", "id", "name", "author", "themeVersion", "license", "description", "shape", "colors", "texture", "animation", "sounds"},
+                {"overview"});
 
     Theme t;
     t.formatVersion = r.version;
@@ -635,6 +636,37 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
                     t.colors.fills.push_back(*c);
             }
         }
+    }
+
+    // The window overview's look (optional, version 2 on).
+    if (r.version >= 2 && root.contains(QLatin1String("overview"))) {
+        const QJsonObject o = r.object(root, "overview", "");
+        r.checkKeys(o, "overview", {"dim", "card", "cardBar", "cardBorder", "glow", "chip", "badges", "cardRadius", "glowRadius", "dropFrameRadius"});
+        const std::string at = "overview.";
+        Overview v;
+        v.dim = r.optionalColor(o, "dim", at);
+        v.card = r.optionalColor(o, "card", at);
+        v.cardBar = r.optionalColor(o, "cardBar", at);
+        v.cardBorder = r.optionalColor(o, "cardBorder", at);
+        v.glow = r.optionalColor(o, "glow", at);
+        v.chip = r.optionalColor(o, "chip", at);
+        if (o.contains(QLatin1String("badges"))) {
+            const QJsonValue list = o.value(QLatin1String("badges"));
+            const QJsonArray a = list.toArray();
+            if (!list.isArray() || a.isEmpty() || a.size() > 32)
+                r.error("overview.badges", "must be a list of 1 to 32 colors");
+            for (qsizetype i = 0; i < a.size(); ++i) {
+                const auto color = a.at(i).isString() ? parseColor(str(a.at(i).toString())) : std::nullopt;
+                if (!color)
+                    r.error("overview.badges[" + std::to_string(i) + "]", "must be a color, \"#rrggbb\" or \"#rrggbbaa\"");
+                else
+                    v.badges.push_back(*color);
+            }
+        }
+        v.cardRadius = r.number(o, "cardRadius", at, 0, 64, v.cardRadius);
+        v.glowRadius = r.number(o, "glowRadius", at, 0, 64, v.glowRadius);
+        v.dropFrameRadius = r.number(o, "dropFrameRadius", at, 0, 64, v.dropFrameRadius);
+        t.overview = std::move(v);
     }
 
     // Texture.

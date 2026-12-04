@@ -93,6 +93,8 @@ set(_style_src "${CMAKE_CURRENT_SOURCE_DIR}/desktoptheme/org.ticktock.ember")
 set(_style "${_data}/plasma/desktoptheme/org.ticktock.ember")
 configure_file("${_style_src}/metadata.json" "${_style}/metadata.json" @ONLY)
 configure_file("${_style_src}/plasmarc" "${_style}/plasmarc" COPYONLY)
+# The one SVG of its own: KWin's outline, the tiling preview.
+configure_file("${_style_src}/widgets/translucentbackground.svg" "${_style}/widgets/translucentbackground.svg" COPYONLY)
 configure_file("${_data}/color-schemes/TickTockEmber.colors" "${_style}/colors" COPYONLY)
 
 # The Tick-Tock extras (decision 16): what Plasma has no slot for, read by the

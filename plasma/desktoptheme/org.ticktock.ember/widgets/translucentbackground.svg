@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: Tick-Tock contributors -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- KWin's outline (the tiling preview) in Ember: a dashed frame in the
+     highlight color (amber) with a faint fill (tile-desk plate; maintainer
+     decision 2026-12-04). The borders tile, so the dashes keep their length. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+<style type="text/css" id="current-color-scheme">.ColorScheme-Highlight { color: #ffb23f; }</style>
+<g id="topleft"><rect x="0" y="0" width="16" height="16" fill="none"/><rect x="0" y="0" width="16" height="16" class="ColorScheme-Highlight" fill="currentColor" opacity="0.10"/><rect x="2" y="2" width="12" height="2" class="ColorScheme-Highlight" fill="currentColor"/><rect x="2" y="2" width="2" height="12" class="ColorScheme-Highlight" fill="currentColor"/></g>
+<g id="top"><rect x="16" y="0" width="12" height="16" fill="none"/><rect x="16" y="0" width="12" height="16" class="ColorScheme-Highlight" fill="currentColor" opacity="0.10"/><rect x="16" y="2" width="8" height="2" class="ColorScheme-Highlight" fill="currentColor"/></g>
+<g id="topright"><rect x="28" y="0" width="16" height="16" fill="none"/><rect x="28" y="0" width="16" height="16" class="ColorScheme-Highlight" fill="currentColor" opacity="0.10"/><rect x="30" y="2" width="12" height="2" class="ColorScheme-Highlight" fill="currentColor"/><rect x="40" y="2" width="2" height="12" class="ColorScheme-Highlight" fill="currentColor"/></g>
+<g id="left"><rect x="0" y="16" width="16" height="12" fill="none"/><rect x="0" y="16" width="16" height="12" class="ColorScheme-Highlight" fill="currentColor" opacity="0.10"/><rect x="2" y="16" width="2" height="8" class="ColorScheme-Highlight" fill="currentColor"/></g>
+<g id="center"><rect x="16" y="16" width="12" height="12" fill="none"/><rect x="16" y="16" width="12" height="12" class="ColorScheme-Highlight" fill="currentColor" opacity="0.10"/></g>
+<g id="right"><rect x="28" y="16" width="16" height="12" fill="none"/><rect x="28" y="16" width="16" height="12" class="ColorScheme-Highlight" fill="currentColor" opacity="0.10"/><rect x="40" y="16" width="2" height="8" class="ColorScheme-Highlight" fill="currentColor"/></g>
+<g id="bottomleft"><rect x="0" y="28" width="16" height="16" fill="none"/><rect x="0" y="28" width="16" height="16" class="ColorScheme-Highlight" fill="currentColor" opacity="0.10"/><rect x="2" y="30" width="2" height="12" class="ColorScheme-Highlight" fill="currentColor"/><rect x="2" y="40" width="12" height="2" class="ColorScheme-Highlight" fill="currentColor"/></g>
+<g id="bottom"><rect x="16" y="28" width="12" height="16" fill="none"/><rect x="16" y="28" width="12" height="16" class="ColorScheme-Highlight" fill="currentColor" opacity="0.10"/><rect x="16" y="40" width="8" height="2" class="ColorScheme-Highlight" fill="currentColor"/></g>
+<g id="bottomright"><rect x="28" y="28" width="16" height="16" fill="none"/><rect x="28" y="28" width="16" height="16" class="ColorScheme-Highlight" fill="currentColor" opacity="0.10"/><rect x="40" y="30" width="2" height="12" class="ColorScheme-Highlight" fill="currentColor"/><rect x="30" y="40" width="12" height="2" class="ColorScheme-Highlight" fill="currentColor"/></g>
+</svg>
