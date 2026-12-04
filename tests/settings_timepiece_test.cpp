@@ -58,11 +58,14 @@ private Q_SLOTS:
         t->setProperty("Face", QStringLiteral("wide-digital"));
         t->setProperty("AlwaysShow", QStringList({QStringLiteral("volume"), QStringLiteral("battery")}));
         t->setProperty("MoveModifier", QStringLiteral("alt"));
+        QCOMPARE(t->property("Size").toString(), QStringLiteral("theme"));
+        t->setProperty("Size", QStringLiteral("large"));
+        t->setProperty("IconOrder", QStringList({QStringLiteral("battery"), QStringLiteral("volume")}));
         QVERIFY(m_module->needsSave());
         m_module->save();
         const QByteArray text = rc();
         QVERIFY2(text.contains("[Timepiece]") && text.contains("Placement=right-top") && text.contains("Face=wide-digital")
-                     && text.contains("AlwaysShow=volume,battery") && text.contains("MoveModifier=alt"),
+                     && text.contains("AlwaysShow=volume,battery") && text.contains("MoveModifier=alt") && text.contains("Size=large") && text.contains("IconOrder=battery,volume"),
                  text.constData());
         QVERIFY2(!text.contains("[Animation]"), text.constData());
     }

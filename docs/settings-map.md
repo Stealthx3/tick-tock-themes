@@ -70,8 +70,8 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Timepiece placement | tick-tock-timepiece | Tray → Move; dragging (an exception: in place); System Settings → Tick-Tock → The Timepiece, with the drag modifier | `[Timepiece] Placement`, `MoveModifier` | Built |
 | Always-shown icons | tick-tock-timepiece | Tray → Always show (flip slices); System Settings → Tick-Tock → The Timepiece (the status glyphs) | `[Timepiece] AlwaysShow` | Built |
 | Tray app visibility | tick-tock-timepiece | Tray → Configure… | `[Timepiece][TrayApps][<app>]` | Built (the window) |
-| Icon order | tick-tock-timepiece | Tray → Order | none yet | Disabled |
-| Timepiece size | tick-tock-timepiece | Tray → Size | none yet | Disabled |
+| Icon order | tick-tock-timepiece | Tray → Order; System Settings → Tick-Tock → The Timepiece (status glyphs; tray apps from the Tray pie) | `[Timepiece] IconOrder` | Built |
+| Timepiece size | tick-tock-timepiece | Tray → Size; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Size` | Built |
 | Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list; System Settings → Tick-Tock → Notifications | `[Notifications] DoNotDisturb` | Built |
 | Do not disturb hours | tick-tock-notifications | Tray → Notifications | none yet | Disabled |
 | Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Tick-Tock → Notifications (for all, and per app); Tray → Notifications (disabled) | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | Built |
