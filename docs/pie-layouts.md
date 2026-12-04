@@ -1,0 +1,54 @@
+# Pie layouts: editing every static pie
+
+**Decided (maintainer, 2026-12-04):** every static pie is edited in System Settings (Tick-Tock → Pies), with a live preview in the real look: Move, Replace, Remove and Add slices. Context pies built from app menus are not static and are not edited. The in-pie edit mode is no longer planned. This replaces `[Home] Slices` and `homelayout.h`.
+
+## The stored layout
+
+`~/.config/ticktockrc`, group `[Layouts]`, one key per pie: the pie id, with `.` before a submenu id (`home`, `table`, `table.screens`). The value is a list of entries, slot i being the i-th slice clockwise from 12 (a fan: the i-th from its start):
+
+| Entry | Means |
+|---|---|
+| `item:<id>` | one of the owner's own slices, by its catalog id (the menu item's `id`) |
+| `app:<desktop id>` | an application, without `.desktop` (only where the pie accepts apps) |
+| `folder:<URL>` | a folder or place (only where the pie accepts folders) |
+| `empty` | a gap: every other slice keeps its direction (rule 2.30) |
+
+No key means the built-in default. The default is never written. Only Tick-Tock's System Settings modules write `[Layouts]`, with `KConfig::Notify`; owners read it and follow changes with `KConfigWatcher`.
+
+## The descriptor each owner installs
+
+`${KDE_INSTALL_DATADIR}/tick-tock/pies/<pie id>.json`:
+
+```json
+{
+  "format": "org.ticktock.pie-descriptor",
+  "version": 1,
+  "id": "table",
+  "name": "Table",
+  "maxSlices": 8,
+  "accepts": ["app", "folder"],
+  "items": [
+    { "id": "widgets", "label": "Widgets", "icon": "widget-alternatives" },
+    { "id": "settings", "label": "Settings", "icon": "configure", "fixed": true }
+  ],
+  "layout": ["item:widgets", "item:settings"]
+}
+```
+
+`items` is everything the pie can show, including slices not on it by default. `layout` is the default, in the entry form above. `fixed` slices may move but not be removed or replaced. `accepts` is optional (none: own items only). The settings module draws its preview from this file; it never runs the owner's code.
+
+## What an owner does
+
+1. Install the descriptor.
+2. Read `[Layouts] <pie id>`. Without the key, build the pie as today.
+3. With it, place its own slices in the listed order. Ignore entries it does not know. A slice the system cannot offer now keeps its place, dimmed (rule 2.30). A gap is drawn as an empty, disabled slot.
+4. Handle `app:` and `folder:` entries only if the descriptor accepts them.
+5. If the layout lacks a fixed slice or holds no slice, use the default.
+
+`TickTock::ThemesCore`'s `pielayout.h` (standard C++) parses and checks entries (`PieLayout::load`); owners may link it from their host.
+
+## Open points
+
+- Whether the engine can express a true gap; until then, an empty disabled slice (PLACEHOLDER).
+- A slice an owner adds in a later version is not on a pie the person has already arranged; they add it from the editor.
+- Which slices are fixed: home's Power actions and Settings (PLACEHOLDER); each owner proposes its own.

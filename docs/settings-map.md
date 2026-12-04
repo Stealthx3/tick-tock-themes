@@ -12,7 +12,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
-| Home pie slices (rearrange, replace, add) | tick-tock-home-search, tick-tock-themes (the model) | The home pie's edit mode (an exception: in place); System Settings → Tick-Tock → Pies restores the default | `[Home] Slices` | Missing (the model is built, `homelayout.h`; home-search hosts the mode; where it is entered waits) |
+| Home pie slices (rearrange, replace, add) | tick-tock-home-search, tick-tock-themes (the model) | The home pie's edit mode (an exception: in place); System Settings → Tick-Tock → Pies restores the default | `[Home] Slices` | Missing (the shape is `docs/pie-layouts.md`; the editor and the owners' support are being built) |
 | Context menu style (pie or classic list) | tick-tock-context-pies | System Settings → Tick-Tock → Pies (once context pies installs its `.kcfg`); Shift with a right-click shows the list once (rule 2.43) | `[ContextMenus] Style` | Built (shown when installed) |
 | Classic list scope (per app or system-wide) | tick-tock-context-pies | System Settings → Tick-Tock → Pies (the apps list, picked from the installed apps) | `[ContextMenus] ListApps`, `Style` | Built (shown when installed) |
 | Pie size (zoom) | tick-tock-pie-engine | Any open pie: Ctrl and scroll, pinch, controller triggers; remembered per pie. System Settings → Tick-Tock → Pies forgets the remembered sizes | `[Pie][Zoom]` | Built |
@@ -104,5 +104,5 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 Of the release 1 items: 27 built, 5 by design, **13 not reachable yet**, so the check does not pass. Not release 1 (6 rows) is left out.
 - **No key yet (owners):** typing in a pie (home-search); widget overlay summons and zoom inputs (table, input, engine); per-effect speeds for notifications and recall, widget overlay and wallpaper change, tiling and desktop switch (notifications, table, windows).
 - **Dimmed in the Tray pie:** icon order, Timepiece size (timepiece), Do not disturb hours (notifications).
-- **In progress:** home pie slices (home-search hosts the edit mode on `homelayout.h`).
+- **In progress:** home pie slices (docs/pie-layouts.md).
 - **Waiting:** theme packs (IceTheme), Signal.

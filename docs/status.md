@@ -18,6 +18,10 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Pie layouts: one shape for every static pie (2026-12-04, in review)
+
+The maintainer decided that every static pie is edited in System Settings with a preview. `docs/pie-layouts.md` is the shared shape: `[Layouts] <pie id>` entries over a descriptor each owner installs. `pielayout.h` replaces `homelayout.h` (test `core.pie_layout`). Next: the editor with preview in the Pies module; each owner installs its descriptor and reads its key.
+
 ## The home pie's layout: the edit mode's model (2026-12-02, in review)
 
 `src/core/homelayout.h` (standard C++, installed with the core) is the model of the home pie's edit mode. The maintainer accepted the mode as a placeholder: aim at a slice to Move, Replace or Remove it, at a gap to Add one, changes apply at once, Undo in the hub, and Context may leave 3 o'clock. tick-tock-home-search hosts it, links the core from its host only, and builds its home menu from the layout, stored as `[Home] Slices` in its schema.
