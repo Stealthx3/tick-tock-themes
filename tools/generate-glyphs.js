@@ -16,6 +16,20 @@ const defs = tray.slice(tray.indexOf("// Extra line icons"), tray.indexOf("const
 if (!defs.includes("I.battery"))
     throw new Error("tray-scenes.js: the status glyphs were not found");
 new Function("I", "f", defs)(I, n => n.toFixed(1));
+// PLACEHOLDERS: glyphs the artbook does not draw, made in its line style for
+// the Table's widget pie until it does. The artbook's own win on a clash.
+const placeholders = {
+    addwidget: ['Add widget', '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/>'],
+    lock: ['Lock in place', '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'],
+    widgetactions: ['Widget actions', '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>'],
+    overlayonly: ['Overlay only', '<path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 13l8.5 4.5 8.5-4.5" stroke-dasharray="2 3"/>'],
+};
+for (const [key, [label, body]] of Object.entries(placeholders)) {
+    if (!(key in I)) {
+        I[key] = body;
+        ICON_FOR[`${label} (placeholder, not in the artbook)`] = key;
+    }
+}
 const root = path.join(__dirname, "..");
 const out = path.join(root, "icons/hicolor/scalable/actions");
 fs.mkdirSync(out, { recursive: true });
