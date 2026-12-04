@@ -823,7 +823,10 @@ Item {
                     // focused while aimed, disabled while dimmed (rule 2.30).
                     Accessible.role: s.back === true ? Accessible.Button : Accessible.MenuItem
                     Accessible.name: s.back === true ? qsTr("Back to %1").arg(s.label) : (s.label ?? "")
-                    Accessible.description: s.accessibleDescription ?? s.description ?? ""
+                    Accessible.description: {
+                        const said = s.accessibleDescription ?? s.description ?? "";
+                        return s.badge ? (said ? said + ", " + s.badge : s.badge) : said;
+                    }
                     // A gap (an empty slot that keeps every direction): nothing
                     // is drawn or read.
                     Accessible.ignored: s.gap === true
@@ -1030,6 +1033,28 @@ Item {
 
                     // Icon first (rule 1.13), the label as the fallback (1.14).
                     // The aimed slice may show its name under the icon.
+                    // A short count ("3", "99+") as a small accent pill on the
+                    // rim (nt-history plate).
+                    Rectangle {
+                        objectName: "badge"
+                        visible: (slice.s.badge ?? "") !== ""
+                        readonly property real along: slice.s.center + Math.min(14, Math.abs(slice.s.to - slice.s.from) / 4)
+                        z: 2
+                        width: Math.max(height, count.implicitWidth + 8 * look.zoom)
+                        height: 16 * look.zoom
+                        radius: height / 2
+                        color: look.colors.accent
+                        x: look.px(slice.lv.x, slice.r1 - height / 2, along) - width / 2
+                        y: look.py(slice.lv.y, slice.r1 - height / 2, along) - height / 2
+                        Text {
+                            id: count
+                            anchors.centerIn: parent
+                            text: slice.s.badge ?? ""
+                            color: look.colors.accentLabel
+                            font.bold: true
+                            font.pixelSize: Math.max(8, 10 * look.zoom)
+                        }
+                    }
                     // A submenu's chevron sits on the rim (rule 2.23).
                     Text {
                         objectName: "chevron"
@@ -1400,7 +1425,13 @@ Item {
             opacity: look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress
             Column {
                 id: hubText
+                // Where the engine puts the hub's text (hubTextX/Y: the
+                // visible half of a hubbed fan's hub); else the hub's center.
+                readonly property real dx: hub.lv && hub.lv.hubTextX !== undefined ? hub.lv.hubTextX - hub.lv.x : 0
+                readonly property real dy: hub.lv && hub.lv.hubTextY !== undefined ? hub.lv.hubTextY - hub.lv.y : 0
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: dx
+                anchors.verticalCenterOffset: dy
                 width: parent.width * 0.8
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
                 onKeyChanged: hubFade.restart()
