@@ -626,6 +626,10 @@ private Q_SLOTS:
         auto *look = view->property("lookItem").value<QQuickItem *>();
         auto *hub = findItem(look, QStringLiteral("hub"));
         QVERIFY(hub);
+        // Not at summon, nor while the pointer stays in the hub it started in.
+        QTest::mouseMove(window, Center + QPoint(3, 3));
+        QVERIFY(!hub->property("offersHome").toBool());
+        QTest::mouseMove(window, toward(Center, 90, 110));
         QTest::mouseMove(window, Center + QPoint(3, 3));
         QTRY_VERIFY(hub->property("offersHome").toBool());
         QTest::mouseMove(window, toward(Center, 90, 110));
