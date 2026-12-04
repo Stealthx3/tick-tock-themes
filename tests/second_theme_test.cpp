@@ -480,6 +480,29 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // The host keeps the surface up until the look has played the close.
+    void theCloseIsReported()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        QVERIFY(look->property("closeMs").toInt() > 0);
+        QSignalSpy done(look, SIGNAL(closeDone()));
+        QMetaObject::invokeMethod(pie, "dismiss");
+        QCOMPARE(done.count(), 0);
+        QTRY_COMPARE(done.count(), 1);
+        QCOMPARE(look->property("shown").toList().size(), 0);
+    }
+
     // Ember's slice icons (docs/icons.md): every tt-<key> resolves from the
     // hicolor theme, renders, and is monochrome, so the look can tint it.
     void emberIconsResolve()

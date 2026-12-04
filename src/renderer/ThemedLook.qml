@@ -169,6 +169,11 @@ Item {
 
     /// The chosen slice flashes before the close (selectFlash).
     signal selectFlashed()
+    /// For PieView (tick-tock-pie-engine docs/looks.md, "Closing"): the host
+    /// keeps the surface up until closeDone(), or at most closeMs: the
+    /// selection flash and the close at the current speed.
+    readonly property int closeMs: ms("selectFlash", "close") + ms("close", "close")
+    signal closeDone()
     /// A control in the pie's place closed back to the pie: the newest level
     /// blooms again (tick-tock-pie-engine docs/looks.md, `restored()`).
     signal rebloom()
@@ -351,7 +356,7 @@ Item {
             easing.type: look.easingOf("close")
             easing.bezierCurve: look.curveOf("close")
         }
-        onFinished: { look.closing = false; look.shown = []; look.folding = []; look.closeProgress = 1; look._selected = false; }
+        onFinished: { look.closing = false; look.shown = []; look.folding = []; look.closeProgress = 1; look._selected = false; look.closeDone(); }
         onStopped: if (look.closeProgress <= 0) { look.closing = false; look.shown = []; look.folding = []; look.closeProgress = 1; }
     }
     NumberAnimation {
