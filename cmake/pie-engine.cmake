@@ -8,9 +8,10 @@
 #
 # PIN: tick-tock-pie-engine's main with the animation speed handed to looks
 # (pull request 36) and the pie navigation rule (pull request 39: movement
-# alone never opens or chooses a slice). Move it when the engine's look
-# contract or navigation changes.
-set(TICKTOCK_PIEENGINE_PIN "f31d5bb0aa3f3266a7aa9f5de7b5308c6dff119b")
+# alone never opens or chooses a slice). Also gap slots and
+# accessibleDescription (pull requests 45 and 43). Move it when the engine's
+# look contract or navigation changes.
+set(TICKTOCK_PIEENGINE_PIN "05b9b8056062ccd3300d117c657b501f3bbe23ef")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)
