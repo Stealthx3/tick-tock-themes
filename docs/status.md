@@ -18,6 +18,10 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Gaps, fans and folders in pie editing; screen-reader text (2026-12-04, in review)
+
+`ThemedLook` draws nothing in a gap slot and ignores it for screen readers, and uses the engine's `accessibleDescription` and `hubAccessibleDescription` (engine pin `05b9b80`). The Pies editor previews a gap as a gap and a fan as a fan (descriptor `fan`), and can add a folder where the pie accepts them. Tests: `renderer.second_theme` `aGapIsNotDrawn`, `host.settings_pies`.
+
 ## System Settings → Tick-Tock → Pies edits every static pie (2026-12-04, in review)
 
 The Pies module lists every installed pie descriptor (`docs/pie-layouts.md`), previews the chosen pie with the real engine and active look, and does Move, Replace, Add, Remove, Undo and per-pie default restore; Apply writes `[Layouts]`. It replaces "Restore the default slices". Placeholders: fans preview as full pies; a gap is an empty disabled slice; folders cannot yet be added from the editor. Test: `host.settings_pies`.

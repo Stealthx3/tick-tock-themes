@@ -1,6 +1,6 @@
 # Pie layouts: editing every static pie
 
-**Decided (maintainer, 2026-12-04):** every static pie is edited in System Settings (Tick-Tock → Pies), with a live preview in the real look: Move, Replace, Remove and Add slices. Context pies built from app menus are not static and are not edited. The in-pie edit mode is no longer planned. This replaces `[Home] Slices` and `homelayout.h`.
+**Decided (maintainer, 2026-12-04):** every static pie is edited in System Settings (Tick-Tock → Pies), with a live preview in the real look: Move, Replace, Remove and Add slices. Context pies built from app menus are not static and are not edited, except the category slots of the file, folder, image, text, link, app icon and game tile pies (added the same day). The in-pie edit mode is no longer planned. This replaces `[Home] Slices` and `homelayout.h`.
 
 ## The stored layout
 
@@ -35,13 +35,13 @@ No key means the built-in default. The default is never written. Only Tick-Tock'
 }
 ```
 
-`items` is everything the pie can show, including slices not on it by default. `layout` is the default, in the entry form above. `fixed` slices may move but not be removed or replaced. `accepts` is optional (none: own items only). The settings module draws its preview from this file; it never runs the owner's code.
+`items` is everything the pie can show, including slices not on it by default. `layout` is the default, in the entry form above. `fixed` slices may move but not be removed or replaced. `accepts` is optional (none: own items only). A pie drawn as a fan adds `"fan": {"start": 270, "hubless": true, "corner": false}` (the engine's `spanStart` degrees), so the preview draws it as one. The settings module draws its preview from this file; it never runs the owner's code.
 
 ## What an owner does
 
 1. Install the descriptor.
 2. Read `[Layouts] <pie id>`. Without the key, build the pie as today.
-3. With it, place its own slices in the listed order. An entry it does not know keeps its place as a gap. A slice the system cannot offer now keeps its place, dimmed (rule 2.30). A gap is drawn as an empty, disabled slot.
+3. With it, place its own slices in the listed order. An entry it does not know keeps its place as a gap. A slice the system cannot offer now keeps its place, dimmed (rule 2.30). A gap is the menu item `{"gap": true}` (menu format version 2): it keeps its slot and angle, and nothing is drawn or aimed there.
 4. Handle `app:` and `folder:` entries only if the descriptor accepts them.
 5. If the layout lacks a fixed slice or holds no slice, use the default.
 
@@ -49,6 +49,6 @@ No key means the built-in default. The default is never written. Only Tick-Tock'
 
 ## Open points
 
-- Whether the engine can express a true gap; until then, an empty disabled slice (PLACEHOLDER).
+- The category pies (file, folder, image, text, link, app icon, game tile) are editable too (maintainer, 2026-12-04): their categories are the items; the app menus' contents inside them are not.
 - A slice an owner adds in a later version is not on a pie the person has already arranged; they add it from the editor.
 - Which slices are fixed: home's Power actions and Settings (PLACEHOLDER); each owner proposes its own.

@@ -81,6 +81,8 @@ void PieEditor::load()
             }
             if (catalog.layout.empty())
                 continue;
+            if (const QJsonObject fan = d.value(QLatin1String("fan")).toObject(); !fan.isEmpty())
+                pie.fan = fan.toVariantMap();
             pie.layout = std::make_unique<PieLayout>(std::move(catalog));
             std::vector<std::string> entries;
             for (const QString &e : layouts.readEntry(id, QStringList()))
@@ -253,18 +255,21 @@ QString PieEditor::menu() const
     int i = 0;
     for (const PieSlot &s : p->layout->slots()) {
         const auto [label, icon] = describe(*p, s);
+        if (s.kind == PieSlot::Kind::Empty) {
+            ++i;
+            items << QJsonObject{{QStringLiteral("gap"), true}};
+            continue;
+        }
         QJsonObject o{{QStringLiteral("id"), QStringLiteral("slot-%1").arg(i++)},
-                      {QStringLiteral("label"), s.kind == PieSlot::Kind::Empty ? QStringLiteral(" ") : label},
+                      {QStringLiteral("label"), label},
                       {QStringLiteral("action"), QJsonObject{{QStringLiteral("type"), QStringLiteral("preview")}, {QStringLiteral("args"), QJsonObject()}}}};
         if (!icon.isEmpty())
             o.insert(QStringLiteral("icon"), icon);
-        if (s.kind == PieSlot::Kind::Empty)
-            o.insert(QStringLiteral("enabled"), false); // a gap (PLACEHOLDER drawing)
         items << o;
     }
     return QString::fromUtf8(QJsonDocument(QJsonObject{
                                                {QStringLiteral("format"), QStringLiteral("org.ticktock.menu")},
-                                               {QStringLiteral("version"), 1},
+                                               {QStringLiteral("version"), 2},
                                                {QStringLiteral("menu"),
                                                 QJsonObject{{QStringLiteral("id"), m_current}, {QStringLiteral("label"), p->name}, {QStringLiteral("items"), items}}}})
                                  .toJson(QJsonDocument::Compact));
@@ -293,6 +298,21 @@ bool PieEditor::acceptsFolders() const
 QString PieEditor::error() const
 {
     return m_error;
+}
+
+QVariantMap PieEditor::fan() const
+{
+    const Pie *p = pie();
+    return p ? p->fan : QVariantMap();
+}
+
+void PieEditor::addFolder(int at, const QUrl &folder, bool replacing)
+{
+    const QString entry = QLatin1String("folder:") + QString::fromUtf8(folder.toEncoded());
+    if (replacing)
+        replace(at, entry);
+    else
+        add(at, entry);
 }
 
 void PieEditor::after(bool done)

@@ -116,6 +116,8 @@ private Q_SLOTS:
         m_module->save();
         QVERIFY2(rc().contains("[Layouts]") && rc().contains("table=item:settings,item:widgets,item:screens"), rc().constData());
         QVERIFY(editor->property("menu").toString().contains(QLatin1String("\"label\":\"Screens\"")));
+        QMetaObject::invokeMethod(editor, "remove", Q_ARG(int, 2));
+        QVERIFY(editor->property("menu").toString().contains(QLatin1String("{\"gap\":true}")));
         QMetaObject::invokeMethod(editor, "restoreDefault");
         m_module->save();
         QVERIFY2(!rc().contains("table="), rc().constData()); // the default is not written
