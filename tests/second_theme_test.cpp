@@ -421,6 +421,36 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // Ember's slice icons (docs/icons.md): every tt-<key> resolves from the
+    // hicolor theme, renders, and is monochrome, so the look can tint it.
+    void emberIconsResolve()
+    {
+        const QStringList before = QIcon::themeSearchPaths();
+        const QString themeBefore = QIcon::themeName();
+        QIcon::setThemeSearchPaths({QStringLiteral(ICONS_DIR)});
+        QIcon::setThemeName(QStringLiteral("hicolor"));
+        auto restore = qScopeGuard([&] {
+            QIcon::setThemeSearchPaths(before);
+            QIcon::setThemeName(themeBefore);
+        });
+        const QStringList files = QDir(QStringLiteral(ICONS_DIR "/hicolor/scalable/actions")).entryList({QStringLiteral("tt-*.svg")});
+        QVERIFY(files.size() > 100);
+        for (const QString &file : files) {
+            const QImage image = QIcon(QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/") + file).pixmap(48, 48).toImage();
+            int opaque = 0;
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    const QColor c = image.pixelColor(x, y);
+                    if (c.alpha() > 64) {
+                        ++opaque;
+                        QVERIFY2(c.red() < 40 && c.green() < 40 && c.blue() < 40, qPrintable(file));
+                    }
+                }
+            }
+            QVERIFY2(opaque > 20, qPrintable(file));
+        }
+    }
+
     // Rule 2.12: a flip slice turns over like a card to show its new state
     // (the looks spec's flip, 360 ms in Ember).
     void flipSlicesTurnOver()

@@ -1,0 +1,138 @@
+# Ember's icons
+
+The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generated from its mockup source by `tools/generate-glyphs.js`. A slice draws one by naming it in the menu's `icon`: **`tt-<key>`**. They install to the `hicolor` icon theme, so they resolve whatever icon theme the person uses, and the look tints them with the label colour. A slice whose label has no icon here (a user's folder, a contact, a reply phrase) keeps text, or its own app or file icon.
+
+| Icon name | Slice labels in the artbook |
+|---|---|
+| `tt-apps` | Apps |
+| `tt-files` | Files |
+| `tt-web` | Web |
+| `tt-messages` | Messages |
+| `tt-music` | Music |
+| `tt-settings` | Settings |
+| `tt-power` | Power |
+| `tt-search` | Search |
+| `tt-home` | Home |
+| `tt-open` | Open |
+| `tt-extract` | Extract here |
+| `tt-openwith` | Open with… |
+| `tt-rename` | Rename |
+| `tt-copy` | Copy |
+| `tt-moveto` | Move to… |
+| `tt-share` | Share |
+| `tt-delete` | Delete |
+| `tt-archive` | Archive |
+| `tt-info` | Details, Info |
+| `tt-favorite` | Favorite |
+| `tt-comment` | Comment |
+| `tt-close` | Close all, Close, Dismiss |
+| `tt-minimize` | Minimize |
+| `tt-maximize` | Maximize |
+| `tt-snapleft` | Snap left, Tile left |
+| `tt-snapright` | Snap right, Tile right |
+| `tt-sidebyside` | Side by side |
+| `tt-pin` | Keep on top, Pin to wall, Pin |
+| `tt-nextdesk` | Next desktop |
+| `tt-resize` | Resize |
+| `tt-fullscreen` | Fullscreen |
+| `tt-overview` | Overview |
+| `tt-expose` |  |
+| `tt-reply` | Reply |
+| `tt-forward` | Forward |
+| `tt-react` | React |
+| `tt-save` | Save |
+| `tt-translate` | Translate |
+| `tt-define` | Define |
+| `tt-highlight` | Highlight |
+| `tt-readaloud` | Read aloud |
+| `tt-wifi` | Wi-Fi |
+| `tt-bluetooth` | Bluetooth |
+| `tt-torch` | Torch |
+| `tt-dnd` | Do not disturb |
+| `tt-rotate` | Rotate |
+| `tt-rotatelock` | Rotate lock |
+| `tt-hotspot` | Hotspot |
+| `tt-keyboard` | Keyboard |
+| `tt-brush` | Brush |
+| `tt-pencil` | Pencil |
+| `tt-eraser` | Eraser |
+| `tt-fill` | Fill |
+| `tt-lasso` | Lasso |
+| `tt-color` | Color |
+| `tt-play` | Play, Resume |
+| `tt-pause` | Pause |
+| `tt-next` | Next |
+| `tt-previous` | Previous |
+| `tt-skip` | Skip 10 s |
+| `tt-back` | Back 10 s |
+| `tt-subtitles` | Subtitles |
+| `tt-audio` | Audio |
+| `tt-picture` | Picture |
+| `tt-exit` | Exit |
+| `tt-volume` | Volume |
+| `tt-shuffle` | Shuffle |
+| `tt-queue` | Queue |
+| `tt-lyrics` | Lyrics |
+| `tt-miniplayer` | Mini player |
+| `tt-cast` | Cast |
+| `tt-controls` | Controls |
+| `tt-tv` | Watch, TV / HTPC |
+| `tt-gamepad` |  |
+| `tt-headphones` | Listen |
+| `tt-friends` | Friends |
+| `tt-screenshot` | Screenshot |
+| `tt-record` | Record clip |
+| `tt-shareclip` | Share clip |
+| `tt-quit` | Quit game |
+| `tt-desktop` | Desktop |
+| `tt-recenter` | Recenter |
+| `tt-uninstall` | Uninstall |
+| `tt-closer` | Bring closer |
+| `tt-pushaway` | Push away |
+| `tt-curve` | Flatten, Curve |
+| `tt-followme` | Follow me |
+| `tt-passthrough` | Passthrough |
+| `tt-timer` | Timer |
+| `tt-workout` | Workout |
+| `tt-weather` | Weather |
+| `tt-wallet` | Wallet |
+| `tt-call` | Call |
+| `tt-voice` | Voice |
+| `tt-lap` | Lap |
+| `tt-water` | Water lock |
+| `tt-stop` | End |
+| `tt-camera` | Camera |
+| `tt-browser` | Browser |
+| `tt-mail` | Mail |
+| `tt-maps` | Maps |
+| `tt-calendar` | Calendar |
+| `tt-notes` | Notes |
+| `tt-phone` | Phone |
+| `tt-recent` | Recent |
+| `tt-ticktock` |  |
+| `tt-documents` | Documents |
+| `tt-downloads` | Downloads |
+| `tt-pictures` | Pictures |
+| `tt-videos` | Videos |
+| `tt-off` | Off |
+| `tt-mute` |  |
+| `tt-tablet` | Tablet |
+| `tt-xr` | XR |
+| `tt-watch` |  |
+| `tt-here` | Here |
+| `tt-folderpick` | Folder… |
+| `tt-windows` | Windows |
+| `tt-movegroup` | Move to group |
+| `tt-ungroup` | Break apart, Ungroup |
+| `tt-newwindow` | New window |
+| `tt-ask` | Ask |
+| `tt-size2` |  |
+| `tt-size6` |  |
+| `tt-size12` |  |
+| `tt-size24` |  |
+| `tt-size48` |  |
+| `tt-table` | Table |
+| `tt-ret` |  |
+| `tt-context` | Context |
+| `tt-pinboard` | To pinboard |
+| `tt-cluster` | Cluster |
