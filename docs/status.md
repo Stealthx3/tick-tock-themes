@@ -18,6 +18,10 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## KWin's tiling preview in Ember (2026-12-04, in review)
+
+**Decided (maintainer, 2026-12-04):** the tiling preview is Ember's amber dashed outline: `widgets/translucentbackground.svg` in the Plasma style (the frame KWin's outline draws). Not yet seen in a live KWin session.
+
 ## Overview tokens in the theme format (2026-12-04, in review)
 
 **Decided (maintainer, 2026-12-04):** an optional `overview` section (`docs/theme-format.md`), with the values tick-tock-windows measured on the `wov` plates, in Ember. `Theme.overview` in QML. Test: `core.theme_format` `overviewTokens`.
