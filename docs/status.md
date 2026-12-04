@@ -18,6 +18,10 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Typing in a pie; the Plasma style test on newer KSvg (2026-12-04, in review)
+
+The Pies module has "Typing in a pie starts a search" (`[Home] TypeToSearch`, tick-tock-home-search#34). `plasma.style` no longer calls `KSvg::ImageSet::hasColors`, which the Dell's newer KSvg does not have; its color checks cover the same thing.
+
 ## Notification speeds in Look and Sound (2026-12-04, in review)
 
 Window tiling and the desktop switch are KWin's own animations: Look and Sound links to Plasma's animation speed (`kcm_animations`; integration session). The declared `[Windows] TilingSpeed` and `DesktopSwitchSpeed` are not shown. `[Notifications] NotificationSpeed` and `RecallSpeed` (tick-tock-notifications#29) are with the other effect speeds. **Fixed:** Look and Sound loaded other components' whole schemas, so its Defaults button would have reset settings it does not show (the Timepiece's placement, the notification hide delay). It now loads only their speed entries, and the component pages leave the speeds alone for the same reason.

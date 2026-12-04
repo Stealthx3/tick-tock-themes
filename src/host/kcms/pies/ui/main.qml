@@ -19,7 +19,8 @@ KCM.SimpleKCM {
     readonly property var componentNames: ({
         "contextmenusettings.kcfg": i18n("context pies"),
         "ticktock-pie.kcfg": i18n("the pie engine"),
-        "ticktock-input.kcfg": i18n("input")
+        "ticktock-input.kcfg": i18n("input"),
+        "homesettings.kcfg": i18n("the home pie")
     })
 
     ColumnLayout {
@@ -101,6 +102,15 @@ KCM.SimpleKCM {
                         currentIndex = 0;
                     }
                 }
+            }
+
+            // ---- Typing in a pie (rule 2.44) ----
+            QQC2.CheckBox {
+                visible: kcm.has("homesettings.kcfg", "TypeToSearch")
+                Kirigami.FormData.label: i18n("Typing in a pie:")
+                text: i18n("Starts a search")
+                checked: visible && kcm.settings("homesettings.kcfg").TypeToSearch
+                onToggled: kcm.settings("homesettings.kcfg").TypeToSearch = checked
             }
 
             // ---- Pie sizes (rule 1.15) ----

@@ -172,6 +172,7 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_pies)
     target_compile_definitions(tick-tock-themes.host.settings_pies PRIVATE
         PIES_KCM="$<TARGET_FILE:kcm_ticktock_pies>"
         STUB_MENUS_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-contextmenusettings.kcfg"
+        STUB_HOME_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-homesettings.kcfg"
         STUB_INPUT_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-input.kcfg"
         PIE_DESCRIPTOR="${CMAKE_CURRENT_SOURCE_DIR}/data/pie-table.json"
         QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
