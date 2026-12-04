@@ -480,6 +480,40 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // The host keeps the surface up until the look has played the close.
+    void theCloseIsReported()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        QVERIFY(look->property("closeMs").toInt() > 0);
+        auto *view = root->property("view").value<QQuickItem *>();
+        QSignalSpy done(look, SIGNAL(closeDone()));
+        QSignalSpy finished(view, SIGNAL(closeFinished(int)));
+        QMetaObject::invokeMethod(pie, "dismiss");
+        QCOMPARE(done.count(), 0);
+        // PieView keeps the pie up while the look plays the close.
+        QVERIFY(view->property("closing").toBool());
+        QCOMPARE(finished.count(), 0);
+        if (qEnvironmentVariableIsSet("TT_CLOSE_FRAME")) {
+            QTest::qWait(look->property("closeMs").toInt() / 2);
+            window->grabWindow().save(qEnvironmentVariable("TT_CLOSE_FRAME"));
+        }
+        QTRY_COMPARE(finished.count(), 1);
+        QCOMPARE(done.count(), 1);
+        QVERIFY(!view->property("closing").toBool());
+        QCOMPARE(look->property("shown").toList().size(), 0);
+    }
+
     // Ember's slice icons (docs/icons.md): every tt-<key> resolves from the
     // hicolor theme, renders, and is monochrome, so the look can tint it.
     void emberIconsResolve()

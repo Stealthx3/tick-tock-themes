@@ -400,3 +400,7 @@ Questions the design documents do not answer; each has a marked placeholder in c
 - **Done:** every component that draws a pie sets `look: ActiveTheme.look`, and the surfaces drawn in palette colors use `ThemePalette { id: themePalette }` (never the id `palette`).
 - **tick-tock-table:** plays `Theme.ambiance` (a loop with its volume) on the Table.
 - **tick-tock-shell, Linux machine checklist:** on real hardware with a sound card, measure the feedback delay end to end (input event to sound at the speaker, for example with a microphone at the speaker and the click of a key), at the session's default quantum (reported as a measurement, not a pass or fail; the shell does not change the quantum, Open points 11); check whether `QSoundEffect` drops plays at quantum 1024 as it did twice in the lab; look at Ember and Petal on a real GPU at 100% and 200% scale; listen to Ember's eleven sounds on real speakers.
+
+## The close is reported to the host (2026-12-04, in review)
+
+`ThemedLook` declares `closeMs` and `closeDone()` for tick-tock-pie-engine pull request 57, so hosts keep the surface up until the close has played. The engine pin is now `e0f7397`, which includes it; the test checks that `PieView` waits for the look.
