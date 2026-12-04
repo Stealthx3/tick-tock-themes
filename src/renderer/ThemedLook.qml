@@ -1312,7 +1312,14 @@ Item {
             width: lv ? lv.hubRadius * 2 : 0
             height: width
             radius: width / 2
-            color: look.shapeSpec.hub === "ring" ? "transparent" : look.colors.hub
+            // The pointer on the hub of any pie but the home pie: the hub
+            // turns amber and offers Home (artbook, hub-home plate; rule 1.2).
+            readonly property bool offersHome: {
+                const c = look.controller;
+                const p = c.pointer;
+                return c.open && !c.home && c.aimedIndex < 0 && lv !== null && Math.hypot(p.x - lv.x, p.y - lv.y) < lv.hubRadius;
+            }
+            color: offersHome ? look.colors.accent : (look.shapeSpec.hub === "ring" ? "transparent" : look.colors.hub)
             // Version 1 outlines the hub in the accent while a slice is aimed;
             // version 2 keeps its own edge (Ember shows the aim with the hand).
             readonly property bool accentEdge: look.activeTheme.formatVersion < 2 && look.controller.aimedIndex >= 0
@@ -1330,8 +1337,8 @@ Item {
                 NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
                 ThemeIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    name: look.controller.hubIcon
-                    color: look.colors.hubLabel
+                    name: hub.offersHome ? "tt-home" : look.controller.hubIcon
+                    color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     visible: valid
                     width: hub.width * 0.3; height: width
                 }
@@ -1339,8 +1346,8 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    text: look.controller.hubLabel
-                    color: look.colors.hubLabel
+                    text: hub.offersHome ? qsTr("Home") : look.controller.hubLabel
+                    color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     font.bold: true
                     font.pixelSize: Math.max(10, 12 * look.zoom)
                 }
@@ -1348,7 +1355,7 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    visible: text.length > 0
+                    visible: text.length > 0 && !hub.offersHome
                     text: look.controller.hubDescription
                     color: look.colors.labelMuted
                     font.pixelSize: Math.max(9, 10 * look.zoom)

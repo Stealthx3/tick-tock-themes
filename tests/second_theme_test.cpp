@@ -125,6 +125,7 @@ const char *Scene = R"(
             onReleased: (m) => { if (m.button === Qt.LeftButton) pie.pointerReleased(m.x, m.y) }
         }
         function summonHover(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, true, false) }
+        function summonContext(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, false, false) }
         // A fan from The Timepiece at the left edge, facing right (rule 4.2).
         function summonBottomFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false) }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
@@ -449,6 +450,30 @@ private Q_SLOTS:
             }
             QVERIFY2(opaque > 20, qPrintable(file));
         }
+    }
+
+    // The pointer on the hub of any pie but the home pie: the hub turns
+    // amber and offers Home (artbook, hub-home plate).
+    void theHubOffersHome()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *view = root->property("view").value<QQuickItem *>();
+        QObject *pie = root->property("controller").value<QObject *>();
+        // A context pie (not the home pie), then the pointer onto its hub.
+        pie->setProperty("rememberZoom", false);
+        QVariant summoned;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, summoned), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(summoned.toBool());
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        auto *hub = findItem(look, QStringLiteral("hub"));
+        QVERIFY(hub);
+        QTest::mouseMove(window, Center + QPoint(3, 3));
+        QTRY_VERIFY(hub->property("offersHome").toBool());
+        QTest::mouseMove(window, toward(Center, 90, 110));
+        QTRY_VERIFY(!hub->property("offersHome").toBool());
     }
 
     // Rule 2.12: a flip slice turns over like a card to show its new state
