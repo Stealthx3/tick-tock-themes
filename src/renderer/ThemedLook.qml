@@ -1194,11 +1194,16 @@ Item {
                         }
                         Text {
                             id: label
+                            objectName: "label"
                             anchors.fill: parent
                             visible: !icon.valid && !mark.busy
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
-                            wrapMode: Text.Wrap
+                            // Break between words only: a word too long for the
+                            // slice shrinks, then elides, never splits.
+                            wrapMode: Text.WordWrap
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Math.max(8, Math.round(mark.textPx * 0.7))
                             maximumLineCount: mark.lines
                             elide: Text.ElideRight
                             text: mark.labelText
