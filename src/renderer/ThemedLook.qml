@@ -787,8 +787,9 @@ Item {
                     readonly property bool danger: s.control === "pull"
                     readonly property color restColor: {
                         const fills = look.colors.fills;
+                        // Aimed, it stays red, stronger: never the accent.
                         if (danger)
-                            return look.colors.danger;
+                            return s.aimed ? Qt.alpha(look.colors.danger, 0.35) : look.colors.danger;
                         if (fills && fills.length > 0)
                             return fills[index % fills.length];
                         return petals ? look.colors.surface : look.colors.fill;
@@ -814,7 +815,7 @@ Item {
                         NumberAnimation { target: slice; property: "turn"; from: 0.5; to: 1; duration: look.ms("flip", "controls") / 2; easing.type: Easing.OutSine }
                         PropertyAction { target: slice; property: "turn"; value: 0 }
                     }
-                    property real fill: isFlip ? (shownChecked ? 1 : 0) : (s.aimed ? 1 : (s.chosen ? 0.35 : 0))
+                    property real fill: isFlip ? (shownChecked ? 1 : 0) : danger ? 0 : (s.aimed ? 1 : (s.chosen ? 0.35 : 0))
                     property real flash: 0
                     /// The select flash on the chosen slice.
                     property real glow: 0
@@ -1234,7 +1235,7 @@ Item {
                         width: level.lv.width
                         height: level.lv.rowHeight
                         radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 0
-                        color: s.aimed ? look.colors.accent : Qt.alpha(look.colors.surface, look.textureSpec.opacity)
+                        color: s.control === "pull" ? Qt.tint(look.colors.surface, Qt.alpha(look.colors.danger ?? look.colors.fill, s.aimed ? 0.35 : 0.1)) : s.aimed ? look.colors.accent : Qt.alpha(look.colors.surface, look.textureSpec.opacity)
                         border.color: look.colors.surfaceEdge
                         Text {
                             anchors.fill: parent
@@ -1242,7 +1243,7 @@ Item {
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
                             text: parent.s.label + (parent.s.submenu ? " ›" : "")
-                            color: parent.s.aimed ? look.colors.accentLabel : look.colors.label
+                            color: parent.s.control === "pull" ? (look.colors.dangerLabel ?? look.colors.label) : parent.s.aimed ? look.colors.accentLabel : look.colors.label
                             font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * look.zoom)
                         }
                     }

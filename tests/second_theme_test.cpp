@@ -514,6 +514,38 @@ private Q_SLOTS:
         QCOMPARE(look->property("shown").toList().size(), 0);
     }
 
+    // A destructive slice stays red when aimed: never the accent.
+    void anAimedPullSliceStaysRed()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QJsonObject doc = QJsonDocument::fromJson(root->property("menuJson").toString().toUtf8()).object();
+        doc.insert(QStringLiteral("version"), 2);
+        QJsonObject menu = doc.value(QStringLiteral("menu")).toObject();
+        QJsonArray items = menu.value(QStringLiteral("items")).toArray();
+        items.replace(0, QJsonDocument::fromJson(R"({"id":"del","label":"Dismiss","control":{"type":"pull"},"action":{"type":"test.dismiss","args":{}}})").object());
+        menu.insert(QStringLiteral("items"), items);
+        doc.insert(QStringLiteral("menu"), menu);
+        root->setProperty("menuJson", QString::fromUtf8(QJsonDocument(doc).toJson()));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("controlsAvailable", true);
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto *slice = findItem(look, QStringLiteral("slice-0-0"));
+        QVERIFY(slice);
+        QTest::mouseMove(window, toward(Center, 0, 80));
+        QTRY_COMPARE(pie->property("aimedIndex").toInt(), 0);
+        QCOMPARE(slice->property("fill").toDouble(), 0.0);
+        const QColor color = slice->property("restColor").value<QColor>();
+        QVERIFY(color.red() > 200 && color.green() < 120 && color.alphaF() > 0.3);
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // Ember's slice icons (docs/icons.md): every tt-<key> resolves from the
     // hicolor theme, renders, and is monochrome, so the look can tint it.
     void emberIconsResolve()

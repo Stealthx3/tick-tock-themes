@@ -51,8 +51,10 @@ QtObject {
     readonly property color midlight: Qt.tint(colors.hub, colors.hubEdge)
     // Hairlines and rims (the plates' faint white): the tick color read much
     // brighter than the plates (artbook walk, 2026-12-04).
-    // A destructive control (a pull): the theme's danger fill and its label.
-    readonly property color danger: Qt.tint(colors.surface, colors.danger ?? colors.fill)
+    // A destructive control (a pull): the theme's danger hue, solid (a pull
+    // draws it with its own alpha), and its label.
+    readonly property color dangerHue: colors.danger ?? "#ff5a5a"
+    readonly property color danger: Qt.rgba(dangerHue.r, dangerHue.g, dangerHue.b, 1)
     readonly property color dangerLabel: solid(colors.dangerLabel ?? colors.label)
     readonly property color mid: solid(colors.hubEdge ?? colors.surfaceEdge)
     readonly property color dark: solid(colors.tickMinor)
