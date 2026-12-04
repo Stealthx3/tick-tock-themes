@@ -28,7 +28,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Gaze dwell (XR) | | | | Not release 1 |
 | Widget overlay summon (each summon on or off) | tick-tock-table | System Settings → Tick-Tock → The Table | `[Table] OverlaySummonPieSlice`, `OverlaySummonKey`, `OverlaySummonGesture` | Built |
 | Overlay scope (tap: this screen; hold: every screen) | tick-tock-table | Both always available | none | By design |
-| Pie size input (each zoom input on or off) | tick-tock-pie-engine, tick-tock-input | Shell → Input (planned) | none yet | Missing |
+| Pie size input (each zoom input on or off) | tick-tock-input | System Settings → Tick-Tock → Pies | `[Input] ZoomWheel`, `ZoomPinch`, `ZoomKeys` (`ZoomTriggers` is release 2) | Built |
 
 ## Looks
 
@@ -73,7 +73,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Icon order | tick-tock-timepiece | Tray → Order; System Settings → Tick-Tock → The Timepiece (status glyphs; tray apps from the Tray pie) | `[Timepiece] IconOrder` | Built |
 | Timepiece size | tick-tock-timepiece | Tray → Size; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Size` | Built |
 | Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list; System Settings → Tick-Tock → Notifications | `[Notifications] DoNotDisturb` | Built |
-| Do not disturb hours | tick-tock-notifications | Tray → Notifications | none yet | Disabled |
+| Do not disturb hours | tick-tock-notifications | System Settings → Tick-Tock → Notifications; Tray → Notifications | `[Notifications] DoNotDisturbHours` | Built |
 | Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Tick-Tock → Notifications (for all, and per app); Tray → Notifications (disabled) | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | Built |
 | Widgets | tick-tock-table | Table → Widgets → Add widget… | Plasma's containment | Built |
 | Per widget | tick-tock-table | The widget pie | Plasma's applet config | Built |

@@ -18,6 +18,10 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Do not disturb hours and zoom inputs (2026-12-04, in review)
+
+The Notifications module sets `[Notifications] DoNotDisturbHours` ("HH:MM-HH:MM", daily; empty is off; tick-tock-notifications#31). The Pies module sets `[Input] ZoomWheel`, `ZoomPinch` and `ZoomKeys` (tick-tock-input#28; controller triggers are release 2). Each shows only when its owner's schema has it.
+
 ## The Table module: the widget overlay's summons (2026-12-04, in review)
 
 The three `[Table] OverlaySummon*` toggles (tick-tock-table#50) are on the Table page. The Table's two new speed keys are not shown: neither effect is animated yet.

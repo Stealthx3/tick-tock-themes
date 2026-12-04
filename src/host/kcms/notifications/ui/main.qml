@@ -28,6 +28,13 @@ KCM.SimpleKCM {
         { id: "until-dismissed", label: i18n("Until dismissed") }
     ]
 
+    component TimeField: QQC2.TextField {
+        // 00:00 to 23:59; anything else is not accepted.
+        validator: RegularExpressionValidator { regularExpression: /([01][0-9]|2[0-3]):[0-5][0-9]/ }
+        inputMethodHints: Qt.ImhTime
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 4
+    }
+
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
@@ -60,6 +67,36 @@ KCM.SimpleKCM {
                 text: checked ? i18n("On: new notifications go straight to recall") : i18n("Off")
                 checked: root.installed && root.notifications.DoNotDisturb
                 onToggled: root.notifications.DoNotDisturb = checked
+            }
+
+            // Do not disturb hours: "HH:MM-HH:MM" daily; empty is off.
+            RowLayout {
+                id: hours
+                Kirigami.FormData.label: i18n("Every day:")
+                visible: root.installed && kcm.has("notificationssettings.kcfg", "DoNotDisturbHours")
+                readonly property var span: visible ? String(root.notifications.DoNotDisturbHours).split("-") : [""]
+                readonly property bool on: span.length === 2
+                function set(from, to) {
+                    root.notifications.DoNotDisturbHours = from + "-" + to;
+                }
+                QQC2.CheckBox {
+                    text: i18n("Do not disturb from")
+                    checked: hours.on
+                    onToggled: root.notifications.DoNotDisturbHours = checked ? "22:00-07:00" : ""
+                }
+                TimeField {
+                    Accessible.name: i18n("Do not disturb starts")
+                    enabled: hours.on
+                    text: hours.on ? hours.span[0] : ""
+                    onEditingFinished: hours.set(text, hours.span[1])
+                }
+                QQC2.Label { text: i18n("to") }
+                TimeField {
+                    Accessible.name: i18n("Do not disturb ends")
+                    enabled: hours.on
+                    text: hours.on ? hours.span[1] : ""
+                    onEditingFinished: hours.set(hours.span[0], text)
+                }
             }
 
             // An app's own delay (rule 6.2: "an override per app").

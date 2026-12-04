@@ -86,8 +86,9 @@ private Q_SLOTS:
         QCOMPARE(n->property("HideDelay").toString(), QStringLiteral("5"));
         n->setProperty("HideDelay", QStringLiteral("until-dismissed"));
         n->setProperty("DoNotDisturb", true);
+        n->setProperty("DoNotDisturbHours", QStringLiteral("22:00-07:00"));
         m->save();
-        QVERIFY2(rc().contains("[Notifications]") && rc().contains("HideDelay=until-dismissed") && rc().contains("DoNotDisturb=true"), rc().constData());
+        QVERIFY2(rc().contains("[Notifications]") && rc().contains("HideDelay=until-dismissed") && rc().contains("DoNotDisturb=true") && rc().contains("DoNotDisturbHours=22:00-07:00"), rc().constData());
         // Per-app delays: staged, written on Apply, other keys kept.
         QMetaObject::invokeMethod(m, "setAppDelay", Q_ARG(QString, QStringLiteral("org.kde.kate")), Q_ARG(QString, QStringLiteral("30")));
         QVERIFY(m->needsSave());

@@ -50,7 +50,8 @@ private Q_SLOTS:
         qputenv("XDG_CONFIG_HOME", m_config.path().toLocal8Bit());
         QVERIFY(QDir().mkpath(m_data.filePath(QStringLiteral("config.kcfg"))));
         for (const auto &[from, to] : {std::pair{STUB_MENUS_KCFG, "contextmenusettings.kcfg"},
-                                       std::pair{STUB_PIE_KCFG, "ticktock-pie.kcfg"}})
+                                       std::pair{STUB_PIE_KCFG, "ticktock-pie.kcfg"},
+                                       std::pair{STUB_INPUT_KCFG, "ticktock-input.kcfg"}})
             QVERIFY(QFile::copy(QString::fromUtf8(from), m_data.filePath(QLatin1String("config.kcfg/") + QLatin1String(to))));
         qputenv("XDG_DATA_DIRS", m_data.path().toLocal8Bit());
         // So icon-only buttons show in a snapshot, where Breeze is installed.
@@ -97,6 +98,16 @@ private Q_SLOTS:
         QVERIFY2(rc().contains("OpeningSpeed=fast"), rc().constData()); // the rest of [Pie] stays
         QCOMPARE(m_module->property("rememberedZooms").toInt(), 0);
         QVERIFY(!m_module->needsSave());
+    }
+
+    void zoomInputs()
+    {
+        QObject *input = settings(QStringLiteral("ticktock-input.kcfg"));
+        QVERIFY(input);
+        QCOMPARE(input->property("ZoomPinch").toBool(), true);
+        input->setProperty("ZoomPinch", false);
+        m_module->save();
+        QVERIFY2(rc().contains("[Input]") && rc().contains("ZoomPinch=false"), rc().constData());
     }
 
     void editAStaticPie()

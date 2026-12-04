@@ -18,7 +18,8 @@ KCM.SimpleKCM {
 
     readonly property var componentNames: ({
         "contextmenusettings.kcfg": i18n("context pies"),
-        "ticktock-pie.kcfg": i18n("the pie engine")
+        "ticktock-pie.kcfg": i18n("the pie engine"),
+        "ticktock-input.kcfg": i18n("input")
     })
 
     ColumnLayout {
@@ -120,8 +121,24 @@ KCM.SimpleKCM {
                 onClicked: kcm.forgetZooms = true
             }
             QQC2.Label {
-                text: i18n("Grow or shrink an open pie with Ctrl and scroll, or a pinch.")
+                text: i18n("Grow or shrink an open pie with the inputs below.")
                 opacity: 0.7
+            }
+            // Which inputs zoom ([Input]; controller triggers are release 2).
+            Repeater {
+                model: [
+                    { entry: "ZoomWheel", label: i18n("Ctrl and the scroll wheel") },
+                    { entry: "ZoomPinch", label: i18n("A pinch (touchpad or touch screen)") },
+                    { entry: "ZoomKeys", label: i18n("Ctrl with plus and minus") }
+                ].filter(e => kcm.has("ticktock-input.kcfg", e.entry))
+                delegate: QQC2.CheckBox {
+                    required property var modelData
+                    required property int index
+                    Kirigami.FormData.label: index === 0 ? i18n("Zoom with:") : ""
+                    text: modelData.label
+                    checked: kcm.settings("ticktock-input.kcfg")[modelData.entry]
+                    onToggled: kcm.settings("ticktock-input.kcfg")[modelData.entry] = checked
+                }
             }
 
         }
