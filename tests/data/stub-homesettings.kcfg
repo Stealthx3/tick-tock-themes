@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: Tick-Tock contributors
+SPDX-License-Identifier: GPL-2.0-or-later
+
+A stand-in for tick-tock-home-search's installed schema in the settings
+module test (a copy).
+-->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+                          http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name="ticktockrc"/>
+  <group name="Home">
+    <entry name="FavoriteApps" type="StringList">
+      <label>The Favorites ring's apps, by desktop entry id, clockwise from the top.</label>
+      <!-- PLACEHOLDER: a new person's favorites, those of them installed
+           (docs/status.md, open point 6). -->
+      <default>org.kde.dolphin,org.kde.konsole,firefox,org.kde.kate,systemsettings</default>
+    </entry>
+    <entry name="TypeToSearch" type="Bool">
+      <label>Typing a letter or number into an open pie starts a search (rule 2.44). Read by the home pie and by tick-tock-context-pies.</label>
+      <default>true</default>
+    </entry>
+  </group>
+</kcfg>

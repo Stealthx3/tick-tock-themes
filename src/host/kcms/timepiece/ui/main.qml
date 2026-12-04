@@ -47,6 +47,28 @@ KCM.SimpleKCM {
         { id: "battery", label: i18n("Battery") }
     ]
 
+    readonly property var sizes: [
+        { id: "theme", label: i18n("The theme's size") },
+        { id: "small", label: i18n("Small") },
+        { id: "large", label: i18n("Large") },
+        { id: "larger", label: i18n("Larger") }
+    ]
+    /// The status glyphs in the order set: listed ones first, the rest as usual.
+    readonly property var orderedGlyphs: {
+        if (!kcm.has("timepiecesettings.kcfg", "IconOrder"))
+            return [];
+        const listed = root.timepiece.IconOrder.map(id => root.glyphs.find(g => g.id === id)).filter(g => g !== undefined);
+        return listed.concat(root.glyphs.filter(g => listed.indexOf(g) < 0));
+    }
+    /// Moves one glyph; tray apps' keys in the list keep their places.
+    function moveGlyph(from, to) {
+        const ids = root.orderedGlyphs.map(g => g.id);
+        ids.splice(to, 0, ids.splice(from, 1)[0]);
+        let next = 0;
+        const order = root.timepiece.IconOrder.map(id => ids.indexOf(id) >= 0 ? ids[next++] : id);
+        root.timepiece.IconOrder = order.concat(ids.slice(next));
+    }
+
     function indexOf(list, id) {
         return Math.max(0, list.findIndex(e => e.id === id));
     }
@@ -93,6 +115,43 @@ KCM.SimpleKCM {
                 model: root.faces.map(f => f.label)
                 currentIndex: root.installed ? root.indexOf(root.faces, root.timepiece.Face) : 0
                 onActivated: index => root.timepiece.Face = root.faces[index].id
+            }
+
+            QQC2.ComboBox {
+                Kirigami.FormData.label: i18n("Size:")
+                visible: root.installed && kcm.has("timepiecesettings.kcfg", "Size")
+                model: root.sizes.map(s => s.label)
+                implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+                currentIndex: visible ? root.indexOf(root.sizes, root.timepiece.Size) : 0
+                onActivated: index => root.timepiece.Size = root.sizes[index].id
+            }
+
+            Repeater {
+                model: root.orderedGlyphs
+                delegate: RowLayout {
+                    id: orderRow
+                    required property var modelData
+                    required property int index
+                    Kirigami.FormData.label: index === 0 ? i18n("Icon order:") : ""
+                    QQC2.Label {
+                        text: orderRow.modelData.label
+                        Layout.minimumWidth: Kirigami.Units.gridUnit * 6
+                    }
+                    QQC2.ToolButton {
+                        icon.name: "go-up"
+                        display: QQC2.AbstractButton.IconOnly
+                        text: i18n("Move %1 earlier", orderRow.modelData.label)
+                        enabled: orderRow.index > 0
+                        onClicked: root.moveGlyph(orderRow.index, orderRow.index - 1)
+                    }
+                    QQC2.ToolButton {
+                        icon.name: "go-down"
+                        display: QQC2.AbstractButton.IconOnly
+                        text: i18n("Move %1 later", orderRow.modelData.label)
+                        enabled: orderRow.index < root.orderedGlyphs.length - 1
+                        onClicked: root.moveGlyph(orderRow.index, orderRow.index + 1)
+                    }
+                }
             }
 
             Repeater {

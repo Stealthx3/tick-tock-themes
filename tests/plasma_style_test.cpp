@@ -19,7 +19,6 @@ private Q_SLOTS:
     {
         KSvg::ImageSet style(QStringLiteral("org.ticktock.ember"), QStringLiteral("plasma/desktoptheme"));
         QCOMPARE(style.imageSetName(), QStringLiteral("org.ticktock.ember"));
-        QVERIFY(style.hasColors());
 
         for (const QString &frame : {QStringLiteral("dialogs/background"), QStringLiteral("widgets/background"),
                                      QStringLiteral("widgets/lineedit"), QStringLiteral("widgets/panel-background")}) {

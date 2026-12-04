@@ -1,6 +1,6 @@
 {
     "KPlugin": {
-        "Description": "The Table's wallpaper scope",
+        "Description": "The Table's wallpaper scope and how the widget overlay opens",
         "Icon": "preferences-desktop-wallpaper",
         "Name": "The Table"
     },

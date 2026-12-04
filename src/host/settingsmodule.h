@@ -34,7 +34,11 @@ class TickTockSettingsModule : public KQuickManagedConfigModule
     Q_PROPERTY(QStringList missingSchemas READ missingSchemas CONSTANT)
 
 public:
-    TickTockSettingsModule(QObject *parent, const KPluginMetaData &data, const QStringList &schemas);
+    /// `speedsOnly` names schemas of which the module shows only the
+    /// per-effect speeds (entries ending in "Speed"): nothing else of theirs
+    /// is loaded, so Defaults and Apply cannot touch it. Of every other
+    /// component's schema, the speeds are left out for the same reason.
+    TickTockSettingsModule(QObject *parent, const KPluginMetaData &data, const QStringList &schemas, const QStringList &speedsOnly = {});
 
     QStringList missingSchemas() const;
 

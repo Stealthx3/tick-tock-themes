@@ -38,7 +38,7 @@ QSet<QString> subgroupsOf(const QString &path)
 }
 } // namespace
 
-TickTockSettingsModule::TickTockSettingsModule(QObject *parent, const KPluginMetaData &data, const QStringList &schemas)
+TickTockSettingsModule::TickTockSettingsModule(QObject *parent, const KPluginMetaData &data, const QStringList &schemas, const QStringList &speedsOnly)
     : KQuickManagedConfigModule(parent, data)
 {
     setButtons(Help | Apply | Default);
@@ -57,7 +57,11 @@ TickTockSettingsModule::TickTockSettingsModule(QObject *parent, const KPluginMet
         const QSet<QString> subgroups = subgroupsOf(path);
         const auto items = l.loader->items();
         for (KConfigSkeletonItem *item : items) {
-            if ((schema != ThemesSchema && item->group() == QLatin1String("Animation")) || subgroups.contains(item->group()))
+            if ((schema != ThemesSchema && item->group() == QLatin1String("Animation")) || subgroups.contains(item->group())
+                // Speeds belong to the one page that shows them (Look and Sound,
+                // which names its schemas in speedsOnly); elsewhere they are
+                // left alone.
+                || (schema != ThemesSchema && speedsOnly.contains(schema) != item->name().endsWith(QLatin1String("Speed"))))
                 l.loader->removeItem(item->name());
         }
         registerSettings(l.loader);

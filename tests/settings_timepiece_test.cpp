@@ -54,15 +54,19 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(m_module, "settings", Q_RETURN_ARG(QObject *, t), Q_ARG(QString, QStringLiteral("timepiecesettings.kcfg")));
         QVERIFY(t);
         QCOMPARE(t->property("Placement").toString(), QStringLiteral("bottom-center"));
+        QVERIFY(!t->property("TimepieceSpeed").isValid()); // set in Look and Sound only
         t->setProperty("Placement", QStringLiteral("right-top"));
         t->setProperty("Face", QStringLiteral("wide-digital"));
         t->setProperty("AlwaysShow", QStringList({QStringLiteral("volume"), QStringLiteral("battery")}));
         t->setProperty("MoveModifier", QStringLiteral("alt"));
+        QCOMPARE(t->property("Size").toString(), QStringLiteral("theme"));
+        t->setProperty("Size", QStringLiteral("large"));
+        t->setProperty("IconOrder", QStringList({QStringLiteral("battery"), QStringLiteral("volume")}));
         QVERIFY(m_module->needsSave());
         m_module->save();
         const QByteArray text = rc();
         QVERIFY2(text.contains("[Timepiece]") && text.contains("Placement=right-top") && text.contains("Face=wide-digital")
-                     && text.contains("AlwaysShow=volume,battery") && text.contains("MoveModifier=alt"),
+                     && text.contains("AlwaysShow=volume,battery") && text.contains("MoveModifier=alt") && text.contains("Size=large") && text.contains("IconOrder=battery,volume"),
                  text.constData());
         QVERIFY2(!text.contains("[Animation]"), text.constData());
     }

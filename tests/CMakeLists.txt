@@ -157,6 +157,7 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
         LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
     target_compile_definitions(tick-tock-themes.host.settings_module PRIVATE
         LOOK_KCM="$<TARGET_FILE:kcm_ticktock_look>"
+        STUB_NOTIFICATIONS_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-notificationssettings.kcfg"
         THEMES_KCFG="${PROJECT_SOURCE_DIR}/src/renderer/settings/ticktock-themes.kcfg"
         STUB_PIE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-pie.kcfg")
     set_tests_properties(tick-tock-themes.host.settings_module PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -171,6 +172,8 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_pies)
     target_compile_definitions(tick-tock-themes.host.settings_pies PRIVATE
         PIES_KCM="$<TARGET_FILE:kcm_ticktock_pies>"
         STUB_MENUS_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-contextmenusettings.kcfg"
+        STUB_HOME_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-homesettings.kcfg"
+        STUB_INPUT_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-input.kcfg"
         PIE_DESCRIPTOR="${CMAKE_CURRENT_SOURCE_DIR}/data/pie-table.json"
         QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
         STUB_PIE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-pie.kcfg")

@@ -28,7 +28,7 @@ public:
     PiesModule(QObject *parent, const KPluginMetaData &data)
         : TickTockSettingsModule(parent,
                                  data,
-                                 {QStringLiteral("contextmenusettings.kcfg"), QStringLiteral("ticktock-pie.kcfg")})
+                                 {QStringLiteral("contextmenusettings.kcfg"), QStringLiteral("ticktock-pie.kcfg"), QStringLiteral("ticktock-input.kcfg"), QStringLiteral("homesettings.kcfg")})
         , m_editor(new PieEditor(applications(), this))
     {
         connect(m_editor, &PieEditor::edited, this, [this] {

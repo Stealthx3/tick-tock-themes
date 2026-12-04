@@ -16,7 +16,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Context menu style (pie or classic list) | tick-tock-context-pies | System Settings → Tick-Tock → Pies (once context pies installs its `.kcfg`); Shift with a right-click shows the list once (rule 2.43) | `[ContextMenus] Style` | Built (shown when installed) |
 | Classic list scope (per app or system-wide) | tick-tock-context-pies | System Settings → Tick-Tock → Pies (the apps list, picked from the installed apps) | `[ContextMenus] ListApps`, `Style` | Built (shown when installed) |
 | Pie size (zoom) | tick-tock-pie-engine | Any open pie: Ctrl and scroll, pinch, controller triggers; remembered per pie. System Settings → Tick-Tock → Pies forgets the remembered sizes | `[Pie][Zoom]` | Built |
-| Typing in a pie (system index search) | tick-tock-home-search | Shell → Pies (planned) | none yet | Missing (always on today) |
+| Typing in a pie (system index search) | tick-tock-home-search, tick-tock-context-pies | System Settings → Tick-Tock → Pies | `[Home] TypeToSearch` | Built |
 | Quick-selects (shown outside the rim) | tick-tock-pie-engine | Assigned per slice | none | By design (remapping is Proposed) |
 | Watch entry | | | | Not release 1 |
 | Pie mode per device | tick-tock-input | The approved matrix | none | By design ("design defaults, not user settings yet") |
@@ -26,9 +26,9 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
 | Gaze dwell (XR) | | | | Not release 1 |
-| Widget overlay summon (each summon on or off) | tick-tock-table, tick-tock-input | Shell → Input (planned) | none yet | Missing |
+| Widget overlay summon (each summon on or off) | tick-tock-table | System Settings → Tick-Tock → The Table | `[Table] OverlaySummonPieSlice`, `OverlaySummonKey`, `OverlaySummonGesture` | Built |
 | Overlay scope (tap: this screen; hold: every screen) | tick-tock-table | Both always available | none | By design |
-| Pie size input (each zoom input on or off) | tick-tock-pie-engine, tick-tock-input | Shell → Input (planned) | none yet | Missing |
+| Pie size input (each zoom input on or off) | tick-tock-input | System Settings → Tick-Tock → Pies | `[Input] ZoomWheel`, `ZoomPinch`, `ZoomKeys` (`ZoomTriggers` is release 2) | Built |
 
 ## Looks
 
@@ -49,9 +49,9 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Controls | tick-tock-controls | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Controls] ControlsSpeed` | Built (shown when installed) |
 | The Timepiece | tick-tock-timepiece | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Timepiece] TimepieceSpeed` | Built (shown when installed) |
 | Window overview, Alt+Tab card flip | tick-tock-windows | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Windows] OverviewSpeed`, `CardFlipSpeed` | Built (shown when installed) |
-| Notifications, recall list | tick-tock-notifications | the same | none yet | Missing |
+| Notifications, recall list | tick-tock-notifications | System Settings → Tick-Tock → Look and Sound | `[Notifications] NotificationSpeed`, `RecallSpeed` | Built |
 | Widget overlay, wallpaper change | tick-tock-table | the same | none yet | Missing |
-| Window tiling, virtual desktop switch | tick-tock-windows | the same | none yet | Missing |
+| Window tiling, virtual desktop switch | KWin | System Settings → Animations (Plasma's animation speed), linked from Look and Sound | KWin's own (`kdeglobals` `AnimationDurationFactor`) | By design: KWin's own animations |
 | Video pie peek, XR clusters | | | | Not release 1 |
 
 ### Sound
@@ -70,10 +70,10 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Timepiece placement | tick-tock-timepiece | Tray → Move; dragging (an exception: in place); System Settings → Tick-Tock → The Timepiece, with the drag modifier | `[Timepiece] Placement`, `MoveModifier` | Built |
 | Always-shown icons | tick-tock-timepiece | Tray → Always show (flip slices); System Settings → Tick-Tock → The Timepiece (the status glyphs) | `[Timepiece] AlwaysShow` | Built |
 | Tray app visibility | tick-tock-timepiece | Tray → Configure… | `[Timepiece][TrayApps][<app>]` | Built (the window) |
-| Icon order | tick-tock-timepiece | Tray → Order | none yet | Disabled |
-| Timepiece size | tick-tock-timepiece | Tray → Size | none yet | Disabled |
+| Icon order | tick-tock-timepiece | Tray → Order; System Settings → Tick-Tock → The Timepiece (status glyphs; tray apps from the Tray pie) | `[Timepiece] IconOrder` | Built |
+| Timepiece size | tick-tock-timepiece | Tray → Size; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Size` | Built |
 | Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list; System Settings → Tick-Tock → Notifications | `[Notifications] DoNotDisturb` | Built |
-| Do not disturb hours | tick-tock-notifications | Tray → Notifications | none yet | Disabled |
+| Do not disturb hours | tick-tock-notifications | System Settings → Tick-Tock → Notifications; Tray → Notifications | `[Notifications] DoNotDisturbHours` | Built |
 | Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Tick-Tock → Notifications (for all, and per app); Tray → Notifications (disabled) | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | Built |
 | Widgets | tick-tock-table | Table → Widgets → Add widget… | Plasma's containment | Built |
 | Per widget | tick-tock-table | The widget pie | Plasma's applet config | Built |

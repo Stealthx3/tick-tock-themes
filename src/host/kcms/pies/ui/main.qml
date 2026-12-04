@@ -18,7 +18,9 @@ KCM.SimpleKCM {
 
     readonly property var componentNames: ({
         "contextmenusettings.kcfg": i18n("context pies"),
-        "ticktock-pie.kcfg": i18n("the pie engine")
+        "ticktock-pie.kcfg": i18n("the pie engine"),
+        "ticktock-input.kcfg": i18n("input"),
+        "homesettings.kcfg": i18n("the home pie")
     })
 
     ColumnLayout {
@@ -102,6 +104,15 @@ KCM.SimpleKCM {
                 }
             }
 
+            // ---- Typing in a pie (rule 2.44) ----
+            QQC2.CheckBox {
+                visible: kcm.has("homesettings.kcfg", "TypeToSearch")
+                Kirigami.FormData.label: i18n("Typing in a pie:")
+                text: i18n("Starts a search")
+                checked: visible && kcm.settings("homesettings.kcfg").TypeToSearch
+                onToggled: kcm.settings("homesettings.kcfg").TypeToSearch = checked
+            }
+
             // ---- Pie sizes (rule 1.15) ----
             Kirigami.Separator {
                 Kirigami.FormData.isSection: true
@@ -120,8 +131,24 @@ KCM.SimpleKCM {
                 onClicked: kcm.forgetZooms = true
             }
             QQC2.Label {
-                text: i18n("Grow or shrink an open pie with Ctrl and scroll, or a pinch.")
+                text: i18n("Grow or shrink an open pie with the inputs below.")
                 opacity: 0.7
+            }
+            // Which inputs zoom ([Input]; controller triggers are release 2).
+            Repeater {
+                model: [
+                    { entry: "ZoomWheel", label: i18n("Ctrl and the scroll wheel") },
+                    { entry: "ZoomPinch", label: i18n("A pinch (touchpad or touch screen)") },
+                    { entry: "ZoomKeys", label: i18n("Ctrl with plus and minus") }
+                ].filter(e => kcm.has("ticktock-input.kcfg", e.entry))
+                delegate: QQC2.CheckBox {
+                    required property var modelData
+                    required property int index
+                    Kirigami.FormData.label: index === 0 ? i18n("Zoom with:") : ""
+                    text: modelData.label
+                    checked: kcm.settings("ticktock-input.kcfg")[modelData.entry]
+                    onToggled: kcm.settings("ticktock-input.kcfg")[modelData.entry] = checked
+                }
             }
 
         }

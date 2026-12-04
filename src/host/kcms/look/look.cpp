@@ -10,6 +10,19 @@
 
 #include <KPluginFactory>
 
+namespace
+{
+/// The components whose own effect speeds this page sets, and nothing else.
+QStringList otherSpeeds()
+{
+    return {QStringLiteral("ticktock-pie.kcfg"),
+            QStringLiteral("controlssettings.kcfg"),
+            QStringLiteral("timepiecesettings.kcfg"),
+            QStringLiteral("windowssettings.kcfg"),
+            QStringLiteral("notificationssettings.kcfg")};
+}
+} // namespace
+
 class LookModule : public TickTockSettingsModule
 {
     Q_OBJECT
@@ -17,12 +30,8 @@ public:
     LookModule(QObject *parent, const KPluginMetaData &data)
         : TickTockSettingsModule(parent,
                                  data,
-                                 {QStringLiteral("ticktock-themes.kcfg"),
-                                  // the pie's, the controls', the Timepiece's and the windows' own speeds
-                                  QStringLiteral("ticktock-pie.kcfg"),
-                                  QStringLiteral("controlssettings.kcfg"),
-                                  QStringLiteral("timepiecesettings.kcfg"),
-                                  QStringLiteral("windowssettings.kcfg")})
+                                 QStringList{QStringLiteral("ticktock-themes.kcfg")} + otherSpeeds(),
+                                 otherSpeeds())
     {
     }
 };
