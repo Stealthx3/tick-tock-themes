@@ -18,6 +18,10 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## System Settings → Tick-Tock → Pies edits every static pie (2026-12-04, in review)
+
+The Pies module lists every installed pie descriptor (`docs/pie-layouts.md`), previews the chosen pie with the real engine and active look, and does Move, Replace, Add, Remove, Undo and per-pie default restore; Apply writes `[Layouts]`. It replaces "Restore the default slices". Placeholders: fans preview as full pies; a gap is an empty disabled slice; folders cannot yet be added from the editor. Test: `host.settings_pies`.
+
 ## Pie layouts: one shape for every static pie (2026-12-04, in review)
 
 The maintainer decided that every static pie is edited in System Settings with a preview. `docs/pie-layouts.md` is the shared shape: `[Layouts] <pie id>` entries over a descriptor each owner installs. `pielayout.h` replaces `homelayout.h` (test `core.pie_layout`). Next: the editor with preview in the Pies module; each owner installs its descriptor and reads its key.

@@ -1,0 +1,14 @@
+{
+  "format": "org.ticktock.pie-descriptor",
+  "version": 1,
+  "id": "table",
+  "name": "Table",
+  "maxSlices": 8,
+  "items": [
+    { "id": "widgets", "label": "Widgets", "icon": "widget-alternatives" },
+    { "id": "settings", "label": "Settings", "icon": "configure", "fixed": true },
+    { "id": "wallpaper", "label": "Wallpaper", "icon": "preferences-desktop-wallpaper" },
+    { "id": "screens", "label": "Screens", "icon": "video-display" }
+  ],
+  "layout": ["item:widgets", "item:settings", "item:wallpaper"]
+}

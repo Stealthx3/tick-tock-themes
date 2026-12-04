@@ -52,8 +52,8 @@ class PieLayout
 public:
     explicit PieLayout(PieCatalog catalog);
 
-    /// Reads [Layouts] <pie id>. Unknown, unaccepted and repeated entries are
-    /// dropped and extra slots cut; an empty list, one with no slice, or one
+    /// Reads [Layouts] <pie id>. Unknown, unaccepted and repeated entries become
+    /// gaps and extra slots are cut; an empty list, one with no slice, or one
     /// without a fixed item, gives the default. `warnings` says what.
     void load(const std::vector<std::string> &entries, std::vector<std::string> *warnings = nullptr);
     /// What to write; empty while it is the default (never written).

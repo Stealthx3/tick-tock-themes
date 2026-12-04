@@ -90,15 +90,21 @@ void PieLayout::load(const std::vector<std::string> &entries, std::vector<std::s
     };
     std::vector<PieSlot> slots;
     for (const std::string &e : entries) {
-        const auto slot = parsePieSlot(e);
-        if (!slot || !accepts(*slot))
-            warn("not a slice of this pie: \"" + e + "\"");
-        else if (slot->kind != PieSlot::Kind::Empty && std::find(slots.begin(), slots.end(), *slot) != slots.end())
-            warn("repeated: \"" + e + "\"");
-        else if (slots.size() == m_catalog.maxSlices)
+        if (slots.size() == m_catalog.maxSlices) {
             warn("too many slices: \"" + e + "\" left out");
-        else
-            slots.push_back(*slot);
+            continue;
+        }
+        auto slot = parsePieSlot(e);
+        // An entry that cannot be shown keeps its place as a gap, so every
+        // other slice keeps its direction.
+        if (!slot || !accepts(*slot)) {
+            warn("not a slice of this pie: \"" + e + "\"");
+            slot = PieSlot{};
+        } else if (slot->kind != PieSlot::Kind::Empty && std::find(slots.begin(), slots.end(), *slot) != slots.end()) {
+            warn("repeated: \"" + e + "\"");
+            slot = PieSlot{};
+        }
+        slots.push_back(*slot);
     }
     if (entries.empty()) {
         m_slots = m_catalog.layout;

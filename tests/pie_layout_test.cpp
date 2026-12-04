@@ -87,9 +87,9 @@ private Q_SLOTS:
     {
         PieLayout l(catalog());
         std::vector<std::string> warnings;
-        l.load({"item:power", "item:power", "item:gone", "folder:/srv", "empty", "item:apps"}, &warnings);
-        QCOMPARE(entries(l), std::vector<std::string>({"item:power", "empty", "item:apps"}));
-        QCOMPARE(warnings.size(), std::size_t(3));
+        l.load({"item:power", "item:power", "item:gone", "folder:/srv", "empty", "item:apps"}, &warnings); // five slots at most
+        QCOMPARE(entries(l), std::vector<std::string>({"item:power", "empty", "empty", "empty", "empty"}));
+        QCOMPARE(warnings.size(), std::size_t(4));
         l.load({"item:apps"}); // the fixed slice is missing
         QVERIFY(l.isDefault());
         l.load({"empty"});

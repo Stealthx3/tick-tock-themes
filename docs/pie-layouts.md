@@ -41,7 +41,7 @@ No key means the built-in default. The default is never written. Only Tick-Tock'
 
 1. Install the descriptor.
 2. Read `[Layouts] <pie id>`. Without the key, build the pie as today.
-3. With it, place its own slices in the listed order. Ignore entries it does not know. A slice the system cannot offer now keeps its place, dimmed (rule 2.30). A gap is drawn as an empty, disabled slot.
+3. With it, place its own slices in the listed order. An entry it does not know keeps its place as a gap. A slice the system cannot offer now keeps its place, dimmed (rule 2.30). A gap is drawn as an empty, disabled slot.
 4. Handle `app:` and `folder:` entries only if the descriptor accepts them.
 5. If the layout lacks a fixed slice or holds no slice, use the default.
 

@@ -12,6 +12,7 @@
 #include <KQuickConfigModuleLoader>
 #include <QDir>
 #include <QFile>
+#include <QIcon>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -49,17 +50,22 @@ private Q_SLOTS:
         qputenv("XDG_CONFIG_HOME", m_config.path().toLocal8Bit());
         QVERIFY(QDir().mkpath(m_data.filePath(QStringLiteral("config.kcfg"))));
         for (const auto &[from, to] : {std::pair{STUB_MENUS_KCFG, "contextmenusettings.kcfg"},
-                                       std::pair{STUB_HOME_KCFG, "homesettings.kcfg"},
                                        std::pair{STUB_PIE_KCFG, "ticktock-pie.kcfg"}})
             QVERIFY(QFile::copy(QString::fromUtf8(from), m_data.filePath(QLatin1String("config.kcfg/") + QLatin1String(to))));
         qputenv("XDG_DATA_DIRS", m_data.path().toLocal8Bit());
+        // So icon-only buttons show in a snapshot, where Breeze is installed.
+        QIcon::setThemeSearchPaths({QStringLiteral("/usr/share/icons")});
+        QIcon::setThemeName(QStringLiteral("breeze"));
         // Two pies already have a remembered size, and one other setting.
         QFile seed(rcPath());
         QVERIFY(seed.open(QIODevice::WriteOnly));
         seed.write("[Pie]\nOpeningSpeed=fast\n\n[Pie][Zoom]\nhome=1.5\ntable=0.8\n");
         seed.close();
 
+        QVERIFY(QDir().mkpath(m_data.filePath(QStringLiteral("tick-tock/pies"))));
+        QVERIFY(QFile::copy(QStringLiteral(PIE_DESCRIPTOR), m_data.filePath(QStringLiteral("tick-tock/pies/table.json"))));
         m_engine = std::make_shared<QQmlEngine>();
+        m_engine->addImportPath(QStringLiteral(QML_IMPORT_DIR));
         const KPluginMetaData data(QStringLiteral(PIES_KCM));
         QVERIFY2(data.isValid(), PIES_KCM);
         auto result = KQuickConfigModuleLoader::loadModule(data, this, {}, m_engine);
@@ -93,18 +99,26 @@ private Q_SLOTS:
         QVERIFY(!m_module->needsSave());
     }
 
-    void restoreTheHomeSlices()
+    void editAStaticPie()
     {
-        QObject *home = settings(QStringLiteral("homesettings.kcfg"));
-        QVERIFY(home);
-        home->setProperty("Slices", QStringList({QStringLiteral("builtin:power"), QStringLiteral("builtin:settings")}));
-        m_module->save();
-        QVERIFY2(rc().contains("Slices=builtin:power,builtin:settings"), rc().constData());
-        QMetaObject::invokeMethod(m_module, "resetToDefault", Q_ARG(QString, QStringLiteral("homesettings.kcfg")), Q_ARG(QString, QStringLiteral("Slices")));
-        QCOMPARE(home->property("Slices").toStringList().size(), 8);
+        QObject *editor = m_module->property("editor").value<QObject *>();
+        QVERIFY(editor);
+        QCOMPARE(editor->property("current").toString(), QStringLiteral("table"));
+        QCOMPARE(editor->property("slices").toList().size(), 3);
+        QVERIFY(!m_module->needsSave());
+        QMetaObject::invokeMethod(editor, "move", Q_ARG(int, 0), Q_ARG(int, 1));
+        QMetaObject::invokeMethod(editor, "replace", Q_ARG(int, 0), Q_ARG(QString, QStringLiteral("item:screens"))); // fixed stays
+        QVERIFY(!editor->property("error").toString().isEmpty());
+        QMetaObject::invokeMethod(editor, "remove", Q_ARG(int, 2));
+        QMetaObject::invokeMethod(editor, "add", Q_ARG(int, 2), Q_ARG(QString, QStringLiteral("item:screens")));
         QVERIFY(m_module->needsSave());
+        QVERIFY(!rc().contains("[Layouts]")); // not before Apply
         m_module->save();
-        QVERIFY2(!rc().contains("Slices="), rc().constData()); // the default is not written
+        QVERIFY2(rc().contains("[Layouts]") && rc().contains("table=item:settings,item:widgets,item:screens"), rc().constData());
+        QVERIFY(editor->property("menu").toString().contains(QLatin1String("\"label\":\"Screens\"")));
+        QMetaObject::invokeMethod(editor, "restoreDefault");
+        m_module->save();
+        QVERIFY2(!rc().contains("table="), rc().constData()); // the default is not written
     }
 
     void thePageLoads()
@@ -114,7 +128,7 @@ private Q_SLOTS:
         const QByteArray dir = qgetenv("TICKTOCK_THEMES_SNAPSHOT_DIR");
         if (!dir.isEmpty()) {
             QQuickWindow window;
-            window.resize(720, 900);
+            window.resize(760, 1100);
             window.setColor(Qt::white);
             page->setParentItem(window.contentItem());
             page->setSize(QSizeF(window.width(), window.height()));

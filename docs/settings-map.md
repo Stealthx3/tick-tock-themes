@@ -12,7 +12,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
-| Home pie slices (rearrange, replace, add) | tick-tock-home-search, tick-tock-themes (the model) | The home pie's edit mode (an exception: in place); System Settings → Tick-Tock → Pies restores the default | `[Home] Slices` | Missing (the shape is `docs/pie-layouts.md`; the editor and the owners' support are being built) |
+| Home pie slices (rearrange, replace, add) | tick-tock-home-search, tick-tock-themes (the model) | The home pie's edit mode (an exception: in place); System Settings → Tick-Tock → Pies edits it | `[Home] Slices` | Missing (the shape is `docs/pie-layouts.md`; the editor and the owners' support are being built) |
 | Context menu style (pie or classic list) | tick-tock-context-pies | System Settings → Tick-Tock → Pies (once context pies installs its `.kcfg`); Shift with a right-click shows the list once (rule 2.43) | `[ContextMenus] Style` | Built (shown when installed) |
 | Classic list scope (per app or system-wide) | tick-tock-context-pies | System Settings → Tick-Tock → Pies (the apps list, picked from the installed apps) | `[ContextMenus] ListApps`, `Style` | Built (shown when installed) |
 | Pie size (zoom) | tick-tock-pie-engine | Any open pie: Ctrl and scroll, pinch, controller triggers; remembered per pie. System Settings → Tick-Tock → Pies forgets the remembered sizes | `[Pie][Zoom]` | Built |

@@ -14,13 +14,10 @@ KCM.SimpleKCM {
     id: root
 
     readonly property var menus: kcm.settings("contextmenusettings.kcfg")
-    readonly property var home: kcm.settings("homesettings.kcfg")
     readonly property bool hasMenus: kcm.has("contextmenusettings.kcfg", "Style")
-    readonly property bool hasLayout: kcm.has("homesettings.kcfg", "Slices")
 
     readonly property var componentNames: ({
         "contextmenusettings.kcfg": i18n("context pies"),
-        "homesettings.kcfg": i18n("the home pie"),
         "ticktock-pie.kcfg": i18n("the pie engine")
     })
 
@@ -33,6 +30,12 @@ KCM.SimpleKCM {
             type: Kirigami.MessageType.Information
             text: i18n("Some Tick-Tock components are not installed, so their settings are not shown: %1",
                         kcm.missingSchemas.map(s => root.componentNames[s] ?? s).join(", "))
+        }
+
+        // ---- Every static pie (maintainer, 2026-12-04) ----
+        PieEditorView {
+            Layout.fillWidth: true
+            editor: kcm.editor
         }
 
         Kirigami.FormLayout {
@@ -121,19 +124,6 @@ KCM.SimpleKCM {
                 opacity: 0.7
             }
 
-            // ---- The home pie (artbook p. 30) ----
-            Kirigami.Separator {
-                visible: root.hasLayout
-                Kirigami.FormData.isSection: true
-                Kirigami.FormData.label: i18n("Home pie")
-            }
-            QQC2.Button {
-                visible: root.hasLayout
-                Kirigami.FormData.label: i18n("Slices:")
-                text: i18n("Restore the default slices")
-                icon.name: "edit-undo"
-                onClicked: kcm.resetToDefault("homesettings.kcfg", "Slices")
-            }
         }
     }
 }

@@ -7,6 +7,7 @@
 // (tick-tock-pie-engine's [Pie][Zoom], a subgroup, edited with KConfigGroup)
 // and the home pie's layout (tick-tock-home-search's [Home] Slices).
 
+#include "pieeditor.h"
 #include "settingsmodule.h"
 
 #include <KConfigGroup>
@@ -20,13 +21,24 @@ class PiesModule : public TickTockSettingsModule
     Q_PROPERTY(int rememberedZooms READ rememberedZooms NOTIFY zoomsChanged)
     /// Whether Apply will forget every remembered pie size.
     Q_PROPERTY(bool forgetZooms READ forgetZooms WRITE setForgetZooms NOTIFY zoomsChanged)
+    /// Every static pie's layout (docs/pie-layouts.md).
+    Q_PROPERTY(PieEditor *editor READ editor CONSTANT)
 
 public:
     PiesModule(QObject *parent, const KPluginMetaData &data)
         : TickTockSettingsModule(parent,
                                  data,
-                                 {QStringLiteral("contextmenusettings.kcfg"), QStringLiteral("homesettings.kcfg"), QStringLiteral("ticktock-pie.kcfg")})
+                                 {QStringLiteral("contextmenusettings.kcfg"), QStringLiteral("ticktock-pie.kcfg")})
+        , m_editor(new PieEditor(applications(), this))
     {
+        connect(m_editor, &PieEditor::edited, this, [this] {
+            settingsChanged();
+        });
+    }
+
+    PieEditor *editor() const
+    {
+        return m_editor;
     }
 
     int rememberedZooms() const
@@ -52,11 +64,14 @@ public:
         TickTockSettingsModule::load();
         m_forgetZooms = false;
         Q_EMIT zoomsChanged();
+        m_editor->load();
         settingsChanged();
     }
     void save() override
     {
         TickTockSettingsModule::save();
+        m_editor->save();
+        settingsChanged();
         if (m_forgetZooms) {
             KConfigGroup zooms = zoomGroup();
             zooms.deleteGroup(KConfig::Notify);
@@ -69,6 +84,7 @@ public:
     void defaults() override
     {
         TickTockSettingsModule::defaults();
+        m_editor->defaults();
         setForgetZooms(rememberedZooms() > 0);
     }
 
@@ -78,11 +94,11 @@ Q_SIGNALS:
 protected:
     bool isSaveNeeded() const override
     {
-        return m_forgetZooms;
+        return m_forgetZooms || m_editor->isSaveNeeded();
     }
     bool isDefaults() const override
     {
-        return rememberedZooms() == 0 || m_forgetZooms;
+        return (rememberedZooms() == 0 || m_forgetZooms) && m_editor->isDefaults();
     }
 
 private:
@@ -93,6 +109,7 @@ private:
         return KConfigGroup(rc, QStringLiteral("Pie")).group(QStringLiteral("Zoom"));
     }
 
+    PieEditor *const m_editor;
     bool m_forgetZooms = false;
 };
 
