@@ -102,7 +102,7 @@ int main(int argc, char **argv)
     qputenv("XDG_DATA_DIRS", dataDirs);
     QGuiApplication app(argc, argv);
     QIcon::setThemeSearchPaths(QIcon::themeSearchPaths() << QStringLiteral(SHARE_DIR "/icons") << QStringLiteral("/usr/share/icons"));
-    QIcon::setThemeName(QStringLiteral("breeze-dark"));
+    QIcon::setThemeName(QStringLiteral("breeze-dark")); // TICKTOCK_THEME_SOURCE=plasma draws it
     QIcon::setFallbackThemeName(QStringLiteral("hicolor"));
 
     QCommandLineParser p;

@@ -45,10 +45,24 @@ ColumnLayout {
             onClicked: view.editor.undo()
         }
         QQC2.Button {
-            text: i18n("Restore this pie's default")
+            text: i18n("Reset")
+            QQC2.ToolTip.text: i18n("Restore this tab's default")
+            QQC2.ToolTip.visible: hovered
             enabled: !view.editor.isDefault
             onClicked: view.editor.restoreDefault()
         }
+    }
+
+    // Each form has its own layout (docs/pie-layouts.md, "Forms").
+    QQC2.TabBar {
+        objectName: "formTabs"
+        visible: view.editor.pies.length > 0
+        Layout.fillWidth: true
+        currentIndex: view.editor.form
+        onCurrentIndexChanged: view.editor.form = currentIndex
+        QQC2.TabButton { text: i18n("Full pie") }
+        QQC2.TabButton { text: i18n("Fan") }
+        QQC2.TabButton { text: i18n("Half-fan") }
     }
 
     RowLayout {

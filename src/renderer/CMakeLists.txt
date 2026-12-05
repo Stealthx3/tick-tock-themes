@@ -11,6 +11,7 @@ target_sources(TickTockThemesQml PRIVATE
     qmltheme.cpp qmltheme.h
     feedbacksounds.cpp feedbacksounds.h
     themeicon.cpp themeicon.h
+    iconsource.cpp iconsource.h
     texturefill.cpp texturefill.h
     plasmastyle.cpp plasmastyle.h
     themesettings.cpp themesettings.h

@@ -35,6 +35,7 @@ Item {
     clip: true
     enabled: false
     onMenuChanged: Qt.callLater(show)
+    onFanChanged: Qt.callLater(show)
     onWidthChanged: Qt.callLater(show)
 
     PieController {

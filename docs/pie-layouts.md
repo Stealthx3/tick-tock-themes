@@ -15,6 +15,18 @@
 
 No key means the built-in default. The default is never written. Only Tick-Tock's System Settings modules write `[Layouts]`, with `KConfig::Notify`; owners read it and follow changes with `KConfigWatcher`.
 
+## Forms
+
+A pie has one layout per form it opens in (maintainer, 2026-12-04):
+
+| Key | Form | Without the key |
+|---|---|---|
+| `<pie id>` | the full pie | the descriptor's `layout` |
+| `<pie id>@fan` | the edge fan, a half circle along an edge | the descriptor's `layoutFan`; without one, the full pie's order (stored or default) |
+| `<pie id>@corner` | the half-fan, a quarter circle in a corner | the descriptor's `layoutCorner`; without one, the fan's order (found as above) |
+
+A fan layout lists its slots along the sweep from its counter-clockwise end: on a bottom-edge fan left to right, 9 o'clock to 3 o'clock; on other edges and corners the same, rotated. Gaps work as in the full layout, and so does every rule below. A submenu's keys are `table.screens@fan` and so on. A layout equal to its fallback is not written.
+
 ## The descriptor each owner installs
 
 `${KDE_INSTALL_DATADIR}/tick-tock/pies/<pie id>.json`:
@@ -35,12 +47,12 @@ No key means the built-in default. The default is never written. Only Tick-Tock'
 }
 ```
 
-`items` is everything the pie can show, including slices not on it by default. `layout` is the default, in the entry form above. `fixed` slices may move but not be removed or replaced. `accepts` is optional (none: own items only). A pie drawn as a fan adds `"fan": {"start": 270, "hubless": true, "corner": false}` (the engine's `spanStart` degrees), so the preview draws it as one. The settings module draws its preview from this file; it never runs the owner's code.
+`layoutFan` and `layoutCorner` (both optional, in the same entry form) are the defaults of those forms. `items` is everything the pie can show, including slices not on it by default. `layout` is the default, in the entry form above. `fixed` slices may move but not be removed or replaced. `accepts` is optional (none: own items only). A pie drawn as a fan adds `"fan": {"start": 270, "hubless": true, "corner": false}` (the engine's `spanStart` degrees), so the preview draws it as one. The settings module draws its preview from this file; it never runs the owner's code.
 
 ## What an owner does
 
 1. Install the descriptor.
-2. Read `[Layouts] <pie id>`. Without the key, build the pie as today.
+2. Read the `[Layouts]` key of the form the pie opens in, falling back as under "Forms". With no key and no form default, build the pie as today.
 3. With it, place its own slices in the listed order. An entry it does not know keeps its place as a gap. A slice the system cannot offer now keeps its place, dimmed (rule 2.30). A gap is the menu item `{"gap": true}` (menu format version 2): it keeps its slot and angle, and nothing is drawn or aimed there.
 4. Handle `app:` and `folder:` entries only if the descriptor accepts them.
 5. If the layout lacks a fixed slice or holds no slice, use the default.

@@ -32,6 +32,9 @@ QtObject {
     /// live. It follows ticktockrc [Theme] Source (ThemeSettings; the
     /// TICKTOCK_THEME_SOURCE environment variable wins), else "ticktock".
     property string themeSource: ThemeSettings.source
+    // The icons follow the source too (iconsource.h).
+    onThemeSourceChanged: ThemeSettings.useIconSource(themeSource)
+    Component.onCompleted: ThemeSettings.useIconSource(themeSource)
     /// The sources there are, in the order a settings page lists them.
     readonly property var themeSources: ["ticktock", "plasma"]
 

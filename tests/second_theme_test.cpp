@@ -732,6 +732,50 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // With the "plasma" source a tt- name draws the Plasma icon theme's
+    // icon, live; the glyph where the theme has none of its names.
+    void plasmaSourceUsesPlasmaIcons()
+    {
+        QTemporaryDir icons;
+        QVERIFY(icons.isValid());
+        QVERIFY(QDir(icons.path()).mkpath(QStringLiteral("fit/actions")));
+        QFile index(icons.path() + QStringLiteral("/fit/index.theme"));
+        QVERIFY(index.open(QIODevice::WriteOnly));
+        index.write("[Icon Theme]\nName=fit\nDirectories=actions\n\n[actions]\nSize=24\nType=Scalable\nMaxSize=256\n");
+        index.close();
+        const QString glyph = QFINDTESTDATA("../icons/hicolor/scalable/actions/tt-apps.svg");
+        for (const char *name : {"tt-apps", "tt-lasso", "applications-all"})
+            QVERIFY(QFile::copy(glyph, icons.path() + QStringLiteral("/fit/actions/%1.svg").arg(QLatin1String(name))));
+        const QStringList before = QIcon::themeSearchPaths();
+        const QString themeBefore = QIcon::themeName();
+        QIcon::setThemeSearchPaths({icons.path()});
+        QIcon::setThemeName(QStringLiteral("fit"));
+        auto restore = qScopeGuard([&] {
+            QIcon::setThemeSearchPaths(before);
+            QIcon::setThemeName(themeBefore);
+        });
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
+        QQmlComponent component(&engine);
+        component.setData("import QtQuick\nimport org.ticktock.themes\nItem {\n"
+                          "property var active: ActiveTheme\n"
+                          "property var apps: ThemeIcon { name: 'tt-apps' }\n"
+                          "property var lasso: ThemeIcon { name: 'tt-lasso' } }",
+                          QUrl(QStringLiteral("file:///icons.qml")));
+        QScopedPointer<QObject> root(component.create());
+        QVERIFY2(root, qPrintable(component.errorString()));
+        auto *active = root->property("active").value<QObject *>();
+        auto *apps = root->property("apps").value<QObject *>();
+        auto *lasso = root->property("lasso").value<QObject *>();
+        QCOMPARE(apps->property("resolvedName").toString(), QStringLiteral("tt-apps"));
+        active->setProperty("themeSource", QStringLiteral("plasma"));
+        QCOMPARE(apps->property("resolvedName").toString(), QStringLiteral("applications-all"));
+        QCOMPARE(lasso->property("resolvedName").toString(), QStringLiteral("tt-lasso"));
+        QVERIFY(lasso->property("valid").toBool());
+        active->setProperty("themeSource", QStringLiteral("ticktock"));
+        QCOMPARE(apps->property("resolvedName").toString(), QStringLiteral("tt-apps"));
+    }
+
     // The tick: at most one per interval, and under the person's [Sound].
     void theTickIsRateLimitedAndFollowsTheSettings()
     {
