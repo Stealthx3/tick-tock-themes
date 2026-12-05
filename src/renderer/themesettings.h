@@ -48,6 +48,8 @@ public:
 
     /// Reads the settings again (also done on every change it watches).
     Q_INVOKABLE void reload();
+    /// Whose icons tt- names draw (iconsource.h): ActiveTheme's source.
+    Q_INVOKABLE void useIconSource(const QString &source);
 
 Q_SIGNALS:
     void changed();

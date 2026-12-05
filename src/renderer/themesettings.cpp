@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "themesettings.h"
+#include "iconsource.h"
 
 #if TICKTOCK_THEMES_HAVE_KDE
 #include <KConfigGroup>
@@ -86,6 +87,11 @@ void ThemeSettings::reload()
     d->source = source;
     d->name = name;
     Q_EMIT changed();
+}
+
+void ThemeSettings::useIconSource(const QString &source)
+{
+    IconSource::instance()->setSource(source);
 }
 
 QString ThemeSettings::source() const

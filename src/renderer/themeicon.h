@@ -20,7 +20,10 @@ class ThemeIcon : public QQuickPaintedItem
     QML_ELEMENT
 
     Q_PROPERTY(QString name READ name WRITE setName NOTIFY nameChanged)
-    Q_PROPERTY(bool valid READ isValid NOTIFY nameChanged)
+    Q_PROPERTY(bool valid READ isValid NOTIFY resolvedChanged)
+    /// The icon theme name drawn: `name`, or with the "plasma" theme source
+    /// the Plasma icon theme's name for a tt- glyph (iconsource.h).
+    Q_PROPERTY(QString resolvedName READ resolvedName NOTIFY resolvedChanged)
     /// The color for monochrome icons; transparent leaves them as they are.
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged)
 
@@ -30,6 +33,7 @@ public:
     QString name() const;
     void setName(const QString &name);
     bool isValid() const;
+    QString resolvedName() const;
     QColor color() const;
     void setColor(const QColor &color);
 
@@ -37,10 +41,14 @@ public:
 
 Q_SIGNALS:
     void nameChanged();
+    void resolvedChanged();
     void colorChanged();
 
 private:
+    void resolve();
+
     QString m_name;
+    QString m_resolved;
     QIcon m_icon;
     QColor m_color = Qt::transparent;
 };

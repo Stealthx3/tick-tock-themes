@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "themeicon.h"
+#include "iconsource.h"
 
 #include <QPainter>
 #include <QQuickWindow>
@@ -10,6 +11,7 @@ ThemeIcon::ThemeIcon(QQuickItem *parent)
     : QQuickPaintedItem(parent)
 {
     setAntialiasing(true);
+    connect(IconSource::instance(), &IconSource::changed, this, &ThemeIcon::resolve);
 }
 
 QString ThemeIcon::name() const
@@ -22,9 +24,21 @@ void ThemeIcon::setName(const QString &name)
     if (name == m_name)
         return;
     m_name = name;
-    m_icon = name.isEmpty() || !QIcon::hasThemeIcon(name) ? QIcon() : QIcon::fromTheme(name);
-    update();
+    resolve();
     Q_EMIT nameChanged();
+}
+
+void ThemeIcon::resolve()
+{
+    m_resolved = IconSource::instance()->resolve(m_name);
+    m_icon = m_resolved.isEmpty() || !QIcon::hasThemeIcon(m_resolved) ? QIcon() : QIcon::fromTheme(m_resolved);
+    update();
+    Q_EMIT resolvedChanged();
+}
+
+QString ThemeIcon::resolvedName() const
+{
+    return m_resolved;
 }
 
 bool ThemeIcon::isValid() const
