@@ -1485,6 +1485,43 @@ Item {
         }
     }
 
+    // A submenu slice's chevron shares the slice with its mark, on the
+    // outward side: it is beside the mark, never over it, and inside the
+    // ring, with or without an icon (rule 2.23).
+    void chevronSharesTheSlice()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        QString items;
+        for (int i = 0; i < 8; ++i)
+            items += QStringLiteral("%1{'id': 's%2', 'label': 'Item number %2', %3'items': [{'id': 'c%2', 'label': 'Child', 'action': {'type': 'test.choose'}}]}")
+                         .arg(i ? QStringLiteral(", ") : QString()).arg(i).arg(i % 2 ? QStringLiteral("'icon': 'folder', ") : QString());
+        root->setProperty("menuJson", QString(QStringLiteral("{'format': 'org.ticktock.menu', 'version': 1, 'menu': {'id': 'm', 'label': 'M', 'items': [") + items + QStringLiteral("]}}")).replace(QLatin1Char('\''), QLatin1Char('"')));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        QTest::qWait(700);
+        const QVariantMap lv = root->property("controller").value<QObject *>()->property("levels").toList().at(0).toMap();
+        const double radius = lv.value(QStringLiteral("radius")).toDouble();
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        for (int i = 0; i < 8; ++i) {
+            auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY(slice);
+            auto *mark = findItem(slice, QStringLiteral("mark"));
+            auto *chevron = findItem(slice, QStringLiteral("chevron"));
+            QVERIFY(mark && chevron);
+            QVERIFY(chevron->isVisible());
+            const QRectF m = mark->mapRectToScene(QRectF(0, 0, mark->width(), mark->height()));
+            const QRectF c = chevron->mapRectToScene(QRectF(0, 0, chevron->width(), chevron->height()));
+            QVERIFY2(!m.intersects(c.adjusted(1, 1, -1, -1)), qPrintable(QStringLiteral("slice %1: chevron over its mark").arg(i)));
+            const QPointF from = QPointF(lv.value(QStringLiteral("x")).toDouble(), lv.value(QStringLiteral("y")).toDouble());
+            for (const QPointF &corner : {c.topLeft(), c.topRight(), c.bottomLeft(), c.bottomRight()})
+                QVERIFY2(QLineF(from, corner).length() <= radius, qPrintable(QStringLiteral("slice %1: chevron outside the ring").arg(i)));
+        }
+    }
+
     // Fans at the screen's corners (a quarter, 90°) and edges (a half) draw
     // their disc across the whole fan (the Table's widget fan broke in every
     // corner on the Dell): next to the hub, the pixels are the disc's, not
