@@ -51,7 +51,8 @@ Item {
     /// From PieView (tick-tock-pie-engine): true while a host takes the
     /// slices' contents over (the pie-to-search morph). Icons, labels,
     /// chevrons, badges, spinners, the preview pill and list-row text are
-    /// hidden; the disc, slice borders, rim and ticks keep drawing.
+    /// hidden, and the hub's icon and texts; the disc, slice borders, rim
+    /// and ticks (and the hub's disc and rim) keep drawing.
     property bool slicesContentHidden: false
     /// The pie's per-effect speeds from PieView (`opening`, `closing`,
     /// `aimHighlight`, `hubLabel`, `swap`, `submenu`, `zoom`), each the
@@ -1633,6 +1634,9 @@ Item {
             Column {
                 id: hubText
                 objectName: "hubText"
+                // The hub's icon and texts go with the slices' contents; its
+                // disc and rim stay and fade with the pie.
+                visible: !look.slicesContentHidden
                 // Where the engine puts the hub's text (hubTextX/Y: the
                 // visible half of a hubbed fan's hub); else the hub's center.
                 readonly property real dx: hub.lv && hub.lv.hubTextX !== undefined ? hub.lv.hubTextX - hub.lv.x : 0
