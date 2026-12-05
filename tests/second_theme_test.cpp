@@ -674,6 +674,37 @@ private Q_SLOTS:
         if (qEnvironmentVariableIsSet("TT_ICON_SNAPSHOTS"))
             window->grabWindow().save(qEnvironmentVariable("TT_ICON_SNAPSHOTS") + QStringLiteral("/preview-%1.png").arg(summon));
         QMetaObject::invokeMethod(pie, "dismiss");
+        if (summon != QStringLiteral("summonCornerFan"))
+            return;
+        // The preview goes by on-screen pixels, at any zoom: shown when the
+        // pie is small, never once the icon itself is 16 px.
+        int shown = 0, hidden = 0;
+        for (const double target : {0.5, 1.0, 2.0}) {
+            QVERIFY(QMetaObject::invokeMethod(root.data(), "summonCornerFan", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, at.x()), Q_ARG(QVariant, at.y())));
+            QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, -80));
+            for (int i = 0; i < 80 && pie->property("zoom").toDouble() < target - 0.01; ++i)
+                QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 1));
+            waitUntilSettled(look);
+            if (QTest::currentTestFailed())
+                return;
+            const QVariantMap now = pie->property("levels").toList().constFirst().toMap();
+            QTest::mouseMove(window, toward(hub.toPoint(), angle, 0.75 * now.value(QStringLiteral("radius")).toDouble()));
+            QTRY_COMPARE(pie->property("aimedIndex").toInt(), 2);
+            QTest::qWait(400);
+            auto *aimedSlice = findItem(look, QStringLiteral("slice-0-2"));
+            auto *mark = findItem(aimedSlice, QStringLiteral("mark"));
+            auto *preview = findItem(aimedSlice, QStringLiteral("preview"));
+            QVERIFY(mark && preview);
+            const double side = mark->width() * mark->scale();
+            qInfo() << "zoom" << pie->property("zoom").toDouble() << "icon" << side;
+            QCOMPARE(preview->property("wanted").toBool(), side < 16);
+            QVERIFY(preview->property("iconSide").toDouble() >= 28);
+            ++(side < 16 ? shown : hidden);
+            QMetaObject::invokeMethod(pie, "dismiss");
+        }
+        QVERIFY(shown > 0);
+        QVERIFY(hidden > 0);
     }
 
     // The tick: at most one per interval, and under the person's [Sound].
