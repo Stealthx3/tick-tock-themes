@@ -1203,14 +1203,37 @@ Item {
                             return true;
                         }
                         readonly property real textPx: Math.max(10, (spec ? spec.size : 13) * look.zoom)
-                        // A text label: one line when it fits on one, else two
-                        // where two fit along the ring, else one (elided).
-                        readonly property real lineHeight: metrics.height
+                        // A text label: the largest size at which it fits on
+                        // one line, or on two broken between words; at the
+                        // smallest size it elides.
                         readonly property real widest: Math.max(40, band * 1.1)
                         readonly property string labelText: slice.s.label
-                        readonly property bool oneLine: metrics.advanceWidth(labelText) <= Math.min(widest, roomFor(lineHeight))
-                        readonly property int lines: !oneLine && fitsHeight(2 * lineHeight) ? 2 : 1
-                        readonly property real labelWidth: Math.min(widest, roomFor(lines * lineHeight))
+                        readonly property var fit: fitLabel()
+                        readonly property int lines: fit.lines
+                        readonly property real labelWidth: fit.width
+                        function fitLabel() {
+                            const text = labelText ?? "";
+                            const words = text.split(" ");
+                            const lineAt = metrics.height / textPx;
+                            const wide = t => metrics.advanceWidth(t) / textPx;
+                            // The longer line of the best two-line break.
+                            let two = Infinity;
+                            for (let i = 1; i < words.length; ++i)
+                                two = Math.min(two, Math.max(wide(words.slice(0, i).join(" ")), wide(words.slice(i).join(" "))));
+                            const min = Math.max(8, Math.round(textPx * 0.45));
+                            for (let size = Math.round(textPx); size >= min; --size) {
+                                const h = size * lineAt;
+                                const room1 = Math.min(widest, roomFor(h));
+                                if (wide(text) * size <= room1)
+                                    return { size: size, lines: 1, width: room1 };
+                                const room2 = Math.min(widest, roomFor(2 * h));
+                                if (two * size + 1 <= room2)
+                                    return { size: size, lines: 2, width: room2 };
+                            }
+                            const h = min * lineAt;
+                            const lines = words.length > 1 && fitsHeight(2 * h) ? 2 : 1;
+                            return { size: min, lines: lines, width: Math.min(widest, roomFor(lines * h)) };
+                        }
                         FontMetrics {
                             id: metrics
                             font.pixelSize: mark.textPx
@@ -1277,15 +1300,13 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             // Break between words only: a word too long for the
-                            // slice shrinks, then elides, never splits.
+                            // slice shrinks (fitLabel), then elides, never splits.
                             wrapMode: Text.WordWrap
-                            fontSizeMode: Text.HorizontalFit
-                            minimumPixelSize: Math.max(8, Math.round(mark.textPx * 0.7))
                             maximumLineCount: mark.lines
                             elide: Text.ElideRight
                             text: mark.labelText
                             color: slice.labelColor
-                            font.pixelSize: mark.textPx
+                            font.pixelSize: mark.fit.size
                         }
                     }
                 }
@@ -1577,28 +1598,21 @@ Item {
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
                 onKeyChanged: hubFade.restart()
                 NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
-                // With an icon, the icon leads and the label sits small
-                // under it (maintainer, 2026-12-04). A hubbed fan shows only
-                // half its hub, so the icon is smaller there.
                 ThemeIcon {
-                    id: hubIcon
-                    objectName: "hubIcon"
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: look.controller.hubIcon === "go-home" ? "tt-home" : look.controller.hubIcon
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     visible: valid
-                    width: hub.width * (hubText.dx !== 0 || hubText.dy !== 0 ? 0.26 : look.controller.hubDescription.length > 0 ? 0.42 : 0.5)
-                    height: width
+                    width: hub.width * 0.3; height: width
                 }
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    objectName: "hubLabel"
                     text: look.controller.hubLabel
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     font.bold: true
-                    font.pixelSize: hubIcon.valid ? Math.max(9, 10 * look.zoom) : Math.max(10, 12 * look.zoom)
+                    font.pixelSize: Math.max(10, 12 * look.zoom)
                 }
                 Text {
                     width: parent.width
