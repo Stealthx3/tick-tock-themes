@@ -48,6 +48,11 @@ Item {
     /// Standard, the half-speed look with the theme's durations as they are;
     /// 0 Off; 2 Slower (tick-tock-pie-engine docs/animation-speed.md).
     property real motionScale: 1
+    /// From PieView (tick-tock-pie-engine): true while a host takes the
+    /// slices' contents over (the pie-to-search morph). Icons, labels,
+    /// chevrons, badges, spinners, the preview pill and list-row text are
+    /// hidden; the disc, slice borders, rim and ticks keep drawing.
+    property bool slicesContentHidden: false
     /// The pie's per-effect speeds from PieView (`opening`, `closing`,
     /// `aimHighlight`, `hubLabel`, `swap`, `submenu`, `zoom`), each the
     /// person's setting for that effect or All effects. Null: motionScale.
@@ -1070,7 +1075,7 @@ Item {
                     // rim (nt-history plate).
                     Rectangle {
                         objectName: "badge"
-                        visible: (slice.s.badge ?? "") !== ""
+                        visible: !look.slicesContentHidden && (slice.s.badge ?? "") !== ""
                         readonly property real along: slice.s.center + Math.min(14, Math.abs(slice.s.to - slice.s.from) / 4)
                         z: 2
                         width: Math.max(height, count.implicitWidth + 8 * look.zoom)
@@ -1095,7 +1100,7 @@ Item {
                         objectName: "preview"
                         // On-screen pixels, whatever the pie's zoom.
                         readonly property real iconSide: look.shapeSpec.previewIconSize ?? 28
-                        readonly property bool wanted: slice.s.aimed === true && icon.valid && !mark.busy
+                        readonly property bool wanted: !look.slicesContentHidden && slice.s.aimed === true && icon.valid && !mark.busy
                                                        && mark.side * mark.scale < (look.shapeSpec.minIconSize ?? 16)
                         readonly property real at: level.discR + 6 + width / 2
                         width: iconSide + 12
@@ -1249,6 +1254,7 @@ Item {
                             font.pixelSize: mark.textPx
                         }
                         objectName: "mark"
+                        visible: !look.slicesContentHidden
                         /// The item is still loading (decision 46): a spinner
                         /// where its icon would be.
                         readonly property bool busy: slice.s.busy === true
@@ -1384,6 +1390,7 @@ Item {
                             anchors.leftMargin: 10
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
+                            visible: !look.slicesContentHidden
                             text: parent.s.label + (parent.s.submenu ? " ›" : "")
                             color: parent.s.control === "pull" ? (look.colors.dangerLabel ?? look.colors.label) : parent.s.aimed ? look.colors.accentLabel : look.colors.label
                             font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * look.zoom)

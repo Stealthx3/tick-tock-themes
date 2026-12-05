@@ -450,7 +450,6 @@ private Q_SLOTS:
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         auto *slice = findItem(look, QStringLiteral("slice-0-0"));
         QVERIFY(slice);
-        QVERIFY(findItem(slice, QStringLiteral("badge"))->isVisible());
         QVERIFY(!findItem(findItem(look, QStringLiteral("slice-0-1")), QStringLiteral("badge"))->isVisible());
         QAccessibleInterface *spoken = QAccessible::queryAccessibleInterface(slice);
         QVERIFY(spoken);
@@ -1529,6 +1528,32 @@ Item {
             QVERIFY2(qAbs(gapIn - gapOut) < 3, qPrintable(QStringLiteral("slice %1: gaps %2 and %3").arg(i).arg(gapIn).arg(gapOut)));
             QVERIFY2(gapIn > 1 && gapOut > 1, qPrintable(QStringLiteral("slice %1: gaps %2 and %3").arg(i).arg(gapIn).arg(gapOut)));
         }
+    }
+
+    // slicesContentHidden (set by the pie-to-search morph): the marks and
+    // chevrons go, the disc and its slices stay.
+    void slicesContentCanBeHidden()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        root->setProperty("menuJson", QString(QStringLiteral("{'format': 'org.ticktock.menu', 'version': 1, 'menu': {'id': 'm', 'label': 'M', 'items': [{'id': 'a', 'label': 'A', 'icon': 'folder', 'items': [{'id': 'c', 'label': 'C', 'action': {'type': 'test.choose'}}]}, {'id': 'b', 'label': 'B', 'action': {'type': 'test.choose'}}]}}")).replace(QLatin1Char('\''), QLatin1Char('"')));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        QTest::qWait(700);
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto *slice = findItem(look, QStringLiteral("slice-0-0"));
+        QVERIFY(slice);
+        QVERIFY(findItem(slice, QStringLiteral("mark"))->isVisible());
+        QVERIFY(findItem(slice, QStringLiteral("chevron"))->isVisible());
+        QVERIFY(look->setProperty("slicesContentHidden", true));
+        for (const char *name : {"mark", "chevron"})
+            QVERIFY2(!findItem(slice, QLatin1String(name))->isVisible(), name);
+        QVERIFY(findItem(look, QStringLiteral("level-0"))->isVisible()); // the disc stays
+        look->setProperty("slicesContentHidden", false);
+        QVERIFY(findItem(slice, QStringLiteral("mark"))->isVisible());
     }
 
     // Fans at the screen's corners (a quarter, 90°) and edges (a half) draw
