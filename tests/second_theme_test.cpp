@@ -1486,8 +1486,8 @@ Item {
     }
 
     // A submenu slice's chevron shares the slice with its mark, on the
-    // outward side: it is beside the mark, never over it, and inside the
-    // ring, with or without an icon (rule 2.23).
+    // outward side: midway between the mark's edge and the tick ring's inner
+    // edge, equal gaps, with or without an icon (rule 2.23).
     void chevronSharesTheSlice()
     {
         QScopedPointer<QObject> root(create(QStringLiteral("ember")));
@@ -1516,9 +1516,18 @@ Item {
             const QRectF m = mark->mapRectToScene(QRectF(0, 0, mark->width(), mark->height()));
             const QRectF c = chevron->mapRectToScene(QRectF(0, 0, chevron->width(), chevron->height()));
             QVERIFY2(!m.intersects(c.adjusted(1, 1, -1, -1)), qPrintable(QStringLiteral("slice %1: chevron over its mark").arg(i)));
-            const QPointF from = QPointF(lv.value(QStringLiteral("x")).toDouble(), lv.value(QStringLiteral("y")).toDouble());
-            for (const QPointF &corner : {c.topLeft(), c.topRight(), c.bottomLeft(), c.bottomRight()})
-                QVERIFY2(QLineF(from, corner).length() <= radius, qPrintable(QStringLiteral("slice %1: chevron outside the ring").arg(i)));
+            const QPointF from(lv.value(QStringLiteral("x")).toDouble(), lv.value(QStringLiteral("y")).toDouble());
+            // Midway between the mark's outer edge and the tick ring's inner
+            // edge (Ember: radius + band.from), along the centre line.
+            const double zoom = look->property("zoom").toDouble();
+            const double ringIn = radius + 9 * zoom;
+            const QLineF toMark(from, m.center());
+            const double ux = (m.center().x() - from.x()) / toMark.length(), uy = (m.center().y() - from.y()) / toMark.length();
+            const double edge = toMark.length() + (qAbs(ux) * m.width() + qAbs(uy) * m.height()) / 2;
+            const double at = QLineF(from, c.center()).length();
+            const double gapIn = (at - edge), gapOut = ringIn - at;
+            QVERIFY2(qAbs(gapIn - gapOut) < 3, qPrintable(QStringLiteral("slice %1: gaps %2 and %3").arg(i).arg(gapIn).arg(gapOut)));
+            QVERIFY2(gapIn > 1 && gapOut > 1, qPrintable(QStringLiteral("slice %1: gaps %2 and %3").arg(i).arg(gapIn).arg(gapOut)));
         }
     }
 
