@@ -424,3 +424,7 @@ Maintainer request: a light, sports-watch ratchet where the motion studies have 
 ## A clock fan reaches under the clock (2026-12-04, in review)
 
 Maintainer requirement. With `levels[].anchorRadius` (tick-tock-pie-engine pull request 64) and `innerRadius` 0, the slices fill from the apex; icons, labels and ticks measure the band from the widget's edge. `render-state --anchor <px>` draws the widget.
+
+## The icon preview goes by on-screen pixels (2026-12-04, in review)
+
+It compared the icon with `minIconSize × zoom`, so a large pie could preview and a small one not. Now: the on-screen side against 16 px, and a 28 px preview, neither zoomed.

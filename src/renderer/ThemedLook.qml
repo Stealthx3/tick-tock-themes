@@ -143,14 +143,19 @@ Item {
     function px(cx, r, deg) { return cx + r * Math.cos(rad(deg)); }
     function py(cy, r, deg) { return cy + r * Math.sin(rad(deg)); }
     /// Angular inset, in degrees, of a line `d` pixels from a radius at `r`.
-    /// Whether a level's icons are small enough to be previewed: its drawn
-    /// band's arc at the icons' radius is narrower than the threshold's box.
+    /// Whether a level's icons are likely small enough to be previewed (the
+    /// name pill then makes room).
     function previewsIn(lv) {
         if (!lv || !lv.slices || lv.slices.length === 0)
             return false;
         const s = lv.slices[0];
         const chord = 2 * (Math.max(lv.innerRadius, lv.anchorRadius ?? 0) + lv.radius) / 2 * Math.sin(Math.min(180, Math.abs(s.to - s.from)) * Math.PI / 360);
-        return chord < ((shapeSpec.minIconSize ?? 16) * zoom) * 1.8;
+        // Legibility is on-screen pixels: the threshold never zooms. An icon
+        // is also small where the theme's own size for it is.
+        const min = shapeSpec.minIconSize ?? 16;
+        const themeSide = labelSpec ? labelSpec.size * labelSpec.icon * zoom
+                                    : Math.min(40 * zoom, (lv.radius - Math.max(lv.innerRadius, lv.anchorRadius ?? 0)) * 0.55);
+        return chord < min * 1.8 || themeSide < min;
     }
     function insetDeg(d, r) { return r > 0 ? Math.asin(Math.min(1, d / r)) * 180 / Math.PI : 0; }
 
@@ -1085,11 +1090,12 @@ Item {
                     // of the hubless fan's name pill (maintainer, 2026-12-04).
                     Rectangle {
                         objectName: "preview"
-                        readonly property real iconSide: (look.shapeSpec.previewIconSize ?? 28) * look.zoom
+                        // On-screen pixels, whatever the pie's zoom.
+                        readonly property real iconSide: look.shapeSpec.previewIconSize ?? 28
                         readonly property bool wanted: slice.s.aimed === true && icon.valid && !mark.busy
-                                                       && mark.side < (look.shapeSpec.minIconSize ?? 16) * look.zoom
-                        readonly property real at: level.discR + 6 * look.zoom + width / 2
-                        width: iconSide + 12 * look.zoom
+                                                       && mark.side * mark.scale < (look.shapeSpec.minIconSize ?? 16)
+                        readonly property real at: level.discR + 6 + width / 2
+                        width: iconSide + 12
                         height: width
                         radius: height / 2
                         z: 3
@@ -1098,7 +1104,7 @@ Item {
                         y: Math.max(0, Math.min(look.height - height, look.py(slice.lv.y, at, slice.s.center) - height / 2))
                         color: Qt.rgba(11 / 255, 14 / 255, 19 / 255, 0.9)
                         border.color: Qt.alpha(look.colors.accent, 0.6)
-                        border.width: 1.5 * look.zoom
+                        border.width: 1.5
                         opacity: wanted ? 1 : 0
                         visible: opacity > 0
                         Behavior on opacity {
@@ -1560,7 +1566,7 @@ Item {
             readonly property real reach: Math.abs(ux) * width / 2 + Math.abs(uy) * height / 2
             // A level with icons small enough for a preview keeps that much
             // room clear between its rim and the name.
-            readonly property real previewRoom: look.previewsIn(lv) ? ((look.shapeSpec.previewIconSize ?? 28) + 18) * look.zoom : 0
+            readonly property real previewRoom: look.previewsIn(lv) ? (look.shapeSpec.previewIconSize ?? 28) + 18 : 0
             readonly property real distance: rim + 14 * z1 + reach + previewRoom
             objectName: "hublessPlate"
             visible: lv !== null && lv.hubless === true && lv.form !== PieController.List && !look.drawnElsewhere(lv) && look.controller.hubLabel.length > 0
