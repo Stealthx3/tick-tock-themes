@@ -470,3 +470,7 @@ Maintainer decision (rule 2.23, shell#60): "The sub-menu chevrons work better wh
 - Renders: `Mockups/desktop-plate/chevrons.png` (ring) and `chevrons-fan.png` (half fan).
 
 Refinement (maintainer, 2026-12-05): "Make the chevrons equally spaced between the icon and the inner edge of the tick ring." The chevron now sits midway between the mark's outer edge and the tick ring's inner edge (`radius + ticks.band.from`; the slice's rim where there is no tick ring), along the centre line, equal gaps at every zoom and form. `mark.reserve` makes the icon fit leave room for the chevron and two minimum gaps (`minGap`), so a tight slice shrinks its icon. The mark no longer moves inward.
+
+## slicesContentHidden (2026-12-05, in review)
+
+`ThemedLook.slicesContentHidden` (bound from PieView, pie-engine#71): while true, the slices' icons, labels, chevrons, spinners, badges, the preview pill and list-row text are hidden; the disc, slice borders, rim and ticks keep drawing. For the pie-to-search morph. Test `slicesContentCanBeHidden` (marks and chevron; the badge, pill and list text use the same flag).
