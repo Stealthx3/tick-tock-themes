@@ -651,6 +651,26 @@ private Q_SLOTS:
         }
         if (qEnvironmentVariableIsSet("TT_ICON_SNAPSHOTS"))
             window->grabWindow().save(qEnvironmentVariable("TT_ICON_SNAPSHOTS") + QStringLiteral("/icons-%1.png").arg(summon));
+        // A preview pill for the aimed slice only where its icon is small:
+        // the corner fan's, outside the rim and on screen.
+        const double angle = slices.at(2).toMap().value(QStringLiteral("center")).toDouble();
+        QTest::mouseMove(window, toward(hub.toPoint(), angle, 0.75 * lv.value(QStringLiteral("radius")).toDouble()));
+        QTRY_COMPARE(pie->property("aimedIndex").toInt(), 2);
+        for (int i = 0; i < count; ++i) {
+            auto *preview = findItem(findItem(look, QStringLiteral("slice-0-%1").arg(i)), QStringLiteral("preview"));
+            QVERIFY(preview);
+            if (summon != QStringLiteral("summonCornerFan") || i != 2) {
+                QTRY_VERIFY(!preview->isVisible());
+                continue;
+            }
+            QTRY_COMPARE(preview->opacity(), 1.0);
+            const QRectF pill = preview->mapRectToScene(QRectF(0, 0, preview->width(), preview->height()));
+            QVERIFY(QRectF(0, 0, window->width(), window->height()).contains(pill));
+            const QPointF d = pill.center() - hub;
+            QVERIFY(std::hypot(d.x(), d.y()) - pill.width() / 2 >= lv.value(QStringLiteral("radius")).toDouble());
+        }
+        if (qEnvironmentVariableIsSet("TT_ICON_SNAPSHOTS"))
+            window->grabWindow().save(qEnvironmentVariable("TT_ICON_SNAPSHOTS") + QStringLiteral("/preview-%1.png").arg(summon));
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 

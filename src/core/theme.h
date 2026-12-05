@@ -127,6 +127,8 @@ struct Shape {
     std::optional<Shadow> shadow;
     std::optional<RimBand> flashBand; ///< Where the rim flash is drawn; unset: a line just outside the rim.
     std::optional<Outline> outline; ///< Petals: each slice's drawn outline.
+    double minIconSize = 16; ///< An icon drawn smaller than this gets a preview when aimed.
+    double previewIconSize = 28; ///< The icon in that preview pill.
 };
 
 struct Colors {
