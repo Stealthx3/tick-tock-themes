@@ -457,3 +457,5 @@ The Plasma style has its own `widgets/background.svg`. Open: a widget with a tra
 ## The person's icon for each slice (2026-12-04, in review; shared interface)
 
 `[Icons][<pie>] <item id or entry>=<name or path>` (docs/pie-layouts.md). Pies has Change icon and Reset icon per slice (KIconThemes' IconDialog, runtime package `qml6-module-org-kde-iconthemes` or its distribution's name). `ThemeIcon` draws files. Owners apply it through the pie engine. A `tt-` name chosen by hand is still remapped under the plasma source.
+
+`render-state` also takes a pie descriptor (home-search's `home.json`) and draws its default layout for `--form`; use that for the home pie (rule 1.5 order). It has no submenus, so no chevrons.
