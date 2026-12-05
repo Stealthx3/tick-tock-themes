@@ -1611,16 +1611,17 @@ Item {
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
                 onKeyChanged: hubFade.restart()
                 NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
-                // Only the hub's own icon (Home, Back): an aimed slice shows
-                // its name, its icon staying on the slice (plate "Desktop:
-                // every part in its place").
+                // The aimed slice's icon, or the hub's own (Home, Back),
+                // above the name wherever the icon resolves (rule 1.3;
+                // maintainer, 2026-12-04). Smaller in a hubbed fan, where
+                // half the hub shows.
                 ThemeIcon {
                     objectName: "hubIcon"
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: look.controller.hubIcon === "go-home" ? "tt-home" : look.controller.hubIcon
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
-                    visible: valid && hub.offersHome
-                    width: hub.width * 0.3; height: width
+                    visible: valid
+                    width: hub.width * (hubText.dx !== 0 || hubText.dy !== 0 ? 0.26 : 0.4); height: width
                 }
                 // The name shrinks first, then takes two lines; it elides
                 // only when neither holds it.

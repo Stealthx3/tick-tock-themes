@@ -20,7 +20,7 @@ private Q_SLOTS:
         KSvg::ImageSet style(QStringLiteral("org.ticktock.ember"), QStringLiteral("plasma/desktoptheme"));
         QCOMPARE(style.imageSetName(), QStringLiteral("org.ticktock.ember"));
 
-        for (const QString &frame : {QStringLiteral("dialogs/background"), QStringLiteral("widgets/background"),
+        for (const QString &frame : {QStringLiteral("dialogs/background"), 
                                      QStringLiteral("widgets/lineedit"), QStringLiteral("widgets/panel-background")}) {
             KSvg::Svg svg;
             svg.setImageSet(&style);
@@ -31,6 +31,14 @@ private Q_SLOTS:
 
         // KWin's outline (the tiling preview) is the style's own, with the
         // nine parts a frame needs.
+        KSvg::Svg card;
+        card.setImageSet(&style);
+        card.setImagePath(QStringLiteral("widgets/background"));
+        QVERIFY(card.fromCurrentImageSet());
+        for (const char *part : {"topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom", "bottomright"})
+            QVERIFY2(card.hasElement(QLatin1String(part)), part);
+        QCOMPARE(card.elementSize(QStringLiteral("hint-top-margin")).height(), 16.0);
+        QCOMPARE(card.elementSize(QStringLiteral("hint-left-margin")).width(), 16.0);
         KSvg::Svg outline;
         outline.setImageSet(&style);
         outline.setImagePath(QStringLiteral("widgets/translucentbackground"));
