@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: Tick-Tock contributors -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- The widget card (plate "Desktop: every part in its place"): dark glass in
+     the style's background color, a 15 px corner, a hairline edge in its text
+     color, 16 px of padding. Values are PLACEHOLDERs read off the brief. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="64" viewBox="0 0 44 64">
+<style type="text/css" id="current-color-scheme">.ColorScheme-Background { color: #0e1118; } .ColorScheme-Text { color: #e9edf3; }</style>
+<g id="topleft"><rect x="0" y="0" width="16" height="16" fill="none"/><path d="M1 16A15 15 0 0 1 16 1L16 16Z" class="ColorScheme-Background" fill="currentColor" opacity="0.90"/><path d="M1 16A15 15 0 0 1 16 1L16 2A14 14 0 0 0 2 16Z" class="ColorScheme-Text" fill="currentColor" opacity="0.14"/></g>
+<g id="topright"><rect x="28" y="0" width="16" height="16" fill="none"/><path d="M28 1A15 15 0 0 1 43 16L28 16Z" class="ColorScheme-Background" fill="currentColor" opacity="0.90"/><path d="M28 1A15 15 0 0 1 43 16L42 16A14 14 0 0 0 28 2Z" class="ColorScheme-Text" fill="currentColor" opacity="0.14"/></g>
+<g id="bottomleft"><rect x="0" y="28" width="16" height="16" fill="none"/><path d="M16 43A15 15 0 0 1 1 28L16 28Z" class="ColorScheme-Background" fill="currentColor" opacity="0.90"/><path d="M16 43A15 15 0 0 1 1 28L2 28A14 14 0 0 0 16 42Z" class="ColorScheme-Text" fill="currentColor" opacity="0.14"/></g>
+<g id="bottomright"><rect x="28" y="28" width="16" height="16" fill="none"/><path d="M43 28A15 15 0 0 1 28 43L28 28Z" class="ColorScheme-Background" fill="currentColor" opacity="0.90"/><path d="M43 28A15 15 0 0 1 28 43L28 42A14 14 0 0 0 42 28Z" class="ColorScheme-Text" fill="currentColor" opacity="0.14"/></g>
+<g id="top"><rect x="16" y="0" width="12" height="16" fill="none"/><path d="M16 1H28V16H16Z" class="ColorScheme-Background" fill="currentColor" opacity="0.90"/><path d="M16 1H28V2H16Z" class="ColorScheme-Text" fill="currentColor" opacity="0.14"/></g>
+<g id="bottom"><rect x="16" y="28" width="12" height="16" fill="none"/><path d="M16 28H28V43H16Z" class="ColorScheme-Background" fill="currentColor" opacity="0.90"/><path d="M16 42H28V43H16Z" class="ColorScheme-Text" fill="currentColor" opacity="0.14"/></g>
+<g id="left"><rect x="0" y="16" width="16" height="12" fill="none"/><path d="M1 16H16V28H1Z" class="ColorScheme-Background" fill="currentColor" opacity="0.90"/><path d="M1 16H2V28H1Z" class="ColorScheme-Text" fill="currentColor" opacity="0.14"/></g>
+<g id="right"><rect x="28" y="16" width="16" height="12" fill="none"/><path d="M28 16H43V28H28Z" class="ColorScheme-Background" fill="currentColor" opacity="0.90"/><path d="M42 16H43V28H42Z" class="ColorScheme-Text" fill="currentColor" opacity="0.14"/></g>
+<g id="center"><rect x="16" y="16" width="12" height="12" fill="none"/><path d="M16 16H28V28H16Z" class="ColorScheme-Background" fill="currentColor" opacity="0.90"/><path d="M0 0Z" class="ColorScheme-Text" fill="currentColor" opacity="0.14"/></g>
+<rect id="hint-top-margin" x="0" y="48" width="4" height="16" fill="#000000" opacity="0"/>
+<rect id="hint-bottom-margin" x="8" y="48" width="4" height="16" fill="#000000" opacity="0"/>
+<rect id="hint-left-margin" x="16" y="48" width="16" height="4" fill="#000000" opacity="0"/>
+<rect id="hint-right-margin" x="36" y="48" width="16" height="4" fill="#000000" opacity="0"/>
+</svg>

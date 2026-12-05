@@ -444,3 +444,7 @@ With `[Theme] Source plasma`, `ThemeIcon` draws the Plasma icon theme's icon for
 ## A layout per form: Full pie, Fan, Half-fan (2026-12-04, in review; shared interface)
 
 `[Layouts] <pie>`, `<pie>@fan`, `<pie>@corner`; descriptor `layoutFan`, `layoutCorner` (docs/pie-layouts.md, "Forms"). Pies has a tab for each. Owners and the pie engine's hosts still read only `<pie>`.
+
+## Ember's widget card (2026-12-04, in review)
+
+The Plasma style has its own `widgets/background.svg`. Open: a widget with a translucent background hint would get `widgets/translucentbackground.svg`, which Ember uses for KWin's dashed outline.
