@@ -20,6 +20,7 @@
 #include "qmltheme.h"
 
 class QSoundEffect;
+class ThemeSettings;
 
 class FeedbackSounds : public QObject
 {
@@ -44,7 +45,16 @@ public:
 
     /// Plays the theme's sound for `event` ("open", "aim", "select", ...).
     /// Returns false when the theme has none for it (the event stays silent).
+    /// The person's [Sound] settings apply on top of volume and levels:
+    /// ThemeSounds none silences, FeedbackVolume and <Event>Level scale.
     Q_INVOKABLE bool play(const QString &event);
+
+    /// The light ratchet tick for a place with a haptic tick: an aim
+    /// crossing, a dial's detent, a reel's step (event "tick"). At most one
+    /// per TickIntervalMs in the process; false when dropped for that, or
+    /// when the theme has none. Returns at once.
+    Q_INVOKABLE bool tick();
+    static constexpr int TickIntervalMs = 28;
 
     Theme *theme() const;
     void setTheme(Theme *theme);
@@ -69,6 +79,7 @@ private:
     void reload();
 
     QPointer<Theme> m_theme;
+    ThemeSettings *m_settings = nullptr;
     qreal m_volume = 1;
     QVariantMap m_levels;
     bool m_muted = false;

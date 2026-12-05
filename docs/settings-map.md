@@ -61,6 +61,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Theme sounds (the pack's sound layer, or None) | tick-tock-themes | System Settings → Tick-Tock → Look and Sound; the sound theme in System Settings → System Sounds | `[Sound] ThemeSounds` | Built |
 | Feedback volume | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] FeedbackVolume` | Built |
 | Ambiance volume | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] AmbianceVolume` | Built |
+| Aim and step ticks (their level) | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] TickLevel` | Built |
 | Per-sound levels | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] <Event>Level` | Built |
 
 ## The Timepiece, notifications, the Table and windows

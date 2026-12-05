@@ -185,6 +185,27 @@ def glass_tick_high():
     return tick(ratio=3 / 2, decay=0.006, seconds=0.035, partials=GLASS[:2])
 
 
+def ratchet_tick(bright=False):
+    """tick: a sports watch's bezel turning one detent, for every haptic tick:
+    the pawl's strike and, 4 ms later, its smaller landing; inharmonic metal
+    partials over a very short noise burst. About 20 ms."""
+    partials = [(3900, 1.0), (6350, 0.7), (9800, 0.35)] if bright else [(2650, 1.0), (4400, 0.65), (7100, 0.3)]
+    rnd = random.Random(7)
+    n = int(RATE * 0.022)
+    noise = highpass([rnd.uniform(-1, 1) for _ in range(n)], 3000)
+    out = [0.0] * n
+    for start, level in ((0.0, 1.0), (0.004, 0.45)):
+        first = int(RATE * start)
+        for i in range(first, n):
+            t = (i - first) / RATE
+            ring = sum(a * math.sin(2 * math.pi * f * t) for f, a in partials)
+            out[i] += level * (ring * env(t, 0.00015, 0.0022) + 1.4 * noise[i - first] * env(t, 0.0001, 0.0006))
+    tail = int(RATE * 0.003)
+    for i in range(tail):
+        out[n - 1 - i] *= i / tail
+    return out
+
+
 def glass_tick_fine():
     """dial: a fine glass tick per step, quieter than the aim tick."""
     return tick(ratio=1.26, decay=0.004, seconds=0.025, partials=GLASS[:1])
@@ -369,6 +390,7 @@ def main():
     ember = os.path.join(ROOT, "ember", "sounds")
     write_wav(os.path.join(ember, "glass-breath.wav"), glass_breath(), -28)
     write_wav(os.path.join(ember, "glass-tick.wav"), glass_tick(), -30)
+    write_wav(os.path.join(ember, "ratchet-tick.wav"), ratchet_tick(), -34)
     write_wav(os.path.join(ember, "soft-chime.wav"), soft_chime(), -24)
     write_wav(os.path.join(ember, "glass-tick-low.wav"), glass_tick_low(), -32)
     write_wav(os.path.join(ember, "glass-breath-falling.wav"), glass_breath_falling(), -34)

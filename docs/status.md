@@ -416,3 +416,7 @@ Maintainer decision: the aimed slice no longer shows its name under its icon (th
 ## A preview pill for too-small icons (2026-12-04, in review)
 
 Maintainer decision: when the aimed slice's icon is drawn below `shape.minIconSize` (16), a pill just outside the rim shows it at `shape.previewIconSize` (28). `ThemedLook` decides from the size it draws and places the pill from its own rim, not the engine's `previewX`/`previewY`. A hubless fan's name pill moves out to make room. PLACEHOLDER: the artbook draws no such pill; it takes the name pill's style.
+
+## The tick, and the sound settings applied (2026-12-04, in review)
+
+Maintainer request: a light, sports-watch ratchet where the motion studies have a haptic tick. New event `tick` (`themes/ember/sounds/ratchet-tick.wav`, -34 LUFS, from `tools/generate-theme-assets.py`); `ThemedLook` plays it at each aim crossing in place of `aim`; `FeedbackSounds.tick()` is the call for controls' detents. Found on the way: nothing applied `[Sound]` (master, per-event levels, ThemeSounds none), so those settings had no effect; `FeedbackSounds` now applies them itself. For the maintainer: the tick replaces the glass aim tick; `AimLevel` has no slider now.
