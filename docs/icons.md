@@ -152,3 +152,5 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-lock` | Lock in place (placeholder, not in the artbook) |
 | `tt-widgetactions` | Widget actions (placeholder, not in the artbook) |
 | `tt-overlayonly` | Overlay only (placeholder, not in the artbook) |
+| `tt-bluetooth-off` | Bluetooth off (placeholder, not in the artbook) |
+| `tt-bluetooth-connected` | Bluetooth connected (placeholder, not in the artbook) |
