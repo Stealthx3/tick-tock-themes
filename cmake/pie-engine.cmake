@@ -19,7 +19,7 @@
 # the pointer has left it and come back (pull request 59), and icon fit and
 # preview geometry (pull requests 61 and 63), and fans under a host widget
 # (anchorRadius, pull request 64).
-set(TICKTOCK_PIEENGINE_PIN "df4ea026c6ebbca3a4d046f221119abfcb66b5fc")
+set(TICKTOCK_PIEENGINE_PIN "8fd0658aa8dd5fa1aa0785229f0baa09e87ee16c")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)
