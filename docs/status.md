@@ -408,3 +408,7 @@ Questions the design documents do not answer; each has a marked placeholder in c
 ## A pulled destructive slice stays red (2026-12-04, in review)
 
 An aimed pull slice (such as the notification pie's Dismiss) is a stronger red, no longer the accent, and `ThemePalette.danger` is the solid danger hue that tick-tock-controls' pull view draws with. PLACEHOLDER: the aimed strength (35%) is the pull view's own starting alpha; no theme token or rule gives it.
+
+## No names under icons; icons fit their slices (2026-12-04, in review)
+
+Maintainer decision: the aimed slice no longer shows its name under its icon (the hub does); text labels stay for slices without an icon. Each icon is the theme's size or the largest that fits its slice. For the artbook: the plates showing a name under the aimed icon are superseded.

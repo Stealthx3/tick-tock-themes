@@ -1038,7 +1038,7 @@ Item {
                     }
 
                     // Icon first (rule 1.13), the label as the fallback (1.14).
-                    // The aimed slice may show its name under the icon.
+                    // An icon is never captioned: the hub names the aimed slice (rule 1.3).
                     // A short count ("3", "99+") as a small accent pill on the
                     // rim (nt-history plate).
                     Rectangle {
@@ -1077,9 +1077,42 @@ Item {
                         id: mark
                         readonly property var spec: look.labelSpec
                         readonly property real labelSize: (spec ? spec.size : 13) * look.zoom
-                        readonly property bool named: spec !== null && slice.s.aimed && spec.aimedName > 0 && icon.valid
-                        readonly property real side: spec ? labelSize * (slice.s.aimed ? spec.aimedIcon : spec.icon)
-                                                          : Math.min(40 * look.zoom, (slice.r1 - slice.r0) * 0.55)
+                        // The theme's icon size, or smaller where the slice is
+                        // narrow, so the icon (grown when aimed) is never cut.
+                        readonly property real themeSide: spec ? labelSize * (slice.s.aimed ? spec.aimedIcon : spec.icon)
+                                                               : Math.min(40 * look.zoom, (slice.r1 - slice.r0) * 0.55)
+                        readonly property real side: Math.min(themeSide, fitSide / (slice.petalAimed ? look.shapeSpec.aimedScale ?? 1 : 1))
+                        readonly property real fitSide: largestSquare()
+                        /// The largest upright square centred on the mark that
+                        /// stays inside the slice's annular sector, padded.
+                        function largestSquare() {
+                            const pad = 2 * look.zoom + slice.gapPx / 2;
+                            const x = slice.markX - slice.lv.x, y = slice.markY - slice.lv.y;
+                            const outer = slice.r1 - pad, inner = slice.r0 + pad;
+                            // The sides are half-planes while the slice spans
+                            // less than half a turn; a wider one has room.
+                            const sides = spanDeg < 180 ? [[rad(slice.s.from + slice.gapDeg), 1], [rad(slice.s.to - slice.gapDeg), -1]] : [];
+                            function fits(h) {
+                                if (Math.hypot(Math.max(0, Math.abs(x) - h), Math.max(0, Math.abs(y) - h)) < inner
+                                        || Math.hypot(Math.abs(x) + h, Math.abs(y) + h) > outer)
+                                    return false;
+                                for (const [a, sign] of sides) {
+                                    const nx = sign * Math.cos(a), ny = sign * Math.sin(a);
+                                    if (x * nx + y * ny - h * (Math.abs(nx) + Math.abs(ny)) < pad)
+                                        return false;
+                                }
+                                return true;
+                            }
+                            let low = 0, high = Math.max(0, outer - inner);
+                            for (let i = 0; i < 12; ++i) {
+                                const mid = (low + high) / 2;
+                                if (fits(mid))
+                                    low = mid;
+                                else
+                                    high = mid;
+                            }
+                            return 2 * low;
+                        }
                         // The room the slice has round the mark, so a label never
                         // runs into its neighbours' (the Timepiece's status pie: two
                         // top slots side by side). A neighbour's mark is one chord
@@ -1132,11 +1165,12 @@ Item {
                         readonly property bool busy: slice.s.busy === true
                         x: slice.markX - width / 2
                         y: slice.markY - height / 2
-                        width: icon.valid ? Math.max(side, named ? name.width : 0) : labelWidth
-                        height: icon.valid ? side + (named ? name.implicitHeight : 0) : label.implicitHeight
+                        width: icon.valid ? side : labelWidth
+                        height: icon.valid ? side : label.implicitHeight
                         scale: slice.ownScale * slice.petalGrow
                         ThemeIcon {
                             id: icon
+                            objectName: "icon"
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: mark.side; height: mark.side
                             name: slice.s.icon
@@ -1178,19 +1212,6 @@ Item {
                                 loops: Animation.Infinite
                                 running: spinner.visible && look.motionScale > 0
                             }
-                        }
-                        Text {
-                            id: name
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: icon.bottom
-                            visible: mark.named
-                            width: Math.min(implicitWidth, mark.roomFor(mark.side + implicitHeight))
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter
-                            text: slice.s.label
-                            color: slice.labelColor
-                            font.pixelSize: Math.max(6, (mark.spec ? mark.spec.aimedName : 0) * mark.labelSize)
-                            font.weight: Font.DemiBold
                         }
                         Text {
                             id: label

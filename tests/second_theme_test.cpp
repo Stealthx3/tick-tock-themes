@@ -127,6 +127,7 @@ const char *Scene = R"(
         function summonHover(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, true, false) }
         function summonContext(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, false, false) }
         function summonHubbedFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, false, -1, win.mode, true, false) }
+        function summonCornerFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.CornerFan, 0, true, -1, win.mode, true, false) }
         // A fan from The Timepiece at the left edge, facing right (rule 4.2).
         function summonBottomFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false) }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
@@ -575,6 +576,81 @@ private Q_SLOTS:
         QVERIFY(label && label->isVisible());
         QCOMPARE(label->property("lineCount").toInt(), 1);
         QVERIFY(label->property("contentWidth").toDouble() <= label->width() + 0.5);
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // Icons stay inside their slices, however narrow, and carry no caption.
+    void iconsFitTheirSlices_data()
+    {
+        // Eight is the most a pie holds (rule 2.21: more become a list).
+        QTest::addColumn<QString>("summon");
+        QTest::addColumn<QPoint>("at");
+        QTest::newRow("edge fan") << QStringLiteral("summonBottomFan") << QPoint(640, 800);
+        QTest::newRow("corner fan") << QStringLiteral("summonCornerFan") << QPoint(0, 800);
+        QTest::newRow("full pie") << QStringLiteral("summonHover") << Center;
+    }
+    void iconsFitTheirSlices()
+    {
+        QFETCH(QString, summon);
+        QFETCH(QPoint, at);
+        const int count = 8;
+        // A one-icon theme of its own: the build's folder has no index.theme.
+        QTemporaryDir icons;
+        QVERIFY(QDir(icons.path()).mkpath(QStringLiteral("fit/actions")));
+        QVERIFY(QFile::copy(QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/tt-apps.svg"), icons.filePath(QStringLiteral("fit/actions/tt-apps.svg"))));
+        QFile index(icons.filePath(QStringLiteral("fit/index.theme")));
+        QVERIFY(index.open(QIODevice::WriteOnly));
+        index.write("[Icon Theme]\nName=fit\nDirectories=actions\n\n[actions]\nSize=24\nType=Scalable\nMaxSize=256\n");
+        index.close();
+        const QStringList before = QIcon::themeSearchPaths();
+        const QString themeBefore = QIcon::themeName();
+        QIcon::setThemeSearchPaths({icons.path()});
+        QIcon::setThemeName(QStringLiteral("fit"));
+        auto restore = qScopeGuard([&] {
+            QIcon::setThemeSearchPaths(before);
+            QIcon::setThemeName(themeBefore);
+        });
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        QStringList items;
+        for (int i = 0; i < count; ++i)
+            items << QStringLiteral(R"({"id":"s%1","label":"S%1","icon":"%2","action":{"type":"t","args":{}}})").arg(i).arg(QStringLiteral("tt-apps"));
+        root->setProperty("menuJson", QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"m","label":"M","items":[%1]}})").arg(items.join(QLatin1Char(','))));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), summon.toLatin1().constData(), Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, at.x()), Q_ARG(QVariant, at.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        const QVariantMap lv = pie->property("levels").toList().at(0).toMap();
+        const QPointF hub(lv.value(QStringLiteral("x")).toDouble(), lv.value(QStringLiteral("y")).toDouble());
+        const QVariantList slices = lv.value(QStringLiteral("slices")).toList();
+        QCOMPARE(slices.size(), count);
+        for (int i = 0; i < count; ++i) {
+            auto *sliceItem = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY(sliceItem);
+            auto *icon = findItem(sliceItem, QStringLiteral("icon"));
+            QVERIFY(icon);
+            QVERIFY(icon->isVisible());
+            QVERIFY2(icon->width() > 4, qPrintable(QStringLiteral("slice %1: icon %2 px").arg(i).arg(icon->width())));
+            const QRectF box = icon->mapRectToScene(QRectF(0, 0, icon->width(), icon->height()));
+            const QVariantMap slice = slices.at(i).toMap();
+            const double from = slice.value(QStringLiteral("from")).toDouble();
+            const double span = std::fmod(slice.value(QStringLiteral("to")).toDouble() - from + 720, 360);
+            for (const QPointF &corner : {box.topLeft(), box.topRight(), box.bottomLeft(), box.bottomRight()}) {
+                const QPointF d = corner - hub;
+                const double angle = std::fmod(qRadiansToDegrees(std::atan2(d.x(), -d.y())) - from + 720, 360);
+                QVERIFY2(angle <= span + 0.5 || angle >= 359.5, qPrintable(QStringLiteral("slice %1: corner at %2 of %3 degrees").arg(i).arg(angle).arg(span)));
+                QVERIFY(std::hypot(d.x(), d.y()) <= lv.value(QStringLiteral("radius")).toDouble());
+            }
+        }
+        if (qEnvironmentVariableIsSet("TT_ICON_SNAPSHOTS"))
+            window->grabWindow().save(qEnvironmentVariable("TT_ICON_SNAPSHOTS") + QStringLiteral("/icons-%1.png").arg(summon));
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
