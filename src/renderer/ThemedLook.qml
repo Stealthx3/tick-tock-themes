@@ -1117,17 +1117,30 @@ Item {
                             color: look.colors.label
                         }
                     }
-                    // A submenu's chevron sits on the rim (rule 2.23).
-                    Text {
+                    // A submenu's chevron sits on the rim (rule 2.23), pointing
+                    // out: drawn wide, so a turned one never reads as a corner.
+                    Shape {
+                        id: chevron
                         objectName: "chevron"
                         visible: slice.s.submenu === true
-                        readonly property real at: slice.r1 - 8 * look.zoom
+                        readonly property real at: slice.r1 + (level.outerFrame && look.disc === "glass-disc" ? 4 : -7) * look.zoom
+                        readonly property real half: Math.max(4, 5 * look.zoom)
                         x: look.px(slice.lv.x, at, slice.s.center) - width / 2
                         y: look.py(slice.lv.y, at, slice.s.center) - height / 2
-                        rotation: slice.s.center - 90
-                        text: "›"
-                        color: slice.labelColor
-                        font.pixelSize: Math.max(10, 14 * look.zoom)
+                        width: 2 * half
+                        height: width
+                        rotation: slice.s.center
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            fillColor: "transparent"
+                            strokeColor: slice.s.aimed ? look.colors.accent : look.colors.tick
+                            strokeWidth: Math.max(1.5, 1.8 * look.zoom)
+                            capStyle: ShapePath.RoundCap
+                            joinStyle: ShapePath.RoundJoin
+                            startX: 0; startY: chevron.half * 1.3
+                            PathLine { x: chevron.half; y: chevron.half * 0.7 }
+                            PathLine { x: chevron.half * 2; y: chevron.half * 1.3 }
+                        }
                     }
                     Item {
                         id: mark
@@ -1598,21 +1611,53 @@ Item {
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
                 onKeyChanged: hubFade.restart()
                 NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
+                // Only the hub's own icon (Home, Back): an aimed slice shows
+                // its name, its icon staying on the slice (plate "Desktop:
+                // every part in its place").
                 ThemeIcon {
+                    objectName: "hubIcon"
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: look.controller.hubIcon === "go-home" ? "tt-home" : look.controller.hubIcon
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
-                    visible: valid
+                    visible: valid && hub.offersHome
                     width: hub.width * 0.3; height: width
                 }
+                // The name shrinks first, then takes two lines; it elides
+                // only when neither holds it.
                 Text {
+                    id: hubName
+                    objectName: "hubName"
+                    readonly property int full: Math.round(Math.max(10, 12 * look.zoom))
+                    readonly property int least: Math.max(8, Math.round(full * 0.8))
+                    readonly property var fit: {
+                        const wide = t => nameMetrics.advanceWidth(t) / full;
+                        const words = text.split(" ");
+                        for (let size = full; size >= least; --size) {
+                            if (wide(text) * size <= width)
+                                return { size: size, lines: 1 };
+                        }
+                        for (let size = full; size >= least; --size) {
+                            for (let i = 1; i < words.length; ++i) {
+                                if (Math.max(wide(words.slice(0, i).join(" ")), wide(words.slice(i).join(" "))) * size + 1 <= width)
+                                    return { size: size, lines: 2 };
+                            }
+                        }
+                        return { size: least, lines: 2 };
+                    }
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    maximumLineCount: fit.lines
                     elide: Text.ElideRight
                     text: look.controller.hubLabel
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     font.bold: true
-                    font.pixelSize: Math.max(10, 12 * look.zoom)
+                    font.pixelSize: fit.size
+                    FontMetrics {
+                        id: nameMetrics
+                        font.bold: true
+                        font.pixelSize: hubName.full
+                    }
                 }
                 Text {
                     width: parent.width
