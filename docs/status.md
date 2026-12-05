@@ -428,3 +428,11 @@ Maintainer requirement. With `levels[].anchorRadius` (tick-tock-pie-engine pull 
 ## The icon preview goes by on-screen pixels (2026-12-04, in review)
 
 It compared the icon with `minIconSize × zoom`, so a large pie could preview and a small one not. Now: the on-screen side against 16 px, and a 28 px preview, neither zoomed.
+
+## The reel keeps the tick ring (2026-12-04, in review)
+
+Reel levels get Ember's band, rim and 60 ticks round the level's radius (tick-tock-controls draws the reel, and its hub, inside it).
+
+## Labels in a fan under the clock (2026-12-04, in review)
+
+Text labels take the largest size that fits on one line, or two broken between words, down to 8 px, then elide. Long single words still elide in the narrow end slices and at small zooms.
