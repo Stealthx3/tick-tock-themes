@@ -318,7 +318,9 @@ void Theme::load()
                {QStringLiteral("discOuter"), t.shape.discOuter},
                {QStringLiteral("sliceInset"), t.shape.sliceInset},
                {QStringLiteral("dimmedOpacity"), t.shape.dimmedOpacity},
-               {QStringLiteral("aimedScale"), t.shape.aimedScale}};
+               {QStringLiteral("aimedScale"), t.shape.aimedScale},
+               {QStringLiteral("minIconSize"), t.shape.minIconSize},
+               {QStringLiteral("previewIconSize"), t.shape.previewIconSize}};
     QVariantMap ticks{{QStringLiteral("count"), t.shape.ticks.count},
                       {QStringLiteral("majorEvery"), t.shape.ticks.majorEvery},
                       {QStringLiteral("length"), t.shape.ticks.length},

@@ -412,3 +412,7 @@ An aimed pull slice (such as the notification pie's Dismiss) is a stronger red, 
 ## No names under icons; icons fit their slices (2026-12-04, in review)
 
 Maintainer decision: the aimed slice no longer shows its name under its icon (the hub does); text labels stay for slices without an icon. Each icon is the theme's size or the largest that fits its slice. For the artbook: the plates showing a name under the aimed icon are superseded.
+
+## A preview pill for too-small icons (2026-12-04, in review)
+
+Maintainer decision: when the aimed slice's icon is drawn below `shape.minIconSize` (16), a pill just outside the rim shows it at `shape.previewIconSize` (28). `ThemedLook` decides from the size it draws and places the pill from its own rim, not the engine's `previewX`/`previewY`. A hubless fan's name pill moves out to make room. PLACEHOLDER: the artbook draws no such pill; it takes the name pill's style.

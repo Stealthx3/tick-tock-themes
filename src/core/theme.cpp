@@ -514,7 +514,7 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
     {
         const QJsonObject o = r.object(root, "shape", "");
         r.checkKeys(o, "shape", {"disc", "hub", "sliceGap", "cornerRadius", "edgeWidth", "ticks", "aimHandWidth"},
-                    {"discOuter", "sliceInset", "dimmedOpacity", "aimedScale", "handArc", "labels", "shadow", "flashBand", "outline"});
+                    {"discOuter", "sliceInset", "dimmedOpacity", "aimedScale", "handArc", "labels", "shadow", "flashBand", "outline", "minIconSize", "previewIconSize"});
         const std::string at = "shape.";
         t.shape.disc = r.choice<DiscShape>(o, "disc", at,
                                            {{"glass-disc", DiscShape::GlassDisc},
@@ -547,6 +547,8 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
             t.shape.sliceInset = r.number(o, "sliceInset", at, 0, 20, 0.0);
             t.shape.dimmedOpacity = r.number(o, "dimmedOpacity", at, 0.1, 1, 0.35);
             t.shape.aimedScale = r.number(o, "aimedScale", at, 1, 1.5, 1.0);
+            t.shape.minIconSize = r.number(o, "minIconSize", at, 0, 48, 16.0);
+            t.shape.previewIconSize = r.number(o, "previewIconSize", at, 16, 96, 28.0);
             if (o.contains(QLatin1String("handArc"))) {
                 const QJsonObject h = r.object(o, "handArc", at);
                 r.checkKeys(h, "shape.handArc", {"depth", "spanFraction", "maxHalfSpan", "notchFrom", "notchTo", "notchWidth"});

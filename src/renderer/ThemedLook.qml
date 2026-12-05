@@ -143,6 +143,15 @@ Item {
     function px(cx, r, deg) { return cx + r * Math.cos(rad(deg)); }
     function py(cy, r, deg) { return cy + r * Math.sin(rad(deg)); }
     /// Angular inset, in degrees, of a line `d` pixels from a radius at `r`.
+    /// Whether a level's icons are small enough to be previewed: its drawn
+    /// band's arc at the icons' radius is narrower than the threshold's box.
+    function previewsIn(lv) {
+        if (!lv || !lv.slices || lv.slices.length === 0)
+            return false;
+        const s = lv.slices[0];
+        const chord = 2 * (lv.innerRadius + lv.radius) / 2 * Math.sin(Math.min(180, Math.abs(s.to - s.from)) * Math.PI / 360);
+        return chord < ((shapeSpec.minIconSize ?? 16) * zoom) * 1.8;
+    }
     function insetDeg(d, r) { return r > 0 ? Math.asin(Math.min(1, d / r)) * 180 / Math.PI : 0; }
 
     /// Levels this look does not draw (menu format version 2).
@@ -1061,6 +1070,37 @@ Item {
                             font.pixelSize: Math.max(8, 10 * look.zoom)
                         }
                     }
+                    // The aimed slice's icon, too small to make out where it
+                    // is: a copy in a pill just outside the rim, in the style
+                    // of the hubless fan's name pill (maintainer, 2026-12-04).
+                    Rectangle {
+                        objectName: "preview"
+                        readonly property real iconSide: (look.shapeSpec.previewIconSize ?? 28) * look.zoom
+                        readonly property bool wanted: slice.s.aimed === true && icon.valid && !mark.busy
+                                                       && mark.side < (look.shapeSpec.minIconSize ?? 16) * look.zoom
+                        readonly property real at: level.discR + 6 * look.zoom + width / 2
+                        width: iconSide + 12 * look.zoom
+                        height: width
+                        radius: height / 2
+                        z: 3
+                        // Kept on screen.
+                        x: Math.max(0, Math.min(look.width - width, look.px(slice.lv.x, at, slice.s.center) - width / 2))
+                        y: Math.max(0, Math.min(look.height - height, look.py(slice.lv.y, at, slice.s.center) - height / 2))
+                        color: Qt.rgba(11 / 255, 14 / 255, 19 / 255, 0.9)
+                        border.color: Qt.alpha(look.colors.accent, 0.6)
+                        border.width: 1.5 * look.zoom
+                        opacity: wanted ? 1 : 0
+                        visible: opacity > 0
+                        Behavior on opacity {
+                            NumberAnimation { duration: slice.s.aimed ? look.ms("aimFill", "aim") : look.ms("aimDrain", "aim") }
+                        }
+                        ThemeIcon {
+                            anchors.centerIn: parent
+                            width: parent.iconSide; height: width
+                            name: slice.s.icon
+                            color: look.colors.label
+                        }
+                    }
                     // A submenu's chevron sits on the rim (rule 2.23).
                     Text {
                         objectName: "chevron"
@@ -1508,7 +1548,10 @@ Item {
             readonly property real uy: -Math.cos(angle * Math.PI / 180)
             /// How far the plate reaches toward the hub along the center line.
             readonly property real reach: Math.abs(ux) * width / 2 + Math.abs(uy) * height / 2
-            readonly property real distance: rim + 14 * z1 + reach
+            // A level with icons small enough for a preview keeps that much
+            // room clear between its rim and the name.
+            readonly property real previewRoom: look.previewsIn(lv) ? ((look.shapeSpec.previewIconSize ?? 28) + 18) * look.zoom : 0
+            readonly property real distance: rim + 14 * z1 + reach + previewRoom
             objectName: "hublessPlate"
             visible: lv !== null && lv.hubless === true && lv.form !== PieController.List && !look.drawnElsewhere(lv) && look.controller.hubLabel.length > 0
             width: (Math.max(13 * look.controller.hubLabel.length, 8.6 * look.controller.hubDescription.length, 110) + 40) * z1
