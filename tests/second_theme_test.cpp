@@ -128,6 +128,7 @@ const char *Scene = R"(
         function summonContext(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, false, false) }
         function summonHubbedFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, false, -1, win.mode, true, false) }
         function summonCornerFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.CornerFan, 0, true, -1, win.mode, true, false) }
+        function summonClockFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false, "", 22) }
         // A fan from The Timepiece at the left edge, facing right (rule 4.2).
         function summonBottomFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false) }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
@@ -713,6 +714,36 @@ private Q_SLOTS:
         QVERIFY(std::fabs(half - full / 2) < 1e-6);
         QVERIFY(sounded("[Sound]\nThemeSounds=none\n", &none));
         QCOMPARE(none, 0.0);
+    }
+
+    // Under the clock the fill starts at the apex, at every zoom, and the
+    // icons stay clear of the clock.
+    void aClockFanReachesUnderTheClock()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonClockFan", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 640), Q_ARG(QVariant, 800)));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        for (const int notches : {0, -20, 40}) {
+            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, notches));
+            waitUntilSettled(look);
+            if (QTest::currentTestFailed())
+                return;
+            const QVariantMap lv = pie->property("levels").toList().at(0).toMap();
+            QCOMPARE(lv.value(QStringLiteral("anchorRadius")).toDouble(), 22.0);
+            QCOMPARE(lv.value(QStringLiteral("innerRadius")).toDouble(), 0.0);
+            auto *slice = findItem(look, QStringLiteral("slice-0-0"));
+            QVERIFY(slice);
+            QCOMPARE(slice->property("r0").toDouble(), 0.0);
+            QVERIFY(slice->property("restDistance").toDouble() > 22.0);
+        }
+        QMetaObject::invokeMethod(pie, "dismiss");
     }
 
     // Ember's slice icons (docs/icons.md): every tt-<key> resolves from the

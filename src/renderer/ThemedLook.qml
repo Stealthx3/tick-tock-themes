@@ -149,7 +149,7 @@ Item {
         if (!lv || !lv.slices || lv.slices.length === 0)
             return false;
         const s = lv.slices[0];
-        const chord = 2 * (lv.innerRadius + lv.radius) / 2 * Math.sin(Math.min(180, Math.abs(s.to - s.from)) * Math.PI / 360);
+        const chord = 2 * (Math.max(lv.innerRadius, lv.anchorRadius ?? 0) + lv.radius) / 2 * Math.sin(Math.min(180, Math.abs(s.to - s.from)) * Math.PI / 360);
         return chord < ((shapeSpec.minIconSize ?? 16) * zoom) * 1.8;
     }
     function insetDeg(d, r) { return r > 0 ? Math.asin(Math.min(1, d / r)) * 180 / Math.PI : 0; }
@@ -415,7 +415,10 @@ Item {
             readonly property real cy: lv ? lv.y : 0
             readonly property real radiusR: lv ? lv.radius : 0
             readonly property real discR: radiusR * (outerFrame ? (look.shapeSpec.discOuter ?? 1) : 1)
-            readonly property real sliceR0: lv ? lv.innerRadius + (look.shapeSpec.sliceInset ?? 0) * look.zoom : 0
+            // A fan under a host widget (the clock, lv.anchorRadius) with an
+            // inner radius of 0 fills from the apex: the widget covers it.
+            readonly property real sliceR0: !lv || ((lv.anchorRadius ?? 0) > 0 && lv.innerRadius <= 0) ? 0
+                : lv.innerRadius + (look.shapeSpec.sliceInset ?? 0) * look.zoom
             readonly property real discR0: lv && (firstLevel || look.controller.mode === PieController.NodeChain) && lv.hubless !== true ? 0 : (lv ? lv.innerRadius : 0)
             readonly property real a0: lv ? lv.spanStart : 0
             readonly property real sweep: lv ? lv.span : 360
@@ -700,7 +703,7 @@ Item {
                                 return [];
                             const out = [];
                             const R = level.radiusR;
-                            const band = discShape.r1 - level.lv.innerRadius;
+                            const band = discShape.r1 - Math.max(level.lv.innerRadius, level.lv.anchorRadius ?? 0);
                             for (let i = 0; i < t.count; ++i) {
                                 const a = i * 360 / t.count;
                                 const rel = ((a - discShape.a0) % 360 + 360) % 360;
@@ -788,7 +791,9 @@ Item {
                     readonly property real inset: corner + gapPx / 2
                     readonly property bool split: level.sliceCount > 1 || lv.span < 360
                     readonly property real gapDeg: !petals && split ? (look.shapeSpec.sliceGap ?? 0) / 2 : 0
-                    readonly property real ri: r0 + (petals ? inset : 0)
+                    // Never 0: Qt drops an arc of radius 0, and the outline then
+                    // closes along the outer arc's chord.
+                    readonly property real ri: Math.max(0.01, r0 + (petals ? inset : 0))
                     readonly property real ro: r1 - (petals ? corner : 0)
                     readonly property real ai0: s.from + gapDeg + (split ? look.insetDeg(inset, ro) : 0)
                     readonly property real ai1: s.to - gapDeg - (split ? look.insetDeg(inset, ro) : 0)
@@ -891,7 +896,9 @@ Item {
 
                     // ---- where the slice's mark sits; petals: the petal's center ----
                     readonly property real kOutline: outlined ? lv.radius / look.outline.specimen : 1
-                    readonly property real restDistance: outlined ? look.outline.center * kOutline : (r0 + r1) / 2
+                    // What can be seen of the band: past the widget at the apex.
+                    readonly property real clearR: Math.max(r0, lv.anchorRadius ?? 0)
+                    readonly property real restDistance: outlined ? look.outline.center * kOutline : (clearR + r1) / 2
                     readonly property var openMotion: level.motion
                     readonly property real startDistance: openMotion && openMotion.fromDistance >= 0 ? openMotion.fromDistance * look.zoom : restDistance
                     readonly property real distance: level.staggered ? startDistance + (restDistance - startDistance) * p : restDistance
@@ -1123,7 +1130,7 @@ Item {
                         // The theme's icon size, or smaller where the slice is
                         // narrow, so the icon (grown when aimed) is never cut.
                         readonly property real themeSide: spec ? labelSize * (slice.s.aimed ? spec.aimedIcon : spec.icon)
-                                                               : Math.min(40 * look.zoom, (slice.r1 - slice.r0) * 0.55)
+                                                               : Math.min(40 * look.zoom, (slice.r1 - slice.clearR) * 0.55)
                         readonly property real side: Math.min(themeSide, fitSide / (slice.petalAimed ? look.shapeSpec.aimedScale ?? 1 : 1))
                         readonly property real fitSide: largestSquare()
                         /// The largest upright square centred on the mark that
@@ -1131,7 +1138,7 @@ Item {
                         function largestSquare() {
                             const pad = 2 * look.zoom + slice.gapPx / 2;
                             const x = slice.markX - slice.lv.x, y = slice.markY - slice.lv.y;
-                            const outer = slice.r1 - pad, inner = slice.r0 + pad;
+                            const outer = slice.r1 - pad, inner = slice.clearR + pad;
                             // The sides are half-planes while the slice spans
                             // less than half a turn; a wider one has room.
                             const sides = spanDeg < 180 ? [[rad(slice.s.from + slice.gapDeg), 1], [rad(slice.s.to - slice.gapDeg), -1]] : [];
@@ -1166,7 +1173,7 @@ Item {
                         readonly property real spanDeg: Math.min(360, Math.abs(slice.s.to - slice.s.from))
                         readonly property real chord: spanDeg >= 180 ? 2 * slice.distance
                                                     : 2 * slice.distance * Math.sin(spanDeg * Math.PI / 360) - 6 * look.zoom
-                        readonly property real band: slice.r1 - slice.r0
+                        readonly property real band: slice.r1 - slice.clearR
                         function rad(deg) { return deg * Math.PI / 180; }
                         /// The widest a box of height h may be in this slice.
                         function roomFor(h) {

@@ -42,11 +42,21 @@ Item {
         motionScale: opts.motion
         look: Component { ThemedLook { theme: ActiveTheme.theme; soundMuted: true } }
     }
+    // The host widget at the apex (the clock), drawn over the pie.
+    Rectangle {
+        z: 1
+        visible: opts.anchor > 0
+        width: 2 * opts.anchor; height: width; radius: opts.anchor
+        x: opts.x - radius; y: opts.y - radius
+        color: "#e9edf3"
+        Text { anchors.centerIn: parent; text: "10:09"; font.pixelSize: opts.anchor * 0.55; color: "#0e1116" }
+    }
     function summon() {
         if (opts.form === "full")
             return pie.summonJson(opts.menu, opts.x, opts.y, opts.rings ? PieController.ChildRing : PieController.NodeChain, opts.home, false);
         return pie.summonFanJson(opts.menu, opts.x, opts.y, opts.form === "corner" ? PieController.CornerFan : PieController.EdgeFan,
-                                 opts.spanStart, opts.hubless, -1, opts.rings ? PieController.ChildRing : PieController.NodeChain, opts.home, false);
+                                 opts.spanStart, opts.hubless, -1, opts.rings ? PieController.ChildRing : PieController.NodeChain, opts.home, false, "",
+                                 opts.anchor > 0 ? opts.anchor : -1);
     }
     /// The middle of slice `index` of the newest level; null when there is none.
     function slicePoint(index) {
@@ -110,6 +120,7 @@ int main(int argc, char **argv)
     opt("open", "slices to open first, level by level, e.g. 0,2", "list", "");
     opt("aim", "slice of the newest level to aim", "index", "");
     opt("zoom", "zoom notches", "n", "0");
+    opt("anchor", "radius of a widget at a fan's apex, drawn over it", "px", "0");
     p.addOption({QStringLiteral("rings"), QStringLiteral("submenus as child rings (default: node chain)")});
     p.addOption({QStringLiteral("hubless"), QStringLiteral("a hubless fan")});
     p.addOption({QStringLiteral("home"), QStringLiteral("the home pie (its hub offers no Home)")});
@@ -139,6 +150,7 @@ int main(int argc, char **argv)
                                                        {QStringLiteral("form"), p.value(QStringLiteral("form"))},
                                                        {QStringLiteral("spanStart"), p.value(QStringLiteral("span-start")).toDouble()},
                                                        {QStringLiteral("rings"), p.isSet(QStringLiteral("rings"))},
+                                                       {QStringLiteral("anchor"), p.value(QStringLiteral("anchor")).toDouble()},
                                                        {QStringLiteral("hubless"), p.isSet(QStringLiteral("hubless"))},
                                                        {QStringLiteral("home"), p.isSet(QStringLiteral("home"))},
                                                        {QStringLiteral("motion"), 0}});
