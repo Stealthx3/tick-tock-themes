@@ -48,6 +48,11 @@ Item {
     /// Standard, the half-speed look with the theme's durations as they are;
     /// 0 Off; 2 Slower (tick-tock-pie-engine docs/animation-speed.md).
     property real motionScale: 1
+    /// From PieView (tick-tock-pie-engine): true while a host takes the
+    /// slices' contents over (the pie-to-search morph). Icons, labels,
+    /// chevrons, badges, spinners, the preview pill and list-row text are
+    /// hidden; the disc, slice borders, rim and ticks keep drawing.
+    property bool slicesContentHidden: false
     /// The pie's per-effect speeds from PieView (`opening`, `closing`,
     /// `aimHighlight`, `hubLabel`, `swap`, `submenu`, `zoom`), each the
     /// person's setting for that effect or All effects. Null: motionScale.
@@ -1075,7 +1080,7 @@ Item {
                     Rectangle {
                         antialiasing: true
                         objectName: "badge"
-                        visible: (slice.s.badge ?? "") !== ""
+                        visible: !look.slicesContentHidden && (slice.s.badge ?? "") !== ""
                         readonly property real along: slice.s.center + Math.min(14, Math.abs(slice.s.to - slice.s.from) / 4)
                         z: 2
                         width: Math.max(height, count.implicitWidth + 8 * look.zoom)
@@ -1101,7 +1106,7 @@ Item {
                         objectName: "preview"
                         // On-screen pixels, whatever the pie's zoom.
                         readonly property real iconSide: look.shapeSpec.previewIconSize ?? 28
-                        readonly property bool wanted: slice.s.aimed === true && icon.valid && !mark.busy
+                        readonly property bool wanted: !look.slicesContentHidden && slice.s.aimed === true && icon.valid && !mark.busy
                                                        && mark.side * mark.scale < (look.shapeSpec.minIconSize ?? 16)
                         readonly property real at: level.discR + 6 + width / 2
                         width: iconSide + 12
@@ -1126,34 +1131,28 @@ Item {
                             color: look.colors.label
                         }
                     }
-                    // A submenu's chevron sits on the rim (rule 2.23), pointing
-                    // out: drawn wide, so a turned one never reads as a corner.
-                    Shape {
-                        id: chevron
-                        objectName: "chevron"
-                        visible: slice.s.submenu === true
-                        readonly property real at: slice.r1 + (level.outerFrame && look.disc === "glass-disc" ? 4 : -7) * look.zoom
-                        readonly property real half: Math.max(4, 5 * look.zoom)
-                        x: look.px(slice.lv.x, at, slice.s.center) - width / 2
-                        y: look.py(slice.lv.y, at, slice.s.center) - height / 2
-                        width: 2 * half
-                        height: width
-                        rotation: slice.s.center
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            fillColor: "transparent"
-                            strokeColor: slice.s.aimed ? look.colors.accent : look.colors.tick
-                            strokeWidth: Math.max(1.5, 1.8 * look.zoom)
-                            capStyle: ShapePath.RoundCap
-                            joinStyle: ShapePath.RoundJoin
-                            startX: 0; startY: chevron.half * 1.3
-                            PathLine { x: chevron.half; y: chevron.half * 0.7 }
-                            PathLine { x: chevron.half * 2; y: chevron.half * 1.3 }
-                        }
-                    }
                     Item {
                         id: mark
                         readonly property var spec: look.labelSpec
+                        /// A submenu slice's small chevron sits midway between
+                        /// the mark's outer edge and the inner edge of the tick
+                        /// ring, on the slice's centre line, equal gaps on both
+                        /// sides (rule 2.23; maintainer 2026-12-05). Where there
+                        /// is no tick ring (a fan's inner levels, petals) the
+                        /// ring's place is the slice's rim. `reserve` is the room
+                        /// the chevron and its two minimum gaps need beyond the
+                        /// slice's edge; the fit below counts it, so a tight slice
+                        /// shrinks its icon until both gaps are equal and at
+                        /// least `minGap`.
+                        readonly property real chevHalf: Math.max(4.5, 5.5 * look.zoom)
+                        readonly property real minGap: Math.max(2, 3 * look.zoom)
+                        readonly property real chevDepth: 0.6 * chevHalf + Math.max(1.5, 1.8 * look.zoom)
+                        readonly property bool ticked: level.outerFrame && look.disc === "glass-disc" && look.shapeSpec.ticks?.band !== undefined
+                        /// The tick ring's inner edge, as a radius.
+                        readonly property real ringIn: ticked ? slice.lv.radius + look.shapeSpec.ticks.band.from * look.zoom : slice.r1
+                        readonly property real reserve: slice.s.submenu === true ? Math.max(0, chevDepth + 2 * minGap - (ringIn - slice.r1)) : 0
+                        readonly property real ux: look.px(0, 1, slice.s.center)
+                        readonly property real uy: look.py(0, 1, slice.s.center)
                         readonly property real labelSize: (spec ? spec.size : 13) * look.zoom
                         // The theme's icon size, or smaller where the slice is
                         // narrow, so the icon (grown when aimed) is never cut.
@@ -1166,7 +1165,7 @@ Item {
                         function largestSquare() {
                             const pad = 2 * look.zoom + slice.gapPx / 2;
                             const x = slice.markX - slice.lv.x, y = slice.markY - slice.lv.y;
-                            const outer = slice.r1 - pad, inner = slice.clearR + pad;
+                            const outer = slice.r1 - pad - reserve, inner = slice.clearR + pad;
                             // The sides are half-planes while the slice spans
                             // less than half a turn; a wider one has room.
                             const sides = spanDeg < 180 ? [[rad(slice.s.from + slice.gapDeg), 1], [rad(slice.s.to - slice.gapDeg), -1]] : [];
@@ -1201,7 +1200,7 @@ Item {
                         readonly property real spanDeg: Math.min(360, Math.abs(slice.s.to - slice.s.from))
                         readonly property real chord: spanDeg >= 180 ? 2 * slice.distance
                                                     : 2 * slice.distance * Math.sin(spanDeg * Math.PI / 360) - 6 * look.zoom
-                        readonly property real band: slice.r1 - slice.clearR
+                        readonly property real band: slice.r1 - slice.clearR - reserve
                         function rad(deg) { return deg * Math.PI / 180; }
                         /// The widest a box of height h may be in this slice.
                         function roomFor(h) {
@@ -1261,6 +1260,7 @@ Item {
                             font.pixelSize: mark.textPx
                         }
                         objectName: "mark"
+                        visible: !look.slicesContentHidden
                         /// The item is still loading (decision 46): a spinner
                         /// where its icon would be.
                         readonly property bool busy: slice.s.busy === true
@@ -1277,6 +1277,35 @@ Item {
                             name: slice.s.icon
                             color: slice.labelColor
                             visible: valid && !mark.busy
+                        }
+                        Shape {
+                            id: chevron
+                            objectName: "chevron"
+                            visible: slice.s.submenu === true
+                            // The mark's extent along the centre line, and the
+                            // midpoint to the tick ring's inner edge, on screen
+                            // (the mark's own scale is undone for the position).
+                            readonly property real k: Math.max(0.3, mark.scale)
+                            readonly property real edge: (icon.valid ? mark.side * (Math.abs(mark.ux) + Math.abs(mark.uy)) / 2
+                                : Math.abs(mark.ux) * mark.width / 2 + Math.abs(mark.uy) * mark.height / 2) * k
+                            readonly property real mid: (edge + mark.ringIn - slice.distance) / 2 / k
+                            readonly property real half: mark.chevHalf / k
+                            x: mark.width / 2 + mark.ux * mid - half
+                            y: mark.height / 2 + mark.uy * mid - half
+                            width: 2 * half
+                            height: width
+                            rotation: slice.s.center
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                fillColor: "transparent"
+                                strokeColor: slice.labelColor
+                                strokeWidth: Math.max(1.5, 1.8 * look.zoom)
+                                capStyle: ShapePath.RoundCap
+                                joinStyle: ShapePath.RoundJoin
+                                startX: 0; startY: chevron.half * 1.3
+                                PathLine { x: chevron.half; y: chevron.half * 0.7 }
+                                PathLine { x: chevron.half * 2; y: chevron.half * 1.3 }
+                            }
                         }
                         // A busy slice's spinner. PLACEHOLDER: the artbook draws
                         // no spinner; Ember's tick color on a small arc turning
@@ -1367,6 +1396,7 @@ Item {
                             anchors.leftMargin: 10
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
+                            visible: !look.slicesContentHidden
                             text: parent.s.label + (parent.s.submenu ? " ›" : "")
                             color: parent.s.control === "pull" ? (look.colors.dangerLabel ?? look.colors.label) : parent.s.aimed ? look.colors.accentLabel : look.colors.label
                             font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * look.zoom)

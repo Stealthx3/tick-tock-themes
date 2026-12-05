@@ -463,3 +463,17 @@ The Plasma style has its own `widgets/background.svg`. Open: a widget with a tra
 ## Anti-aliasing sweep (2026-12-05, in review)
 
 Maintainer: "apply anti-aliasing to all components of the shell." Every look Rectangle is `antialiasing: true` (the hub, badge and preview pill are scaled; the v1 hand is rotated); every Shape was already on CurveRenderer; the translucent layers (`layer.samples: 4`) are `layer.smooth`. `ThemeIcon` is smooth, mipmapped and paints with smooth pixmap transform, so aimed (grown) and blooming (shrunk) icons stay clean. No window-wide MSAA. Checked on the Dell in a nested `kwin_wayland` (GPU): the `ember-aimed` and `petal-aimed` snapshots show no jagged edges. ThemePalette draws nothing; the KCM previews are PieView with this look, so they are covered.
+## Submenu chevron back beside the icon (2026-12-05, in review)
+
+Maintainer decision (rule 2.23, shell#60): "The sub-menu chevrons work better when sharing space with the slice logos like before." Reverses the rim chevron of #85.
+
+- A submenu slice's small chevron sits beside its mark on the outward side, inside the slice. `mark.cell` is the room it takes: the mark moves inward by half, and the icon fit (`largestSquare`) and the label room (`band`) count it, so narrow slices shrink the icon rather than clip the pair. The chevron is a child of the mark, so it grows with the aimed icon. The preview pill is unchanged.
+- The rim chevrons are gone. Test `chevronSharesTheSlice`.
+- The engine's `PlaceholderLook` draws no rim chevron (only a " ›" in its label text): no change needed there.
+- Renders: `Mockups/desktop-plate/chevrons.png` (ring) and `chevrons-fan.png` (half fan).
+
+Refinement (maintainer, 2026-12-05): "Make the chevrons equally spaced between the icon and the inner edge of the tick ring." The chevron now sits midway between the mark's outer edge and the tick ring's inner edge (`radius + ticks.band.from`; the slice's rim where there is no tick ring), along the centre line, equal gaps at every zoom and form. `mark.reserve` makes the icon fit leave room for the chevron and two minimum gaps (`minGap`), so a tight slice shrinks its icon. The mark no longer moves inward.
+
+## slicesContentHidden (2026-12-05, in review)
+
+`ThemedLook.slicesContentHidden` (bound from PieView, pie-engine#71): while true, the slices' icons, labels, chevrons, spinners, badges, the preview pill and list-row text are hidden; the disc, slice borders, rim and ticks keep drawing. For the pie-to-search morph. Test `slicesContentCanBeHidden` (marks and chevron; the badge, pill and list text use the same flag).

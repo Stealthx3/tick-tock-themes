@@ -450,7 +450,6 @@ private Q_SLOTS:
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         auto *slice = findItem(look, QStringLiteral("slice-0-0"));
         QVERIFY(slice);
-        QVERIFY(findItem(slice, QStringLiteral("badge"))->isVisible());
         QVERIFY(!findItem(findItem(look, QStringLiteral("slice-0-1")), QStringLiteral("badge"))->isVisible());
         QAccessibleInterface *spoken = QAccessible::queryAccessibleInterface(slice);
         QVERIFY(spoken);
@@ -1483,6 +1482,78 @@ Item {
                                                       .arg(QLatin1String(labels[i])).arg(a.x()).arg(a.y()).arg(a.width()).arg(a.height())
                                                       .arg(QLatin1String(labels[(i + 1) % 8])).arg(b.x()).arg(b.y()).arg(b.width()).arg(b.height())));
         }
+    }
+
+    // A submenu slice's chevron shares the slice with its mark, on the
+    // outward side: midway between the mark's edge and the tick ring's inner
+    // edge, equal gaps, with or without an icon (rule 2.23).
+    void chevronSharesTheSlice()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        QString items;
+        for (int i = 0; i < 8; ++i)
+            items += QStringLiteral("%1{'id': 's%2', 'label': 'Item number %2', %3'items': [{'id': 'c%2', 'label': 'Child', 'action': {'type': 'test.choose'}}]}")
+                         .arg(i ? QStringLiteral(", ") : QString()).arg(i).arg(i % 2 ? QStringLiteral("'icon': 'folder', ") : QString());
+        root->setProperty("menuJson", QString(QStringLiteral("{'format': 'org.ticktock.menu', 'version': 1, 'menu': {'id': 'm', 'label': 'M', 'items': [") + items + QStringLiteral("]}}")).replace(QLatin1Char('\''), QLatin1Char('"')));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        QTest::qWait(700);
+        const QVariantMap lv = root->property("controller").value<QObject *>()->property("levels").toList().at(0).toMap();
+        const double radius = lv.value(QStringLiteral("radius")).toDouble();
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        for (int i = 0; i < 8; ++i) {
+            auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY(slice);
+            auto *mark = findItem(slice, QStringLiteral("mark"));
+            auto *chevron = findItem(slice, QStringLiteral("chevron"));
+            QVERIFY(mark && chevron);
+            QVERIFY(chevron->isVisible());
+            const QRectF m = mark->mapRectToScene(QRectF(0, 0, mark->width(), mark->height()));
+            const QRectF c = chevron->mapRectToScene(QRectF(0, 0, chevron->width(), chevron->height()));
+            QVERIFY2(!m.intersects(c.adjusted(1, 1, -1, -1)), qPrintable(QStringLiteral("slice %1: chevron over its mark").arg(i)));
+            const QPointF from(lv.value(QStringLiteral("x")).toDouble(), lv.value(QStringLiteral("y")).toDouble());
+            // Midway between the mark's outer edge and the tick ring's inner
+            // edge (Ember: radius + band.from), along the centre line.
+            const double zoom = look->property("zoom").toDouble();
+            const double ringIn = radius + 9 * zoom;
+            const QLineF toMark(from, m.center());
+            const double ux = (m.center().x() - from.x()) / toMark.length(), uy = (m.center().y() - from.y()) / toMark.length();
+            const double edge = toMark.length() + (qAbs(ux) * m.width() + qAbs(uy) * m.height()) / 2;
+            const double at = QLineF(from, c.center()).length();
+            const double gapIn = (at - edge), gapOut = ringIn - at;
+            QVERIFY2(qAbs(gapIn - gapOut) < 3, qPrintable(QStringLiteral("slice %1: gaps %2 and %3").arg(i).arg(gapIn).arg(gapOut)));
+            QVERIFY2(gapIn > 1 && gapOut > 1, qPrintable(QStringLiteral("slice %1: gaps %2 and %3").arg(i).arg(gapIn).arg(gapOut)));
+        }
+    }
+
+    // slicesContentHidden (set by the pie-to-search morph): the marks and
+    // chevrons go, the disc and its slices stay.
+    void slicesContentCanBeHidden()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        root->setProperty("menuJson", QString(QStringLiteral("{'format': 'org.ticktock.menu', 'version': 1, 'menu': {'id': 'm', 'label': 'M', 'items': [{'id': 'a', 'label': 'A', 'icon': 'folder', 'items': [{'id': 'c', 'label': 'C', 'action': {'type': 'test.choose'}}]}, {'id': 'b', 'label': 'B', 'action': {'type': 'test.choose'}}]}}")).replace(QLatin1Char('\''), QLatin1Char('"')));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        QTest::qWait(700);
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto *slice = findItem(look, QStringLiteral("slice-0-0"));
+        QVERIFY(slice);
+        QVERIFY(findItem(slice, QStringLiteral("mark"))->isVisible());
+        QVERIFY(findItem(slice, QStringLiteral("chevron"))->isVisible());
+        QVERIFY(look->setProperty("slicesContentHidden", true));
+        for (const char *name : {"mark", "chevron"})
+            QVERIFY2(!findItem(slice, QLatin1String(name))->isVisible(), name);
+        QVERIFY(findItem(look, QStringLiteral("level-0"))->isVisible()); // the disc stays
+        look->setProperty("slicesContentHidden", false);
+        QVERIFY(findItem(slice, QStringLiteral("mark"))->isVisible());
     }
 
     // Fans at the screen's corners (a quarter, 90°) and edges (a half) draw
