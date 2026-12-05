@@ -134,7 +134,7 @@ UTF-8 JSON. Conventions: durations in milliseconds at the shell's **Standard** s
 | `edgeWidth` | 0 to 8 | 1 | The disc's or slices' edge line. |
 | `ticks` | object | none | Clock ticks round the rim (rule 1.17): `count` (0 to 120, required in the object), `majorEvery` (0 to 60), `length` (fraction of the band, 0 to 0.5, default 0.1), `width` (0 to 8, default 1). |
 | `aimHandWidth` | 0 to 8 | 0 | Version 1's aim hand, a line that follows the pointer to a nub on the rim; 0 for none. |
-| `discOuter` | 1 to 1.5 | 1 | Version 2. The drawn disc's radius as a multiple of the pie's radius (Ember: 1.129, room for the ticks outside the slices). |
+| `discOuter` | 1 to 1.5 | 1 | Version 2. The drawn disc's radius as a multiple of the pie's radius (Ember: 1.129, room for the ticks outside the slices). Other surfaces read the result as `ActiveTheme.outerRadiusFactor` (1 for petals) and size from `radius * factor`. |
 | `sliceInset` | 0 to 20 | 0 | Version 2. Drawn slices start this many pixels outside the hub (Ember: 6). |
 | `dimmedOpacity` | 0.1 to 1 | 0.35 | Version 2. How much of a dimmed slice shows (rule 2.30; the looks spec's dim layer leaves 34 percent showing). |
 | `aimedScale` | 1 to 1.5 | 1 | Version 2. The aimed slice grows by this (Petal: 1.12). Drawn only; the target is unchanged. |
