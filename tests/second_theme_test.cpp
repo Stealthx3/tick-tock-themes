@@ -1037,6 +1037,8 @@ Item {
         QVERIFY(look);
         QVERIFY(QString::fromLatin1(look->metaObject()->className()).startsWith(QLatin1String("ThemedLook")));
         QCOMPARE(look->property("activeTheme").value<QObject *>()->property("name").toString(), QStringLiteral("Ember"));
+        // The visible outer radius is radius times this (Ember's glass disc reaches 1.129).
+        QCOMPARE(look->property("outerRadiusFactor").toDouble(), 1.129);
         QObject *palette = root->property("themePalette").value<QObject *>();
         QCOMPARE(palette->property("highlight").value<QColor>(), QColor(QStringLiteral("#ffb23f")));
         QCOMPARE(palette->property("highlightedText").value<QColor>(), QColor(QStringLiteral("#0e1116")));

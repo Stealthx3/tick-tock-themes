@@ -73,6 +73,9 @@ Item {
     readonly property var shapeSpec: activeTheme.shape
     readonly property var textureSpec: activeTheme.texture
     readonly property var anim: activeTheme.animation
+    /// The visible outer radius of a level is `radius * outerRadiusFactor`
+    /// (same value as ActiveTheme.outerRadiusFactor).
+    readonly property real outerRadiusFactor: disc === "glass-disc" ? (shapeSpec.discOuter ?? 1) : 1
     readonly property string disc: shapeSpec.disc === "petals" ? "petals" : "glass-disc"
     readonly property var outline: disc === "petals" ? (shapeSpec.outline ?? null) : null
     readonly property var labelSpec: shapeSpec.labels ?? null

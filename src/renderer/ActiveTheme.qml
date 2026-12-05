@@ -97,6 +97,12 @@ QtObject {
     readonly property Theme theme: themeSource === "plasma" ? (plasma.status === Theme.Ready ? plasma : ember)
                                                             : (loaded.status === Theme.Ready ? loaded : ember)
 
+    /// How far the drawn disc and rim reach past a level's radius, as a
+    /// multiple of it: the visible outer radius is `radius * outerRadiusFactor`.
+    /// 1 for a theme whose disc stops at the radius. Other surfaces (the search
+    /// panel and its ghost ring) size themselves from this.
+    readonly property real outerRadiusFactor: theme.shape.disc === "petals" ? 1 : (theme.shape.discOuter ?? 1)
+
     /// The look for PieView, drawn in the active theme.
     readonly property Component look: Component {
         ThemedLook {
