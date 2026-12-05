@@ -5,11 +5,17 @@
 // comparing with the artbook's plates (docs/artbook-walk.md).
 //
 //   render-state menu.json out.png [options]      (--help lists them)
+//
+// For the home pie give home-search's descriptor (src/host/homeapp/home.json),
+// not a copy of its order (rule 1.5).
 
 #include <QCommandLineParser>
 #include <QFile>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlEngine>
 #include <QQmlContext>
 #include <QQuickItem>
@@ -89,6 +95,41 @@ Item {
 )";
 } // namespace
 
+/// A pie owner's descriptor (docs/pie-layouts.md) as the menu of its default
+/// layout for `form`, so a render uses the owner's order, never a copy of it.
+/// Any other document is returned as it is.
+static QByteArray menuOf(const QByteArray &document, const QString &form)
+{
+    const QJsonObject d = QJsonDocument::fromJson(document).object();
+    if (d.value(QLatin1String("format")).toString() != QLatin1String("org.ticktock.pie-descriptor"))
+        return document;
+    QJsonArray layout = d.value(QLatin1String("layout")).toArray();
+    if (form != QLatin1String("full") && d.contains(QLatin1String("layoutFan")))
+        layout = d.value(QLatin1String("layoutFan")).toArray();
+    if (form == QLatin1String("corner") && d.contains(QLatin1String("layoutCorner")))
+        layout = d.value(QLatin1String("layoutCorner")).toArray();
+    QJsonArray items;
+    for (const QJsonValue &entry : layout) {
+        QJsonObject item{{QStringLiteral("gap"), true}};
+        for (const QJsonValue &v : d.value(QLatin1String("items")).toArray()) {
+            const QJsonObject o = v.toObject();
+            if (entry.toString() != QLatin1String("item:") + o.value(QLatin1String("id")).toString())
+                continue;
+            item = o;
+            item.remove(QStringLiteral("fixed"));
+            item.insert(QStringLiteral("action"), QJsonObject{{QStringLiteral("type"), QStringLiteral("t")}, {QStringLiteral("args"), QJsonObject()}});
+        }
+        items << item;
+    }
+    return QJsonDocument(QJsonObject{{QStringLiteral("format"), QStringLiteral("org.ticktock.menu")},
+                                     {QStringLiteral("version"), 2},
+                                     {QStringLiteral("menu"),
+                                      QJsonObject{{QStringLiteral("id"), d.value(QLatin1String("id"))},
+                                                  {QStringLiteral("label"), d.value(QLatin1String("name"))},
+                                                  {QStringLiteral("items"), items}}}})
+        .toJson(QJsonDocument::Compact);
+}
+
 int main(int argc, char **argv)
 {
     if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
@@ -108,7 +149,7 @@ int main(int argc, char **argv)
     QCommandLineParser p;
     p.setApplicationDescription(QStringLiteral("Render a pie state to PNG with the Ember look."));
     p.addHelpOption();
-    p.addPositionalArgument(QStringLiteral("menu"), QStringLiteral("Menu document (org.ticktock.menu JSON)"));
+    p.addPositionalArgument(QStringLiteral("menu"), QStringLiteral("Menu document, or a pie descriptor such as home-search's home.json"));
     p.addPositionalArgument(QStringLiteral("png"), QStringLiteral("Output file"));
     const auto opt = [&p](const char *name, const char *help, const char *value, const char *def) {
         p.addOption({QString::fromLatin1(name), QString::fromLatin1(help), QString::fromLatin1(value), QString::fromLatin1(def)});
@@ -142,7 +183,7 @@ int main(int argc, char **argv)
     QQuickView view;
     view.engine()->addImportPath(QStringLiteral(QML_IMPORT_DIR));
     view.rootContext()->setContextProperty(QStringLiteral("opts"),
-                                           QVariantMap{{QStringLiteral("menu"), QString::fromUtf8(menu.readAll())},
+                                           QVariantMap{{QStringLiteral("menu"), QString::fromUtf8(menuOf(menu.readAll(), p.value(QStringLiteral("form"))))},
                                                        {QStringLiteral("width"), w},
                                                        {QStringLiteral("height"), h},
                                                        {QStringLiteral("x"), at.size() == 2 ? at.at(0).toInt() : w / 2},
