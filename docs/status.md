@@ -468,3 +468,5 @@ Maintainer decision (rule 2.23, shell#60): "The sub-menu chevrons work better wh
 - The rim chevrons are gone. Test `chevronSharesTheSlice`.
 - The engine's `PlaceholderLook` draws no rim chevron (only a " ›" in its label text): no change needed there.
 - Renders: `Mockups/desktop-plate/chevrons.png` (ring) and `chevrons-fan.png` (half fan).
+
+Refinement (maintainer, 2026-12-05): "Make the chevrons equally spaced between the icon and the inner edge of the tick ring." The chevron now sits midway between the mark's outer edge and the tick ring's inner edge (`radius + ticks.band.from`; the slice's rim where there is no tick ring), along the centre line, equal gaps at every zoom and form. `mark.reserve` makes the icon fit leave room for the chevron and two minimum gaps (`minGap`), so a tight slice shrinks its icon. The mark no longer moves inward.
