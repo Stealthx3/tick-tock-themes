@@ -448,3 +448,8 @@ With `[Theme] Source plasma`, `ThemeIcon` draws the Plasma icon theme's icon for
 ## Ember's widget card (2026-12-04, in review)
 
 The Plasma style has its own `widgets/background.svg`. Open: a widget with a translucent background hint would get `widgets/translucentbackground.svg`, which Ember uses for KWin's dashed outline.
+
+## The hub's name and the submenu chevrons (2026-12-04, in review)
+
+- The hub shows the aimed slice's icon (about 40 % of the hub) above its name wherever it resolves (maintainer, later the same day). The name shrinks, then wraps.
+- Submenu chevrons moved onto the rim, drawn wide.
