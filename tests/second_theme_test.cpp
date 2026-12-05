@@ -1548,12 +1548,17 @@ Item {
         QVERIFY(slice);
         QVERIFY(findItem(slice, QStringLiteral("mark"))->isVisible());
         QVERIFY(findItem(slice, QStringLiteral("chevron"))->isVisible());
+        auto *hubText = findItem(look, QStringLiteral("hubText"));
+        QVERIFY(hubText && hubText->isVisible());
         QVERIFY(look->setProperty("slicesContentHidden", true));
+        QVERIFY(!hubText->isVisible());
+        QVERIFY(findItem(look, QStringLiteral("hub"))->isVisible()); // its disc stays
         for (const char *name : {"mark", "chevron"})
             QVERIFY2(!findItem(slice, QLatin1String(name))->isVisible(), name);
         QVERIFY(findItem(look, QStringLiteral("level-0"))->isVisible()); // the disc stays
         look->setProperty("slicesContentHidden", false);
         QVERIFY(findItem(slice, QStringLiteral("mark"))->isVisible());
+        QVERIFY(hubText->isVisible());
     }
 
     // Fans at the screen's corners (a quarter, 90°) and edges (a half) draw

@@ -473,4 +473,4 @@ Refinement (maintainer, 2026-12-05): "Make the chevrons equally spaced between t
 
 ## slicesContentHidden (2026-12-05, in review)
 
-`ThemedLook.slicesContentHidden` (bound from PieView, pie-engine#71): while true, the slices' icons, labels, chevrons, spinners, badges, the preview pill and list-row text are hidden; the disc, slice borders, rim and ticks keep drawing. For the pie-to-search morph. Test `slicesContentCanBeHidden` (marks and chevron; the badge, pill and list text use the same flag).
+`ThemedLook.slicesContentHidden` (bound from PieView, pie-engine#71): while true, the hub's icon and texts are hidden too (its disc and rim stay), and the slices' icons, labels, chevrons, spinners, badges, the preview pill and list-row text are hidden; the disc, slice borders, rim and ticks keep drawing. For the pie-to-search morph. Test `slicesContentCanBeHidden` (marks and chevron; the badge, pill and list text use the same flag).
