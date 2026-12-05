@@ -35,7 +35,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
 | Theme | tick-tock-themes | System Settings → Global Theme (Ember among the installed global themes); System Settings → Tick-Tock → Look and Sound: which theme the pies follow | `[Theme] Source` (and Plasma's global theme, decision 14) | Built |
-| Theme packs (install) | tick-tock-themes | | | Waits (the IceTheme receiver, decision 14) |
+| Theme packs (install) | tick-tock-themes | | | Not release 1 (decided: theme packs wait for IceTheme; release 1 has Ember and any installed Plasma global theme) |
 | Clock face | tick-tock-timepiece | Tray → Clock face; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Face` | Built |
 | Wallpaper | tick-tock-table | Table → Wallpaper (Next, Choose…, Dial, Slideshow) | Plasma's wallpaper config | Built |
 | Wallpaper scope | tick-tock-table | Table → Settings (the Table's page); System Settings → Tick-Tock → The Table | `[Table] WallpaperPerDesktop` | Built |
@@ -89,7 +89,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 | Subtitles, Audio, Picture | | The video pie | | Not release 1 (media after release 1, plan 5.4) |
 | XR selection, XR pinboards, XR mode | | | | Not release 1 |
 | Watch | | | | Not release 1 |
-| High contrast (the Signal theme) | tick-tock-themes | Shell → Accessibility (planned) | `[Theme]` | Waits (whether Signal ships in release 1) |
+| High contrast (the Signal theme) | tick-tock-themes | Shell → Accessibility (planned) | `[Theme]` | Not release 1 (decided: Signal waits) |
 | Screen readers (classic list system-wide) | tick-tock-context-pies | System Settings → Tick-Tock → Pies ("The classic list, in every app") | `[ContextMenus] Style=list` | Built (shown when installed) |
 | Keyboard only | tick-tock-pie-engine, tick-tock-input | Always on | none | By design |
 
@@ -100,6 +100,6 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 
 ## Check 6.4, run 2026-12-04
 
-Of the release 1 items: 36 built, 6 by design, **2 waiting on a decision** (theme packs, the Signal theme). Nothing is missing or dimmed. Not release 1 (6 rows) is left out.
+Of the release 1 items: 36 built and 6 by design: **0 open**, so the check passes. Not release 1 (8 rows, with theme packs and the Signal theme: decisions file, "Themes in release 1") is left out.
 
 How it was checked: each key against its owner's `main` (the schema, and the code that reads it) and the schemas, pie descriptors and modules installed on the test machine. The modules' own tests drive writing. **Not done:** changing every setting in a running session and watching it take effect.
