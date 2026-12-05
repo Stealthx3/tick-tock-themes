@@ -49,7 +49,7 @@ The artbook's 132 line icons are Ember's (`tt-<key>`); every owner was told the 
 - **notifications:** the palette's hairline (`mid`) read much brighter than the plates: now the hub's edge. Call-button colours have no token (open point 26).
 - **Timepiece:** status glyphs added from the artbook's Tray scenes (`tt-battery`, `tt-batlow`, `tt-charging`, `tt-vpn`, `tt-sun`, `tt-offline` and others). Night light and Bluetooth-off are not drawn (open point 26). Text-only fan slices clip (open point 21).
 - **controls:** control views stay in tick-tock-controls; `ThemePalette` gains `danger` and `dangerLabel`.
-- **pie engine:** parent nodes, the submenu chevron on the rim (rule 2.23) and a binding loop with child rings: fixed here. `hubAimed` to be used once engine #47 is merged.
+- **pie engine:** parent nodes, the submenu chevron (rule 2.23; since 2026-12-05 beside the icon, not on the rim) and a binding loop with child rings: fixed here. `hubAimed` to be used once engine #47 is merged.
 - **windows:** the overview takes only accent, label and surface from the theme; its dim, group cells, labels, mode row and screen-reader list are placeholders, since the artbook names no overview tokens. No plate comparison done there yet.
 
 ## Needs a decision or an owner

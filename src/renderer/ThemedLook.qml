@@ -1120,34 +1120,17 @@ Item {
                             color: look.colors.label
                         }
                     }
-                    // A submenu's chevron sits on the rim (rule 2.23), pointing
-                    // out: drawn wide, so a turned one never reads as a corner.
-                    Shape {
-                        id: chevron
-                        objectName: "chevron"
-                        visible: slice.s.submenu === true
-                        readonly property real at: slice.r1 + (level.outerFrame && look.disc === "glass-disc" ? 4 : -7) * look.zoom
-                        readonly property real half: Math.max(4, 5 * look.zoom)
-                        x: look.px(slice.lv.x, at, slice.s.center) - width / 2
-                        y: look.py(slice.lv.y, at, slice.s.center) - height / 2
-                        width: 2 * half
-                        height: width
-                        rotation: slice.s.center
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            fillColor: "transparent"
-                            strokeColor: slice.s.aimed ? look.colors.accent : look.colors.tick
-                            strokeWidth: Math.max(1.5, 1.8 * look.zoom)
-                            capStyle: ShapePath.RoundCap
-                            joinStyle: ShapePath.RoundJoin
-                            startX: 0; startY: chevron.half * 1.3
-                            PathLine { x: chevron.half; y: chevron.half * 0.7 }
-                            PathLine { x: chevron.half * 2; y: chevron.half * 1.3 }
-                        }
-                    }
                     Item {
                         id: mark
                         readonly property var spec: look.labelSpec
+                        /// A submenu slice's small chevron shares the slice's
+                        /// space with the mark, on its outward side (rule 2.23,
+                        /// maintainer 2026-12-05): `cell` is the room it takes,
+                        /// the mark moves inward by half of it, and the fit
+                        /// below counts it, so the pair stays inside the slice.
+                        readonly property real cell: slice.s.submenu === true ? Math.max(11, 13 * look.zoom) : 0
+                        readonly property real ux: look.px(0, 1, slice.s.center)
+                        readonly property real uy: look.py(0, 1, slice.s.center)
                         readonly property real labelSize: (spec ? spec.size : 13) * look.zoom
                         // The theme's icon size, or smaller where the slice is
                         // narrow, so the icon (grown when aimed) is never cut.
@@ -1159,8 +1142,8 @@ Item {
                         /// stays inside the slice's annular sector, padded.
                         function largestSquare() {
                             const pad = 2 * look.zoom + slice.gapPx / 2;
-                            const x = slice.markX - slice.lv.x, y = slice.markY - slice.lv.y;
-                            const outer = slice.r1 - pad, inner = slice.clearR + pad;
+                            const x = slice.markX - slice.lv.x - ux * cell / 2, y = slice.markY - slice.lv.y - uy * cell / 2;
+                            const outer = slice.r1 - pad - cell, inner = slice.clearR + pad;
                             // The sides are half-planes while the slice spans
                             // less than half a turn; a wider one has room.
                             const sides = spanDeg < 180 ? [[rad(slice.s.from + slice.gapDeg), 1], [rad(slice.s.to - slice.gapDeg), -1]] : [];
@@ -1195,7 +1178,7 @@ Item {
                         readonly property real spanDeg: Math.min(360, Math.abs(slice.s.to - slice.s.from))
                         readonly property real chord: spanDeg >= 180 ? 2 * slice.distance
                                                     : 2 * slice.distance * Math.sin(spanDeg * Math.PI / 360) - 6 * look.zoom
-                        readonly property real band: slice.r1 - slice.clearR
+                        readonly property real band: slice.r1 - slice.clearR - cell
                         function rad(deg) { return deg * Math.PI / 180; }
                         /// The widest a box of height h may be in this slice.
                         function roomFor(h) {
@@ -1258,8 +1241,8 @@ Item {
                         /// The item is still loading (decision 46): a spinner
                         /// where its icon would be.
                         readonly property bool busy: slice.s.busy === true
-                        x: slice.markX - width / 2
-                        y: slice.markY - height / 2
+                        x: slice.markX - ux * cell / 2 - width / 2
+                        y: slice.markY - uy * cell / 2 - height / 2
                         width: icon.valid ? side : labelWidth
                         height: icon.valid ? side : label.implicitHeight
                         scale: slice.ownScale * slice.petalGrow
@@ -1271,6 +1254,31 @@ Item {
                             name: slice.s.icon
                             color: slice.labelColor
                             visible: valid && !mark.busy
+                        }
+                        Shape {
+                            id: chevron
+                            objectName: "chevron"
+                            visible: slice.s.submenu === true
+                            // Half the mark's extent along the outward direction.
+                            readonly property real reach: icon.valid ? mark.side / 2
+                                : Math.abs(mark.ux) * mark.width / 2 + Math.abs(mark.uy) * mark.height / 2
+                            readonly property real half: mark.cell * 0.42
+                            x: mark.width / 2 + mark.ux * (reach + mark.cell / 2) - half
+                            y: mark.height / 2 + mark.uy * (reach + mark.cell / 2) - half
+                            width: 2 * half
+                            height: width
+                            rotation: slice.s.center
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                fillColor: "transparent"
+                                strokeColor: slice.labelColor
+                                strokeWidth: Math.max(1.5, 1.8 * look.zoom)
+                                capStyle: ShapePath.RoundCap
+                                joinStyle: ShapePath.RoundJoin
+                                startX: 0; startY: chevron.half * 1.3
+                                PathLine { x: chevron.half; y: chevron.half * 0.7 }
+                                PathLine { x: chevron.half * 2; y: chevron.half * 1.3 }
+                            }
                         }
                         // A busy slice's spinner. PLACEHOLDER: the artbook draws
                         // no spinner; Ember's tick color on a small arc turning

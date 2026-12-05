@@ -459,3 +459,12 @@ The Plasma style has its own `widgets/background.svg`. Open: a widget with a tra
 `[Icons][<pie>] <item id or entry>=<name or path>` (docs/pie-layouts.md). Pies has Change icon and Reset icon per slice (KIconThemes' IconDialog, runtime package `qml6-module-org-kde-iconthemes` or its distribution's name). `ThemeIcon` draws files. Owners apply it through the pie engine. A `tt-` name chosen by hand is still remapped under the plasma source.
 
 `render-state` also takes a pie descriptor (home-search's `home.json`) and draws its default layout for `--form`; use that for the home pie (rule 1.5 order). It has no submenus, so no chevrons.
+
+## Submenu chevron back beside the icon (2026-12-05, in review)
+
+Maintainer decision (rule 2.23, shell#60): "The sub-menu chevrons work better when sharing space with the slice logos like before." Reverses the rim chevron of #85.
+
+- A submenu slice's small chevron sits beside its mark on the outward side, inside the slice. `mark.cell` is the room it takes: the mark moves inward by half, and the icon fit (`largestSquare`) and the label room (`band`) count it, so narrow slices shrink the icon rather than clip the pair. The chevron is a child of the mark, so it grows with the aimed icon. The preview pill is unchanged.
+- The rim chevrons are gone. Test `chevronSharesTheSlice`.
+- The engine's `PlaceholderLook` draws no rim chevron (only a " ›" in its label text): no change needed there.
+- Renders: `Mockups/desktop-plate/chevrons.png` (ring) and `chevrons-fan.png` (half fan).
