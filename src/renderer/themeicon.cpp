@@ -13,6 +13,10 @@ ThemeIcon::ThemeIcon(QQuickItem *parent)
     : QQuickPaintedItem(parent)
 {
     setAntialiasing(true);
+    // Aimed marks grow and blooms shrink the item: scaled smoothly, and
+    // from mipmaps where an icon shrinks a lot.
+    setSmooth(true);
+    setMipmap(true);
     connect(IconSource::instance(), &IconSource::changed, this, &ThemeIcon::resolve);
 }
 
@@ -109,5 +113,7 @@ void ThemeIcon::paint(QPainter *painter)
         tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
         tint.fillRect(image.rect(), m_color);
     }
+    painter->setRenderHint(QPainter::SmoothPixmapTransform);
+    painter->setRenderHint(QPainter::Antialiasing);
     painter->drawImage(target, image);
 }

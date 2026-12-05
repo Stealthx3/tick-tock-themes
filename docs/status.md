@@ -459,3 +459,7 @@ The Plasma style has its own `widgets/background.svg`. Open: a widget with a tra
 `[Icons][<pie>] <item id or entry>=<name or path>` (docs/pie-layouts.md). Pies has Change icon and Reset icon per slice (KIconThemes' IconDialog, runtime package `qml6-module-org-kde-iconthemes` or its distribution's name). `ThemeIcon` draws files. Owners apply it through the pie engine. A `tt-` name chosen by hand is still remapped under the plasma source.
 
 `render-state` also takes a pie descriptor (home-search's `home.json`) and draws its default layout for `--form`; use that for the home pie (rule 1.5 order). It has no submenus, so no chevrons.
+
+## Anti-aliasing sweep (2026-12-05, in review)
+
+Maintainer: "apply anti-aliasing to all components of the shell." Every look Rectangle is `antialiasing: true` (the hub, badge and preview pill are scaled; the v1 hand is rotated); every Shape was already on CurveRenderer; the translucent layers (`layer.samples: 4`) are `layer.smooth`. `ThemeIcon` is smooth, mipmapped and paints with smooth pixmap transform, so aimed (grown) and blooming (shrunk) icons stay clean. No window-wide MSAA. Checked on the Dell in a nested `kwin_wayland` (GPU): the `ember-aimed` and `petal-aimed` snapshots show no jagged edges. ThemePalette draws nothing; the KCM previews are PieView with this look, so they are covered.

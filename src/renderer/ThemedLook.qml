@@ -556,6 +556,7 @@ Item {
 
             // ---- a parent node of a chain (artbook p. 19) ----
             Rectangle {
+                antialiasing: true
                 visible: level.asNode && !level.isList
                 x: level.cx - width / 2
                 y: level.cy - height / 2
@@ -595,6 +596,7 @@ Item {
                     font.pixelSize: Math.max(9, 11 * look.zoom)
                 }
                 Rectangle {
+                    antialiasing: true
                     visible: node.went !== null
                     width: Math.max(4, 7 * look.zoom)
                     height: width
@@ -872,6 +874,7 @@ Item {
                     // A petal's parts overlap: while translucent, blend them as one.
                     layer.enabled: petals && opacity < 1
                     layer.samples: 4
+                    layer.smooth: true
 
                     Behavior on fill {
                         enabled: !slice.isFlip
@@ -1003,6 +1006,7 @@ Item {
                             // Fill and rounding stroke overlap: blend them as one.
                             layer.enabled: slice.corner > 0 && opacity < 1
                             layer.samples: 4
+                            layer.smooth: true
                             preferredRendererType: Shape.CurveRenderer
                             ShapePath {
                                 readonly property color tone: layerShape.layerKind === 0 ? slice.restColor : layerShape.layerKind === 1 ? look.colors.accent : look.colors.flash
@@ -1069,6 +1073,7 @@ Item {
                     // A short count ("3", "99+") as a small accent pill on the
                     // rim (nt-history plate).
                     Rectangle {
+                        antialiasing: true
                         objectName: "badge"
                         visible: (slice.s.badge ?? "") !== ""
                         readonly property real along: slice.s.center + Math.min(14, Math.abs(slice.s.to - slice.s.from) / 4)
@@ -1092,6 +1097,7 @@ Item {
                     // is: a copy in a pill just outside the rim, in the style
                     // of the hubless fan's name pill (maintainer, 2026-12-04).
                     Rectangle {
+                        antialiasing: true
                         objectName: "preview"
                         // On-screen pixels, whatever the pie's zoom.
                         readonly property real iconSide: look.shapeSpec.previewIconSize ?? 28
@@ -1500,6 +1506,7 @@ Item {
             }
             // Version 1: a thin accent line that ends in a nub on the rim.
             Rectangle {
+                antialiasing: true
                 readonly property real w: look.shapeSpec.aimHandWidth * hand.zoom
                 visible: look.handArc === null
                 x: -w / 2
@@ -1510,6 +1517,7 @@ Item {
                 radius: w / 2
             }
             Rectangle {
+                antialiasing: true
                 readonly property real d: look.shapeSpec.aimHandWidth * 4 * hand.zoom
                 visible: look.handArc === null
                 x: -d / 2
@@ -1577,6 +1585,7 @@ Item {
         // ---- the hub of the newest pie: what the pie was summoned on, or the
         // aimed slice's name and its line of metadata (rule 1.3) ----
         Rectangle {
+            antialiasing: true
             id: hub
             readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
             readonly property real grow: look.fromOf("open") + (1 - look.fromOf("open")) * look.hubProgress
@@ -1679,6 +1688,7 @@ Item {
         // hubless fan's plate"): the hub's text on a pill just past the rim, on
         // the fan's center line ----
         Rectangle {
+            antialiasing: true
             id: plate
             readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
             readonly property bool withSub: look.controller.hubDescription.length > 0
