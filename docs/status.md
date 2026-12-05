@@ -444,3 +444,9 @@ With `[Theme] Source plasma`, `ThemeIcon` draws the Plasma icon theme's icon for
 ## A layout per form: Full pie, Fan, Half-fan (2026-12-04, in review; shared interface)
 
 `[Layouts] <pie>`, `<pie>@fan`, `<pie>@corner`; descriptor `layoutFan`, `layoutCorner` (docs/pie-layouts.md, "Forms"). Pies has a tab for each. Owners and the pie engine's hosts still read only `<pie>`.
+
+## The hub's name and the submenu chevrons (2026-12-04, in review)
+
+- An aimed slice shows its name (and line of metadata) in the hub, no icon; Home and Back keep theirs. The name shrinks, then wraps.
+- Submenu chevrons moved onto the rim, drawn wide.
+- Open: rule 1.3 has the hub preview an aimed app's icon; the look contract does not say which slice is an app, so no icon is previewed.
