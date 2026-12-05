@@ -17,6 +17,7 @@
 #include <QString>
 #include <qqmlregistration.h>
 
+#include <QVariantMap>
 #include <memory>
 
 class ThemeSettings : public QObject
@@ -29,6 +30,11 @@ class ThemeSettings : public QObject
     Q_PROPERTY(QString source READ source NOTIFY changed)
     /// The Tick-Tock theme to load; empty is Ember.
     Q_PROPERTY(QString name READ name NOTIFY changed)
+    /// [Sound]: false when ThemeSounds is "none"; the All sounds master; and
+    /// the levels set per event (event key to 0..1).
+    Q_PROPERTY(bool themeSounds READ themeSounds NOTIFY soundChanged)
+    Q_PROPERTY(qreal feedbackVolume READ feedbackVolume NOTIFY soundChanged)
+    Q_PROPERTY(QVariantMap soundLevels READ soundLevels NOTIFY soundChanged)
 
 public:
     explicit ThemeSettings(QObject *parent = nullptr);
@@ -36,12 +42,16 @@ public:
 
     QString source() const;
     QString name() const;
+    bool themeSounds() const;
+    qreal feedbackVolume() const;
+    QVariantMap soundLevels() const;
 
     /// Reads the settings again (also done on every change it watches).
     Q_INVOKABLE void reload();
 
 Q_SIGNALS:
     void changed();
+    void soundChanged();
 
 private:
     struct Private;

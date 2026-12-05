@@ -361,6 +361,8 @@ std::string_view soundEventKey(SoundEvent event)
         return "timepieceWake";
     case SoundEvent::FlipOff:
         return "flipOff";
+    case SoundEvent::Tick:
+        return "tick";
     }
     return {};
 }

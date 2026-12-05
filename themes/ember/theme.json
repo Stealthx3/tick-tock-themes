@@ -94,6 +94,7 @@
     "feedback": {
       "open": { "file": "sounds/glass-breath.wav", "loudness": -28 },
       "aim": { "file": "sounds/glass-tick.wav", "loudness": -30 },
+      "tick": { "file": "sounds/ratchet-tick.wav", "loudness": -34 },
       "select": { "file": "sounds/soft-chime.wav", "loudness": -24 },
       "back": { "file": "sounds/glass-tick-low.wav", "loudness": -32 },
       "cancel": { "file": "sounds/glass-breath-falling.wav", "loudness": -34 },

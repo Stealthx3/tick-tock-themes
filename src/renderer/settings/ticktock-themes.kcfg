@@ -115,6 +115,13 @@ this schema. Installed to the kcfg folder so they can read it at run time.
       <min>0.0</min>
       <max>1.0</max>
     </entry>
+    <!-- Per-sound level: the light tick at aim crossings and steps (tick). -->
+    <entry name="TickLevel" type="Double">
+      <label>Aim and step ticks</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
     <!-- Per-sound level: a dial's step (detent, the theme format's event). -->
     <entry name="DetentLevel" type="Double">
       <label>A dial's step</label>

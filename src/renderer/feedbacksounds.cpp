@@ -3,6 +3,9 @@
 
 #include "feedbacksounds.h"
 
+#include "themesettings.h"
+
+#include <QElapsedTimer>
 #include <QtGlobal>
 
 #if TICKTOCK_THEMES_HAVE_MULTIMEDIA
@@ -11,7 +14,13 @@
 
 FeedbackSounds::FeedbackSounds(QObject *parent)
     : QObject(parent)
+    , m_settings(new ThemeSettings(this))
 {
+}
+
+bool FeedbackSounds::tick()
+{
+    return play(QStringLiteral("tick"));
 }
 
 FeedbackSounds::~FeedbackSounds() = default;
@@ -25,16 +34,26 @@ bool FeedbackSounds::play(const QString &event)
 {
     if (!m_theme)
         return false;
-    const QVariantMap sound = m_theme->sounds().value(event).toMap();
+    // A theme with no "tick" of its own ticks with its aim sound.
+    const QString from = event == QLatin1String("tick") && !m_theme->sounds().contains(event) ? QStringLiteral("aim") : event;
+    const QVariantMap sound = m_theme->sounds().value(from).toMap();
     if (sound.isEmpty())
         return false;
+    if (event == QLatin1String("tick")) {
+        // A fast sweep stays a light ratchet, not a buzz.
+        static QElapsedTimer last;
+        if (last.isValid() && last.elapsed() < TickIntervalMs)
+            return false;
+        last.start();
+    }
     const QUrl url(sound.value(QStringLiteral("url")).toString());
     const qreal level = m_levels.contains(event) ? qBound(0.0, m_levels.value(event).toReal(), 1.0) : 1.0;
-    const qreal volume = qBound(0.0, m_volume, 1.0) * level * sound.value(QStringLiteral("volume")).toReal();
+    const qreal own = m_settings->themeSounds() ? m_settings->feedbackVolume() * m_settings->soundLevels().value(event, 1.0).toReal() : 0.0;
+    const qreal volume = own * qBound(0.0, m_volume, 1.0) * level * sound.value(QStringLiteral("volume")).toReal();
     bool audible = false;
 #if TICKTOCK_THEMES_HAVE_MULTIMEDIA
     if (!m_muted && volume > 0) {
-        if (QSoundEffect *effect = m_effects.value(event)) {
+        if (QSoundEffect *effect = m_effects.value(from)) {
             effect->setVolume(float(volume));
             effect->play();
             audible = true;

@@ -52,7 +52,7 @@ KCM.SimpleKCM {
     /// The feedback events with a level of their own (the theme format's).
     readonly property var levels: [
         { entry: "OpenLevel", label: i18n("Opening a pie") },
-        { entry: "AimLevel", label: i18n("Aiming across slices") },
+        { entry: "TickLevel", label: i18n("Aim and step ticks") },
         { entry: "SelectLevel", label: i18n("Selecting") },
         { entry: "BackLevel", label: i18n("Going back") },
         { entry: "CancelLevel", label: i18n("Cancelling") },

@@ -261,11 +261,13 @@ enum class SoundEvent {
     TimepieceDodge,
     TimepieceWake,
     FlipOff, ///< Version 2: a flip slice switching off.
+    Tick, ///< The light ratchet tick where a haptic tick is: aim crossings, detents, steps.
 };
-inline constexpr std::array<SoundEvent, 14> AllSoundEvents = {
+inline constexpr std::array<SoundEvent, 15> AllSoundEvents = {
     SoundEvent::Open,   SoundEvent::Aim,   SoundEvent::Select, SoundEvent::Back,  SoundEvent::Cancel,
     SoundEvent::Submenu, SoundEvent::Detent, SoundEvent::Notch, SoundEvent::Flip, SoundEvent::NotificationArrive,
     SoundEvent::NotificationFold, SoundEvent::TimepieceDodge, SoundEvent::TimepieceWake, SoundEvent::FlipOff,
+    SoundEvent::Tick,
 };
 std::string_view soundEventKey(SoundEvent event);
 std::optional<SoundEvent> soundEventFromKey(std::string_view key);

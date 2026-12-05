@@ -308,8 +308,11 @@ Item {
             else if (aimed !== _lastAimed)
                 handOnPointer = false;
             _lastPointer = pointer;
-            if (aimed >= 0 && (aimed !== _lastAimed || levels.length !== _lastDepth))
-                feedback.play("aim");
+            // A tick at each aim crossing, with the rim flash; a dimmed slice
+            // gives none (rule 2.28).
+            if (aimed >= 0 && (aimed !== _lastAimed || levels.length !== _lastDepth)
+                    && levels[levels.length - 1]?.slices?.find(s => s.index === aimed)?.enabled !== false)
+                feedback.tick();
             _lastAimed = aimed;
             _lastDepth = levels.length;
             showLevels(levels);

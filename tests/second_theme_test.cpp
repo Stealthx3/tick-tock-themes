@@ -177,11 +177,12 @@ private Q_SLOTS:
             qInfo("%s", qPrintable(c));
         // The same feedback events sound in both themes, each with its own
         // sounds; events a theme has no sound for stay silent in both runs.
-        QCOMPARE(petal.soundEvents.filter(QStringLiteral("aim")), ember.soundEvents.filter(QStringLiteral("aim")));
-        QVERIFY(!ember.soundEvents.filter(QStringLiteral("aim")).isEmpty());
-        QVERIFY(ember.soundFiles.filter(QStringLiteral("glass-tick.wav")).size() > 0);
+        // Both tick; how often depends on the strokes' timing (the rate limit).
+        QVERIFY(!petal.soundEvents.filter(QStringLiteral("tick")).isEmpty());
+        QVERIFY(!ember.soundEvents.filter(QStringLiteral("tick")).isEmpty());
+        QVERIFY(ember.soundFiles.filter(QStringLiteral("ratchet-tick.wav")).size() > 0);
         QVERIFY(petal.soundFiles.filter(QStringLiteral("muted-pluck.wav")).size() > 0);
-        QVERIFY(petal.soundFiles.filter(QStringLiteral("glass-tick.wav")).isEmpty());
+        QVERIFY(petal.soundFiles.filter(QStringLiteral("ratchet-tick.wav")).isEmpty());
         QVERIFY(ember.soundEvents.contains(QStringLiteral("select"))); // Ember's soft chime
         QVERIFY(petal.soundEvents.contains(QStringLiteral("open"))); // Petal's paper rustle
 
@@ -672,6 +673,46 @@ private Q_SLOTS:
         if (qEnvironmentVariableIsSet("TT_ICON_SNAPSHOTS"))
             window->grabWindow().save(qEnvironmentVariable("TT_ICON_SNAPSHOTS") + QStringLiteral("/preview-%1.png").arg(summon));
         QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // The tick: at most one per interval, and under the person's [Sound].
+    void theTickIsRateLimitedAndFollowsTheSettings()
+    {
+        const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+        QVERIFY(QDir().mkpath(configDir));
+        const QString rc = configDir + QStringLiteral("/ticktockrc");
+        auto restore = qScopeGuard([&] { QFile::remove(rc); });
+        auto sounded = [&rc](const QByteArray &settings, qreal *volume) {
+            QFile f(rc);
+            if (!f.open(QIODevice::WriteOnly) || f.write(settings) != settings.size())
+                return false;
+            f.close();
+            QQmlEngine engine;
+            engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
+            QQmlComponent component(&engine);
+            component.setData("import QtQuick\nimport org.ticktock.themes\n"
+                              "FeedbackSounds { theme: ActiveTheme.theme }",
+                              QUrl(QStringLiteral("file:///tick.qml")));
+            QScopedPointer<QObject> sounds(component.create());
+            if (!sounds)
+                return false;
+            QSignalSpy played(sounds.data(), SIGNAL(played(QString, QUrl, qreal, bool)));
+            QTest::qWait(60); // past any earlier tick's interval
+            bool first = false, second = true;
+            QMetaObject::invokeMethod(sounds.data(), "tick", Q_RETURN_ARG(bool, first));
+            QMetaObject::invokeMethod(sounds.data(), "tick", Q_RETURN_ARG(bool, second));
+            if (!first || second || played.size() != 1)
+                return false;
+            *volume = played.at(0).at(2).toDouble();
+            return true;
+        };
+        qreal full = 0, half = 0, none = -1;
+        QVERIFY(sounded("[Sound]\n", &full));
+        QVERIFY(full > 0);
+        QVERIFY(sounded("[Sound]\nFeedbackVolume=1\nTickLevel=0.5\n", &half));
+        QVERIFY(std::fabs(half - full / 2) < 1e-6);
+        QVERIFY(sounded("[Sound]\nThemeSounds=none\n", &none));
+        QCOMPARE(none, 0.0);
     }
 
     // Ember's slice icons (docs/icons.md): every tt-<key> resolves from the
