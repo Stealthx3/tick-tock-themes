@@ -145,6 +145,45 @@ private Q_SLOTS:
         QVERIFY2(!rc().contains("table="), rc().constData()); // the default is not written
     }
 
+    // Full pie, fan and half-fan each have a layout; a form without its own
+    // follows the one before, and each resets by itself.
+    void everyFormHasItsLayout()
+    {
+        QObject *editor = m_module->property("editor").value<QObject *>();
+        QVERIFY(editor);
+        auto entries = [&] {
+            QStringList out;
+            const QVariantList slices = editor->property("slices").toList();
+            for (const QVariant &s : slices)
+                out << s.toMap().value(QStringLiteral("entry")).toString();
+            return out.join(QLatin1Char(','));
+        };
+        const QString full = entries();
+        QMetaObject::invokeMethod(editor, "move", Q_ARG(int, 0), Q_ARG(int, 2));
+        const QString moved = entries();
+        QVERIFY(moved != full);
+        editor->setProperty("form", 1);
+        QCOMPARE(entries(), moved); // the fan follows the full pie
+        QCOMPARE(editor->property("fan").toMap().value(QStringLiteral("start")).toInt(), 270);
+        QMetaObject::invokeMethod(editor, "move", Q_ARG(int, 0), Q_ARG(int, 1));
+        const QString fan = entries();
+        editor->setProperty("form", 2);
+        QCOMPARE(entries(), fan); // the half-fan follows the fan
+        QVERIFY(editor->property("fan").toMap().value(QStringLiteral("corner")).toBool());
+        m_module->save();
+        QVERIFY2(rc().contains("table=") && rc().contains("table@fan=") && !rc().contains("table@corner="), rc().constData());
+        m_module->load();
+        editor->setProperty("form", 1);
+        QCOMPARE(entries(), fan);
+        QMetaObject::invokeMethod(editor, "restoreDefault");
+        QCOMPARE(entries(), moved);
+        editor->setProperty("form", 0);
+        QCOMPARE(entries(), moved); // the full pie's own reset is separate
+        QMetaObject::invokeMethod(editor, "restoreDefault");
+        m_module->save();
+        QVERIFY2(!rc().contains("table@fan=") && !rc().contains("table="), rc().constData());
+    }
+
     void thePageLoads()
     {
         QQuickItem *page = m_module->mainUi();

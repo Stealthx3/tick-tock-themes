@@ -73,6 +73,9 @@ public:
     /// Into the gap at `at`, or appended when `at` is the slot count.
     bool add(std::size_t at, const PieSlot &slot);
     void restoreDefault();
+    /// A form that follows another (docs/pie-layouts.md, "Forms"): replaces
+    /// the default; a layout still at its default moves with it.
+    void setDefault(std::vector<PieSlot> layout);
     bool undo();
     bool canUndo() const { return !m_undo.empty(); }
 

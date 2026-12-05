@@ -440,3 +440,7 @@ Text labels take the largest size that fits on one line, or two broken between w
 ## Plasma's icons with the "plasma" source (2026-12-04, in review)
 
 With `[Theme] Source plasma`, `ThemeIcon` draws the Plasma icon theme's icon for a `tt-` name (`src/renderer/iconsource.cpp`: candidates in order), the glyph where none is there (in Breeze: only `tt-bluetooth-off`); it switches live. Everything that draws through `ThemeIcon` gets it. The name choices are a PLACEHOLDER mapping.
+
+## A layout per form: Full pie, Fan, Half-fan (2026-12-04, in review; shared interface)
+
+`[Layouts] <pie>`, `<pie>@fan`, `<pie>@corner`; descriptor `layoutFan`, `layoutCorner` (docs/pie-layouts.md, "Forms"). Pies has a tab for each. Owners and the pie engine's hosts still read only `<pie>`.

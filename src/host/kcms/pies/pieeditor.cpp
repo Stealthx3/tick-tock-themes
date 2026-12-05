@@ -31,6 +31,8 @@ KConfigGroup layoutsGroup()
     rc->reparseConfiguration();
     return KConfigGroup(rc, QStringLiteral("Layouts"));
 }
+/// [Layouts] key suffixes, by form (docs/pie-layouts.md).
+constexpr const char *suffixes[] = {"", "@fan", "@corner"};
 } // namespace
 
 PieEditor::PieEditor(QVariantList applications, QObject *parent)
@@ -75,20 +77,37 @@ void PieEditor::load()
                 catalog.apps = catalog.apps || v.toString() == QLatin1String("app");
                 catalog.folders = catalog.folders || v.toString() == QLatin1String("folder");
             }
-            for (const QJsonValue &v : d.value(QLatin1String("layout")).toArray()) {
-                if (const auto s = slotOf(v.toString()); s && catalog.layout.size() < catalog.maxSlices)
-                    catalog.layout.push_back(*s);
-            }
+            auto defaultOf = [&](const char *field) {
+                std::vector<PieSlot> out;
+                for (const QJsonValue &v : d.value(QLatin1String(field)).toArray()) {
+                    if (const auto s = slotOf(v.toString()); s && out.size() < catalog.maxSlices)
+                        out.push_back(*s);
+                }
+                return out;
+            };
+            catalog.layout = defaultOf("layout");
+            const std::array<std::vector<PieSlot>, 3> shipped{catalog.layout, defaultOf("layoutFan"), defaultOf("layoutCorner")};
             if (catalog.layout.empty())
                 continue;
             if (const QJsonObject fan = d.value(QLatin1String("fan")).toObject(); !fan.isEmpty())
                 pie.fan = fan.toVariantMap();
-            pie.layout = std::make_unique<PieLayout>(std::move(catalog));
-            std::vector<std::string> entries;
-            for (const QString &e : layouts.readEntry(id, QStringList()))
-                entries.push_back(e.toStdString());
-            pie.layout->load(entries);
-            pie.saved = entriesOf(pie);
+            for (int f = 0; f < 3; ++f) {
+                PieCatalog own = catalog;
+                if (!shipped[f].empty())
+                    own.layout = shipped[f];
+                pie.ownDefault[f] = !shipped[f].empty();
+                pie.layouts[f] = std::make_unique<PieLayout>(std::move(own));
+            }
+            // In order: a form may take its default from the one before.
+            for (int f = 0; f < 3; ++f) {
+                follow(pie);
+                std::vector<std::string> entries;
+                for (const QString &e : layouts.readEntry(id + QLatin1String(suffixes[f]), QStringList()))
+                    entries.push_back(e.toStdString());
+                pie.layouts[f]->load(entries);
+                pie.saved[f] = entriesOf(*pie.layouts[f]);
+            }
+            follow(pie);
             m_pies.emplace(id, std::move(pie));
         }
     }
@@ -101,10 +120,18 @@ void PieEditor::load()
     Q_EMIT changed();
 }
 
-QStringList PieEditor::entriesOf(const Pie &pie)
+void PieEditor::follow(Pie &pie)
+{
+    for (int f = 1; f < 3; ++f) {
+        if (!pie.ownDefault[f])
+            pie.layouts[f]->setDefault(pie.layouts[f - 1]->slots());
+    }
+}
+
+QStringList PieEditor::entriesOf(const PieLayout &layout)
 {
     QStringList out;
-    for (const std::string &e : pie.layout->entries())
+    for (const std::string &e : layout.entries())
         out << q(e);
     return out;
 }
@@ -113,22 +140,28 @@ void PieEditor::save()
 {
     KConfigGroup layouts = layoutsGroup();
     for (auto &[id, pie] : m_pies) {
-        const QStringList now = entriesOf(pie);
-        if (now == pie.saved)
-            continue;
-        if (now.isEmpty())
-            layouts.deleteEntry(id, KConfig::Notify); // the default is never written
-        else
-            layouts.writeEntry(id, now, KConfig::Notify);
-        pie.saved = now;
+        for (int f = 0; f < 3; ++f) {
+            const QStringList now = entriesOf(*pie.layouts[f]);
+            if (now == pie.saved[f])
+                continue;
+            const QString key = id + QLatin1String(suffixes[f]);
+            if (now.isEmpty())
+                layouts.deleteEntry(key, KConfig::Notify); // the default is never written
+            else
+                layouts.writeEntry(key, now, KConfig::Notify);
+            pie.saved[f] = now;
+        }
     }
     layouts.sync();
 }
 
 void PieEditor::defaults()
 {
-    for (auto &[id, pie] : m_pies)
-        pie.layout->restoreDefault();
+    for (auto &[id, pie] : m_pies) {
+        for (auto &layout : pie.layouts)
+            layout->restoreDefault();
+        follow(pie);
+    }
     Q_EMIT changed();
     Q_EMIT edited();
 }
@@ -136,15 +169,41 @@ void PieEditor::defaults()
 bool PieEditor::isSaveNeeded() const
 {
     return std::any_of(m_pies.begin(), m_pies.end(), [](const auto &p) {
-        return entriesOf(p.second) != p.second.saved;
+        for (int f = 0; f < 3; ++f) {
+            if (entriesOf(*p.second.layouts[f]) != p.second.saved[f])
+                return true;
+        }
+        return false;
     });
 }
 
 bool PieEditor::isDefaults() const
 {
     return std::all_of(m_pies.begin(), m_pies.end(), [](const auto &p) {
-        return p.second.layout->isDefault();
+        return std::all_of(p.second.layouts.begin(), p.second.layouts.end(), [](const auto &l) {
+            return l->isDefault();
+        });
     });
+}
+
+int PieEditor::form() const
+{
+    return m_form;
+}
+
+void PieEditor::setForm(int form)
+{
+    if (form == m_form || form < 0 || form > 2)
+        return;
+    m_form = form;
+    m_error.clear();
+    Q_EMIT changed();
+}
+
+PieLayout *PieEditor::layout() const
+{
+    const Pie *p = pie();
+    return p ? p->layouts[m_form].get() : nullptr;
 }
 
 const PieEditor::Pie *PieEditor::pie() const
@@ -208,13 +267,13 @@ QVariantList PieEditor::slices() const
 {
     QVariantList out;
     if (const Pie *p = pie()) {
-        for (const PieSlot &s : p->layout->slots()) {
+        for (const PieSlot &s : layout()->slots()) {
             const auto [label, icon] = describe(*p, s);
             out << QVariantMap{{QStringLiteral("entry"), q(formatPieSlot(s))},
                                {QStringLiteral("label"), label},
                                {QStringLiteral("icon"), icon},
                                {QStringLiteral("empty"), s.kind == PieSlot::Kind::Empty},
-                               {QStringLiteral("fixed"), p->layout->isFixed(s)}};
+                               {QStringLiteral("fixed"), layout()->isFixed(s)}};
         }
     }
     return out;
@@ -226,7 +285,7 @@ QVariantList PieEditor::choices() const
     const Pie *p = pie();
     if (!p)
         return out;
-    const auto &current = p->layout->slots();
+    const auto &current = layout()->slots();
     auto offer = [&](const PieSlot &s, const QString &label, const QString &icon) {
         if (std::find(current.begin(), current.end(), s) == current.end())
             out << QVariantMap{{QStringLiteral("entry"), q(formatPieSlot(s))}, {QStringLiteral("label"), label}, {QStringLiteral("icon"), icon}};
@@ -235,7 +294,7 @@ QVariantList PieEditor::choices() const
         const auto [label, icon] = p->items.value(item);
         offer({PieSlot::Kind::Item, item.toStdString()}, label, icon);
     }
-    if (p->layout->catalog().apps) {
+    if (layout()->catalog().apps) {
         for (const QVariant &v : m_applications) {
             const QVariantMap a = v.toMap();
             offer({PieSlot::Kind::App, a.value(QStringLiteral("id")).toString().toStdString()},
@@ -253,7 +312,7 @@ QString PieEditor::menu() const
         return {};
     QJsonArray items;
     int i = 0;
-    for (const PieSlot &s : p->layout->slots()) {
+    for (const PieSlot &s : layout()->slots()) {
         const auto [label, icon] = describe(*p, s);
         if (s.kind == PieSlot::Kind::Empty) {
             ++i;
@@ -278,22 +337,22 @@ QString PieEditor::menu() const
 bool PieEditor::canAppend() const
 {
     const Pie *p = pie();
-    return p && p->layout->slots().size() < p->layout->catalog().maxSlices;
+    return p && layout()->slots().size() < layout()->catalog().maxSlices;
 }
 bool PieEditor::canUndo() const
 {
     const Pie *p = pie();
-    return p && p->layout->canUndo();
+    return p && layout()->canUndo();
 }
 bool PieEditor::isCurrentDefault() const
 {
     const Pie *p = pie();
-    return !p || p->layout->isDefault();
+    return !p || layout()->isDefault();
 }
 bool PieEditor::acceptsFolders() const
 {
     const Pie *p = pie();
-    return p && p->layout->catalog().folders;
+    return p && layout()->catalog().folders;
 }
 QString PieEditor::error() const
 {
@@ -303,7 +362,15 @@ QString PieEditor::error() const
 QVariantMap PieEditor::fan() const
 {
     const Pie *p = pie();
-    return p ? p->fan : QVariantMap();
+    if (!p || m_form == 0)
+        return {};
+    // A bottom edge's half circle, or a bottom-left corner's quarter, unless
+    // the pie's own fan says where its edge fan starts.
+    const bool corner = m_form == 2;
+    const int start = corner ? 0 : p->fan.value(QStringLiteral("corner")).toBool() ? 270 : p->fan.value(QStringLiteral("start"), 270).toInt();
+    return {{QStringLiteral("start"), start},
+            {QStringLiteral("corner"), corner},
+            {QStringLiteral("hubless"), p->fan.value(QStringLiteral("hubless")).toBool()}};
 }
 
 void PieEditor::addFolder(int at, const QUrl &folder, bool replacing)
@@ -318,7 +385,9 @@ void PieEditor::addFolder(int at, const QUrl &folder, bool replacing)
 void PieEditor::after(bool done)
 {
     const Pie *p = pie();
-    m_error = done || !p ? QString() : q(p->layout->error());
+    if (Pie *edited = pie(); edited && done)
+        follow(*edited);
+    m_error = done || !p ? QString() : q(layout()->error());
     Q_EMIT changed();
     if (done)
         Q_EMIT edited();
@@ -327,38 +396,38 @@ void PieEditor::after(bool done)
 void PieEditor::move(int from, int to)
 {
     if (Pie *p = pie(); p && from >= 0 && to >= 0)
-        after(p->layout->move(std::size_t(from), std::size_t(to)));
+        after(layout()->move(std::size_t(from), std::size_t(to)));
 }
 void PieEditor::replace(int at, const QString &entry)
 {
     if (Pie *p = pie(); p && at >= 0) {
         if (const auto s = slotOf(entry))
-            after(p->layout->replace(std::size_t(at), *s));
+            after(layout()->replace(std::size_t(at), *s));
     }
 }
 void PieEditor::remove(int at)
 {
     if (Pie *p = pie(); p && at >= 0)
-        after(p->layout->remove(std::size_t(at)));
+        after(layout()->remove(std::size_t(at)));
 }
 void PieEditor::add(int at, const QString &entry)
 {
     if (Pie *p = pie(); p && at >= 0) {
         if (const auto s = slotOf(entry))
-            after(p->layout->add(std::size_t(at), *s));
+            after(layout()->add(std::size_t(at), *s));
     }
 }
 void PieEditor::restoreDefault()
 {
-    if (Pie *p = pie()) {
-        p->layout->restoreDefault();
+    if (pie()) {
+        layout()->restoreDefault();
         after(true);
     }
 }
 void PieEditor::undo()
 {
     if (Pie *p = pie())
-        after(p->layout->undo());
+        after(layout()->undo());
 }
 
 #include "moc_pieeditor.cpp"

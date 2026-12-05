@@ -16,6 +16,8 @@
 #include <QUrl>
 #include <QVariantList>
 
+#include <array>
+#include <map>
 #include <memory>
 
 class PieEditor : public QObject
@@ -24,6 +26,9 @@ class PieEditor : public QObject
     /// The installed pies, by name: {id, name}.
     Q_PROPERTY(QVariantList pies READ pies NOTIFY reloaded)
     Q_PROPERTY(QString current READ current WRITE setCurrent NOTIFY changed)
+    /// The form being edited: 0 the full pie, 1 the fan (an edge), 2 the
+    /// half-fan (a corner). Each has its own layout.
+    Q_PROPERTY(int form READ form WRITE setForm NOTIFY changed)
     /// The current pie's slots: {entry, label, icon, empty, fixed}.
     Q_PROPERTY(QVariantList slices READ slices NOTIFY changed)
     /// What Replace and Add may put in: {entry, label, icon}, without what is on the pie.
@@ -35,7 +40,7 @@ class PieEditor : public QObject
     Q_PROPERTY(bool isDefault READ isCurrentDefault NOTIFY changed)
     Q_PROPERTY(bool acceptsFolders READ acceptsFolders NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
-    /// The current pie's fan, from its descriptor ({start, hubless, corner}); empty: a full pie.
+    /// How the preview draws the form ({start, hubless, corner}); empty: a full pie.
     Q_PROPERTY(QVariantMap fan READ fan NOTIFY changed)
 
 public:
@@ -51,6 +56,8 @@ public:
     QVariantList pies() const;
     QString current() const;
     void setCurrent(const QString &id);
+    int form() const;
+    void setForm(int form);
     QVariantList slices() const;
     QVariantList choices() const;
     QString menu() const;
@@ -79,18 +86,25 @@ private:
         QString name;
         QHash<QString, std::pair<QString, QString>> items; ///< id → label, icon
         QStringList order;
-        std::unique_ptr<ticktock::themes::PieLayout> layout;
-        QStringList saved;
+        /// By form: full, fan, corner.
+        std::array<std::unique_ptr<ticktock::themes::PieLayout>, 3> layouts;
+        /// Whether the descriptor ships that form's own default.
+        std::array<bool, 3> ownDefault{true, false, false};
+        std::array<QStringList, 3> saved;
         QVariantMap fan;
     };
     const Pie *pie() const;
     Pie *pie();
+    ticktock::themes::PieLayout *layout() const;
+    /// Moves the defaults of the forms that follow another.
+    static void follow(Pie &pie);
     std::pair<QString, QString> describe(const Pie &pie, const ticktock::themes::PieSlot &slot) const;
     void after(bool done);
-    static QStringList entriesOf(const Pie &pie);
+    static QStringList entriesOf(const ticktock::themes::PieLayout &layout);
 
     QVariantList m_applications;
     std::map<QString, Pie> m_pies;
     QString m_current;
+    int m_form = 0;
     QString m_error;
 };

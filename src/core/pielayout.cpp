@@ -218,6 +218,16 @@ bool PieLayout::add(std::size_t at, const PieSlot &slot)
     return true;
 }
 
+void PieLayout::setDefault(std::vector<PieSlot> layout)
+{
+    const bool follow = isDefault();
+    m_catalog.layout = std::move(layout);
+    if (follow) {
+        m_slots = m_catalog.layout;
+        m_undo.clear();
+    }
+}
+
 void PieLayout::restoreDefault()
 {
     if (isDefault())
