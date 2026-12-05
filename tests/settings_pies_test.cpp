@@ -184,6 +184,33 @@ private Q_SLOTS:
         QVERIFY2(!rc().contains("table@fan=") && !rc().contains("table="), rc().constData());
     }
 
+    // The person's icon: one per item, for every form, and resettable.
+    void aSliceCanHaveItsOwnIcon()
+    {
+        QObject *editor = m_module->property("editor").value<QObject *>();
+        QVERIFY(editor);
+        editor->setProperty("form", 0);
+        auto slice = [&] {
+            return editor->property("slices").toList().at(0).toMap();
+        };
+        const QString own = slice().value(QStringLiteral("icon")).toString();
+        QMetaObject::invokeMethod(editor, "setIcon", Q_ARG(int, 0), Q_ARG(QString, QStringLiteral("games")));
+        QCOMPARE(slice().value(QStringLiteral("icon")).toString(), QStringLiteral("games"));
+        QVERIFY(editor->property("menu").toString().contains(QLatin1String("\"icon\":\"games\"")));
+        editor->setProperty("form", 2);
+        QCOMPARE(slice().value(QStringLiteral("icon")).toString(), QStringLiteral("games"));
+        QVERIFY(m_module->needsSave());
+        m_module->save();
+        QVERIFY2(rc().contains("[Icons][table]") && rc().contains("widgets=games"), rc().constData());
+        m_module->load();
+        QCOMPARE(slice().value(QStringLiteral("icon")).toString(), QStringLiteral("games"));
+        QMetaObject::invokeMethod(editor, "setIcon", Q_ARG(int, 0), Q_ARG(QString, QString()));
+        QCOMPARE(slice().value(QStringLiteral("icon")).toString(), own);
+        m_module->save();
+        QVERIFY2(!rc().contains("widgets=games"), rc().constData());
+        editor->setProperty("form", 0);
+    }
+
     void thePageLoads()
     {
         QQuickItem *page = m_module->mainUi();

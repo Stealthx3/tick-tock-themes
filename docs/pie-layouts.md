@@ -27,6 +27,18 @@ A pie has one layout per form it opens in (maintainer, 2026-12-04):
 
 A fan layout lists its slots along the sweep from its counter-clockwise end: on a bottom-edge fan left to right, 9 o'clock to 3 o'clock; on other edges and corners the same, rotated. Gaps work as in the full layout, and so does every rule below. A submenu's keys are `table.screens@fan` and so on. A layout equal to its fallback is not written.
 
+## The person's icons
+
+A slice may have its own icon (maintainer, 2026-12-04), one per item and shared by every form of the pie: `~/.config/ticktockrc`, group `[Icons][<pie id>]` (a submenu: `[Icons][table.screens]`), one key per slice:
+
+```ini
+[Icons][home]
+apps=applications-games
+app:org.kde.dolphin=/path/to/picture.png
+```
+
+The key is the catalog item id for an `item:` slice, else the whole entry (`app:<desktop id>`, `folder:<URL>`). The value is a theme icon name or an absolute path to an image file. It wins over the item's own icon everywhere the slice is drawn (slice, hub, preview), and is used as given: a file is not recolored. No key: the item's own icon. Only Tick-Tock's System Settings modules write it, with `KConfig::Notify`.
+
 ## The descriptor each owner installs
 
 `${KDE_INSTALL_DATADIR}/tick-tock/pies/<pie id>.json`:
@@ -55,7 +67,8 @@ A fan layout lists its slots along the sweep from its counter-clockwise end: on 
 2. Read the `[Layouts]` key of the form the pie opens in, falling back as under "Forms". With no key and no form default, build the pie as today.
 3. With it, place its own slices in the listed order. An entry it does not know keeps its place as a gap. A slice the system cannot offer now keeps its place, dimmed (rule 2.30). A gap is the menu item `{"gap": true}` (menu format version 2): it keeps its slot and angle, and nothing is drawn or aimed there.
 4. Handle `app:` and `folder:` entries only if the descriptor accepts them.
-5. If the layout lacks a fixed slice or holds no slice, use the default.
+5. Give a slice the person's icon where `[Icons]` has one (the pie engine's `applyPieLayouts()` is to do this).
+6. If the layout lacks a fixed slice or holds no slice, use the default.
 
 `TickTock::ThemesCore`'s `pielayout.h` (standard C++) parses and checks entries (`PieLayout::load`); owners may link it from their host.
 
