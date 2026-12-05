@@ -420,3 +420,7 @@ Maintainer decision: when the aimed slice's icon is drawn below `shape.minIconSi
 ## The tick, and the sound settings applied (2026-12-04, in review)
 
 Maintainer request: a light, sports-watch ratchet where the motion studies have a haptic tick. New event `tick` (`themes/ember/sounds/ratchet-tick.wav`, -34 LUFS, from `tools/generate-theme-assets.py`); `ThemedLook` plays it at each aim crossing in place of `aim`; `FeedbackSounds.tick()` is the call for controls' detents. Found on the way: nothing applied `[Sound]` (master, per-event levels, ThemeSounds none), so those settings had no effect; `FeedbackSounds` now applies them itself. For the maintainer: the tick replaces the glass aim tick; `AimLevel` has no slider now.
+
+## A clock fan reaches under the clock (2026-12-04, in review)
+
+Maintainer requirement. With `levels[].anchorRadius` (tick-tock-pie-engine pull request 64) and `innerRadius` 0, the slices fill from the apex; icons, labels and ticks measure the band from the widget's edge. `render-state --anchor <px>` draws the widget.

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // System Settings → Tick-Tock → The Timepiece (docs/settings-map.md): the
-// same settings as the Tray pie's slices, which stay as quick controls
+// same settings as the Timepiece pie's slices, which stay as quick controls
 // (maintainer, 2026-12-02): placement, clock face, always-shown status
 // glyphs and the move modifier, through tick-tock-timepiece's schema.
 

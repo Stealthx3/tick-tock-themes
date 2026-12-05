@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Tick-Tock → The Timepiece. The Tray pie's Move, Clock
+// System Settings → Tick-Tock → The Timepiece. The Timepiece pie's Move, Clock
 // face and Always show set the same keys (rule 4.15); they stay as quick
 // controls (maintainer, 2026-12-02).
 
@@ -95,7 +95,7 @@ KCM.SimpleKCM {
                 onActivated: index => root.timepiece.Placement = root.placements[index].id
             }
             QQC2.Label {
-                text: i18n("You can also drag the Timepiece, or use Move in its Tray pie.")
+                text: i18n("You can also drag the Timepiece, or use Move in its Timepiece pie.")
                 opacity: 0.7
             }
             QQC2.RadioButton {
@@ -170,7 +170,7 @@ KCM.SimpleKCM {
                 }
             }
             QQC2.Label {
-                text: i18n("Other icons show only when they are off, in use or need attention. Tray apps are set from Configure… in the Tray pie.")
+                text: i18n("Other icons show only when they are off, in use or need attention. Tray apps are set from Configure… in the Timepiece pie.")
                 opacity: 0.7
                 wrapMode: Text.Wrap
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22

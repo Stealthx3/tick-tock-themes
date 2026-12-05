@@ -17,8 +17,9 @@
 # slice badges and hubTextX/Y (pull requests 51, 47, 54 and 56), and the host
 # waiting for the look's close (pull request 57), and a hub aimed only once
 # the pointer has left it and come back (pull request 59), and icon fit and
-# preview geometry (pull requests 61 and 63).
-set(TICKTOCK_PIEENGINE_PIN "981e615d67e9662e57c200f1e96e98323c72bd2f")
+# preview geometry (pull requests 61 and 63), and fans under a host widget
+# (anchorRadius, pull request 64).
+set(TICKTOCK_PIEENGINE_PIN "8fd0658aa8dd5fa1aa0785229f0baa09e87ee16c")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)

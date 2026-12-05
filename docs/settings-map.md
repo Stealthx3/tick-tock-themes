@@ -4,7 +4,7 @@ The checklist for release 1 plan task 6.3 and its exit check 6.4 ("every setting
 
 **States:** **Built**: reachable now. **Missing**: no path yet, to build. **Disabled**: the slice exists but is dimmed. **By design**: not a setting in release 1 (fixed, automatic or always on). **Not release 1**: a platform or pie that comes later (XR, watch, TV, the video pie). **Waits**: on a decision. Items the SL marks *Proposed* are not listed: they are not decided.
 
-Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** its status pie, **Table** the Table pie. **System Settings → Tick-Tock** is where every Tick-Tock setting lives (maintainer, 2026-12-02: modules in KDE's System Settings, reusing KDE's own where they cover a setting, with the pies as shortcuts). Its modules: **Look and Sound** (built), **Pies**, **Input** and **Accessibility** (planned), and links to the Timepiece's, Notifications' and the Table's pages. "Shell → …" below is planned. Home → Settings → Shell will open the Tick-Tock category.
+Paths: **Home** is the home pie, **Timepiece** the Timepiece pie (named the Tray pie until 2026-12-04), **Status** its status pie, **Table** the Table pie. **System Settings → Tick-Tock** is where every Tick-Tock setting lives (maintainer, 2026-12-02: modules in KDE's System Settings, reusing KDE's own where they cover a setting, with the pies as shortcuts). Its modules: **Look and Sound** (built), **Pies**, **Input** and **Accessibility** (planned), and links to the Timepiece's, Notifications' and the Table's pages. "Shell → …" below is planned. Home → Settings → Shell will open the Tick-Tock category.
 
 **Exceptions** (stay outside System Settings): moving and ordering the Timepiece in place; the pie size gesture; the quick settings toggles; per-widget settings (Plasma's own dialog); the video pie's choices.
 
@@ -36,7 +36,7 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 |---|---|---|---|---|
 | Theme | tick-tock-themes | System Settings → Global Theme (Ember among the installed global themes); System Settings → Tick-Tock → Look and Sound: which theme the pies follow | `[Theme] Source` (and Plasma's global theme, decision 14) | Built |
 | Theme packs (install) | tick-tock-themes | | | Not release 1 (decided: theme packs wait for IceTheme; release 1 has Ember and any installed Plasma global theme) |
-| Clock face | tick-tock-timepiece | Tray → Clock face; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Face` | Built |
+| Clock face | tick-tock-timepiece | Timepiece → Clock face; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Face` | Built |
 | Wallpaper | tick-tock-table | Table → Wallpaper (Next, Choose…, Dial, Slideshow) | Plasma's wallpaper config | Built |
 | Wallpaper scope | tick-tock-table | Table → Settings (the Table's page); System Settings → Tick-Tock → The Table | `[Table] WallpaperPerDesktop` | Built |
 
@@ -68,14 +68,14 @@ Paths: **Home** is the home pie, **Tray** the Timepiece's Tray pie, **Status** i
 
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
-| Timepiece placement | tick-tock-timepiece | Tray → Move; dragging (an exception: in place); System Settings → Tick-Tock → The Timepiece, with the drag modifier (read when the Timepiece starts, so a change waits for a restart) | `[Timepiece] Placement`, `MoveModifier` | Built |
-| Always-shown icons | tick-tock-timepiece | Tray → Always show (flip slices); System Settings → Tick-Tock → The Timepiece (the status glyphs) | `[Timepiece] AlwaysShow` | Built |
-| Tray app visibility | tick-tock-timepiece | Tray → Configure… | `[Timepiece][TrayApps][<app>]` | Built (the window) |
-| Icon order | tick-tock-timepiece | Tray → Order; System Settings → Tick-Tock → The Timepiece (status glyphs; tray apps from the Tray pie) | `[Timepiece] IconOrder` | Built |
-| Timepiece size | tick-tock-timepiece | Tray → Size; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Size` | Built |
+| Timepiece placement | tick-tock-timepiece | Timepiece → Move; dragging (an exception: in place); System Settings → Tick-Tock → The Timepiece, with the drag modifier (read when the Timepiece starts, so a change waits for a restart) | `[Timepiece] Placement`, `MoveModifier` | Built |
+| Always-shown icons | tick-tock-timepiece | Timepiece → Always show (flip slices); System Settings → Tick-Tock → The Timepiece (the status glyphs) | `[Timepiece] AlwaysShow` | Built |
+| Tray app visibility | tick-tock-timepiece | Timepiece → Configure… | `[Timepiece][TrayApps][<app>]` | Built (the window) |
+| Icon order | tick-tock-timepiece | Timepiece → Order; System Settings → Tick-Tock → The Timepiece (status glyphs; tray apps from the Timepiece pie) | `[Timepiece] IconOrder` | Built |
+| Timepiece size | tick-tock-timepiece | Timepiece → Size; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Size` | Built |
 | Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list; System Settings → Tick-Tock → Notifications | `[Notifications] DoNotDisturb` | Built |
-| Do not disturb hours | tick-tock-notifications | System Settings → Tick-Tock → Notifications; Tray → Notifications | `[Notifications] DoNotDisturbHours` | Built |
-| Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Tick-Tock → Notifications (for all, and per app); Tray → Notifications opens that page | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | Built |
+| Do not disturb hours | tick-tock-notifications | System Settings → Tick-Tock → Notifications; Timepiece → Notifications | `[Notifications] DoNotDisturbHours` | Built |
+| Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Tick-Tock → Notifications (for all, and per app); Timepiece → Notifications opens that page | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | Built |
 | Widgets | tick-tock-table | Table → Widgets → Add widget… | Plasma's containment | Built |
 | Per widget | tick-tock-table | The widget pie | Plasma's applet config | Built |
 | Desktop folder card | tick-tock-table | Added on the first drop on bare wallpaper | | By design (automatic, rule 5.6) |
