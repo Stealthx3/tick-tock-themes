@@ -21,7 +21,8 @@ KCM.SimpleKCM {
         "controlssettings.kcfg": i18n("the controls"),
         "timepiecesettings.kcfg": i18n("the Timepiece"),
         "windowssettings.kcfg": i18n("windows"),
-        "notificationssettings.kcfg": i18n("notifications")
+        "notificationssettings.kcfg": i18n("notifications"),
+        "table.kcfg": i18n("the Table")
     })
 
     /// The speed steps (shell settings list, "Animation speed").
@@ -43,7 +44,9 @@ KCM.SimpleKCM {
         { schema: "windowssettings.kcfg", entry: "OverviewSpeed", label: i18n("Window overview") },
         { schema: "windowssettings.kcfg", entry: "CardFlipSpeed", label: i18n("Alt+Tab card flip") },
         { schema: "notificationssettings.kcfg", entry: "NotificationSpeed", label: i18n("Notifications") },
-        { schema: "notificationssettings.kcfg", entry: "RecallSpeed", label: i18n("Recall list") }
+        { schema: "notificationssettings.kcfg", entry: "RecallSpeed", label: i18n("Recall list") },
+        { schema: "table.kcfg", entry: "WidgetOverlaySpeed", label: i18n("Widget overlay") },
+        { schema: "table.kcfg", entry: "WallpaperChangeSpeed", label: i18n("Wallpaper change") }
     ]
 
     /// The feedback events with a level of their own (the theme format's).

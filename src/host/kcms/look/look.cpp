@@ -19,7 +19,8 @@ QStringList otherSpeeds()
             QStringLiteral("controlssettings.kcfg"),
             QStringLiteral("timepiecesettings.kcfg"),
             QStringLiteral("windowssettings.kcfg"),
-            QStringLiteral("notificationssettings.kcfg")};
+            QStringLiteral("notificationssettings.kcfg"),
+            QStringLiteral("table.kcfg")};
 }
 } // namespace
 

@@ -47,6 +47,7 @@ private Q_SLOTS:
         QVERIFY(QDir().mkpath(m_data.filePath(QStringLiteral("config.kcfg"))));
         QVERIFY(QFile::copy(QStringLiteral(THEMES_KCFG), m_data.filePath(QStringLiteral("config.kcfg/ticktock-themes.kcfg"))));
         QVERIFY(QFile::copy(QStringLiteral(STUB_NOTIFICATIONS_KCFG), m_data.filePath(QStringLiteral("config.kcfg/notificationssettings.kcfg"))));
+        QVERIFY(QFile::copy(QStringLiteral(STUB_TABLE_KCFG), m_data.filePath(QStringLiteral("config.kcfg/table.kcfg"))));
         QVERIFY(QFile::copy(QStringLiteral(STUB_PIE_KCFG), m_data.filePath(QStringLiteral("config.kcfg/ticktock-pie.kcfg"))));
         qputenv("XDG_DATA_DIRS", m_data.path().toLocal8Bit());
 
@@ -80,6 +81,19 @@ private Q_SLOTS:
         m_module->save();
         QVERIFY2(rc().contains("[Sound]") && rc().contains("FeedbackVolume=0.3"), rc().constData());
         QVERIFY(!m_module->needsSave());
+    }
+
+    // The Table's two speeds are set here; its other settings are not.
+    void theTablesSpeedsAreHere()
+    {
+        QObject *table = settings(QStringLiteral("table.kcfg"));
+        QVERIFY(table);
+        QVERIFY(table->property("WidgetOverlaySpeed").isValid());
+        QVERIFY(table->property("WallpaperChangeSpeed").isValid());
+        QVERIFY(!table->property("WallpaperPerDesktop").isValid());
+        table->setProperty("WidgetOverlaySpeed", QStringLiteral("slow"));
+        m_module->save();
+        QVERIFY2(rc().contains("[Table]") && rc().contains("WidgetOverlaySpeed=slow"), rc().constData());
     }
 
     void theSharedSpeedIsThemes()
