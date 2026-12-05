@@ -104,7 +104,7 @@ ColumnLayout {
                     }
                     QQC2.Label {
                         text: i18n("%1. %2", row.index + 1, row.name)
-                        Layout.minimumWidth: Kirigami.Units.gridUnit * 10
+                        Layout.minimumWidth: Kirigami.Units.gridUnit * 8
                     }
                     SliceButton {
                         icon.name: "go-up"
@@ -121,6 +121,19 @@ ColumnLayout {
                         text: row.modelData.empty ? i18n("Add a slice here") : i18n("Replace %1", row.name)
                         enabled: !row.modelData.fixed
                         onClicked: picker.openFor(row.index, row.modelData.empty)
+                    }
+                    SliceButton {
+                        objectName: "changeIcon"
+                        icon.name: "preferences-desktop-icons"
+                        text: i18n("Change icon of %1…", row.name)
+                        enabled: !row.modelData.empty
+                        onClicked: iconPicker.item.openFor(row.index)
+                    }
+                    SliceButton {
+                        icon.name: "edit-reset"
+                        text: i18n("Reset icon of %1", row.name)
+                        enabled: !row.modelData.empty && !row.modelData.ownIcon
+                        onClicked: view.editor.setIcon(row.index, "")
                     }
                     SliceButton {
                         icon.name: "list-remove"
@@ -180,6 +193,14 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    // KDE's icon picker (theme icons and image files). Loaded apart, so the
+    // page works without its module.
+    Loader {
+        id: iconPicker
+        source: "IconPicker.qml"
+        onLoaded: item.picked.connect((at, icon) => view.editor.setIcon(at, icon))
     }
 
     FolderDialog {

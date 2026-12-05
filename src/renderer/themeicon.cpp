@@ -4,8 +4,10 @@
 #include "themeicon.h"
 #include "iconsource.h"
 
+#include <QFile>
 #include <QPainter>
 #include <QQuickWindow>
+#include <QUrl>
 
 ThemeIcon::ThemeIcon(QQuickItem *parent)
     : QQuickPaintedItem(parent)
@@ -31,7 +33,14 @@ void ThemeIcon::setName(const QString &name)
 void ThemeIcon::resolve()
 {
     m_resolved = IconSource::instance()->resolve(m_name);
-    m_icon = m_resolved.isEmpty() || !QIcon::hasThemeIcon(m_resolved) ? QIcon() : QIcon::fromTheme(m_resolved);
+    // A file (a person's own icon) is drawn as it is; else a theme name.
+    const bool isUrl = m_resolved.startsWith(QLatin1String("file:"));
+    if (isUrl || m_resolved.startsWith(QLatin1Char('/'))) {
+        const QString path = isUrl ? QUrl(m_resolved).toLocalFile() : m_resolved;
+        m_icon = QFile::exists(path) ? QIcon(path) : QIcon();
+    } else {
+        m_icon = m_resolved.isEmpty() || !QIcon::hasThemeIcon(m_resolved) ? QIcon() : QIcon::fromTheme(m_resolved);
+    }
     update();
     Q_EMIT resolvedChanged();
 }
@@ -94,7 +103,8 @@ void ThemeIcon::paint(QPainter *painter)
     const QRect target(int(r.x() + (r.width() - side) / 2), int(r.y() + (r.height() - side) / 2), side, side);
     const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1.0;
     QImage image = m_icon.pixmap(QSize(side, side), dpr).toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
-    if (m_color.alpha() > 0 && isMonochrome(image)) {
+    const bool file = m_resolved.startsWith(QLatin1Char('/')) || m_resolved.startsWith(QLatin1String("file:"));
+    if (!file && m_color.alpha() > 0 && isMonochrome(image)) {
         QPainter tint(&image);
         tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
         tint.fillRect(image.rect(), m_color);

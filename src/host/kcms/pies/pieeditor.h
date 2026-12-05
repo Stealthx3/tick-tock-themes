@@ -75,6 +75,9 @@ public:
     Q_INVOKABLE void add(int at, const QString &entry);
     Q_INVOKABLE void restoreDefault();
     Q_INVOKABLE void undo();
+    /// The person's icon for slice `at`, a theme icon name or a file, for
+    /// every form of the pie; empty: the item's own again.
+    Q_INVOKABLE void setIcon(int at, const QString &icon);
 
 Q_SIGNALS:
     void reloaded();
@@ -92,15 +95,21 @@ private:
         std::array<bool, 3> ownDefault{true, false, false};
         std::array<QStringList, 3> saved;
         QVariantMap fan;
+        /// [Icons][<pie>]: item id (or app:/folder: entry) to icon.
+        QMap<QString, QString> icons;
+        QMap<QString, QString> savedIcons;
     };
     const Pie *pie() const;
     Pie *pie();
     ticktock::themes::PieLayout *layout() const;
     /// Moves the defaults of the forms that follow another.
     static void follow(Pie &pie);
+    /// Label and icon as drawn: the person's icon wins over the item's own.
     std::pair<QString, QString> describe(const Pie &pie, const ticktock::themes::PieSlot &slot) const;
+    std::pair<QString, QString> own(const Pie &pie, const ticktock::themes::PieSlot &slot) const;
     void after(bool done);
     static QStringList entriesOf(const ticktock::themes::PieLayout &layout);
+    static QString iconKey(const ticktock::themes::PieSlot &slot);
 
     QVariantList m_applications;
     std::map<QString, Pie> m_pies;

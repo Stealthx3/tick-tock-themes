@@ -33,6 +33,10 @@ KConfigGroup layoutsGroup()
 }
 /// [Layouts] key suffixes, by form (docs/pie-layouts.md).
 constexpr const char *suffixes[] = {"", "@fan", "@corner"};
+KConfigGroup iconsGroup(const QString &pie)
+{
+    return KSharedConfig::openConfig(QStringLiteral("ticktockrc"))->group(QStringLiteral("Icons")).group(pie);
+}
 } // namespace
 
 PieEditor::PieEditor(QVariantList applications, QObject *parent)
@@ -108,6 +112,8 @@ void PieEditor::load()
                 pie.saved[f] = entriesOf(*pie.layouts[f]);
             }
             follow(pie);
+            pie.icons = iconsGroup(id).entryMap();
+            pie.savedIcons = pie.icons;
             m_pies.emplace(id, std::move(pie));
         }
     }
@@ -151,6 +157,16 @@ void PieEditor::save()
                 layouts.writeEntry(key, now, KConfig::Notify);
             pie.saved[f] = now;
         }
+        if (pie.icons != pie.savedIcons) {
+            KConfigGroup icons = iconsGroup(id);
+            for (auto it = pie.savedIcons.cbegin(); it != pie.savedIcons.cend(); ++it) {
+                if (!pie.icons.contains(it.key()))
+                    icons.deleteEntry(it.key(), KConfig::Notify);
+            }
+            for (auto it = pie.icons.cbegin(); it != pie.icons.cend(); ++it)
+                icons.writeEntry(it.key(), it.value(), KConfig::Notify);
+            pie.savedIcons = pie.icons;
+        }
     }
     layouts.sync();
 }
@@ -160,6 +176,7 @@ void PieEditor::defaults()
     for (auto &[id, pie] : m_pies) {
         for (auto &layout : pie.layouts)
             layout->restoreDefault();
+        pie.icons.clear();
         follow(pie);
     }
     Q_EMIT changed();
@@ -169,6 +186,8 @@ void PieEditor::defaults()
 bool PieEditor::isSaveNeeded() const
 {
     return std::any_of(m_pies.begin(), m_pies.end(), [](const auto &p) {
+        if (p.second.icons != p.second.savedIcons)
+            return true;
         for (int f = 0; f < 3; ++f) {
             if (entriesOf(*p.second.layouts[f]) != p.second.saved[f])
                 return true;
@@ -180,7 +199,7 @@ bool PieEditor::isSaveNeeded() const
 bool PieEditor::isDefaults() const
 {
     return std::all_of(m_pies.begin(), m_pies.end(), [](const auto &p) {
-        return std::all_of(p.second.layouts.begin(), p.second.layouts.end(), [](const auto &l) {
+        return p.second.icons.isEmpty() && std::all_of(p.second.layouts.begin(), p.second.layouts.end(), [](const auto &l) {
             return l->isDefault();
         });
     });
@@ -240,7 +259,22 @@ void PieEditor::setCurrent(const QString &id)
     Q_EMIT changed();
 }
 
+QString PieEditor::iconKey(const PieSlot &slot)
+{
+    if (slot.kind == PieSlot::Kind::Empty)
+        return {};
+    return slot.kind == PieSlot::Kind::Item ? q(slot.value) : q(formatPieSlot(slot));
+}
+
 std::pair<QString, QString> PieEditor::describe(const Pie &pie, const PieSlot &slot) const
+{
+    std::pair<QString, QString> out = own(pie, slot);
+    if (const QString icon = pie.icons.value(iconKey(slot)); !icon.isEmpty())
+        out.second = icon;
+    return out;
+}
+
+std::pair<QString, QString> PieEditor::own(const Pie &pie, const PieSlot &slot) const
 {
     const QString value = q(slot.value);
     switch (slot.kind) {
@@ -272,6 +306,7 @@ QVariantList PieEditor::slices() const
             out << QVariantMap{{QStringLiteral("entry"), q(formatPieSlot(s))},
                                {QStringLiteral("label"), label},
                                {QStringLiteral("icon"), icon},
+                               {QStringLiteral("ownIcon"), !p->icons.contains(iconKey(s))},
                                {QStringLiteral("empty"), s.kind == PieSlot::Kind::Empty},
                                {QStringLiteral("fixed"), layout()->isFixed(s)}};
         }
@@ -428,6 +463,23 @@ void PieEditor::undo()
 {
     if (Pie *p = pie())
         after(layout()->undo());
+}
+
+void PieEditor::setIcon(int at, const QString &icon)
+{
+    Pie *p = pie();
+    if (!p || at < 0 || std::size_t(at) >= layout()->slots().size())
+        return;
+    const QString key = iconKey(layout()->slots()[std::size_t(at)]);
+    if (key.isEmpty() || icon == p->icons.value(key))
+        return;
+    if (icon.isEmpty())
+        p->icons.remove(key);
+    else
+        p->icons.insert(key, icon);
+    m_error.clear();
+    Q_EMIT changed();
+    Q_EMIT edited();
 }
 
 #include "moc_pieeditor.cpp"
