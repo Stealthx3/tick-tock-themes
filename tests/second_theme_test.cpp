@@ -707,6 +707,31 @@ private Q_SLOTS:
         QVERIFY(hidden > 0);
     }
 
+    // A reel keeps Ember's tick ring round it, at its radius.
+    void aReelKeepsTheTickRing()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        QStringList items;
+        for (int i = 0; i < 12; ++i)
+            items << QStringLiteral(R"({"id":"s%1","label":"S%1","action":{"type":"t","args":{}}})").arg(i);
+        root->setProperty("menuJson", QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"m","label":"M","items":[%1]}})").arg(items.join(QLatin1Char(','))));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("controlsAvailable", true);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 640), Q_ARG(QVariant, 400)));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto *ring = findItem(look, QStringLiteral("reelRing"));
+        QVERIFY(ring);
+        QTRY_VERIFY(ring->isVisible());
+        const QVariantMap lv = pie->property("levels").toList().constLast().toMap();
+        QCOMPARE(ring->property("r0").toDouble(), lv.value(QStringLiteral("radius")).toDouble());
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // The tick: at most one per interval, and under the person's [Sound].
     void theTickIsRateLimitedAndFollowsTheSettings()
     {

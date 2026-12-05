@@ -428,3 +428,8 @@ Maintainer requirement. With `levels[].anchorRadius` (tick-tock-pie-engine pull 
 ## The icon preview goes by on-screen pixels (2026-12-04, in review)
 
 It compared the icon with `minIconSize × zoom`, so a large pie could preview and a small one not. Now: the on-screen side against 16 px, and a 28 px preview, neither zoomed.
+
+## The reel's tick ring; the hub icon leads (2026-12-04, in review)
+
+- Reel levels get Ember's band, rim and 60 ticks round the level's radius (tick-tock-controls draws the reel inside it).
+- A pie hub with an icon draws it large with the label small under it; without one, as before. The reel's own hub is tick-tock-controls' (its pull request 38).

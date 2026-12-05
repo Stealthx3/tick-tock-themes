@@ -1482,6 +1482,61 @@ Item {
             }
         }
 
+        // ---- the tick ring round a reel (rule 1.17; maintainer, 2026-12-04):
+        // tick-tock-controls draws the reel inside the level's radius, the
+        // look keeps the pie's band, rim and ticks round it ----
+        Shape {
+            id: reelRing
+            objectName: "reelRing"
+            readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
+            readonly property var ticks: look.shapeSpec.ticks ?? null
+            readonly property bool wanted: lv !== null && lv.form === PieController.Reel && lv.hidden !== true && look.disc === "glass-disc"
+            readonly property real cx: lv ? lv.x : 0
+            readonly property real cy: lv ? lv.y : 0
+            readonly property real r0: lv ? lv.radius : 0
+            readonly property real r1: r0 * (look.shapeSpec.discOuter ?? 1)
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            visible: wanted
+            opacity: look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress
+            ShapePath {
+                fillColor: look.colors.surface
+                strokeColor: "transparent"
+                fillRule: ShapePath.OddEvenFill
+                PathAngleArc { centerX: reelRing.cx; centerY: reelRing.cy; radiusX: reelRing.r1; radiusY: radiusX; startAngle: 0; sweepAngle: 360; moveToStart: true }
+                PathAngleArc { centerX: reelRing.cx; centerY: reelRing.cy; radiusX: reelRing.r0; radiusY: radiusX; startAngle: 0; sweepAngle: 360; moveToStart: true }
+            }
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: look.colors.surfaceEdge
+                strokeWidth: look.shapeSpec.edgeWidth * look.zoom
+                PathAngleArc { centerX: reelRing.cx; centerY: reelRing.cy; radiusX: reelRing.r1; radiusY: radiusX; startAngle: 0; sweepAngle: 360; moveToStart: true }
+            }
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: reelRing.ticks && reelRing.ticks.band !== undefined ? look.colors.tickMinor : look.colors.tick
+                strokeWidth: (reelRing.ticks ? reelRing.ticks.width : 1) * look.zoom
+                capStyle: ShapePath.RoundCap
+                PathMultiline {
+                    paths: {
+                        const t = reelRing.ticks;
+                        if (!t || t.count <= 0 || !reelRing.wanted)
+                            return [];
+                        const R = reelRing.r0, band = reelRing.r1 - R;
+                        const out = [];
+                        for (let i = 0; i < t.count; ++i) {
+                            const a = i * 360 / t.count;
+                            const ri = t.band !== undefined ? R + t.band.from * look.zoom : reelRing.r1 - band * 0.5;
+                            const ro = t.band !== undefined ? R + t.band.to * look.zoom : reelRing.r1 - band * 0.06;
+                            out.push([Qt.point(look.px(reelRing.cx, ro, a), look.py(reelRing.cy, ro, a)),
+                                      Qt.point(look.px(reelRing.cx, ri, a), look.py(reelRing.cy, ri, a))]);
+                        }
+                        return out;
+                    }
+                }
+            }
+        }
+
         // ---- the hub of the newest pie: what the pie was summoned on, or the
         // aimed slice's name and its line of metadata (rule 1.3) ----
         Rectangle {
@@ -1522,21 +1577,28 @@ Item {
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
                 onKeyChanged: hubFade.restart()
                 NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
+                // With an icon, the icon leads and the label sits small
+                // under it (maintainer, 2026-12-04). A hubbed fan shows only
+                // half its hub, so the icon is smaller there.
                 ThemeIcon {
+                    id: hubIcon
+                    objectName: "hubIcon"
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: look.controller.hubIcon === "go-home" ? "tt-home" : look.controller.hubIcon
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     visible: valid
-                    width: hub.width * 0.3; height: width
+                    width: hub.width * (hubText.dx !== 0 || hubText.dy !== 0 ? 0.26 : look.controller.hubDescription.length > 0 ? 0.42 : 0.5)
+                    height: width
                 }
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
+                    objectName: "hubLabel"
                     text: look.controller.hubLabel
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     font.bold: true
-                    font.pixelSize: Math.max(10, 12 * look.zoom)
+                    font.pixelSize: hubIcon.valid ? Math.max(9, 10 * look.zoom) : Math.max(10, 12 * look.zoom)
                 }
                 Text {
                     width: parent.width
