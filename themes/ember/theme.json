@@ -25,6 +25,7 @@
     "labels": { "size": 14, "icon": 2.4, "aimedIcon": 2.16, "aimedName": 0.74 },
     "dimmedOpacity": 0.34,
     "shadow": { "size": 1.02, "blur": 0.08, "offsetY": 0.05 },
+    "clockShadow": { "blur": 0.22, "offsetY": 0.06 },
     "flashBand": { "from": 3, "to": 16 }
   },
   "colors": {

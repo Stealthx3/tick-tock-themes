@@ -1,0 +1,21 @@
+# Exit check: tick-tock-themes (release 1 plan task 7.6), 2026-12-06
+
+"Done when": *A theme pack works unchanged across components, and no theme can change slice order or behavior.* "Check first": *how much settings editing can be pies; feedback-sound latency.* Run on the Dell (nested/headless, -j2): all 16 ctest targets pass on main plus this change.
+
+| # | Check | Result | How proven |
+|---|---|---|---|
+| 1 | A second theme changes shape, colour, texture, animation and sound while slice order and behaviour stay the same (the first prototype) | **pass** | `second_theme`: `sameStrokesChooseTheSameItems` (the same strokes choose the same items in Ember and Petal, with the same feedback events), `openingsEndOnTheSameLayout`, `controlsBehaveTheSame`. Needs a quiet Dell: under load (other builds) it times out ("not reached"); it passes alone. |
+| 2 | A theme pack works unchanged across components: every component's pie takes the active theme through one look | **pass** (here) / **hand check** (all components) | `hostsGetTheActiveTheme` (PieView's look is `ActiveTheme.look`, palette surfaces use `ThemePalette`), `themeSourcesSwitchLive`, `anUnreadableThemeFallsBackToEmber`, `aOneKeyThemeRendersAsEmber`; the installed package is used from outside by `tests/consumer`. Hand check for the sheet: install a second theme pack, choose it in System Settings → Look and Sound, and open the home pie, a context pie, the Table, the Timepiece, notifications and the search overlay: each takes the new look without a restart. |
+| 3 | No theme can change slice order or behaviour | **pass** | `theme_format_test::refusesWhatChangesOrderOrBehavior` (rule 1.19: order and behaviour keys refuse the whole theme), `unknownKeysOnlyWarn`, `pathsStayInsideTheThemeFolder`, `versionThreeStillRefuses`. The format has no key for either; sizes are relative to what the engine lays out, so a theme cannot resize a target. |
+| 4 | Theme packs carry sound layers; sounds are optional and fall back | **pass** | `emberSoundsUnderEventNames`, `soundEventKeysRoundTrip`, `unknownSoundEventsWarn`, `plasma.sound_theme`, `theTickIsRateLimitedAndFollowsTheSettings`. |
+| 5 | Rearranging and replacing slices, per form (full, fan, half-fan), with a person's own icons; Reset restores the default | **pass** | `core.pie_layout`, `settings_pies` (Reset, per-form layouts, `[Icons]`), `docs/pie-layouts.md`. |
+| 6 | Settings for every component (Look and Sound, Pies, Timepiece, Notifications, Table) read and write `ticktockrc` through the schemas | **pass** | `settings.schema`, `settings.binding`, `host.settings_module`, `settings_pies`, `settings_timepiece`, `settings_small_modules`. Pages are audited for AT-SPI names in PR 96. |
+| 7 | Ember is the default look, drawn to the artbook; the Plasma style, colour scheme and sound theme follow | **pass** (rules) / **hand check** (plates) | `emberIsTheDefaultLook`, `emberFollowsTheLooksSpec`, `plasma.style`, `plasma.color_scheme`, `plasma.global_theme`. Plate comparison: `docs/artbook-walk.md`. Hand check: the widget card and the tiling outline have not been seen in plasmashell. |
+| 8 | Check first: feedback-sound latency | **measured, decided** | `docs/status.md` "Check first": measured in the lab guest; maintainer decided 2026-11-30 that the shell uses the session's default quantum. Not provable here: the device's own latency (real hardware), listed on the Linux machine checklist. |
+| 9 | Check first: how much settings editing can be pies | **decided** | The Pies page edits layouts in a list with a live preview; every other setting stays a standard KCM control (`docs/settings-map.md`; Decisions-answered, "Settings home"). |
+| 10 | Anti-aliasing of the look; no window-wide MSAA | **pass** (by eye) | Checked on the Dell GPU in a nested KWin (PR 91). |
+| 11 | Maintainer listens to the tick samples and judges the sounds | **hand check** | Play each shipped sound from Look and Sound → Each sound; confirm they are pleasant and not tiring (`tools/generate-theme-assets.py` regenerates them). |
+
+Nothing fails. Small things fixed on the way: the AT-SPI names (PR 96), the clock shadow token (below), the hub's second line, the Pies row layout.
+
+Not provable yet: a third-party theme pack made by someone else (only Ember and the Petal test theme exist); Orca reading order on the settings pages.
