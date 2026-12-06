@@ -208,3 +208,12 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_notifications AND TARGET kcm_tick
     set_tests_properties(tick-tock-themes.host.settings_small_modules PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_dependencies(tick-tock-themes.host.settings_small_modules kcm_ticktock_notifications kcm_ticktock_table)
 endif()
+
+# Every settings control and page names itself in the QML source (7.1).
+if(TICKTOCK_BUILD_HOST)
+    ecm_add_test(accessible_source_test.cpp
+        TEST_NAME tick-tock-themes.host.accessible_source
+        LINK_LIBRARIES Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.accessible_source PRIVATE
+        KCMS_DIR="${PROJECT_SOURCE_DIR}/src/host/kcms")
+endif()

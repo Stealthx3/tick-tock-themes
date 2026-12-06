@@ -12,6 +12,8 @@ import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
     id: root
+    Accessible.role: Accessible.Pane
+    Accessible.name: i18n("Pies")
 
     readonly property var menus: kcm.settings("contextmenusettings.kcfg")
     readonly property bool hasMenus: kcm.has("contextmenusettings.kcfg", "Style")
@@ -50,6 +52,7 @@ KCM.SimpleKCM {
                 Kirigami.FormData.label: i18n("Context menus")
             }
             QQC2.RadioButton {
+                Accessible.name: text
                 visible: root.hasMenus
                 Kirigami.FormData.label: i18n("Menus open as:")
                 text: i18n("Pies (Shift with a right-click shows the list once)")
@@ -57,6 +60,7 @@ KCM.SimpleKCM {
                 onToggled: if (checked) root.menus.Style = 0
             }
             QQC2.RadioButton {
+                Accessible.name: text
                 visible: root.hasMenus
                 text: i18n("The classic list, in every app (suits screen readers)")
                 checked: root.hasMenus && root.menus.Style === 1
@@ -78,6 +82,7 @@ KCM.SimpleKCM {
                         }
                         QQC2.Label { text: app.name ?? modelData }
                         QQC2.ToolButton {
+                            Accessible.name: text
                             icon.name: "list-remove"
                             display: QQC2.AbstractButton.IconOnly
                             text: i18n("Use pies in %1", app.name ?? modelData)
@@ -94,6 +99,7 @@ KCM.SimpleKCM {
                 }
                 QQC2.ComboBox {
                     id: addApp
+                    Accessible.name: i18n("Add an app to the classic list")
                     readonly property var apps: root.hasMenus ? kcm.applications().filter(a => root.menus.ListApps.indexOf(a.id) < 0) : []
                     model: [i18n("Add an app…")].concat(apps.map(a => a.name))
                     implicitContentWidthPolicy: QQC2.ComboBox.WidestText
@@ -107,6 +113,7 @@ KCM.SimpleKCM {
 
             // ---- Typing in a pie (rule 2.44) ----
             QQC2.CheckBox {
+                Accessible.name: text
                 visible: kcm.has("homesettings.kcfg", "TypeToSearch")
                 Kirigami.FormData.label: i18n("Typing in a pie:")
                 text: i18n("Starts a search")
@@ -126,6 +133,7 @@ KCM.SimpleKCM {
                     : i18np("%1 pie opens at the size you last gave it", "%1 pies open at the size you last gave them", kcm.rememberedZooms)
             }
             QQC2.Button {
+                Accessible.name: text
                 text: i18n("Forget remembered sizes")
                 icon.name: "edit-clear-history"
                 enabled: kcm.rememberedZooms > 0 && !kcm.forgetZooms

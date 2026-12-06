@@ -12,6 +12,8 @@ import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
     id: root
+    Accessible.role: Accessible.Pane
+    Accessible.name: i18n("Notifications")
 
     readonly property var notifications: kcm.settings("notificationssettings.kcfg")
     readonly property bool installed: kcm.has("notificationssettings.kcfg", "HideDelay")
@@ -50,6 +52,7 @@ KCM.SimpleKCM {
             visible: root.installed
 
             QQC2.ComboBox {
+                Accessible.name: i18n("Hide after")
                 Kirigami.FormData.label: i18n("Hide after:")
                 model: root.delays.map(d => d.label)
                 implicitContentWidthPolicy: QQC2.ComboBox.WidestText
@@ -63,6 +66,7 @@ KCM.SimpleKCM {
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             }
             QQC2.Switch {
+                Accessible.name: text
                 Kirigami.FormData.label: i18n("Do not disturb:")
                 text: checked ? i18n("On: new notifications go straight to recall") : i18n("Off")
                 checked: root.installed && root.notifications.DoNotDisturb
@@ -80,6 +84,7 @@ KCM.SimpleKCM {
                     root.notifications.DoNotDisturbHours = from + "-" + to;
                 }
                 QQC2.CheckBox {
+                    Accessible.name: text
                     text: i18n("Do not disturb from")
                     checked: hours.on
                     onToggled: root.notifications.DoNotDisturbHours = checked ? "22:00-07:00" : ""
@@ -110,12 +115,14 @@ KCM.SimpleKCM {
                         readonly property string appName: kcm.application(modelData.id).name ?? modelData.id
                         QQC2.Label { text: row.appName }
                         QQC2.ComboBox {
+                            Accessible.name: i18n("Hide notifications from %1 after", row.appName)
                             model: root.delays.map(d => d.label)
                             implicitContentWidthPolicy: QQC2.ComboBox.WidestText
                             currentIndex: Math.max(0, root.delays.findIndex(d => d.id === row.modelData.delay))
                             onActivated: index => kcm.setAppDelay(row.modelData.id, root.delays[index].id)
                         }
                         QQC2.ToolButton {
+                            Accessible.name: text
                             icon.name: "list-remove"
                             display: QQC2.AbstractButton.IconOnly
                             text: i18n("Use the general delay for %1", row.appName)
@@ -126,6 +133,7 @@ KCM.SimpleKCM {
                     }
                 }
                 QQC2.ComboBox {
+                    Accessible.name: i18n("Add an app with its own delay")
                     readonly property var apps: root.installed ? kcm.applications().filter(a => !kcm.appDelays.some(d => d.id === a.id)) : []
                     model: [i18n("Add an app…")].concat(apps.map(a => a.name))
                     implicitContentWidthPolicy: QQC2.ComboBox.WidestText

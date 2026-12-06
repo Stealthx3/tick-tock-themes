@@ -10,6 +10,8 @@
 #include <QAccessible>
 #include <QAccessibleInterface>
 #include <QQuickItem>
+#include <QQmlContext>
+#include <QQmlProperty>
 #include <QQuickWindow>
 #include <QTest>
 #include <QStringList>
@@ -56,7 +58,10 @@ inline void collect(QQuickItem *item, QStringList &problems, int &interactiveSee
     if (QAccessibleInterface *iface = QAccessible::queryAccessibleInterface(item)) {
         if (!iface->state().invisible && interactive(iface->role()) && !insideCombo(item) && !item->property("readOnly").toBool()) {
             ++interactiveSeen;
-            if (iface->text(QAccessible::Name).trimmed().isEmpty())
+            // Older Qt and Kirigami (Plasma 6.3, Debian 13) do not infer the
+            // name from the control's text, so it must be set explicitly.
+            const bool explicitName = !qmlContext(item) || !QQmlProperty(item, QStringLiteral("Accessible.name"), qmlContext(item)).read().toString().trimmed().isEmpty();
+            if (!explicitName || iface->text(QAccessible::Name).trimmed().isEmpty())
                 problems << QStringLiteral("%1 (role %2, %3)").arg(QString::fromLatin1(item->metaObject()->className())).arg(int(iface->role())).arg(item->objectName() + QLatin1String(" under ") + (item->parentItem() ? QString::fromLatin1(item->parentItem()->metaObject()->className()) : QString()) + QLatin1String(" text=") + item->property("text").toString());
         }
     }
@@ -74,7 +79,8 @@ inline QStringList unnamed(QQuickItem *page, int *interactiveSeen = nullptr)
     page->setParentItem(window.contentItem());
     page->setSize(QSizeF(window.width(), window.height()));
     window.show();
-    QTest::qWaitForWindowExposed(&window);
+    if (!QTest::qWaitForWindowExposed(&window))
+        return {QStringLiteral("the window was never exposed")};
     QTest::qWait(300);
     QStringList problems;
     int seen = 0;
