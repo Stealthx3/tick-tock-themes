@@ -569,9 +569,10 @@ Item {
                 width: level.lv ? level.lv.nodeRadius * 2 : 0
                 height: width
                 radius: width / 2
-                color: look.colors.hub
-                border.color: look.colors.accent
-                border.width: 2
+                // The plate: surface at 88 %, a white hairline at 25 %.
+                color: Qt.alpha(look.colors.surface, 0.88)
+                border.color: "#40ffffff"
+                border.width: Math.max(1, 1.5 * look.zoom)
                 id: node
                 objectName: "node-" + level.levelIndex
                 // The level's icon, else its letter; its name below; a dot on
@@ -591,25 +592,35 @@ Item {
                     text: level.lv && level.lv.label ? level.lv.label.charAt(0) : ""
                     color: look.colors.hubLabel
                     font.bold: true
-                    font.pixelSize: Math.max(9, parent.width * 0.36)
+                    font.pixelSize: Math.max(9, parent.width * 0.25)
                 }
                 Text {
                     anchors.top: parent.bottom
-                    anchors.topMargin: 2
+                    anchors.topMargin: parent.width * 0.12
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: level.lv ? (level.lv.label ?? "") : ""
                     color: look.colors.label
-                    font.pixelSize: Math.max(9, 11 * look.zoom)
+                    font.pixelSize: Math.max(9, parent.width * 0.225)
                 }
-                Rectangle {
-                    antialiasing: true
-                    visible: node.went !== null
-                    width: Math.max(4, 7 * look.zoom)
-                    height: width
-                    radius: width / 2
-                    color: look.colors.accent
-                    x: node.width / 2 + (node.went ? Math.sin(node.went.center * Math.PI / 180) : 0) * node.width / 2 - width / 2
-                    y: node.height / 2 - (node.went ? Math.cos(node.went.center * Math.PI / 180) : 0) * node.height / 2 - height / 2
+                // Eight dots round the node (artbook mode-node plate: at
+                // 0.75 of the node's radius, radius 0.0875 of it, white at
+                // 45 %); the one nearest the way the chain went is the
+                // accent and larger (0.15).
+                Repeater {
+                    model: 8
+                    delegate: Rectangle {
+                        required property int index
+                        readonly property real at: index * 45
+                        readonly property bool on: node.went !== null
+                            && Math.abs(((at - node.went.center + 540) % 360) - 180) <= 22.5
+                        antialiasing: true
+                        width: node.width * (on ? 0.15 : 0.0875)
+                        height: width
+                        radius: width / 2
+                        color: on ? look.colors.accent : Qt.alpha(look.colors.label, 0.45)
+                        x: node.width / 2 + Math.sin(at * Math.PI / 180) * node.width * 0.375 - width / 2
+                        y: node.height / 2 - Math.cos(at * Math.PI / 180) * node.width * 0.375 - height / 2
+                    }
                 }
             }
 
