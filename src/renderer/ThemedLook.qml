@@ -1706,14 +1706,41 @@ Item {
                         font.pixelSize: hubName.full
                     }
                 }
+                // The second line fits like the first: it shrinks, then
+                // takes two lines, and elides only when neither holds it.
                 Text {
+                    id: hubSub
+                    objectName: "hubSub"
+                    readonly property int full: Math.round(Math.max(9, 10 * look.zoom))
+                    readonly property int least: Math.max(7, Math.round(full * 0.8))
+                    readonly property var fit: {
+                        const wide = t => subMetrics.advanceWidth(t) / full;
+                        const words = text.split(" ");
+                        for (let size = full; size >= least; --size) {
+                            if (wide(text) * size <= width)
+                                return { size: size, lines: 1 };
+                        }
+                        for (let size = full; size >= least; --size) {
+                            for (let i = 1; i < words.length; ++i) {
+                                if (Math.max(wide(words.slice(0, i).join(" ")), wide(words.slice(i).join(" "))) * size + 1 <= width)
+                                    return { size: size, lines: 2 };
+                            }
+                        }
+                        return { size: least, lines: 2 };
+                    }
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    maximumLineCount: fit.lines
                     elide: Text.ElideRight
                     visible: text.length > 0
                     text: look.controller.hubDescription
                     color: look.colors.labelMuted
-                    font.pixelSize: Math.max(9, 10 * look.zoom)
+                    font.pixelSize: fit.size
+                    FontMetrics {
+                        id: subMetrics
+                        font.pixelSize: hubSub.full
+                    }
                 }
             }
         }

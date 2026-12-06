@@ -1530,6 +1530,27 @@ Item {
         }
     }
 
+    // The hub's second line fits like the first: a long date shrinks or
+    // wraps to two lines before it elides (the status pie's "Saturday 5 December").
+    void hubSecondLineFits()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        root->setProperty("menuJson", QString(QStringLiteral("{'format': 'org.ticktock.menu', 'version': 1, 'menu': {'id': 'm', 'label': 'Status', 'description': 'Saturday 5 December', 'items': [{'id': 'a', 'label': 'A', 'action': {'type': 'test.choose'}}, {'id': 'b', 'label': 'B', 'action': {'type': 'test.choose'}}]}}")).replace(QLatin1Char('\''), QLatin1Char('"')));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        QTest::qWait(700);
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto *sub = findItem(look, QStringLiteral("hubSub"));
+        QVERIFY(sub);
+        QCOMPARE(sub->property("text").toString(), QStringLiteral("Saturday 5 December"));
+        // Not elided: every line shows in full.
+        QVERIFY2(!sub->property("truncated").toBool(), "the date is elided");
+    }
+
     // slicesContentHidden (set by the pie-to-search morph): the marks and
     // chevrons go, the disc and its slices stay.
     void slicesContentCanBeHidden()

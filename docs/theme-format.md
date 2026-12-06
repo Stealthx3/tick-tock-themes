@@ -321,7 +321,7 @@ Ember's values are the **looks spec's** (artbook edition 5.13, tick-tock-shell `
 | `shape.dimmedOpacity` 0.34 | dimmedOpacity; colors.dimmed (the same dim layer) |
 | `shape.shadow`: 1.02, blur 0.08, offsetY 0.05 | colors.shadow |
 | `shape.flashBand` 3 to 16 | effects.rimFlash band (approved) |
-| `colors.surface` #0e1118 with `texture.opacity` 0.84 | colors.disc rgba(14,17,24,0.84); texture.opacity |
+| `colors.surface` #0e1118 with `texture.opacity` 0.93 | colors.disc rgba(14,17,24,0.84); texture.opacity. 0.93 rather than the artbook's 0.84 since 2026-12-05: over bright content (a cream widget) the glass read grey; the plates show dark glass (maintainer finding, to be routed to the artbook) |
 | `colors.surfaceEdge` #ffffff1a | colors.rim |
 | `colors.fill` #ffffff0b, `fillEdge` #ffffff12 | colors.fill, colors.fillStroke |
 | `colors.label` #e9edf3, `accent` #ffb23f, `accentLabel` #0e1116 | colors.label, accent, labelOnAccent |
