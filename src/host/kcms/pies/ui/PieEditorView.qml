@@ -13,6 +13,8 @@ import org.kde.kirigami as Kirigami
 
 ColumnLayout {
     id: view
+    Accessible.role: Accessible.Grouping
+    Accessible.name: i18n("Pie editor")
 
     required property var editor
 
@@ -40,12 +42,14 @@ ColumnLayout {
             onActivated: index => view.editor.current = view.editor.pies[index].id
         }
         QQC2.Button {
+            Accessible.name: text
             text: i18n("Undo")
             icon.name: "edit-undo"
             enabled: view.editor.canUndo
             onClicked: view.editor.undo()
         }
         QQC2.Button {
+            Accessible.name: text
             text: i18n("Reset")
             QQC2.ToolTip.text: i18n("Restore this tab's default")
             QQC2.ToolTip.visible: hovered
@@ -124,22 +128,26 @@ ColumnLayout {
                         Layout.leftMargin: Kirigami.Units.smallSpacing
                     }
                     SliceButton {
+                        Accessible.name: text
                         icon.name: "go-up"
                         text: i18n("Move %1 one place back", row.name)
                         onClicked: view.editor.move(row.index, (row.index + row.count - 1) % row.count)
                     }
                     SliceButton {
+                        Accessible.name: text
                         icon.name: "go-down"
                         text: i18n("Move %1 one place on", row.name)
                         onClicked: view.editor.move(row.index, (row.index + 1) % row.count)
                     }
                     SliceButton {
+                        Accessible.name: text
                         icon.name: row.modelData.empty ? "list-add" : "document-replace"
                         text: row.modelData.empty ? i18n("Add a slice here") : i18n("Replace %1", row.name)
                         enabled: !row.modelData.fixed
                         onClicked: picker.openFor(row.index, row.modelData.empty)
                     }
                     SliceButton {
+                        Accessible.name: text
                         objectName: "changeIcon"
                         icon.name: "preferences-desktop-icons"
                         text: i18n("Change icon of %1…", row.name)
@@ -147,12 +155,14 @@ ColumnLayout {
                         onClicked: iconPicker.item.openFor(row.index)
                     }
                     SliceButton {
+                        Accessible.name: text
                         icon.name: "edit-reset"
                         text: i18n("Reset icon of %1", row.name)
                         enabled: !row.modelData.empty && !row.modelData.ownIcon
                         onClicked: view.editor.setIcon(row.index, "")
                     }
                     SliceButton {
+                        Accessible.name: text
                         icon.name: "list-remove"
                         text: i18n("Remove %1", row.name)
                         enabled: !row.modelData.empty && !row.modelData.fixed
@@ -161,6 +171,7 @@ ColumnLayout {
                 }
             }
             QQC2.Button {
+                Accessible.name: text
                 text: i18n("Add a slice")
                 icon.name: "list-add"
                 enabled: view.editor.canAppend
@@ -197,10 +208,12 @@ ColumnLayout {
         ColumnLayout {
             QQC2.ComboBox {
                 id: choice
+                Accessible.name: i18n("Slice to put here")
                 Layout.fillWidth: true
                 model: view.editor.choices.map(c => c.label)
             }
             QQC2.Button {
+                Accessible.name: text
                 visible: view.editor.acceptsFolders
                 text: i18n("Choose a folder…")
                 icon.name: "folder"

@@ -12,6 +12,8 @@ import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
     id: root
+    Accessible.role: Accessible.Pane
+    Accessible.name: i18n("Look and Sound")
 
     readonly property var themes: kcm.settings("ticktock-themes.kcfg")
 
@@ -103,18 +105,21 @@ KCM.SimpleKCM {
                 Kirigami.FormData.label: i18n("Theme")
             }
             QQC2.Button {
+                Accessible.name: text
                 Kirigami.FormData.label: i18n("Global theme:")
                 text: i18n("Choose in Global Theme…")
                 icon.name: "preferences-desktop-theme-global"
                 onClicked: KCM.KCMLauncher.openSystemSettings("kcm_lookandfeel")
             }
             QQC2.RadioButton {
+                Accessible.name: text
                 Kirigami.FormData.label: i18n("Pies follow:")
                 text: i18n("Tick-Tock's theme (Ember)")
                 checked: root.themes.Source === 0
                 onToggled: if (checked) root.themes.Source = 0
             }
             QQC2.RadioButton {
+                Accessible.name: text
                 text: i18n("The Plasma theme")
                 checked: root.themes.Source === 1
                 onToggled: if (checked) root.themes.Source = 1
@@ -126,30 +131,35 @@ KCM.SimpleKCM {
                 Kirigami.FormData.label: i18n("Sound")
             }
             QQC2.Switch {
+                Accessible.name: text
                 Kirigami.FormData.label: i18n("Theme sounds:")
                 text: checked ? i18n("On") : i18n("Off")
                 checked: root.themes.ThemeSounds === 0
                 onToggled: root.themes.ThemeSounds = checked ? 0 : 1
             }
             QQC2.Button {
+                Accessible.name: text
                 Kirigami.FormData.label: i18n("System sounds:")
                 text: i18n("Choose in System Sounds…")
                 icon.name: "preferences-desktop-sound"
                 onClicked: KCM.KCMLauncher.openSystemSettings("kcm_soundtheme")
             }
             LevelSlider {
+                Accessible.name: i18n("Feedback volume")
                 Kirigami.FormData.label: i18n("Feedback volume:")
                 label: i18n("Feedback volume")
                 settings: root.themes
                 entry: "FeedbackVolume"
             }
             LevelSlider {
+                Accessible.name: i18n("Ambiance volume")
                 Kirigami.FormData.label: i18n("Ambiance volume:")
                 label: i18n("Ambiance volume")
                 settings: root.themes
                 entry: "AmbianceVolume"
             }
             QQC2.CheckBox {
+                Accessible.name: text
                 id: showLevels
                 Kirigami.FormData.label: i18n("Each sound:")
                 text: i18n("Show a level for each sound")
@@ -170,6 +180,7 @@ KCM.SimpleKCM {
                 Kirigami.FormData.label: i18n("Animation speed")
             }
             QQC2.ComboBox {
+                Accessible.name: i18n("All effects")
                 Kirigami.FormData.label: i18n("All effects:")
                 implicitContentWidthPolicy: QQC2.ComboBox.WidestText
                 model: root.stepLabels
@@ -190,6 +201,7 @@ KCM.SimpleKCM {
             // Tiling and the desktop switch are KWin's own animations, set by
             // Plasma's animation speed; Tick-Tock has no setting of its own.
             QQC2.Button {
+                Accessible.name: text
                 Kirigami.FormData.label: i18n("Window tiling and desktop switch:")
                 text: i18n("Plasma's animation speed…")
                 icon.name: "preferences-desktop-effects"

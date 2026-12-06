@@ -12,6 +12,8 @@ import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
     id: root
+    Accessible.role: Accessible.Pane
+    Accessible.name: i18n("The Table")
 
     readonly property var table: kcm.settings("table.kcfg")
     readonly property bool installed: kcm.has("table.kcfg", "WallpaperPerDesktop")
@@ -31,6 +33,7 @@ KCM.SimpleKCM {
             visible: root.installed
 
             QQC2.CheckBox {
+                Accessible.name: text
                 Kirigami.FormData.label: i18n("Wallpaper:")
                 text: i18n("A wallpaper for each virtual desktop")
                 checked: root.installed && root.table.WallpaperPerDesktop
@@ -59,12 +62,14 @@ KCM.SimpleKCM {
                 }
             }
             QQC2.Button {
+                Accessible.name: text
                 Kirigami.FormData.label: i18n("Desktops:")
                 text: i18n("Virtual Desktops…")
                 icon.name: "preferences-desktop-virtual"
                 onClicked: KCM.KCMLauncher.openSystemSettings("kcm_kwin_virtualdesktops")
             }
             QQC2.Button {
+                Accessible.name: text
                 Kirigami.FormData.label: i18n("Screens:")
                 text: i18n("Display Configuration…")
                 icon.name: "preferences-desktop-display"

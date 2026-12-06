@@ -13,6 +13,8 @@ import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
     id: root
+    Accessible.role: Accessible.Pane
+    Accessible.name: i18n("The Timepiece")
 
     readonly property var timepiece: kcm.settings("timepiecesettings.kcfg")
     readonly property bool installed: kcm.has("timepiecesettings.kcfg", "Placement")
@@ -88,6 +90,7 @@ KCM.SimpleKCM {
             visible: root.installed
 
             QQC2.ComboBox {
+                Accessible.name: i18n("Placement")
                 Kirigami.FormData.label: i18n("Placement:")
                 model: root.placements.map(p => p.label)
                 implicitContentWidthPolicy: QQC2.ComboBox.WidestText
@@ -99,18 +102,21 @@ KCM.SimpleKCM {
                 opacity: 0.7
             }
             QQC2.RadioButton {
+                Accessible.name: text
                 Kirigami.FormData.label: i18n("Drag it with:")
                 text: i18nc("a modifier key", "Meta")
                 checked: root.installed && root.timepiece.MoveModifier !== "alt"
                 onToggled: if (checked) root.timepiece.MoveModifier = "meta"
             }
             QQC2.RadioButton {
+                Accessible.name: text
                 text: i18nc("a modifier key", "Alt")
                 checked: root.installed && root.timepiece.MoveModifier === "alt"
                 onToggled: if (checked) root.timepiece.MoveModifier = "alt"
             }
 
             QQC2.ComboBox {
+                Accessible.name: i18n("Clock face")
                 Kirigami.FormData.label: i18n("Clock face:")
                 model: root.faces.map(f => f.label)
                 currentIndex: root.installed ? root.indexOf(root.faces, root.timepiece.Face) : 0
@@ -118,6 +124,7 @@ KCM.SimpleKCM {
             }
 
             QQC2.ComboBox {
+                Accessible.name: i18n("Size")
                 Kirigami.FormData.label: i18n("Size:")
                 visible: root.installed && kcm.has("timepiecesettings.kcfg", "Size")
                 model: root.sizes.map(s => s.label)
@@ -138,6 +145,7 @@ KCM.SimpleKCM {
                         Layout.minimumWidth: Kirigami.Units.gridUnit * 6
                     }
                     QQC2.ToolButton {
+                        Accessible.name: text
                         icon.name: "go-up"
                         display: QQC2.AbstractButton.IconOnly
                         text: i18n("Move %1 earlier", orderRow.modelData.label)
@@ -145,6 +153,7 @@ KCM.SimpleKCM {
                         onClicked: root.moveGlyph(orderRow.index, orderRow.index - 1)
                     }
                     QQC2.ToolButton {
+                        Accessible.name: text
                         icon.name: "go-down"
                         display: QQC2.AbstractButton.IconOnly
                         text: i18n("Move %1 later", orderRow.modelData.label)

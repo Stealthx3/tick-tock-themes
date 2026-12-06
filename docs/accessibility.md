@@ -13,3 +13,7 @@ Plasma's KCM framework and Kirigami give every Qt Quick Controls item its role a
 - Keyboard: nothing was added; every control is a standard focusable Qt Quick Controls item, reachable in the page's tab order. The preview takes no input and no focus.
 
 Not checked by hand with Orca on the Dell: the audit proves names and roles, not the reading order. Hand check for the maintainer's sheet: open each page, Tab through it, and listen that every stop says what it is.
+
+## Names are explicit (2026-12-06)
+
+Older Qt and Kirigami (Plasma 6.3 on Debian 13) do not infer a control's accessible name from its text, and a page root has none. So every settings control sets `Accessible.name` itself (its text, or its form label), and each page root is a named pane ("Look and Sound", "Pies", "The Timepiece", "Notifications", "The Table"; the Pies editor is a named group). `tests/accessible_source_test.cpp` reads the QML sources and fails on any control or page without one, the same on every platform; the runtime audit (`accessible_audit.h`) stays as the check of what the bus really carries.
