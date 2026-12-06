@@ -16,6 +16,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include "accessible_audit.h"
+
 class SettingsSmallModulesTest : public QObject
 {
     Q_OBJECT
@@ -50,6 +52,12 @@ class SettingsSmallModulesTest : public QObject
     {
         QQuickItem *page = m->mainUi();
         QVERIFY2(page, qPrintable(m->errorString()));
+        {
+            int seen = 0;
+            const QStringList unnamed = AccessibleAudit::unnamed(page, &seen);
+            QVERIFY2(seen > 0, "no interactive items on the accessibility bus");
+            QVERIFY2(unnamed.isEmpty(), qPrintable(QStringLiteral("unnamed: ") + unnamed.join(QStringLiteral("; "))));
+        }
         const QByteArray dir = qgetenv("TICKTOCK_THEMES_SNAPSHOT_DIR");
         if (dir.isEmpty())
             return;

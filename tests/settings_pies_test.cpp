@@ -19,6 +19,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include "accessible_audit.h"
+
 class SettingsPiesTest : public QObject
 {
     Q_OBJECT
@@ -215,6 +217,12 @@ private Q_SLOTS:
     {
         QQuickItem *page = m_module->mainUi();
         QVERIFY2(page, qPrintable(m_module->errorString()));
+        {
+            int seen = 0;
+            const QStringList unnamed = AccessibleAudit::unnamed(page, &seen);
+            QVERIFY2(seen > 0, "no interactive items on the accessibility bus");
+            QVERIFY2(unnamed.isEmpty(), qPrintable(QStringLiteral("unnamed: ") + unnamed.join(QStringLiteral("; "))));
+        }
         const QByteArray dir = qgetenv("TICKTOCK_THEMES_SNAPSHOT_DIR");
         if (!dir.isEmpty()) {
             QQuickWindow window;

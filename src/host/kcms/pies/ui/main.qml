@@ -71,6 +71,7 @@ KCM.SimpleKCM {
                         required property string modelData
                         readonly property var app: kcm.application(modelData)
                         Kirigami.Icon {
+                            Accessible.ignored: true
                             source: app.icon ?? "application-x-executable"
                             Layout.preferredWidth: Kirigami.Units.iconSizes.small
                             Layout.preferredHeight: Kirigami.Units.iconSizes.small
