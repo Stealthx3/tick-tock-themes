@@ -225,7 +225,9 @@ private Q_SLOTS:
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
         QVERIFY(ok.toBool());
-        QTest::qWait(700); // longer than either theme's opening
+        settleView(view);
+        if (QTest::currentTestFailed())
+            return;
 
         auto *look = view->property("lookItem").value<QQuickItem *>();
         QVERIFY(look);
@@ -269,17 +271,34 @@ private Q_SLOTS:
             QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
             QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
             // Mute (3 o'clock) on, Do not disturb (9 o'clock) off, Mute off again.
+            int clicked = 0;
             for (const double a : {90.0, 270.0, 90.0}) {
                 QTest::mouseMove(window, toward(Center, a, 110));
                 QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, a, 110));
-                QTest::qWait(50);
+                ++clicked; // each click is a toggle: wait for it, not for time
+                QTRY_COMPARE_WITH_TIMEOUT(root->property("toggles").toStringList().size(), clicked, 10000);
             }
             results[k] << root->property("toggles").toStringList();
             results[k] << QStringLiteral("hub %1").arg(pie->property("hubLabel").toString());
             // Volume (12 o'clock): a dial in the pie's place.
             QTest::mouseMove(window, toward(Center, 0, 110));
             QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, 0, 110));
-            QTest::qWait(400);
+            QTRY_VERIFY_WITH_TIMEOUT(pie->property("controlActive").toBool(), 10000);
+            // The look catches up with the engine on its own schedule: wait
+            // until what it draws agrees with what the engine says is shown.
+            auto lookAgrees = [&]() {
+                auto *drawnLook = view->property("lookItem").value<QQuickItem *>();
+                const QVariantList now = pie->property("levels").toList();
+                for (int i = 0; i < now.size(); ++i) {
+                    const QVariantMap lv = now.at(i).toMap();
+                    const bool away = lv.value(QStringLiteral("hidden")).toBool() || lv.value(QStringLiteral("form")).toInt() >= 4;
+                    auto *item = findItem(drawnLook, QStringLiteral("level-%1").arg(i));
+                    if (!item || item->isVisible() == away)
+                        return false;
+                }
+                return true;
+            };
+            QTRY_VERIFY_WITH_TIMEOUT(lookAgrees(), 10000);
             const QVariantList levels = pie->property("levels").toList();
             results[k] << QStringLiteral("open %1, control %2, levels %3").arg(pie->property("open").toBool()).arg(pie->property("controlActive").toBool()).arg(levels.size());
             auto *look = view->property("lookItem").value<QQuickItem *>();
@@ -371,8 +390,7 @@ private Q_SLOTS:
         // Volume (12 o'clock): a dial in the pie's place.
         QTest::mouseMove(window, toward(Center, 0, 110));
         QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, 0, 110));
-        QTRY_VERIFY(pie->property("controlActive").toBool());
-        QTest::qWait(400);
+        QTRY_VERIFY_WITH_TIMEOUT(pie->property("controlActive").toBool(), 10000);
         QSignalSpy restored(pie, SIGNAL(restored()));
         QTest::mouseClick(window, Qt::RightButton, {}, toward(Center, 0, 110)); // Back
         QTRY_COMPARE(restored.count(), 1);
@@ -690,7 +708,9 @@ private Q_SLOTS:
             const QVariantMap now = pie->property("levels").toList().constFirst().toMap();
             QTest::mouseMove(window, toward(hub.toPoint(), angle, 0.75 * now.value(QStringLiteral("radius")).toDouble()));
             QTRY_COMPARE(pie->property("aimedIndex").toInt(), 2);
-            QTest::qWait(400);
+            waitUntilSettled(look); // the zoom's and the aim's animations are over
+            if (QTest::currentTestFailed())
+                return;
             auto *aimedSlice = findItem(look, QStringLiteral("slice-0-2"));
             auto *mark = findItem(aimedSlice, QStringLiteral("mark"));
             auto *preview = findItem(aimedSlice, QStringLiteral("preview"));
@@ -938,7 +958,9 @@ private Q_SLOTS:
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
         QVERIFY(ok.toBool());
-        QTest::qWait(400);
+        settleView(root->property("view").value<QQuickItem *>());
+        if (QTest::currentTestFailed())
+            return;
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         auto *mute = findItem(look, QStringLiteral("slice-0-1")); // Mute, at 3 o'clock
         QVERIFY(mute);
@@ -1344,7 +1366,9 @@ Item {
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 180), Q_ARG(QVariant, 400)));
         QVERIFY(ok.toBool());
-        QTest::qWait(400); // the bloom
+        settleView(view); // the bloom
+        if (QTest::currentTestFailed())
+            return;
         const int formBefore = engineLevel().value(QStringLiteral("form")).toInt();
         const double spanBefore = engineLevel().value(QStringLiteral("span")).toDouble();
         // Slow motion (the zoom's 240 ms becomes 4.8 s, so the swing is long
@@ -1463,7 +1487,9 @@ Item {
         else
             QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
         QVERIFY(ok.toBool());
-        QTest::qWait(700);
+        settleView(root->property("view").value<QQuickItem *>());
+        if (QTest::currentTestFailed())
+            return;
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         QList<QRectF> boxes;
         for (int i = 0; i < 8; ++i) {
@@ -1501,7 +1527,9 @@ Item {
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
         QVERIFY(ok.toBool());
-        QTest::qWait(700);
+        settleView(root->property("view").value<QQuickItem *>());
+        if (QTest::currentTestFailed())
+            return;
         const QVariantMap lv = root->property("controller").value<QObject *>()->property("levels").toList().at(0).toMap();
         const double radius = lv.value(QStringLiteral("radius")).toDouble();
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
@@ -1542,7 +1570,9 @@ Item {
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
         QVERIFY(ok.toBool());
-        QTest::qWait(700);
+        settleView(root->property("view").value<QQuickItem *>());
+        if (QTest::currentTestFailed())
+            return;
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         auto *sub = findItem(look, QStringLiteral("hubSub"));
         QVERIFY(sub);
@@ -1563,7 +1593,9 @@ Item {
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
         QVERIFY(ok.toBool());
-        QTest::qWait(700);
+        settleView(root->property("view").value<QQuickItem *>());
+        if (QTest::currentTestFailed())
+            return;
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         auto *slice = findItem(look, QStringLiteral("slice-0-0"));
         QVERIFY(slice);
@@ -1606,7 +1638,9 @@ Item {
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, at.x()), Q_ARG(QVariant, at.y())));
         QVERIFY(ok.toBool());
-        QTest::qWait(700);
+        settleView(root->property("view").value<QQuickItem *>());
+        if (QTest::currentTestFailed())
+            return;
         const QVariantMap lv = root->property("controller").value<QObject *>()->property("levels").toList().at(0).toMap();
         const double cx = lv.value(QStringLiteral("x")).toDouble(), cy = lv.value(QStringLiteral("y")).toDouble();
         const double start = lv.value(QStringLiteral("spanStart")).toDouble(), span = lv.value(QStringLiteral("span")).toDouble();
@@ -1770,6 +1804,15 @@ private:
             QVERIFY(level);
             QTRY_COMPARE_WITH_TIMEOUT(level->property("progress").toDouble(), 1.0, 5000);
         }
+    }
+    /// The pie has bloomed: waits on state (the look exists, its hub and
+    /// levels are fully grown, no zoom or close running), never on time, so a
+    /// loaded machine only makes it slower.
+    static void settleView(QQuickItem *view)
+    {
+        QVERIFY(view);
+        QTRY_VERIFY_WITH_TIMEOUT(view->property("lookItem").value<QQuickItem *>() != nullptr, 10000);
+        waitUntilSettled(view->property("lookItem").value<QQuickItem *>());
     }
 
     Run runStrokes(const QString &themeName)
