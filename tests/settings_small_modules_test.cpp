@@ -52,7 +52,7 @@ class SettingsSmallModulesTest : public QObject
     {
         QQuickItem *page = m->mainUi();
         QVERIFY2(page, qPrintable(m->errorString()));
-        {
+        if (AccessibleAudit::applies()) {
             int seen = 0;
             const QStringList unnamed = AccessibleAudit::unnamed(page, &seen);
             QVERIFY2(seen > 0, "no interactive items on the accessibility bus");

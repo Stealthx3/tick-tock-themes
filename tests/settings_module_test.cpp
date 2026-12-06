@@ -141,7 +141,7 @@ private Q_SLOTS:
     {
         QQuickItem *page = m_module->mainUi();
         QVERIFY2(page, qPrintable(m_module->errorString()));
-        {
+        if (AccessibleAudit::applies()) {
             int seen = 0;
             const QStringList unnamed = AccessibleAudit::unnamed(page, &seen);
             QVERIFY2(seen > 0, "no interactive items on the accessibility bus");
