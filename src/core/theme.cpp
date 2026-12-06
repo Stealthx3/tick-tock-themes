@@ -516,7 +516,7 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
     {
         const QJsonObject o = r.object(root, "shape", "");
         r.checkKeys(o, "shape", {"disc", "hub", "sliceGap", "cornerRadius", "edgeWidth", "ticks", "aimHandWidth"},
-                    {"discOuter", "sliceInset", "dimmedOpacity", "aimedScale", "handArc", "labels", "shadow", "flashBand", "outline", "minIconSize", "previewIconSize"});
+                    {"discOuter", "sliceInset", "dimmedOpacity", "aimedScale", "handArc", "labels", "shadow", "clockShadow", "flashBand", "outline", "minIconSize", "previewIconSize"});
         const std::string at = "shape.";
         t.shape.disc = r.choice<DiscShape>(o, "disc", at,
                                            {{"glass-disc", DiscShape::GlassDisc},
@@ -584,6 +584,15 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
                 a.blur = r.number(d, "blur", dt, 0, 0.5, 0.0);
                 a.offsetY = r.number(d, "offsetY", dt, -0.5, 0.5, 0.0);
                 t.shape.shadow = a;
+            }
+            if (o.contains(QLatin1String("clockShadow"))) {
+                const QJsonObject d = r.object(o, "clockShadow", at);
+                r.checkKeys(d, "shape.clockShadow", {"blur", "offsetY"});
+                const std::string dt = "shape.clockShadow.";
+                ClockShadow a;
+                a.blur = r.number(d, "blur", dt, 0, 1, 0.0);
+                a.offsetY = r.number(d, "offsetY", dt, -0.5, 0.5, 0.0);
+                t.shape.clockShadow = a;
             }
             if (o.contains(QLatin1String("flashBand")))
                 t.shape.flashBand = r.rimBand(o, "flashBand", at, false);

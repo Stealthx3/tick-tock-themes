@@ -33,6 +33,7 @@ ColumnLayout {
         visible: view.editor.pies.length > 0
         QQC2.Label { text: i18n("Pie:") }
         QQC2.ComboBox {
+            Accessible.name: i18n("Pie to edit")
             model: view.editor.pies.map(p => p.name)
             implicitContentWidthPolicy: QQC2.ComboBox.WidestText
             currentIndex: view.editor.pies.findIndex(p => p.id === view.editor.current)
@@ -76,6 +77,9 @@ ColumnLayout {
             Layout.preferredHeight: Kirigami.Units.gridUnit * 20
             Layout.alignment: Qt.AlignTop
             source: "PiePreview.qml"
+            Accessible.role: Accessible.Graphic
+            Accessible.name: i18n("Preview of the %1 pie, %2", (view.editor.pies.find(p => p.id === view.editor.current)?.name ?? ""), [i18n("full pie"), i18n("fan"), i18n("half-fan")][view.editor.form] ?? "")
+            Accessible.description: i18n("Shows the slices in the order listed on the right. It takes no input.")
             onLoaded: {
                 item.fan = Qt.binding(() => view.editor.fan);
                 item.menu = Qt.binding(() => view.editor.menu);
@@ -104,7 +108,10 @@ ColumnLayout {
                     readonly property int count: view.editor.slices.length
                     readonly property string name: modelData.empty ? i18n("Empty") : modelData.label
 
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: i18n("Slice %1: %2", row.index + 1, row.name)
                     Kirigami.Icon {
+                        Accessible.ignored: true // decorative: the row's label names it
                         source: row.modelData.icon
                         Layout.preferredWidth: Kirigami.Units.iconSizes.small
                         Layout.preferredHeight: Kirigami.Units.iconSizes.small

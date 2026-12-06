@@ -347,6 +347,8 @@ void Theme::load()
     if (const auto &d = t.shape.shadow)
         m_shape.insert(QStringLiteral("shadow"),
                        QVariantMap{{QStringLiteral("size"), d->size}, {QStringLiteral("blur"), d->blur}, {QStringLiteral("offsetY"), d->offsetY}});
+    if (const auto &d = t.shape.clockShadow)
+        m_shape.insert(QStringLiteral("clockShadow"), QVariantMap{{QStringLiteral("blur"), d->blur}, {QStringLiteral("offsetY"), d->offsetY}});
     if (t.shape.flashBand)
         m_shape.insert(QStringLiteral("flashBand"), rimBand(*t.shape.flashBand));
     if (const auto &o = t.shape.outline)

@@ -107,6 +107,13 @@ struct Shadow {
     double offsetY = 0; ///< Downward offset.
 };
 
+/// A soft shadow under the Timepiece's clock (its color is `colors.shadow`);
+/// fractions of the clock's size, so a theme sets only how soft and how low.
+struct ClockShadow {
+    double blur = 0; ///< How far it softens.
+    double offsetY = 0; ///< Downward offset.
+};
+
 /// Drawing only. Sizes are relative to what the engine lays out (the band
 /// from the hub's rim to the pie's rim), so a theme cannot resize a target.
 struct Shape {
@@ -125,6 +132,7 @@ struct Shape {
     std::optional<HandArc> handArc; ///< When set, the aim hand is an arc on the hub.
     std::optional<Labels> labels; ///< When unset, the version 1 sizes.
     std::optional<Shadow> shadow;
+    std::optional<ClockShadow> clockShadow; ///< Under the Timepiece's clock [none].
     std::optional<RimBand> flashBand; ///< Where the rim flash is drawn; unset: a line just outside the rim.
     std::optional<Outline> outline; ///< Petals: each slice's drawn outline.
     double minIconSize = 16; ///< An icon drawn smaller than this gets a preview when aimed.

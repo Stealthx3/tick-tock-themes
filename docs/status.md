@@ -487,3 +487,8 @@ Refinement (maintainer, 2026-12-05): "Make the chevrons equally spaced between t
 ## Walk values and a steadier second-theme test (2026-12-06, in review)
 
 Parent nodes now take the mode-node plate's values (read from the artbook generator): eight dots, the way taken in the accent. Notification call-button colours and the App actions glyph are not in the generator or plates: placeholders, listed in `docs/artbook-walk.md`. `second_theme` waits on state (the look exists and is settled, a toggle was counted, the control is active, what is drawn agrees with the engine), not on time: it passes alone and with six busy loops on the Dell.
+## Phase 7 (2026-12-06)
+
+- 7.1: settings pages audited and named for AT-SPI (PR 96, `docs/accessibility.md`). Hand check: Orca through each page.
+- 7.5/7.6: `docs/exit-check.md` (nothing fails); artbook-walk rows closed (nodes' size and tick dots, notification call-button colours and the App actions glyph still differ: they wait on values from the plates / the engine). Interface: `shape.clockShadow` {blur, offsetY} for the Timepiece (timepiece#101) to read from `ActiveTheme.theme.shape`.
+- 7.2: not a process of this repository.
