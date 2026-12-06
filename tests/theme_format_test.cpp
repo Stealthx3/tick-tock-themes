@@ -125,7 +125,7 @@ private Q_SLOTS:
         QCOMPARE(*t.colors.raised, *parseColor("#1d232e"));
         QCOMPARE(t.colors.hub, *parseColor("#151a23"));
         QCOMPARE(*t.colors.flash, *parseColor("#fff3dc"));
-        QCOMPARE(t.texture.opacity, 0.84);
+        QCOMPARE(t.texture.opacity, 0.93);
         QCOMPARE(*t.texture.backdropBlur, 20.0);
         QCOMPARE(t.shape.discOuter, 1.129);
         QCOMPARE(t.shape.sliceInset, 6.0);

@@ -477,3 +477,9 @@ Refinement (maintainer, 2026-12-05): "Make the chevrons equally spaced between t
 ## slicesContentHidden (2026-12-05, in review)
 
 `ThemedLook.slicesContentHidden` (bound from PieView, pie-engine#71): while true, the hub's icon and texts are hidden too (its disc and rim stay), and the slices' icons, labels, chevrons, spinners, badges, the preview pill and list-row text are hidden; the disc, slice borders, rim and ticks keep drawing. For the pie-to-search morph. Test `slicesContentCanBeHidden` (marks and chevron; the badge, pill and list text use the same flag).
+
+## Walk findings: hub date, Pies rows, glass (2026-12-05, in review)
+
+1. The hub's second line (the status pie's date) fits like the name: shrink, then two lines, then elide (`hubSub`; test `hubSecondLineFits`; render checked: "Saturday 5 December" shows in full at zoom 1).
+2. Pies KCM slice rows: the list column fills what the preview leaves and may shrink; the name elides first; the six icon buttons are compact with tooltips (not run in System Settings at 670 px; layout only).
+3. Ember's glass: `texture.opacity` 0.84 to 0.93, so a pie reads dark over a bright widget. This departs from the artbook's 0.84 (recorded in docs/theme-format.md); route to the artbook if the maintainer wants it fixed there. The backdrop blur (20) stays; KWin applies it where the blur effect is on.

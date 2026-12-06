@@ -62,7 +62,7 @@
   },
   "texture": {
     "material": "glass",
-    "opacity": 0.84,
+    "opacity": 0.93,
     "sheen": 0,
     "grain": 0,
     "backdropBlur": 20

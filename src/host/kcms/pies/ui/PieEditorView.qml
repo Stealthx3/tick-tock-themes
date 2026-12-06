@@ -66,6 +66,7 @@ ColumnLayout {
     }
 
     RowLayout {
+        Layout.fillWidth: true
         visible: view.editor.pies.length > 0
         spacing: Kirigami.Units.largeSpacing
 
@@ -86,12 +87,18 @@ ColumnLayout {
             }
         }
 
+        // The slice list takes what the preview leaves and may shrink to
+        // nothing: the name elides first, the buttons are never clipped.
         ColumnLayout {
             Layout.alignment: Qt.AlignTop
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
             Repeater {
                 model: view.editor.slices
                 delegate: RowLayout {
                     id: row
+                    Layout.fillWidth: true
+                    spacing: 0
                     required property var modelData
                     required property int index
                     readonly property int count: view.editor.slices.length
@@ -104,7 +111,10 @@ ColumnLayout {
                     }
                     QQC2.Label {
                         text: i18n("%1. %2", row.index + 1, row.name)
-                        Layout.minimumWidth: Kirigami.Units.gridUnit * 8
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.leftMargin: Kirigami.Units.smallSpacing
                     }
                     SliceButton {
                         icon.name: "go-up"
@@ -210,6 +220,8 @@ ColumnLayout {
 
     component SliceButton: QQC2.ToolButton {
         display: QQC2.AbstractButton.IconOnly
+        padding: Kirigami.Units.smallSpacing / 2
+        Layout.alignment: Qt.AlignRight
         QQC2.ToolTip.text: text
         QQC2.ToolTip.visible: hovered
     }
