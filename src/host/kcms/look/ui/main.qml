@@ -139,11 +139,13 @@ KCM.SimpleKCM {
             }
             LevelSlider {
                 Kirigami.FormData.label: i18n("Feedback volume:")
+                label: i18n("Feedback volume")
                 settings: root.themes
                 entry: "FeedbackVolume"
             }
             LevelSlider {
                 Kirigami.FormData.label: i18n("Ambiance volume:")
+                label: i18n("Ambiance volume")
                 settings: root.themes
                 entry: "AmbianceVolume"
             }
@@ -199,8 +201,10 @@ KCM.SimpleKCM {
     component LevelSlider: RowLayout {
         property var settings
         property string entry
+        property string label
         QQC2.Slider {
             id: slider
+            Accessible.name: parent.label
             from: 0
             to: 1
             stepSize: 0.05
