@@ -483,3 +483,9 @@ Refinement (maintainer, 2026-12-05): "Make the chevrons equally spaced between t
 1. The hub's second line (the status pie's date) fits like the name: shrink, then two lines, then elide (`hubSub`; test `hubSecondLineFits`; render checked: "Saturday 5 December" shows in full at zoom 1).
 2. Pies KCM slice rows: the list column fills what the preview leaves and may shrink; the name elides first; the six icon buttons are compact with tooltips (not run in System Settings at 670 px; layout only).
 3. Ember's glass: `texture.opacity` 0.84 to 0.93, so a pie reads dark over a bright widget. This departs from the artbook's 0.84 (recorded in docs/theme-format.md); route to the artbook if the maintainer wants it fixed there. The backdrop blur (20) stays; KWin applies it where the blur effect is on.
+
+## Phase 7 (2026-12-06)
+
+- 7.1: settings pages audited and named for AT-SPI (PR 96, `docs/accessibility.md`). Hand check: Orca through each page.
+- 7.5/7.6: `docs/exit-check.md` (nothing fails); artbook-walk rows closed (nodes' size and tick dots, notification call-button colours and the App actions glyph still differ: they wait on values from the plates / the engine). Interface: `shape.clockShadow` {blur, offsetY} for the Timepiece (timepiece#101) to read from `ActiveTheme.theme.shape`.
+- 7.2: not a process of this repository.

@@ -128,6 +128,9 @@ private Q_SLOTS:
         QCOMPARE(t.texture.opacity, 0.93);
         QCOMPARE(*t.texture.backdropBlur, 20.0);
         QCOMPARE(t.shape.discOuter, 1.129);
+        QVERIFY(t.shape.clockShadow);
+        QCOMPARE(t.shape.clockShadow->blur, 0.22);
+        QCOMPARE(t.shape.clockShadow->offsetY, 0.06);
         QCOMPARE(t.shape.sliceInset, 6.0);
         QCOMPARE(t.shape.sliceGap, 1.4);
         QCOMPARE(t.shape.edgeWidth, 1.5);
@@ -232,6 +235,7 @@ private Q_SLOTS:
             return emberWith([=](QJsonObject &o) { o.insert(QStringLiteral("shape"), set(o.value(QStringLiteral("shape")).toObject(), QLatin1String(key), v)); });
         };
         QVERIFY(!read(shape("discOuter", 3)).theme);
+        QVERIFY(!read(shape("clockShadow", QJsonObject{{QStringLiteral("blur"), 2}})).theme);
         QVERIFY(!read(shape("dimmedOpacity", 0)).theme);
         QVERIFY(!read(shape("flashBand", QJsonObject{{QStringLiteral("from"), 16}, {QStringLiteral("to"), 3}})).theme);
         const QJsonObject outline{{QStringLiteral("path"), QStringLiteral("M0 0 L 10 10 Z")}, {QStringLiteral("center"), 10}, {QStringLiteral("specimen"), 100}};
