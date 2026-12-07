@@ -813,7 +813,7 @@ private Q_SLOTS:
             QFile::setPermissions(to, QFile::ReadOwner | QFile::WriteOwner);
         }
         QQmlComponent component(&m_engine);
-        component.setData(("import org.ticktock.themes\nTheme { source: \"" + root + "\" }").toUtf8(), QUrl(QStringLiteral("file:///watch.qml")));
+        component.setData(QStringLiteral("import org.ticktock.themes\nTheme { source: \"%1\" }").arg(root).toUtf8(), QUrl(QStringLiteral("file:///watch.qml")));
         QScopedPointer<QObject> theme(component.create());
         QVERIFY(theme);
         QTRY_COMPARE(theme->property("status").toInt(), 1);
@@ -822,8 +822,8 @@ private Q_SLOTS:
         QVERIFY(json.open(QIODevice::ReadOnly));
         QByteArray text = json.readAll();
         json.close();
-        QVERIFY(text.contains(("\"name\": \"" + before + "\"").toUtf8()));
-        text.replace(("\"name\": \"" + before + "\"").toUtf8(), "\"name\": \"Petal, edited\"");
+        QVERIFY(text.contains(QStringLiteral("\"name\": \"%1\"").arg(before).toUtf8()));
+        text.replace(QStringLiteral("\"name\": \"%1\"").arg(before).toUtf8(), "\"name\": \"Petal, edited\"");
         QVERIFY(json.open(QIODevice::WriteOnly | QIODevice::Truncate));
         json.write(text);
         json.close();
