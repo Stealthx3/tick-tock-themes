@@ -292,6 +292,7 @@ PieView {
 - `FeedbackSounds` (`ThemedLook.sounds`) plays the feedback sounds and reports each one through `played()`, also when muted or built without Qt Multimedia.
 - `ThemeIcon` draws a freedesktop icon, tinting monochrome icons with a theme color; `TextureFill` paints a theme texture.
 - `Theme.ambiance` is `{url, volume}` for the Table to loop.
+- A theme loaded from a folder or installed reloads when its `theme.json` changes on disk (`loaded()` again), so an author sees an edit at once.
 
 ## Version history
 
