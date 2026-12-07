@@ -18,6 +18,14 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Fix pass: perceptual levels, no self-cut sounds (2026-12-07, in review)
+
+Audit 2026-12-06: TH-08, TH-13.
+
+- **Levels are perceptual (TH-08):** the product of the person's levels (feedback volume, the event's level, a host's `volume`) maps to amplitude on Qt's logarithmic scale, so half a slider is about -16 dB instead of -6 dB, and the lowest steps no longer jump to silence. The theme's own `volume` and the media duck stay gains. The Table's ambiance has the same linear curve (`ambiancelevel.cpp`): theirs.
+- **A sound no longer cuts itself off (TH-13):** two voices per event, so one played again while it still rings starts on the idle voice. The look plays one sound per change: opening a pie or a submenu, or going back, is not also heard as a tick for the slice aimed on the new level.
+- Tests: `renderer.second_theme` `theTickIsRateLimitedAndFollowsTheSettings` (the log mapping) and `aSubmenuSoundsOnce`.
+
 ## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
 
 Audit 2026-12-06, TH-02, TH-03 (the provider part), tick-tock-table T-01, tick-tock-notifications NT-05, context pies F-18.

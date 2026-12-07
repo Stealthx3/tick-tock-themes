@@ -7,6 +7,7 @@
 #include "themesettings.h"
 
 #include <QElapsedTimer>
+#include <cmath>
 #include <QtGlobal>
 
 #if TICKTOCK_THEMES_HAVE_MULTIMEDIA
@@ -14,6 +15,18 @@
 #include <QMediaDevices>
 #include <QSoundEffect>
 #endif
+
+namespace
+{
+/// A level as people hear it (a slider's 0..1) to the linear amplitude
+/// QSoundEffect takes: Qt's logarithmic scale (QtAudio::convertVolume), so
+/// half a slider is about -16 dB, not -6 dB (audit TH-08).
+qreal perceived(qreal level)
+{
+    level = qBound(0.0, level, 1.0);
+    return level > 0.99 ? 1.0 : -std::log(1 - level) / std::log(100.0);
+}
+} // namespace
 
 FeedbackSounds::FeedbackSounds(QObject *parent)
     : QObject(parent)
@@ -75,12 +88,27 @@ bool FeedbackSounds::play(const QString &event)
     const qreal own = m_settings->themeSounds() ? m_settings->feedbackVolume() * m_settings->soundLevels().value(event, 1.0).toReal() : 0.0;
     SoundGate *gate = SoundGate::instance();
     const qreal duck = m_gated && gate->mediaPlaying() ? SoundGate::DuckLevel : 1.0;
-    const qreal volume = own * qBound(0.0, m_volume, 1.0) * level * sound.value(QStringLiteral("volume")).toReal() * duck;
+    // The person's levels are perceptual; the theme's own volume and the duck
+    // are gains.
+    const qreal volume = perceived(own * qBound(0.0, m_volume, 1.0) * level) * sound.value(QStringLiteral("volume")).toReal() * duck;
     const bool silenced = isSilent();
     bool audible = false;
 #if TICKTOCK_THEMES_HAVE_MULTIMEDIA
     if (!silenced && volume > 0 && !m_noOutput && !m_failed.contains(from)) {
-        if (QSoundEffect *effect = m_effects.value(from)) {
+        // Two voices per event: a sound played again while it still rings
+        // starts on the idle one, instead of cutting itself off mid-wave
+        // (audit TH-13: Petal's 220 ms pluck on every fast aim crossing).
+        const QList<QSoundEffect *> voices = m_effects.values(from);
+        QSoundEffect *effect = nullptr;
+        for (QSoundEffect *v : voices) {
+            if (!v->isPlaying()) {
+                effect = v;
+                break;
+            }
+        }
+        if (!effect && !voices.isEmpty())
+            effect = voices.at(m_nextVoice++ % voices.size());
+        if (effect) {
             effect->setVolume(float(volume));
             effect->play();
             audible = effect->status() != QSoundEffect::Error;
@@ -103,14 +131,16 @@ void FeedbackSounds::reload()
     // Preloaded, so play() starts at once.
     const QVariantMap sounds = m_theme->sounds();
     for (auto it = sounds.begin(); it != sounds.end(); ++it) {
-        auto *effect = new QSoundEffect(this);
         const QString event = it.key();
-        connect(effect, &QSoundEffect::statusChanged, this, [this, effect, event] {
-            if (effect->status() == QSoundEffect::Error)
-                m_failed.insert(event);
-        });
-        effect->setSource(QUrl(it.value().toMap().value(QStringLiteral("url")).toString()));
-        m_effects.insert(event, effect);
+        for (int voice = 0; voice < Voices; ++voice) {
+            auto *effect = new QSoundEffect(this);
+            connect(effect, &QSoundEffect::statusChanged, this, [this, effect, event] {
+                if (effect->status() == QSoundEffect::Error)
+                    m_failed.insert(event);
+            });
+            effect->setSource(QUrl(it.value().toMap().value(QStringLiteral("url")).toString()));
+            m_effects.insert(event, effect);
+        }
     }
 #endif
 }

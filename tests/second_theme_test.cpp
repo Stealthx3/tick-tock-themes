@@ -795,6 +795,38 @@ private Q_SLOTS:
         QCOMPARE(apps->property("resolvedName").toString(), QStringLiteral("tt-apps"));
     }
 
+    // Entering a submenu from the keyboard is heard once, as the submenu,
+    // not also as a tick for the slice aimed in it (audit TH-13).
+    void aSubmenuSoundsOnce()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        // Step to Apps (index 0, a submenu) and open it from the keyboard.
+        for (int i = 0; i < 8 && pie->property("aimedIndex").toInt() != 0; ++i) {
+            QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+            QTest::qWait(40);
+        }
+        QCOMPARE(pie->property("aimedIndex").toInt(), 0);
+        QTest::qWait(200); // past every gap
+        const int before = root->property("played").toStringList().size();
+        QMetaObject::invokeMethod(pie, "select");
+        QTest::qWait(100);
+        QCOMPARE(pie->property("levels").toList().size(), 2);
+        const QStringList heard = root->property("played").toStringList().mid(before);
+        QVERIFY2(heard.size() == 1 && heard.first().startsWith(QLatin1String("submenu ")), qPrintable(heard.join(QStringLiteral(", "))));
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // The tick: at most one per interval, and under the person's [Sound].
     void theTickIsRateLimitedAndFollowsTheSettings()
     {
@@ -830,7 +862,9 @@ private Q_SLOTS:
         QVERIFY(sounded("[Sound]\n", &full));
         QVERIFY(full > 0);
         QVERIFY(sounded("[Sound]\nFeedbackVolume=1\nTickLevel=0.5\n", &half));
-        QVERIFY(std::fabs(half - full / 2) < 1e-6);
+        // Levels are perceptual (audit TH-08): half a slider is Qt's
+        // logarithmic 0.5, about -16 dB, not half the amplitude.
+        QVERIFY2(std::fabs(half - full * std::log(2.0) / std::log(100.0)) < 1e-6, qPrintable(QStringLiteral("%1 of %2").arg(half).arg(full)));
         QVERIFY(sounded("[Sound]\nThemeSounds=none\n", &none));
         QCOMPARE(none, 0.0);
     }
