@@ -65,4 +65,11 @@ QtObject {
     /// Not a SystemPalette color: a raised surface over the surface, such as
     /// the Timepiece's core pill (the theme's `raised` token, solid).
     readonly property color raised: solid(colors.raised)
+
+    /// Not a SystemPalette color: a hairline (the theme's `surfaceEdge`, with
+    /// its alpha) and the width a theme draws its edges at (`shape.edgeWidth`,
+    /// logical pixels), for components that drew 1 px of text at 14 % of their
+    /// own (audit TH-24: the Timepiece's band edges).
+    readonly property color hairline: colors.surfaceEdge
+    readonly property real edgeWidth: ActiveTheme.theme.shape.edgeWidth ?? 1
 }
