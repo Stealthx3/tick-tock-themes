@@ -365,6 +365,10 @@ void Theme::load()
         return QColor::fromRgbF(float(mix(top.redF(), below.redF())), float(mix(top.greenF(), below.greenF())), float(mix(top.blueF(), below.blueF())), float(a));
     };
     const QColor none(Qt::transparent);
+    auto withAlpha = [](QColor color, qreal alpha) {
+        color.setAlphaF(float(alpha));
+        return color;
+    };
     auto orElse = [](const std::optional<Color> &v, const QColor &fallback) { return v ? toQColor(*v) : fallback; };
     QVariantList fills;
     for (const Color &f : c.fills)
@@ -398,10 +402,19 @@ void Theme::load()
                 {QStringLiteral("hubEdge"), orElse(c.hubEdge, toQColor(c.surfaceEdge))},
                 {QStringLiteral("tickMinor"), orElse(c.tickMinor, toQColor(c.tick))},
                 {QStringLiteral("flash"), orElse(c.flash, toQColor(c.accent))},
-                {QStringLiteral("danger"), orElse(c.danger, none)},
+                // A missing danger is Ember's, never an empty color (controls CT-30).
+                {QStringLiteral("danger"), orElse(c.danger, QColor::fromRgba(0x1aff5a5a))},
                 {QStringLiteral("dangerLabel"), orElse(c.dangerLabel, toQColor(c.label))},
                 {QStringLiteral("shadow"), orElse(c.shadow, none)},
                 {QStringLiteral("raised"), orElse(c.raised, over(orElse(c.fill, none), toQColor(c.surface)))},
+                {QStringLiteral("accentFill"), orElse(c.accentFill, toQColor(c.accent))},
+                {QStringLiteral("attention"), orElse(c.attention, toQColor(c.accent))},
+                {QStringLiteral("callAnswer"), orElse(c.callAnswer, QColor(0x2f, 0x7d, 0x57))},
+                {QStringLiteral("callDecline"), orElse(c.callDecline, QColor(0x8c, 0x2f, 0x2f))},
+                {QStringLiteral("callLabel"), orElse(c.callLabel, QColor(Qt::white))},
+                {QStringLiteral("peekDisc"), orElse(c.peekDisc, withAlpha(toQColor(c.surface), 0.9))},
+                {QStringLiteral("peekRim"), orElse(c.peekRim, withAlpha(toQColor(c.label), 0.22))},
+                {QStringLiteral("peekGlyph"), orElse(c.peekGlyph, toQColor(c.label))},
                 {QStringLiteral("fills"), fills}};
     m_texture = {{QStringLiteral("material"), QString::fromLatin1(materialName(t.texture.material))},
                  {QStringLiteral("opacity"), t.texture.opacity},

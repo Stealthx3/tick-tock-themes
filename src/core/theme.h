@@ -156,12 +156,22 @@ struct Colors {
     std::optional<Color> hubEdge; ///< The hub's outline [surfaceEdge].
     std::optional<Color> tickMinor; ///< The ticks between boundaries [tick].
     std::optional<Color> flash; ///< The chosen slice's select flash [accent].
-    std::optional<Color> danger; ///< A destructive (pull) slice's fill [none].
+    std::optional<Color> danger; ///< A destructive (pull) slice's fill [Ember's, #ff5a5a1a].
     std::optional<Color> dangerLabel; ///< Its icon and label [label].
     std::optional<Color> shadow; ///< The shadow under the disc [none].
     /// A raised surface over the surface, such as the Timepiece's core pill
     /// [fill laid over surface]. Read from version 2 documents on.
     std::optional<Color> raised;
+    // Version 2 tokens for the shell's components (audit 2026-12-06: controls
+    // CT-30, notifications NT-21, Timepiece TP-24), each optional.
+    std::optional<Color> accentFill; ///< A lit control's fill: a bead pill, a recall control that is on, the aim hand [accent].
+    std::optional<Color> attention; ///< Needs attention: the peek dot, a lit outline (rule 4.12) [accent].
+    std::optional<Color> callAnswer; ///< A call's Answer button [Ember's, #2f7d57].
+    std::optional<Color> callDecline; ///< A call's Decline button [Ember's, #8c2f2f].
+    std::optional<Color> callLabel; ///< The mark on those buttons [#ffffff].
+    std::optional<Color> peekDisc; ///< A tray peek's glass disc [surface at 90 %].
+    std::optional<Color> peekRim; ///< Its rim [label at 22 %].
+    std::optional<Color> peekGlyph; ///< A letter drawn on it when there is no icon [label].
     std::vector<Color> fills; ///< One fill per slice, by slice index, repeating (Petal) [surface].
 };
 
