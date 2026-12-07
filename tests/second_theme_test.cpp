@@ -948,8 +948,10 @@ private Q_SLOTS:
         });
         auto colorsOf = [this](const QString &name) {
             QQmlComponent component(&m_engine);
-            component.setData(("import QtQuick\nimport org.ticktock.themes\nWindow { width: 48; height: 48; visible: true; color: 'black'\n"
-                               "ThemeIcon { anchors.fill: parent; name: '" + name + "'; color: '#ff0000' } }").toUtf8(),
+            component.setData(QStringLiteral("import QtQuick\nimport org.ticktock.themes\nWindow { width: 48; height: 48; visible: true; color: 'black'\n"
+                                             "ThemeIcon { anchors.fill: parent; name: '%1'; color: '#ff0000' } }")
+                                  .arg(name)
+                                  .toUtf8(),
                               QUrl(QStringLiteral("file:///icon.qml")));
             QScopedPointer<QObject> o(component.create());
             auto *w = qobject_cast<QQuickWindow *>(o.data());
