@@ -829,7 +829,7 @@ private Q_SLOTS:
         rustle.close();
         auto load = [this](const QString &source) {
             QQmlComponent component(&m_engine);
-            component.setData(("import org.ticktock.themes\nTheme { source: \"" + source + "\" }").toUtf8(), QUrl(QStringLiteral("file:///wav.qml")));
+            component.setData(QStringLiteral("import org.ticktock.themes\nTheme { source: \"%1\" }").arg(source).toUtf8(), QUrl(QStringLiteral("file:///wav.qml")));
             return component.create();
         };
         QScopedPointer<QObject> good(load(QStringLiteral(PETAL_DIR)));
