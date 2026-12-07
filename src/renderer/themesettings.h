@@ -30,10 +30,12 @@ class ThemeSettings : public QObject
     Q_PROPERTY(QString source READ source NOTIFY changed)
     /// The Tick-Tock theme to load; empty is Ember.
     Q_PROPERTY(QString name READ name NOTIFY changed)
-    /// [Sound]: false when ThemeSounds is "none"; the All sounds master; and
-    /// the levels set per event (event key to 0..1).
+    /// [Sound]: false when ThemeSounds is "none" (the one switch for all
+    /// sound); Feedback volume; Ambiance volume (the Table's bed, 0..1,
+    /// default 1); and the levels set per event (event key to 0..1).
     Q_PROPERTY(bool themeSounds READ themeSounds NOTIFY soundChanged)
     Q_PROPERTY(qreal feedbackVolume READ feedbackVolume NOTIFY soundChanged)
+    Q_PROPERTY(qreal ambianceVolume READ ambianceVolume NOTIFY soundChanged)
     Q_PROPERTY(QVariantMap soundLevels READ soundLevels NOTIFY soundChanged)
 
 public:
@@ -44,6 +46,7 @@ public:
     QString name() const;
     bool themeSounds() const;
     qreal feedbackVolume() const;
+    qreal ambianceVolume() const;
     QVariantMap soundLevels() const;
 
     /// Reads the settings again (also done on every change it watches).
