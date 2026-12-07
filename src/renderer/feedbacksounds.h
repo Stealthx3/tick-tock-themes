@@ -7,12 +7,18 @@
 // Multimedia in the build it stays silent, and in every build it reports each
 // sound it plays or would play through played(), which looks use for the
 // sound's visual partner and tests use to check what sounded.
+//
+// Rule 1.18's quiet times come from SoundGate, the process's one gate: silent
+// behind a fullscreen app and in Do not disturb, ducked under playing media.
+// `muted` stays as the host's own override on top.
 
 #pragma once
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QUrl>
 #include <QVariantMap>
 #include <qqmlregistration.h>
@@ -28,14 +34,19 @@ class FeedbackSounds : public QObject
     QML_ELEMENT
 
     Q_PROPERTY(Theme *theme READ theme WRITE setTheme NOTIFY themeChanged)
-    /// The person's feedback volume with the All sounds master applied, 0 to 1.
-    /// PLACEHOLDER default 1: the levels are guesses (shell settings list, "Sound").
+    /// A volume of the host's own on top of the person's [Sound] settings
+    /// (which FeedbackSounds applies itself), 0 to 1. Default 1.
     Q_PROPERTY(qreal volume READ volume WRITE setVolume NOTIFY volumeChanged)
     /// Per-event levels (event key to 0..1) that override nothing but their event.
     Q_PROPERTY(QVariantMap levels READ levels WRITE setLevels NOTIFY levelsChanged)
     /// Set by the host: behind fullscreen apps, in Do not disturb, or ducked
     /// under media (rule 1.18). Muted sounds are still reported by played().
     Q_PROPERTY(bool muted READ isMuted WRITE setMuted NOTIFY mutedChanged)
+    /// Follows SoundGate (default true). A host that applies rule 1.18 itself,
+    /// or plays a sound that must break through (a call), sets it false.
+    Q_PROPERTY(bool gated READ isGated WRITE setGated NOTIFY gatedChanged)
+    /// True while it plays nothing: muted, or gated and the gate is silent.
+    Q_PROPERTY(bool silent READ isSilent NOTIFY silentChanged)
     /// Whether this build can play audio at all (Qt Multimedia found).
     Q_PROPERTY(bool audioAvailable READ audioAvailable CONSTANT)
 
@@ -44,7 +55,10 @@ public:
     ~FeedbackSounds() override;
 
     /// Plays the theme's sound for `event` ("open", "aim", "select", ...).
-    /// Returns false when the theme has none for it (the event stays silent).
+    /// Returns false when the theme has none for it (the event stays silent),
+    /// or when the same event played less than EventGapMs ago: a burst (five
+    /// notifications in one step) sounds once, and a sound never restarts
+    /// itself mid-attack.
     /// The person's [Sound] settings apply on top of volume and levels:
     /// ThemeSounds none silences, FeedbackVolume and <Event>Level scale.
     Q_INVOKABLE bool play(const QString &event);
@@ -55,6 +69,8 @@ public:
     /// when the theme has none. Returns at once.
     Q_INVOKABLE bool tick();
     static constexpr int TickIntervalMs = 28;
+    /// The shortest gap between two plays of one event (other than "tick").
+    static constexpr int EventGapMs = 150;
 
     Theme *theme() const;
     void setTheme(Theme *theme);
@@ -64,6 +80,9 @@ public:
     void setLevels(const QVariantMap &levels);
     bool isMuted() const;
     void setMuted(bool muted);
+    bool isSilent() const;
+    bool isGated() const;
+    void setGated(bool gated);
     static bool audioAvailable();
 
 Q_SIGNALS:
@@ -71,8 +90,11 @@ Q_SIGNALS:
     void volumeChanged();
     void levelsChanged();
     void mutedChanged();
-    /// A sound for `event` was played (or would have been, when muted or with
-    /// no audio): its file and the volume it got.
+    void gatedChanged();
+    void silentChanged();
+    /// A sound for `event` was played (or would have been, when muted, gated
+    /// silent or with no audio output): its file and the volume it got (ducked
+    /// under media, when gated).
     void played(const QString &event, const QUrl &url, qreal volume, bool audible);
 
 private:
@@ -83,5 +105,14 @@ private:
     qreal m_volume = 1;
     QVariantMap m_levels;
     bool m_muted = false;
+    bool m_gated = true;
+    bool m_silent = false;
+    void updateSilent();
     QHash<QString, QSoundEffect *> m_effects;
+    QHash<QString, QElapsedTimer> m_lastPlayed;
+    /// Events whose effect failed on this output (no device, or a format it
+    /// refuses): not tried again until the outputs change, so a machine with
+    /// no sound card logs one warning, not one per aim.
+    QSet<QString> m_failed;
+    bool m_noOutput = false;
 };

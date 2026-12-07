@@ -43,6 +43,27 @@ if(TICKTOCK_BUILD_RENDERER)
     add_dependencies(tick-tock-themes.renderer.second_theme TickTockThemesQml TickTockPieEngineQml)
 endif()
 
+# FeedbackSounds and its gate (rule 1.18), and the Ambiance volume setting. On
+# a private session bus when dbus-run-session is there (the gate's D-Bus part
+# is skipped without a bus).
+if(TICKTOCK_BUILD_RENDERER)
+    find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS DBus Gui Qml)
+    add_executable(feedback_sounds_test feedback_sounds_test.cpp)
+    target_link_libraries(feedback_sounds_test PRIVATE Qt6::DBus Qt6::Gui Qt6::Qml Qt6::Test)
+    find_package(KF6Config ${KF_MIN_VERSION} QUIET)
+    target_compile_definitions(feedback_sounds_test PRIVATE
+        QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
+        HAVE_KCONFIG=$<BOOL:${KF6Config_FOUND}>)
+    find_program(DBUS_RUN_SESSION dbus-run-session)
+    if(DBUS_RUN_SESSION)
+        add_test(NAME tick-tock-themes.renderer.feedback_sounds COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:feedback_sounds_test>)
+    else()
+        add_test(NAME tick-tock-themes.renderer.feedback_sounds COMMAND feedback_sounds_test)
+    endif()
+    set_tests_properties(tick-tock-themes.renderer.feedback_sounds PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+    add_dependencies(feedback_sounds_test TickTockThemesQml)
+endif()
+
 # Ember as a KDE color scheme: KColorScheme, the reader every KDE app and the
 # Plasma style use, reads the generated file. Where KDE Frameworks' color
 # scheme library is installed (not in the Plasma-free build).

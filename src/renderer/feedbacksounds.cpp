@@ -3,12 +3,15 @@
 
 #include "feedbacksounds.h"
 
+#include "soundgate.h"
 #include "themesettings.h"
 
 #include <QElapsedTimer>
 #include <QtGlobal>
 
 #if TICKTOCK_THEMES_HAVE_MULTIMEDIA
+#include <QAudioDevice>
+#include <QMediaDevices>
 #include <QSoundEffect>
 #endif
 
@@ -16,6 +19,21 @@ FeedbackSounds::FeedbackSounds(QObject *parent)
     : QObject(parent)
     , m_settings(new ThemeSettings(this))
 {
+    connect(SoundGate::instance(), &SoundGate::changed, this, &FeedbackSounds::updateSilent);
+    connect(this, &FeedbackSounds::mutedChanged, this, &FeedbackSounds::updateSilent);
+    connect(this, &FeedbackSounds::gatedChanged, this, &FeedbackSounds::updateSilent);
+    updateSilent();
+#if TICKTOCK_THEMES_HAVE_MULTIMEDIA
+    // With no output at all, nothing is tried (and nothing logged) until one
+    // appears; a change of outputs also clears the events that failed.
+    auto *devices = new QMediaDevices(this);
+    m_noOutput = QMediaDevices::defaultAudioOutput().isNull();
+    connect(devices, &QMediaDevices::audioOutputsChanged, this, [this] {
+        m_noOutput = QMediaDevices::defaultAudioOutput().isNull();
+        m_failed.clear();
+        reload();
+    });
+#endif
 }
 
 bool FeedbackSounds::tick()
@@ -45,20 +63,31 @@ bool FeedbackSounds::play(const QString &event)
         if (last.isValid() && last.elapsed() < TickIntervalMs)
             return false;
         last.start();
+    } else {
+        // A burst of one event sounds once (tick-tock-notifications NT-05).
+        QElapsedTimer &last = m_lastPlayed[event];
+        if (last.isValid() && last.elapsed() < EventGapMs)
+            return false;
+        last.start();
     }
     const QUrl url(sound.value(QStringLiteral("url")).toString());
     const qreal level = m_levels.contains(event) ? qBound(0.0, m_levels.value(event).toReal(), 1.0) : 1.0;
     const qreal own = m_settings->themeSounds() ? m_settings->feedbackVolume() * m_settings->soundLevels().value(event, 1.0).toReal() : 0.0;
-    const qreal volume = own * qBound(0.0, m_volume, 1.0) * level * sound.value(QStringLiteral("volume")).toReal();
+    SoundGate *gate = SoundGate::instance();
+    const qreal duck = m_gated && gate->mediaPlaying() ? SoundGate::DuckLevel : 1.0;
+    const qreal volume = own * qBound(0.0, m_volume, 1.0) * level * sound.value(QStringLiteral("volume")).toReal() * duck;
+    const bool silenced = isSilent();
     bool audible = false;
 #if TICKTOCK_THEMES_HAVE_MULTIMEDIA
-    if (!m_muted && volume > 0) {
+    if (!silenced && volume > 0 && !m_noOutput && !m_failed.contains(from)) {
         if (QSoundEffect *effect = m_effects.value(from)) {
             effect->setVolume(float(volume));
             effect->play();
-            audible = true;
+            audible = effect->status() != QSoundEffect::Error;
         }
     }
+#else
+    Q_UNUSED(silenced)
 #endif
     Q_EMIT played(event, url, volume, audible);
     return true;
@@ -75,8 +104,13 @@ void FeedbackSounds::reload()
     const QVariantMap sounds = m_theme->sounds();
     for (auto it = sounds.begin(); it != sounds.end(); ++it) {
         auto *effect = new QSoundEffect(this);
+        const QString event = it.key();
+        connect(effect, &QSoundEffect::statusChanged, this, [this, effect, event] {
+            if (effect->status() == QSoundEffect::Error)
+                m_failed.insert(event);
+        });
         effect->setSource(QUrl(it.value().toMap().value(QStringLiteral("url")).toString()));
-        m_effects.insert(it.key(), effect);
+        m_effects.insert(event, effect);
     }
 #endif
 }
@@ -130,5 +164,28 @@ void FeedbackSounds::setMuted(bool muted)
     if (muted != m_muted) {
         m_muted = muted;
         Q_EMIT mutedChanged();
+    }
+}
+bool FeedbackSounds::isSilent() const
+{
+    return m_muted || (m_gated && SoundGate::instance()->silent());
+}
+void FeedbackSounds::updateSilent()
+{
+    const bool silent = isSilent();
+    if (silent != m_silent) {
+        m_silent = silent;
+        Q_EMIT silentChanged();
+    }
+}
+bool FeedbackSounds::isGated() const
+{
+    return m_gated;
+}
+void FeedbackSounds::setGated(bool gated)
+{
+    if (gated != m_gated) {
+        m_gated = gated;
+        Q_EMIT gatedChanged();
     }
 }
