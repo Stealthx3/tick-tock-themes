@@ -34,14 +34,28 @@ Item {
     // level's at rest, as the hub reads.
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Pie menu")
-    readonly property string spokenAim: {
+    //
+    // Announced once per aim: when what is aimed changes (the level, the
+    // slice, Back or the hub). A live line that changes under it ("56%",
+    // "57%") is only described, so a screen reader is not cut off every
+    // second (tick-tock-pie-engine's rule, audit PE-08).
+    Accessible.description: controller.open ? (controller.hubAccessibleDescription || controller.hubDescription || "") : ""
+    readonly property string aimKey: {
         const c = controller;
-        if (!c.open)
-            return "";
-        const name = c.backAimed ? qsTr("Back to %1").arg(c.hubLabel) : c.hubLabel;
-        return c.hubAccessibleDescription ? name + ", " + c.hubAccessibleDescription : name;
+        return c.open ? [c.levels.length, c.aimedIndex, c.backAimed, c.hubAimed === true, c.hubLabel].join("|") : "";
     }
-    onSpokenAimChanged: if (spokenAim !== "") Accessible.announce(spokenAim)
+    /// The text of every announcement (for tests).
+    signal announced(string text)
+    onAimKeyChanged: {
+        const c = controller;
+        if (aimKey === "")
+            return;
+        const name = c.backAimed ? qsTr("Back to %1").arg(c.hubLabel) : c.hubLabel;
+        const spoken = c.hubAccessibleDescription || c.hubDescription || "";
+        const text = spoken ? name + ", " + spoken : name;
+        Accessible.announce(text);
+        announced(text);
+    }
 
     required property PieController controller
     /// The All effects speed from PieView (its effectiveMotionScale): 1
@@ -583,7 +597,9 @@ Item {
                     anchors.centerIn: parent
                     width: parent.width * 0.5
                     height: width
-                    name: level.lv ? (level.lv.icon || (level.levelIndex === 0 ? "tt-home" : "")) : ""
+                    // The house only for the home pie; any other parent shows
+                    // its own icon, else its letter (live walk LW-09).
+                    name: level.lv ? (level.lv.icon || (level.levelIndex === 0 && look.controller.home === true ? "tt-home" : "")) : ""
                     color: look.colors.hubLabel
                 }
                 Text {
@@ -595,9 +611,13 @@ Item {
                     font.pixelSize: Math.max(9, parent.width * 0.25)
                 }
                 Text {
+                    objectName: "nodeName-" + level.levelIndex
                     anchors.top: parent.bottom
                     anchors.topMargin: parent.width * 0.12
                     anchors.horizontalCenter: parent.horizontalCenter
+                    // A hollow ring's content (a launcher, a thumbnail) carries
+                    // its own name: no second one over it (live walk LW-49).
+                    visible: !(level.lv && level.lv.hollow === true)
                     text: level.lv ? (level.lv.label ?? "") : ""
                     color: look.colors.label
                     font.pixelSize: Math.max(9, parent.width * 0.225)
@@ -1737,7 +1757,10 @@ Item {
                                     return { size: size, lines: 2 };
                             }
                         }
-                        return { size: least, lines: 2 };
+                        // A long line (a pull's "Release early to …") takes a
+                        // third line rather than elide at 1x (controls, via
+                        // the pie engine).
+                        return { size: least, lines: 3 };
                     }
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter

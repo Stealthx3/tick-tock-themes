@@ -26,6 +26,15 @@ Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Pet
 - **No clicks (TH-07, NT-25):** every sound that is not a loop starts on 0 and ends in a 10 ms raised-cosine fade. The select chime and the two-note notification chime ring out (1.6 s and 1.9 s) instead of stopping at -43 dBFS. Every Ember sound keeps its loudness target.
 - **Petal at Ember's targets (TH-10):** open -28, aim -30, ambiance -42 integrated (the breeze was -13.7), with `loudness` records and no `volume`s. Petal gains `notificationArrive`, two muted plucks (PLACEHOLDER: the artbook gives Petal no notification sound).
 - Test: `core.theme_assets` reads every file a shipped theme names: PCM 16-bit mono 48 kHz, no DC, peak at most -1 dBFS, at most 2 % of the power below 30 Hz, a clean start and tail for non-loops, the loudness record within 0.5 LU, and for the ambiance at least 30 % above 150 Hz.
+## Fix pass: look items routed by the pie engine (2026-12-07, in review)
+
+- **One announcement per aim (PE-08's rule):** the look announces when what is aimed changes (the level, the slice, Back or the hub), not when a live line under it changes ("56%", "57%"): that is the pane's `Accessible.description`. `announced(text)` reports each one, for tests.
+- **The house only on the home pie (LW-09):** a parent node shows its level's icon, else its letter; the house only when `controller.home`.
+- **No node name over a hollow ring's content (LW-49):** the content (a launcher, a thumbnail) carries its own.
+- **The hub's second line takes a third line** rather than elide at 1x (the pull's "Release early to …", from controls through the pie engine).
+- Tests: `renderer.second_theme` `anAimIsAnnouncedOnce`, `theHouseIsOnlyHome`. LW-49 has no test yet (a hollow root in a node chain).
+- Still to do: the engine's `nodeLabel*` (tick-tock-pie-engine#87, open).
+
 ## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
 
 Audit 2026-12-06, TH-02, TH-03 (the provider part), tick-tock-table T-01, tick-tock-notifications NT-05, context pies F-18.

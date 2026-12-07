@@ -795,6 +795,87 @@ private Q_SLOTS:
         QCOMPARE(apps->property("resolvedName").toString(), QStringLiteral("tt-apps"));
     }
 
+    // What is aimed is announced once; a live line changing under it is only
+    // described (the pie engine's rule, audit PE-08). A long line takes a
+    // third line in the hub rather than elide at 1x (the pull's line).
+    void anAimIsAnnouncedOnce()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        QSignalSpy announced(look, SIGNAL(announced(QString)));
+        // Windows (index 1): a plain item.
+        for (int i = 0; i < 8 && pie->property("aimedIndex").toInt() != 1; ++i)
+            QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+        QCOMPARE(pie->property("aimedIndex").toInt(), 1);
+        QTRY_VERIFY(!announced.isEmpty());
+        const int afterAim = announced.size();
+        bool set = false;
+        const QStringList path{QStringLiteral("windows")};
+        for (const char *value : {"56%", "57%"}) {
+            QMetaObject::invokeMethod(pie, "setDescription", Q_RETURN_ARG(bool, set), Q_ARG(QStringList, path),
+                                      Q_ARG(QString, QString::fromLatin1(value)), Q_ARG(QVariant, QVariant()));
+            QVERIFY(set);
+            QTest::qWait(20);
+        }
+        QCOMPARE(announced.size(), afterAim); // described, not announced again
+        QCOMPARE(QQmlProperty::read(look, QStringLiteral("Accessible.description"), qmlContext(look)).toString(), QStringLiteral("57%"));
+
+        const QString longLine = QStringLiteral("Release early to cancel, or pull on to the notch to close every window of this app");
+        QMetaObject::invokeMethod(pie, "setDescription", Q_RETURN_ARG(bool, set), Q_ARG(QStringList, path),
+                                  Q_ARG(QString, longLine), Q_ARG(QVariant, QVariant()));
+        auto *sub = findItem(look, QStringLiteral("hubSub"));
+        QVERIFY(sub);
+        QTRY_COMPARE(sub->property("text").toString(), longLine);
+        QVERIFY2(!sub->property("truncated").toBool(), "the hub's second line elided");
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A parent node shows the house only for the home pie; any other parent
+    // shows its own icon or letter (live walk LW-09).
+    void theHouseIsOnlyHome()
+    {
+        for (const bool home : {false, true}) {
+            QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+            QVERIFY(root);
+            auto *window = qobject_cast<QQuickWindow *>(root.data());
+            QVERIFY(QTest::qWaitForWindowExposed(window));
+            QObject *pie = root->property("controller").value<QObject *>();
+            QVariant ok;
+            QVERIFY(QMetaObject::invokeMethod(root.data(), home ? "summonHover" : "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()),
+                                              Q_ARG(QVariant, Center.y())));
+            QCOMPARE(pie->property("home").toBool(), home);
+            auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+            waitUntilSettled(look);
+            if (QTest::currentTestFailed())
+                return;
+            for (int i = 0; i < 8 && pie->property("aimedIndex").toInt() != 0; ++i)
+                QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+            QMetaObject::invokeMethod(pie, "select"); // Apps: a submenu
+            QTRY_COMPARE(pie->property("levels").toList().size(), 2);
+            auto *node = findItem(look, QStringLiteral("node-0"));
+            QVERIFY(node);
+            QString icon;
+            for (QQuickItem *child : node->childItems()) {
+                if (child->inherits("ThemeIcon"))
+                    icon = child->property("name").toString();
+            }
+            if (home)
+                QCOMPARE(icon, QStringLiteral("tt-home"));
+            else
+                QVERIFY2(icon != QLatin1String("tt-home"), qPrintable(icon));
+            QMetaObject::invokeMethod(pie, "dismiss");
+        }
+    }
+
     // The tick: at most one per interval, and under the person's [Sound].
     void theTickIsRateLimitedAndFollowsTheSettings()
     {
