@@ -22,6 +22,14 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 
 Audit 2026-12-06: TH-21. A theme loaded from a folder or installed in `~/.local/share/tick-tock/themes` reloads when its `theme.json` changes on disk (150 ms after the last change, so an editor's write-and-rename is one reload). Themes compiled in are not watched. Test: `renderer.second_theme` `aFolderThemeFollowsItsFile`.
 
+## Fix pass: the sounds themselves (2026-12-07, in review)
+
+Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Petal's missing `notificationArrive`; the Table's note on Petal's breeze at -13.7 LUFS.
+
+- **Ember's room tone, re-voiced (TH-01):** the first take had 93 % of its power below 150 Hz and was silent on laptop speakers. Now a brown-noise floor high-passed at 45 Hz, a band of noise at 150 to 600 Hz and a soft hum at 110, 165 and 220 Hz: about 50 % of the power above 150 Hz, about 1 % below 30 Hz, still -42 LUFS integrated. Its loop crossfade is equal-power (TH-11); the hum loops by itself. To listen to on the Dell's speakers (the checklist's listening item).
+- **No clicks (TH-07, NT-25):** every sound that is not a loop starts on 0 and ends in a 10 ms raised-cosine fade. The select chime and the two-note notification chime ring out (1.6 s and 1.9 s) instead of stopping at -43 dBFS. Every Ember sound keeps its loudness target.
+- **Petal at Ember's targets (TH-10):** open -28, aim -30, ambiance -42 integrated (the breeze was -13.7), with `loudness` records and no `volume`s. Petal gains `notificationArrive`, two muted plucks (PLACEHOLDER: the artbook gives Petal no notification sound).
+- Test: `core.theme_assets` reads every file a shipped theme names: PCM 16-bit mono 48 kHz, no DC, peak at most -1 dBFS, at most 2 % of the power below 30 Hz, a clean start and tail for non-loops, the loudness record within 0.5 LU, and for the ambiance at least 30 % above 150 Hz.
 ## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
 
 Audit 2026-12-06, TH-02, TH-03 (the provider part), tick-tock-table T-01, tick-tock-notifications NT-05, context pies F-18.
