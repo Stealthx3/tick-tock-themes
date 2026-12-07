@@ -18,6 +18,10 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <functional>
+#include <QSet>
+#include <QQmlProperty>
+#include <QQmlContext>
 #include "accessible_audit.h"
 
 class SettingsModuleTest : public QObject
@@ -141,6 +145,29 @@ private Q_SLOTS:
     {
         QQuickItem *page = m_module->mainUi();
         QVERIFY2(page, qPrintable(m_module->errorString()));
+        // With a level for each sound shown, so the audit sees those rows
+        // too (audit TH-14: all eleven sliders were unnamed, and hidden here).
+        QQuickItem *showLevels = nullptr;
+        std::function<void(QQuickItem *)> find = [&](QQuickItem *item) {
+            if (item->property("text").toString() == QLatin1String("Show a level for each sound"))
+                showLevels = item;
+            for (QQuickItem *child : item->childItems())
+                find(child);
+        };
+        find(page);
+        QVERIFY(showLevels);
+        showLevels->setProperty("checked", true);
+        QStringList sliderNames;
+        std::function<void(QQuickItem *)> sliders = [&](QQuickItem *item) {
+            if (item->inherits("QQuickSlider"))
+                sliderNames << QQmlProperty::read(item, QStringLiteral("Accessible.name"), qmlContext(item)).toString();
+            for (QQuickItem *child : item->childItems())
+                sliders(child);
+        };
+        sliders(page);
+        QVERIFY2(sliderNames.size() >= 13, qPrintable(sliderNames.join(QLatin1Char('|'))));
+        QVERIFY2(!sliderNames.contains(QString()), qPrintable(sliderNames.join(QLatin1Char('|'))));
+        QCOMPARE(QSet<QString>(sliderNames.begin(), sliderNames.end()).size(), sliderNames.size());
         if (AccessibleAudit::applies()) {
             int seen = 0;
             const QStringList unnamed = AccessibleAudit::unnamed(page, &seen);

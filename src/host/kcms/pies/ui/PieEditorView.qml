@@ -110,6 +110,9 @@ ColumnLayout {
                     required property var modelData
                     required property int index
                     readonly property int count: view.editor.slices.length
+                    /// The last slice with an item: a pie keeps at least one
+                    /// (audit TH-32: removing every slice saved an empty pie).
+                    readonly property bool lastItem: !modelData.empty && view.editor.slices.filter(s => !s.empty).length <= 1
                     readonly property string name: modelData.empty ? i18n("Empty") : modelData.label
 
                     Accessible.role: Accessible.ListItem
@@ -164,8 +167,8 @@ ColumnLayout {
                     SliceButton {
                         Accessible.name: text
                         icon.name: "list-remove"
-                        text: i18n("Remove %1", row.name)
-                        enabled: !row.modelData.empty && !row.modelData.fixed
+                        text: row.lastItem ? i18n("A pie keeps at least one slice") : i18n("Remove %1", row.name)
+                        enabled: !row.modelData.empty && !row.modelData.fixed && !row.lastItem
                         onClicked: view.editor.remove(row.index)
                     }
                 }
@@ -241,6 +244,9 @@ ColumnLayout {
     component SliceButton: QQC2.ToolButton {
         display: QQC2.AbstractButton.IconOnly
         padding: Kirigami.Units.smallSpacing / 2
+        // A full-color icon (the red Remove) does not grey out by itself
+        // (audit TH-33): a disabled button is drawn faint.
+        opacity: enabled ? 1 : 0.35
         Layout.alignment: Qt.AlignRight
         QQC2.ToolTip.text: text
         QQC2.ToolTip.visible: hovered
