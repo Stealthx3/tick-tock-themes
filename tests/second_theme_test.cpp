@@ -52,7 +52,10 @@ QStringList moduleWarnings;
 QtMessageHandler previousHandler = nullptr;
 void collectModuleWarnings(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
-    if (type == QtWarningMsg && (message.contains(QLatin1String("org/ticktock/themes/")) || QByteArray(context.file ? context.file : "").contains("org/ticktock/themes/")))
+    // ActiveTheme's own reports ("tick-tock-themes: [Theme] Name=… did not
+    // load") are deliberate, not QML errors.
+    if (type == QtWarningMsg && !message.startsWith(QLatin1String("tick-tock-themes:"))
+        && (message.contains(QLatin1String("org/ticktock/themes/")) || QByteArray(context.file ? context.file : "").contains("org/ticktock/themes/")))
         moduleWarnings << message;
     if (previousHandler)
         previousHandler(type, context, message);
