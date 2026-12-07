@@ -11,6 +11,7 @@
 
 #include <QCommandLineParser>
 #include <QFile>
+#include <cstdio>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QJsonArray>
@@ -197,7 +198,7 @@ int main(int argc, char **argv)
             spanStart = left ? 0 : right ? 180 : top ? 90 : bottom ? 270 : 270;
     }
     if (p.value(QStringLiteral("form")) == QLatin1String("edge") || p.value(QStringLiteral("form")) == QLatin1String("corner"))
-        qInfo("render-state: span start %g", spanStart);
+        std::fprintf(stderr, "render-state: span start %g\n", spanStart); // not qInfo: logging rules may hide it
 
     QQuickView view;
     view.engine()->addImportPath(QStringLiteral(QML_IMPORT_DIR));
