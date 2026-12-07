@@ -129,7 +129,11 @@ private Q_SLOTS:
             qInstallMessageHandler(previousHandler);
         });
         for (int i = 0; i < 4; ++i) {
-            const QList<QQuickItem *> buttons = itemsWith(page, "text", QStringLiteral("Move %1 earlier").arg(last));
+            QList<QQuickItem *> buttons = itemsWith(page, "text", QStringLiteral("Move %1 earlier").arg(last));
+            // The button, not its tooltip's text.
+            buttons.removeIf([](QQuickItem *item) {
+                return !item->inherits("QQuickToolButton");
+            });
             QCOMPARE(buttons.size(), 1);
             QQuickItem *button = buttons.first();
             QVERIFY2(button->property("availableWidth").toReal() >= 16, "no room for the arrow");

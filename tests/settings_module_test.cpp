@@ -149,7 +149,8 @@ private Q_SLOTS:
         // too (audit TH-14: all eleven sliders were unnamed, and hidden here).
         QQuickItem *showLevels = nullptr;
         std::function<void(QQuickItem *)> find = [&](QQuickItem *item) {
-            if (item->property("text").toString() == QLatin1String("Show a level for each sound"))
+            // The CheckBox itself, not its label (which carries the same text).
+            if (item->inherits("QQuickCheckBox") && item->property("text").toString() == QLatin1String("Show a level for each sound"))
                 showLevels = item;
             for (QQuickItem *child : item->childItems())
                 find(child);
