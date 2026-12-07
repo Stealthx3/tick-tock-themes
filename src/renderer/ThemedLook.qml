@@ -44,8 +44,9 @@ Item {
         const c = controller;
         return c.open ? [c.levels.length, c.aimedIndex, c.backAimed, c.hubAimed === true, c.hubLabel].join("|") : "";
     }
-    /// The text of every announcement (for tests).
+    /// The text of every announcement (for tests), and the last one.
     signal announced(string text)
+    property string spokenAim: ""
     onAimKeyChanged: {
         const c = controller;
         if (aimKey === "")
@@ -53,6 +54,7 @@ Item {
         const name = c.backAimed ? qsTr("Back to %1").arg(c.hubLabel) : c.hubLabel;
         const spoken = c.hubAccessibleDescription || c.hubDescription || "";
         const text = spoken ? name + ", " + spoken : name;
+        spokenAim = text;
         Accessible.announce(text);
         announced(text);
     }
@@ -1757,10 +1759,10 @@ Item {
                                     return { size: size, lines: 2 };
                             }
                         }
-                        // A long line (a pull's "Release early to …") takes a
-                        // third line rather than elide at 1x (controls, via
-                        // the pie engine).
-                        return { size: least, lines: 3 };
+                        // A long line (a pull's "Release early to …") takes the
+                        // lines it needs, up to four, rather than elide at 1x
+                        // (controls, via the pie engine).
+                        return { size: least, lines: Math.max(2, Math.min(4, Math.ceil(wide(text) * least / Math.max(1, width * 0.9)))) };
                     }
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter

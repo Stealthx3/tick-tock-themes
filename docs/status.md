@@ -31,7 +31,7 @@ Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Pet
 - **One announcement per aim (PE-08's rule):** the look announces when what is aimed changes (the level, the slice, Back or the hub), not when a live line under it changes ("56%", "57%"): that is the pane's `Accessible.description`. `announced(text)` reports each one, for tests.
 - **The house only on the home pie (LW-09):** a parent node shows its level's icon, else its letter; the house only when `controller.home`.
 - **No node name over a hollow ring's content (LW-49):** the content (a launcher, a thumbnail) carries its own.
-- **The hub's second line takes a third line** rather than elide at 1x (the pull's "Release early to …", from controls through the pie engine).
+- **The hub's second line takes the lines it needs, up to four,** rather than elide at 1x (the pull's "Release early to …", from controls through the pie engine).
 - Tests: `renderer.second_theme` `anAimIsAnnouncedOnce`, `theHouseIsOnlyHome`. LW-49 has no test yet (a hollow root in a node chain).
 - Still to do: the engine's `nodeLabel*` (tick-tock-pie-engine#87, open).
 

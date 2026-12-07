@@ -829,7 +829,7 @@ private Q_SLOTS:
         QCOMPARE(announced.size(), afterAim); // described, not announced again
         QCOMPARE(QQmlProperty::read(look, QStringLiteral("Accessible.description"), qmlContext(look)).toString(), QStringLiteral("57%"));
 
-        const QString longLine = QStringLiteral("Release early to cancel, or pull on to the notch to close every window of this app");
+        const QString longLine = QStringLiteral("Release early to cancel, or pull on to the notch to close the app");
         QMetaObject::invokeMethod(pie, "setDescription", Q_RETURN_ARG(bool, set), Q_ARG(QStringList, path),
                                   Q_ARG(QString, longLine), Q_ARG(QVariant, QVariant()));
         auto *sub = findItem(look, QStringLiteral("hubSub"));
