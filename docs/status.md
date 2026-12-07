@@ -26,6 +26,14 @@ Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Pet
 - **No clicks (TH-07, NT-25):** every sound that is not a loop starts on 0 and ends in a 10 ms raised-cosine fade. The select chime and the two-note notification chime ring out (1.6 s and 1.9 s) instead of stopping at -43 dBFS. Every Ember sound keeps its loudness target.
 - **Petal at Ember's targets (TH-10):** open -28, aim -30, ambiance -42 integrated (the breeze was -13.7), with `loudness` records and no `volume`s. Petal gains `notificationArrive`, two muted plucks (PLACEHOLDER: the artbook gives Petal no notification sound).
 - Test: `core.theme_assets` reads every file a shipped theme names: PCM 16-bit mono 48 kHz, no DC, peak at most -1 dBFS, at most 2 % of the power below 30 Hz, a clean start and tail for non-loops, the loudness record within 0.5 LU, and for the ambiance at least 30 % above 150 Hz.
+## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
+
+Audit 2026-12-06, TH-02, TH-03 (the provider part), tick-tock-table T-01, tick-tock-notifications NT-05, context pies F-18.
+
+- **`SoundGate`** (QML singleton, one per process): rule 1.18's quiet times for every `FeedbackSounds`. It follows Do not disturb from tick-tock-notifications and MPRIS players on the session bus; a host that can see windows sets `SoundGate.fullscreen`. Silent in Do not disturb and behind a fullscreen app, ducked to half under playing media (PLACEHOLDER, `DuckLevel`). `FeedbackSounds.gated: false` opts out (a call), `muted` stays the host's override, and the new `silent` says whether it plays.
+- **`ThemeSettings.ambianceVolume`** reads `[Sound] AmbianceVolume` (default 1) for the Table.
+- **`FeedbackSounds`:** one event plays at most once per 150 ms (`EventGapMs`), so a burst sounds once; with no audio output it tries nothing, and an effect that fails is not tried again until the outputs change.
+- Test: `renderer.feedback_sounds` (on a private bus with fake notifications and MPRIS services).
 
 ## Slice count badges and the hub's text position (2026-12-04, in review)
 

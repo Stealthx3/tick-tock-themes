@@ -10,6 +10,7 @@ target_sources(TickTockThemesQml PRIVATE
     moduleinfo.cpp moduleinfo.h
     qmltheme.cpp qmltheme.h
     feedbacksounds.cpp feedbacksounds.h
+    soundgate.cpp soundgate.h
     themeicon.cpp themeicon.h
     iconsource.cpp iconsource.h
     texturefill.cpp texturefill.h
@@ -21,7 +22,8 @@ target_sources(TickTockThemesQml PRIVATE
 # is SystemPalette in the active theme's colors.
 set_source_files_properties(ActiveTheme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 ecm_target_qml_sources(TickTockThemesQml SOURCES ThemedLook.qml ActiveTheme.qml ThemePalette.qml)
-target_link_libraries(TickTockThemesQml PRIVATE Qt6::Qml Qt6::Quick TickTock::ThemesCore)
+# Qt D-Bus: SoundGate follows Do not disturb and MPRIS players (rule 1.18).
+target_link_libraries(TickTockThemesQml PRIVATE Qt6::Qml Qt6::Quick Qt6::DBus TickTock::ThemesCore)
 
 # The "plasma" theme source reads the active Plasma style (plasmarc, its colors
 # file, its Tick-Tock extras) with KDE Frameworks' KConfig and KColorScheme
