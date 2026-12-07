@@ -26,6 +26,14 @@ Audit 2026-12-06: controls CT-30, notifications NT-21, Timepiece TP-24.
 - **New optional version 2 tokens**, each with a fallback: `accentFill` (Ember `#f2a516`, the components' lit amber), `attention` (the accent), `callAnswer`, `callDecline`, `callLabel` (the components' values), `peekDisc`, `peekRim`, `peekGlyph`. `ThemePalette` exposes them by the same names; the Plasma source derives the amber and peek tokens from the style. Values are the components' (PLACEHOLDER), since the artbook names one amber only.
 - **Interface:** a theme that uses the new keys is refused by builds older than this (version 2 readers refuse unknown keys). Ember uses three of them, compiled in, so nothing outside changes.
 - Test: `renderer.second_theme` `everyColorTokenResolves`.
+## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
+
+Audit 2026-12-06, TH-02, TH-03 (the provider part), tick-tock-table T-01, tick-tock-notifications NT-05, context pies F-18.
+
+- **`SoundGate`** (QML singleton, one per process): rule 1.18's quiet times for every `FeedbackSounds`. It follows Do not disturb from tick-tock-notifications and MPRIS players on the session bus; a host that can see windows sets `SoundGate.fullscreen`. Silent in Do not disturb and behind a fullscreen app, ducked to half under playing media (PLACEHOLDER, `DuckLevel`). `FeedbackSounds.gated: false` opts out (a call), `muted` stays the host's override, and the new `silent` says whether it plays.
+- **`ThemeSettings.ambianceVolume`** reads `[Sound] AmbianceVolume` (default 1) for the Table.
+- **`FeedbackSounds`:** one event plays at most once per 150 ms (`EventGapMs`), so a burst sounds once; with no audio output it tries nothing, and an effect that fails is not tried again until the outputs change.
+- Test: `renderer.feedback_sounds` (on a private bus with fake notifications and MPRIS services).
 
 ## Slice count badges and the hub's text position (2026-12-04, in review)
 
