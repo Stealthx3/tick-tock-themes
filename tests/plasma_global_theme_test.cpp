@@ -49,6 +49,17 @@ private Q_SLOTS:
         QCOMPARE(entry(QStringLiteral("kcminputrc"), QStringLiteral("Mouse"), "cursorTheme"), QStringLiteral("breeze_cursors"));
     }
 
+    // Its own previews, not Breeze's (live walk LW-76: System Settings showed
+    // a Breeze screenshot for Ember).
+    void itsPreviewsAreEmbers()
+    {
+        for (const char *name : {"preview", "fullscreenpreview"}) {
+            const QString file = m_package.filePath(name);
+            QVERIFY2(!file.isEmpty(), name);
+            QVERIFY2(file.contains(QLatin1String("org.ticktock.ember.desktop")), qPrintable(file));
+        }
+    }
+
     void breezeCarriesTheRest()
     {
         const QString splash = m_package.filePath("splashmainscript");
