@@ -803,7 +803,7 @@ private Q_SLOTS:
     {
         for (const QString &source : {QStringLiteral("ember"), QStringLiteral(PETAL_DIR)}) {
             QQmlComponent component(&m_engine);
-            component.setData(("import org.ticktock.themes\nTheme { source: \"" + source + "\" }").toUtf8(), QUrl(QStringLiteral("file:///tokens.qml")));
+            component.setData(QStringLiteral("import org.ticktock.themes\nTheme { source: \"%1\" }").arg(source).toUtf8(), QUrl(QStringLiteral("file:///tokens.qml")));
             QScopedPointer<QObject> theme(component.create());
             QVERIFY2(theme, qPrintable(component.errorString()));
             QTRY_COMPARE(theme->property("status").toInt(), 1); // Ready
