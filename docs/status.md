@@ -28,6 +28,14 @@ Audit 2026-12-06: TH-14, TH-15, TH-18, TH-20, TH-26, TH-27, TH-32, TH-33; input 
 - **Notifications:** apps muted from the notification pie are listed with a switch, so they can be unmuted (LW-17).
 - Still open: the Pies preview draws a slice the engine would dim live (LW-40's second half) only once the preview knows availability; a play button per sound (TH-16).
 - Tests: `host.settings_timepiece` `theIconOrderMoves`; `host.settings_module` `thePageLoads` (every slider named, names distinct); `accessible_source_test` (no name from state, every LevelSlider labelled); `host.settings_pies` `aPieKeepsOneSlice` and the inert preview; `host.settings_small_modules` muted apps.
+## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
+
+Audit 2026-12-06, TH-02, TH-03 (the provider part), tick-tock-table T-01, tick-tock-notifications NT-05, context pies F-18.
+
+- **`SoundGate`** (QML singleton, one per process): rule 1.18's quiet times for every `FeedbackSounds`. It follows Do not disturb from tick-tock-notifications and MPRIS players on the session bus; a host that can see windows sets `SoundGate.fullscreen`. Silent in Do not disturb and behind a fullscreen app, ducked to half under playing media (PLACEHOLDER, `DuckLevel`). `FeedbackSounds.gated: false` opts out (a call), `muted` stays the host's override, and the new `silent` says whether it plays.
+- **`ThemeSettings.ambianceVolume`** reads `[Sound] AmbianceVolume` (default 1) for the Table.
+- **`FeedbackSounds`:** one event plays at most once per 150 ms (`EventGapMs`), so a burst sounds once; with no audio output it tries nothing, and an effect that fails is not tried again until the outputs change.
+- Test: `renderer.feedback_sounds` (on a private bus with fake notifications and MPRIS services).
 
 ## Slice count badges and the hub's text position (2026-12-04, in review)
 
