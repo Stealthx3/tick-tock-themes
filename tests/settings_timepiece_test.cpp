@@ -101,6 +101,34 @@ private Q_SLOTS:
         QVERIFY2(!text.contains("[Animation]"), text.constData());
     }
 
+    void thePageLoads()
+    {
+        QQuickItem *page = m_module->mainUi();
+        QVERIFY2(page, qPrintable(m_module->errorString()));
+        if (AccessibleAudit::applies()) {
+            int seen = 0;
+            const QStringList unnamed = AccessibleAudit::unnamed(page, &seen);
+            QVERIFY2(seen > 0, "no interactive items on the accessibility bus");
+            QVERIFY2(unnamed.isEmpty(), qPrintable(QStringLiteral("unnamed: ") + unnamed.join(QStringLiteral("; "))));
+        }
+        const QByteArray dir = qgetenv("TICKTOCK_THEMES_SNAPSHOT_DIR");
+        if (!dir.isEmpty()) {
+            QQuickWindow window;
+            window.resize(720, 700);
+            window.setColor(Qt::white);
+            page->setParentItem(window.contentItem());
+            page->setSize(QSizeF(window.width(), window.height()));
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QTest::qWait(300);
+            window.grabWindow().save(QString::fromLocal8Bit(dir) + QStringLiteral("/kcm-timepiece.png"));
+            page->setParentItem(nullptr);
+        }
+    }
+
+    // Last: it puts the page in a window of its own, which the accessibility
+    // cache would otherwise outlive for the next test.
+    //
     // Icon order (audit TH-26): the arrows have room to draw, and moving a
     // row keeps every row inside the Icon order block with no layout errors
     // (a Repeater straight in the FormLayout broke it on every move).
@@ -162,31 +190,6 @@ private Q_SLOTS:
         }
         QVERIFY2(highest < checkBoxY, qPrintable(QStringLiteral("a row at y %1, below Always show at %2").arg(highest).arg(checkBoxY)));
         m_module->load(); // back to the saved settings
-    }
-
-    void thePageLoads()
-    {
-        QQuickItem *page = m_module->mainUi();
-        QVERIFY2(page, qPrintable(m_module->errorString()));
-        if (AccessibleAudit::applies()) {
-            int seen = 0;
-            const QStringList unnamed = AccessibleAudit::unnamed(page, &seen);
-            QVERIFY2(seen > 0, "no interactive items on the accessibility bus");
-            QVERIFY2(unnamed.isEmpty(), qPrintable(QStringLiteral("unnamed: ") + unnamed.join(QStringLiteral("; "))));
-        }
-        const QByteArray dir = qgetenv("TICKTOCK_THEMES_SNAPSHOT_DIR");
-        if (!dir.isEmpty()) {
-            QQuickWindow window;
-            window.resize(720, 700);
-            window.setColor(Qt::white);
-            page->setParentItem(window.contentItem());
-            page->setSize(QSizeF(window.width(), window.height()));
-            window.show();
-            QVERIFY(QTest::qWaitForWindowExposed(&window));
-            QTest::qWait(300);
-            window.grabWindow().save(QString::fromLocal8Bit(dir) + QStringLiteral("/kcm-timepiece.png"));
-            page->setParentItem(nullptr);
-        }
     }
 };
 
