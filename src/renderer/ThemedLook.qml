@@ -103,7 +103,7 @@ Item {
     // "controls" (a flip, the control swap) is tick-tock-controls' effect and
     // follows All effects until it has its own; "hand" follows the pointer
     // directly and has no speed (shell settings list, "How speed works").
-    readonly property var speedFactors: ({ open: "opening", close: "closing", aim: "aimHighlight", hubLabel: "hubLabel", submenu: "submenu", zoom: "zoom" })
+    readonly property var speedFactors: ({ open: "opening", close: "closing", aim: "aimHighlight", hubLabel: "hubLabel", submenu: "submenu", zoom: "zoom", swap: "swap" })
     function speedOf(effect) {
         if (effect === "hand")
             return 1;
@@ -179,6 +179,15 @@ Item {
     property var folding: []
     property bool closing: false
     property real closeProgress: 1
+    /// One pie swapping for another in place (tick-tock-pie-engine's
+    /// CloseReason Swap and swappedIn; motion studies, "Home and context swap
+    /// in place"; audit F-04): the slices fold into the hub, or unfold from
+    /// it, while the disc and hub stay. 1 is fully out.
+    property real swapFold: 1
+    property bool _swapping: false
+    /// The fold's length: 90 ms at the "swap" speed (PLACEHOLDER base, the
+    /// motion studies' figure; a theme has no swap motion yet).
+    readonly property int swapMs: Math.round(90 * speedOf("swap"))
     property bool _wasOpen: false
     property int _lastAimed: -1
     property int _lastDepth: 0
@@ -283,6 +292,8 @@ Item {
         if (controller.open) {
             if (!_wasOpen) {
                 closeAnim.stop();
+                swapOutAnim.stop();
+                _swapping = false;
                 closing = false;
                 closeProgress = 1;
                 _selected = false;
@@ -294,7 +305,16 @@ Item {
                 _lastDepth = 0;
                 _lastZoom = controller.zoom;
                 zoomScale = 1;
-                hubBloom.restart();
+                if (controller.swappedIn === true) {
+                    // In another pie's place: the disc and hub are there.
+                    hubBloom.stop();
+                    hubProgress = 1;
+                    swapFold = 0;
+                    swapInAnim.restart();
+                } else {
+                    swapFold = 1;
+                    hubBloom.restart();
+                }
                 feedback.play("open");
             } else if (levels.length > _lastDepth) {
                 feedback.play("submenu");
@@ -344,7 +364,11 @@ Item {
         }
     }
     function startClose() {
-        if (closing && !closeAnim.running)
+        if (!closing || closeAnim.running || swapOutAnim.running)
+            return;
+        if (_swapping)
+            swapOutAnim.restart();
+        else
             closeAnim.restart();
     }
     function foldDone(entry) {
@@ -368,6 +392,8 @@ Item {
         function onClosed(reason) {
             if (reason === PieController.Cancelled)
                 feedback.play("cancel");
+            // PieController.Swap is undefined on an engine without it.
+            look._swapping = PieController.Swap !== undefined && reason === PieController.Swap;
         }
     }
     Component.onCompleted: sync()
@@ -384,6 +410,19 @@ Item {
         }
         onFinished: { look.closing = false; look.shown = []; look.folding = []; look.closeProgress = 1; look._selected = false; look.closeDone(); }
         onStopped: if (look.closeProgress <= 0) { look.closing = false; look.shown = []; look.folding = []; look.closeProgress = 1; }
+    }
+    NumberAnimation {
+        id: swapOutAnim
+        target: look; property: "swapFold"; from: 1; to: 0
+        duration: look.swapMs
+        easing.type: Easing.InCubic
+        onFinished: { look.closing = false; look._swapping = false; look.shown = []; look.folding = []; look.swapFold = 1; look.closeDone(); }
+    }
+    NumberAnimation {
+        id: swapInAnim
+        target: look; property: "swapFold"; from: 0; to: 1
+        duration: look.swapMs
+        easing.type: Easing.OutCubic
     }
     NumberAnimation {
         id: hubBloom
@@ -465,6 +504,8 @@ Item {
                 presence = elsewhere ? 0 : 1;
                 if (ghost) {
                     foldAnim.start();
+                } else if (firstLevel && look.controller.swappedIn === true) {
+                    progress = 1; // no bloom: the slices unfold from the hub (swapFold)
                 } else {
                     openAnim.duration = look.ms(motionKey, speedKey());
                     openAnim.start();
@@ -887,7 +928,7 @@ Item {
                     Accessible.focused: s.aimed === true
                     enabled: s.enabled !== false
                     // Dimmed in place (rule 2.30).
-                    opacity: (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)) * (level.fromOpacity + (1 - level.fromOpacity) * p)
+                    opacity: (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)) * (level.fromOpacity + (1 - level.fromOpacity) * p) * look.swapFold
                     // A petal's parts overlap: while translucent, blend them as one.
                     layer.enabled: petals && opacity < 1
                     layer.samples: 4
@@ -941,7 +982,9 @@ Item {
                         },
                         Scale {
                             origin.x: slice.lv.x; origin.y: slice.lv.y
-                            xScale: level.staggered ? 1 : level.fromScale + (1 - level.fromScale) * slice.p
+                            // A swap folds the slices into the hub's size.
+                            readonly property real hubFraction: slice.lv.radius > 0 ? Math.min(1, (slice.lv.hubRadius ?? 0) / slice.lv.radius) : 0
+                            xScale: (level.staggered ? 1 : level.fromScale + (1 - level.fromScale) * slice.p) * (hubFraction + (1 - hubFraction) * look.swapFold)
                             yScale: xScale
                         },
                         // The flip turn: about the slice's center line.
