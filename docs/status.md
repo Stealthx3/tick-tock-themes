@@ -18,6 +18,14 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Fix pass: color tokens for the shell's components (2026-12-07, in review)
+
+Audit 2026-12-06: controls CT-30, notifications NT-21, Timepiece TP-24.
+
+- **A missing `danger` is Ember's** (`#ff5a5a1a`), never an empty color: Petal's pull drew black. Petal now has its own `danger` and `dangerLabel` (the looks spec's Paper palette: fill `rgba(255,90,90,0.14)`, label `#C23B3B`).
+- **New optional version 2 tokens**, each with a fallback: `accentFill` (Ember `#f2a516`, the components' lit amber), `attention` (the accent), `callAnswer`, `callDecline`, `callLabel` (the components' values), `peekDisc`, `peekRim`, `peekGlyph`. `ThemePalette` exposes them by the same names; the Plasma source derives the amber and peek tokens from the style. Values are the components' (PLACEHOLDER), since the artbook names one amber only.
+- **Interface:** a theme that uses the new keys is refused by builds older than this (version 2 readers refuse unknown keys). Ember uses three of them, compiled in, so nothing outside changes.
+- Test: `renderer.second_theme` `everyColorTokenResolves`.
 ## Fix pass: the sounds themselves (2026-12-07, in review)
 
 Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Petal's missing `notificationArrive`; the Table's note on Petal's breeze at -13.7 LUFS.
