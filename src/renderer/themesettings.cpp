@@ -23,6 +23,7 @@ struct ThemeSettings::Private {
     QString name;
     bool themeSounds = true;
     qreal feedbackVolume = 1;
+    qreal ambianceVolume = 1;
     QVariantMap soundLevels;
 #if TICKTOCK_THEMES_HAVE_KDE
     KSharedConfigPtr config;
@@ -64,6 +65,7 @@ void ThemeSettings::reload()
     // The schema's Enum stores the choice's name, or its index.
     const bool themeSounds = layer != QLatin1String("none") && layer != QLatin1String("1");
     const qreal master = qBound(0.0, sound.readEntry("FeedbackVolume", 1.0), 1.0);
+    const qreal ambiance = qBound(0.0, sound.readEntry("AmbianceVolume", 1.0), 1.0);
     QVariantMap levels;
     const QStringList keys = sound.keyList();
     for (const QString &key : keys) {
@@ -72,9 +74,10 @@ void ThemeSettings::reload()
             levels.insert(event, qBound(0.0, sound.readEntry(key, 1.0), 1.0));
         }
     }
-    if (themeSounds != d->themeSounds || master != d->feedbackVolume || levels != d->soundLevels) {
+    if (themeSounds != d->themeSounds || master != d->feedbackVolume || ambiance != d->ambianceVolume || levels != d->soundLevels) {
         d->themeSounds = themeSounds;
         d->feedbackVolume = master;
+        d->ambianceVolume = ambiance;
         d->soundLevels = levels;
         Q_EMIT soundChanged();
     }
@@ -107,6 +110,11 @@ bool ThemeSettings::themeSounds() const
 qreal ThemeSettings::feedbackVolume() const
 {
     return d->feedbackVolume;
+}
+
+qreal ThemeSettings::ambianceVolume() const
+{
+    return d->ambianceVolume;
 }
 
 QVariantMap ThemeSettings::soundLevels() const

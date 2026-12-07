@@ -28,6 +28,14 @@ Audit 2026-12-06: TH-23; live walk LW-07, LW-23, LW-34, LW-39; context pies F-12
 - **Grayscale text (LW-34, F-12):** every text the look draws uses distance-field rendering (`textRenderType`, default `Text.QtRendering`): pie surfaces are translucent, where subpixel text fringes. The Timepiece's own texts and the `ticktock` platform theme (in tick-tock-context-pies) are theirs.
 - **A half fan's hub text keeps to the visible half (LW-39).**
 - Tests: `renderer.second_theme` `hublessFansShowThePlate` (contrast at least 4.5 in Ember and Petal), `boundaryTicksStandAlone`, `appIconsKeepTheirArt`, `textIsGrayscale`, `aFansHubTextSitsInItsVisibleHalf`.
+## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
+
+Audit 2026-12-06, TH-02, TH-03 (the provider part), tick-tock-table T-01, tick-tock-notifications NT-05, context pies F-18.
+
+- **`SoundGate`** (QML singleton, one per process): rule 1.18's quiet times for every `FeedbackSounds`. It follows Do not disturb from tick-tock-notifications and MPRIS players on the session bus; a host that can see windows sets `SoundGate.fullscreen`. Silent in Do not disturb and behind a fullscreen app, ducked to half under playing media (PLACEHOLDER, `DuckLevel`). `FeedbackSounds.gated: false` opts out (a call), `muted` stays the host's override, and the new `silent` says whether it plays.
+- **`ThemeSettings.ambianceVolume`** reads `[Sound] AmbianceVolume` (default 1) for the Table.
+- **`FeedbackSounds`:** one event plays at most once per 150 ms (`EventGapMs`), so a burst sounds once; with no audio output it tries nothing, and an effect that fails is not tried again until the outputs change.
+- Test: `renderer.feedback_sounds` (on a private bus with fake notifications and MPRIS services).
 
 ## Slice count badges and the hub's text position (2026-12-04, in review)
 
