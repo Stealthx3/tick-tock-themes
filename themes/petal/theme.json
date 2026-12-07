@@ -54,9 +54,10 @@
   },
   "sounds": {
     "feedback": {
-      "open": { "file": "sounds/paper-rustle.wav", "volume": 0.6 },
-      "aim": { "file": "sounds/muted-pluck.wav", "volume": 0.6 }
+      "open": { "file": "sounds/paper-rustle.wav", "loudness": -28 },
+      "aim": { "file": "sounds/muted-pluck.wav", "loudness": -30 },
+      "notificationArrive": { "file": "sounds/two-plucks.wav", "loudness": -20 }
     },
-    "ambiance": { "file": "sounds/breeze-through-leaves.wav", "volume": 0.25 }
+    "ambiance": { "file": "sounds/breeze-through-leaves.wav", "loudness": -42 }
   }
 }
