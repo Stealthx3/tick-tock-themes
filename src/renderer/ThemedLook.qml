@@ -1762,7 +1762,7 @@ Item {
                         // A long line (a pull's "Release early to …") takes the
                         // lines it needs, up to four, rather than elide at 1x
                         // (controls, via the pie engine).
-                        return { size: least, lines: Math.max(2, Math.min(4, Math.ceil(wide(text) * least / Math.max(1, width * 0.9)))) };
+                        return { size: least, lines: 4 }; // a cap: it wraps to what it needs
                     }
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
