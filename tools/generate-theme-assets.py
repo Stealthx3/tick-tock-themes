@@ -10,8 +10,12 @@
 # (artbook edition 5.13, "Sound (Ember)") and mastered to its loudness
 # targets: momentary loudness (ITU-R BS.1770, 400 ms) for feedback, integrated
 # loudness for the ambiance, at full system volume. Petal (the second-theme
-# test's theme, not shipped) keeps its placeholder sounds; its paper grain
-# follows the looks spec's texture.
+# test's theme, not shipped) keeps its placeholder sounds, mastered to Ember's
+# targets so a pack switch keeps the levels; its paper grain follows the
+# looks spec's texture.
+#
+# Every sound that is not a loop starts on 0 and ends in a 10 ms raised-cosine
+# fade, so nothing clicks; tests/theme_assets_test.cpp checks the files.
 #
 #   python3 tools/generate-theme-assets.py   (from the project root)
 
@@ -26,10 +30,24 @@ RATE = 48000  # PipeWire's usual rate: no resampling on the way out
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "themes")
 
 
-def write_wav(path, samples, loudness=None, integrated=False):
+def fade_out(samples, seconds=0.010):
+    """A raised-cosine fade over the last `seconds`, ending on 0."""
+    out = list(samples)
+    n = min(len(out), int(RATE * seconds))
+    for i in range(n):
+        out[len(out) - n + i] *= 0.5 * (1 + math.cos(math.pi * (i + 1) / n))
+    if out:
+        out[0] = 0.0
+    return out
+
+
+def write_wav(path, samples, loudness=None, integrated=False, loop=False):
     """Writes 16-bit mono. With `loudness` (LUFS), scales the sound to it;
-    without, normalizes the peak to about -1 dBFS."""
+    without, normalizes the peak to about -1 dBFS. A sound that is not a
+    loop gets fade_out()."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    if not loop:
+        samples = fade_out(samples)
     peak = max(1e-9, max(abs(s) for s in samples))
     if loudness is None:
         scale = 0.89 / peak
@@ -147,12 +165,13 @@ def bandpass_sweep(samples, f_from, f_to, q=2.0):
 
 
 def loop_crossfade(samples, fade):
-    """Makes a loop seamless: the tail fades into the head."""
+    """Makes a loop seamless: the tail fades into the head. Equal power, for
+    noise (uncorrelated): a linear fade dips 3 dB at its middle."""
     n = len(samples) - fade
     out = samples[:n]
     for i in range(fade):
         k = i / fade
-        out[i] = samples[n + i] * (1 - k) + samples[i] * k
+        out[i] = samples[n + i] * math.sqrt(1 - k) + samples[i] * math.sqrt(k)
     return out
 
 
@@ -261,15 +280,15 @@ def glass_breath_falling():
 
 
 def soft_chime():
-    """select: a soft chime."""
-    n = int(RATE * 0.9)
+    """select: a soft chime (rung out until below -60 dB)."""
+    n = int(RATE * 1.6)
     partials = [(880, 1.0, 0.35), (1322.5, 0.5, 0.25), (2640, 0.22, 0.12), (3961, 0.1, 0.08)]
     return [sum(a * math.sin(2 * math.pi * f * i / RATE) * env(i / RATE, 0.006, d) for f, a, d in partials) for i in range(n)]
 
 
 def two_note_chime():
-    """notification: a soft two-note glass chime."""
-    out = [0.0] * int(RATE * 1.2)
+    """notification: a soft two-note glass chime (rung out until below -60 dB)."""
+    out = [0.0] * int(RATE * 1.9)
     for f0, start in ((1046.5, 0.0), (1568.0, 0.16)):  # C6, then G6
         n0 = int(RATE * start)
         for i in range(len(out) - n0):
@@ -279,16 +298,26 @@ def two_note_chime():
 
 
 def warm_room_tone():
-    """ambiance: a low, warm room tone (a loop)."""
+    """ambiance: a low, warm room tone (a loop of 4 s). Warm, but where a
+    laptop speaker plays it (audit 2026-12-06 TH-01: the first take had 93 %
+    of its power below 150 Hz and was silent on speakers): a brown-noise
+    floor high-passed at 45 Hz (third order), a band of noise at 150 to
+    600 Hz, and a soft hum at 110, 165 and 220 Hz. The hum's partials make whole cycles in
+    4 s, so it loops by itself; the noise loops by an equal-power crossfade."""
     rnd = random.Random(1017)
-    n = int(RATE * 4.5)
+    fade = int(RATE * 0.5)
+    n = int(RATE * 4.0) + fade
     brown, y = [], 0.0
     for _ in range(n):
         y = 0.995 * y + rnd.uniform(-1, 1) * 0.06
         brown.append(y)
-    bed = lowpass(brown, 380)
-    hum = [0.18 * math.sin(2 * math.pi * 55 * i / RATE) + 0.08 * math.sin(2 * math.pi * 110 * i / RATE) for i in range(n)]
-    return loop_crossfade([b + h for b, h in zip(bed, hum)], int(RATE * 0.5))
+    floor = lowpass(highpass(highpass(highpass(brown, 45), 45), 45), 300)
+    white = [rnd.uniform(-1, 1) for _ in range(n)]
+    band = lowpass(lowpass(highpass(highpass(white, 150), 150), 600), 600)
+    bed = loop_crossfade([0.55 * f + 0.9 * b for f, b in zip(floor, band)], fade)
+    hum = [0.020 * math.sin(2 * math.pi * 110 * i / RATE) + 0.014 * math.sin(2 * math.pi * 165 * i / RATE)
+           + 0.010 * math.sin(2 * math.pi * 220 * i / RATE) for i in range(len(bed))]
+    return [b + h for b, h in zip(bed, hum)]
 
 
 # ---- Petal: "a paper rustle on open, a muted pluck per slice; ambiance: a
@@ -323,6 +352,24 @@ def muted_pluck():
         buf[i % period] = 0.47 * (s + nxt)  # 0.94 overall: muted
         out.append(s * env(i / RATE, 0.001, 0.06))
     return lowpass(out, 2400)
+
+
+def two_plucks():
+    """Petal's notification: two muted plucks a fifth apart (PLACEHOLDER: the
+    artbook gives Petal no notification sound; the shape of Ember's two-note
+    chime in Petal's voice)."""
+    rnd = random.Random(3311)
+    out = [0.0] * int(RATE * 0.6)
+    for freq, start in ((392.0, 0.0), (587.3, 0.15)):  # G4, then D5
+        period = int(RATE / freq)
+        buf = [rnd.uniform(-1, 1) for _ in range(period)]
+        n0 = int(RATE * start)
+        for i in range(len(out) - n0):
+            s = buf[i % period]
+            buf[i % period] = 0.48 * (s + buf[(i + 1) % period])
+            out[n0 + i] += s * env(i / RATE, 0.001, 0.09)
+    # The random string start carries DC: high-passed out.
+    return lowpass(highpass(highpass(out, 90), 90), 2600)
 
 
 def breeze():
@@ -400,10 +447,14 @@ def main():
     write_wav(os.path.join(ember, "glass-tap-rising.wav"), glass_tap(True), -28)
     write_wav(os.path.join(ember, "glass-tap-falling.wav"), glass_tap(False), -28)
     write_wav(os.path.join(ember, "glass-chime-two-note.wav"), two_note_chime(), -20)
-    write_wav(os.path.join(ember, "warm-room-tone.wav"), warm_room_tone(), -42, integrated=True)
-    write_wav(os.path.join(ROOT, "petal", "sounds", "paper-rustle.wav"), paper_rustle())
-    write_wav(os.path.join(ROOT, "petal", "sounds", "muted-pluck.wav"), muted_pluck())
-    write_wav(os.path.join(ROOT, "petal", "sounds", "breeze-through-leaves.wav"), breeze())
+    write_wav(os.path.join(ember, "warm-room-tone.wav"), warm_room_tone(), -42, integrated=True, loop=True)
+    # Petal at Ember's targets (audit 2026-12-06 TH-10): open, aim, the
+    # notification and the ambiance.
+    petal = os.path.join(ROOT, "petal", "sounds")
+    write_wav(os.path.join(petal, "paper-rustle.wav"), paper_rustle(), -28)
+    write_wav(os.path.join(petal, "muted-pluck.wav"), muted_pluck(), -30)
+    write_wav(os.path.join(petal, "two-plucks.wav"), two_plucks(), -20)
+    write_wav(os.path.join(petal, "breeze-through-leaves.wav"), breeze(), -42, integrated=True, loop=True)
     write_png(os.path.join(ROOT, "petal", "textures", "paper-grain.png"), 128, 128, paper_grain())
 
 
