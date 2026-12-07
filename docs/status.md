@@ -18,6 +18,15 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Fix pass: the sounds themselves (2026-12-07, in review)
+
+Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Petal's missing `notificationArrive`; the Table's note on Petal's breeze at -13.7 LUFS.
+
+- **Ember's room tone, re-voiced (TH-01):** the first take had 93 % of its power below 150 Hz and was silent on laptop speakers. Now a brown-noise floor high-passed at 45 Hz, a band of noise at 150 to 600 Hz and a soft hum at 110, 165 and 220 Hz: about 50 % of the power above 150 Hz, about 1 % below 30 Hz, still -42 LUFS integrated. Its loop crossfade is equal-power (TH-11); the hum loops by itself. To listen to on the Dell's speakers (the checklist's listening item).
+- **No clicks (TH-07, NT-25):** every sound that is not a loop starts on 0 and ends in a 10 ms raised-cosine fade. The select chime and the two-note notification chime ring out (1.6 s and 1.9 s) instead of stopping at -43 dBFS. Every Ember sound keeps its loudness target.
+- **Petal at Ember's targets (TH-10):** open -28, aim -30, ambiance -42 integrated (the breeze was -13.7), with `loudness` records and no `volume`s. Petal gains `notificationArrive`, two muted plucks (PLACEHOLDER: the artbook gives Petal no notification sound).
+- Test: `core.theme_assets` reads every file a shipped theme names: PCM 16-bit mono 48 kHz, no DC, peak at most -1 dBFS, at most 2 % of the power below 30 Hz, a clean start and tail for non-loops, the loudness record within 0.5 LU, and for the ambiance at least 30 % above 150 Hz.
+
 ## Slice count badges and the hub's text position (2026-12-04, in review)
 
 `ThemedLook` draws a slice's `badge` (tick-tock-pie-engine#54) as a small accent pill on its rim and adds it to the spoken description, and centers the hub's text at the level's `hubTextX`/`hubTextY` (engine#56) when given. Both are inert until the engine sends those keys; no test until the pin moves.
