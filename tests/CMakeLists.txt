@@ -17,6 +17,13 @@ ecm_add_test(theme_format_test.cpp
 target_compile_definitions(tick-tock-themes.core.theme_format PRIVATE THEMES_DIR="${PROJECT_SOURCE_DIR}/themes"
     V1_THEME="${CMAKE_CURRENT_SOURCE_DIR}/data/ember-v1.json")
 
+# The shipped sounds themselves: format, DC, peak, rumble, fades and loudness
+# (tools/generate-theme-assets.py makes them).
+ecm_add_test(theme_assets_test.cpp
+    TEST_NAME tick-tock-themes.core.theme_assets
+    LINK_LIBRARIES Qt6::Core Qt6::Test)
+target_compile_definitions(tick-tock-themes.core.theme_assets PRIVATE THEMES_DIR="${PROJECT_SOURCE_DIR}/themes")
+
 # A static pie's layout and its edit operations (pielayout.h).
 ecm_add_test(pie_layout_test.cpp
     TEST_NAME tick-tock-themes.core.pie_layout
