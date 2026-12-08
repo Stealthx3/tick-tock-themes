@@ -107,6 +107,26 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(m, "setAppDelay", Q_ARG(QString, QStringLiteral("org.kde.kate")), Q_ARG(QString, QString()));
         m->save();
         QVERIFY2(!rc().contains("HideDelay=30"), rc().constData());
+
+        // A muted app (Mute app in the notification pie) is listed with its
+        // switch on, and unmuting it removes the key (live walk LW-17).
+        {
+            QFile f(m_config.filePath(QStringLiteral("ticktockrc")));
+            QVERIFY(f.open(QIODevice::Append));
+            f.write("\n[Notifications][Applications][Walk test]\nMute=true\n");
+        }
+        m->load();
+        const QVariantList mutes = m->property("appMutes").toList();
+        QCOMPARE(mutes.size(), 1);
+        QCOMPARE(mutes.at(0).toMap().value(QStringLiteral("id")).toString(), QStringLiteral("Walk test"));
+        QVERIFY(mutes.at(0).toMap().value(QStringLiteral("muted")).toBool());
+        QMetaObject::invokeMethod(m, "setAppMuted", Q_ARG(QString, QStringLiteral("Walk test")), Q_ARG(bool, false));
+        QVERIFY(m->needsSave());
+        QCOMPARE(m->property("appMutes").toList().size(), 1); // still listed until Apply, switch off
+        m->save();
+        QVERIFY2(!rc().contains("Mute=true"), rc().constData());
+        m->load();
+        QVERIFY(m->property("appMutes").toList().isEmpty());
         snapshot(m, QStringLiteral("kcm-notifications.png"));
     }
 

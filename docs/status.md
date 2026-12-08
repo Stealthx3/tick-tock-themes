@@ -18,6 +18,16 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Fix pass: the settings pages (2026-12-07, in review)
+
+Audit 2026-12-06: TH-14, TH-15, TH-18, TH-20, TH-26, TH-27, TH-32, TH-33; input IN-14; live walk LW-17, LW-40 (Bluetooth).
+
+- **The Timepiece (TH-26):** Icon order is one form row holding its list, so a move no longer breaks Kirigami's FormLayout (140 TypeErrors and a row below the closing note); its arrows get the padding they need to draw, and tooltips. Icon order and Always show list Bluetooth, as the band does (LW-40).
+- **Look and Sound:** each sound's slider is named after its sound (TH-14: all eleven were unnamed); the Theme sounds and Do not disturb switches are named for what they switch, not "On" or "Off" (TH-15); the volume and level controls are disabled while Theme sounds is off (TH-18); "Pies follow" names the pack in `[Theme] Name` instead of always "(Ember)" (TH-20).
+- **Pies:** the last slice with an item can't be removed (TH-32: Apply saved a pie of eight empty slices); disabled row buttons are drawn faint (TH-33); the preview's look is `inert`, so a screen reader hears one named picture, not eight disabled menu items (TH-27); "Zoom pies, the clock and lists with:" (IN-14).
+- **Notifications:** apps muted from the notification pie are listed with a switch, so they can be unmuted (LW-17).
+- Still open: the Pies preview draws a slice the engine would dim live (LW-40's second half) only once the preview knows availability; a play button per sound (TH-16).
+- Tests: `host.settings_timepiece` `theIconOrderMoves`; `host.settings_module` `thePageLoads` (every slider named, names distinct); `accessible_source_test` (no name from state, every LevelSlider labelled); `host.settings_pies` `aPieKeepsOneSlice` and the inert preview; `host.settings_small_modules` muted apps.
 ## Fix pass: color tokens for the shell's components (2026-12-07, in review)
 
 Audit 2026-12-06: controls CT-30, notifications NT-21, Timepiece TP-24.
