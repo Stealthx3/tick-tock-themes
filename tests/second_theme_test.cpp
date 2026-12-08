@@ -825,6 +825,8 @@ private Q_SLOTS:
         const QStringList heard = root->property("played").toStringList().mid(before);
         QVERIFY2(heard.size() == 1 && heard.first().startsWith(QLatin1String("submenu ")), qPrintable(heard.join(QStringLiteral(", "))));
         QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // Every shipped theme, and the Plasma source, resolves every color token
     // to a visible color: a missing token takes its fallback, never an empty
     // color (controls CT-30: Petal's pull drew black). `fill`, `fillEdge` and
