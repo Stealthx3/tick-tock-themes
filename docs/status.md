@@ -1,5 +1,9 @@
 # Status
 
+## The Table page: one shared Table card (2026-12-08, in review)
+
+tick-tock-table C-01: a "One shared Table card" switch on System Settings → Tick-Tock → The Table, for the Table's `[Table] TableCardShared` (bool, default false: one card per screen; the Table's table.kcfg). Shown only when the Table declares the key. Test: `host.settings_small_modules` `table`.
+
 ## Check first: feedback-sound latency (measured 2026-11-29)
 
 **Result: Qt Multimedia's `QSoundEffect` is fast enough, and as fast as driving PipeWire directly, when Qt plays through PipeWire (Qt 6.10 and later; Qt 6.12 in the lab).** In both cases, the delay from an event to its sound leaving the PipeWire graph is decided by the graph's quantum, not by the API: on average about half a quantum, and never more than one. Qt over PulseAudio (`pipewire-pulse`) adds about one more quantum. The theme renderer therefore plays feedback with `QSoundEffect` (renderer layer, Qt only, no new dependency) and does not need its own PipeWire client.

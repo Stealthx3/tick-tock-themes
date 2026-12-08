@@ -140,8 +140,13 @@ private Q_SLOTS:
         t->setProperty("WallpaperPerDesktop", true);
         QCOMPARE(t->property("OverlaySummonGesture").toBool(), true);
         t->setProperty("OverlaySummonGesture", false);
+        // One shared Table card (C-01): per screen by default.
+        QCOMPARE(t->property("TableCardShared").toBool(), false);
+        t->setProperty("TableCardShared", true);
         m->save();
-        QVERIFY2(rc().contains("[Table]") && rc().contains("WallpaperPerDesktop=true") && rc().contains("OverlaySummonGesture=false"), rc().constData());
+        QVERIFY2(rc().contains("[Table]") && rc().contains("WallpaperPerDesktop=true") && rc().contains("OverlaySummonGesture=false")
+                     && rc().contains("TableCardShared=true"),
+                 rc().constData());
         snapshot(m, QStringLiteral("kcm-table.png"));
     }
 };
