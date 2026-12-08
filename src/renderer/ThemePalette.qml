@@ -53,7 +53,7 @@ QtObject {
     // brighter than the plates (artbook walk, 2026-12-04).
     // A destructive control (a pull): the theme's danger hue, solid (a pull
     // draws it with its own alpha), and its label.
-    readonly property color dangerHue: colors.danger ?? "#ff5a5a"
+    readonly property color dangerHue: colors.danger
     readonly property color danger: Qt.rgba(dangerHue.r, dangerHue.g, dangerHue.b, 1)
     readonly property color dangerLabel: solid(colors.dangerLabel ?? colors.label)
     readonly property color mid: solid(colors.hubEdge ?? colors.surfaceEdge)
@@ -65,4 +65,19 @@ QtObject {
     /// Not a SystemPalette color: a raised surface over the surface, such as
     /// the Timepiece's core pill (the theme's `raised` token, solid).
     readonly property color raised: solid(colors.raised)
+
+    // Not SystemPalette colors: the shell's components' own tokens
+    // (theme-format.md; audit 2026-12-06 NT-21, TP-24).
+    /// A lit control's fill (a bead pill, a recall control that is on, the aim hand).
+    readonly property color accentFill: colors.accentFill
+    /// What needs attention (a peek's dot, a lit outline).
+    readonly property color attention: colors.attention
+    /// A call's Answer and Decline buttons, and the mark on them.
+    readonly property color callAnswer: colors.callAnswer
+    readonly property color callDecline: colors.callDecline
+    readonly property color callLabel: colors.callLabel
+    /// A tray peek: its glass disc (translucent, as drawn), rim and letter.
+    readonly property color peekDisc: colors.peekDisc
+    readonly property color peekRim: colors.peekRim
+    readonly property color peekGlyph: colors.peekGlyph
 }
