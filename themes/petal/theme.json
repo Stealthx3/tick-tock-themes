@@ -30,7 +30,9 @@
     "hubEdge": "#5a4a3a40",
     "hubLabel": "#3a2f26",
     "tick": "#5a4a3a40",
-    "link": "#5a4a3a40"
+    "link": "#5a4a3a40",
+    "danger": "#ff5a5a24",
+    "dangerLabel": "#c23b3b"
   },
   "texture": {
     "material": "matte",

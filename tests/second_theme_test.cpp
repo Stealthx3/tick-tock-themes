@@ -874,6 +874,29 @@ private Q_SLOTS:
             else
                 QVERIFY2(icon != QLatin1String("tt-home"), qPrintable(icon));
             QMetaObject::invokeMethod(pie, "dismiss");
+    // Every shipped theme, and the Plasma source, resolves every color token
+    // to a visible color: a missing token takes its fallback, never an empty
+    // color (controls CT-30: Petal's pull drew black). `fill`, `fillEdge` and
+    // `shadow` may be none by design.
+    void everyColorTokenResolves()
+    {
+        for (const QString &source : {QStringLiteral("ember"), QStringLiteral(PETAL_DIR)}) {
+            QQmlComponent component(&m_engine);
+            component.setData(QStringLiteral("import org.ticktock.themes\nTheme { source: \"%1\" }").arg(source).toUtf8(), QUrl(QStringLiteral("file:///tokens.qml")));
+            QScopedPointer<QObject> theme(component.create());
+            QVERIFY2(theme, qPrintable(component.errorString()));
+            QTRY_COMPARE(theme->property("status").toInt(), 1); // Ready
+            const QVariantMap colors = theme->property("colors").toMap();
+            for (const char *key : {"surface", "surfaceEdge", "label", "labelMuted", "accent", "accentLabel", "hub", "hubLabel", "tick", "link",
+                                    "hubEdge", "tickMinor", "flash", "danger", "dangerLabel", "raised", "accentFill", "attention", "callAnswer",
+                                    "callDecline", "callLabel", "peekDisc", "peekRim", "peekGlyph"}) {
+                QVERIFY2(colors.contains(QLatin1String(key)), key);
+                const QColor c = colors.value(QLatin1String(key)).value<QColor>();
+                QVERIFY2(c.isValid() && c.alpha() > 0, qPrintable(source + QLatin1Char(' ') + QLatin1String(key)));
+            }
+            // A pull stays red: its hue is not near black.
+            const QColor danger = colors.value(QStringLiteral("danger")).value<QColor>();
+            QVERIFY2(danger.redF() > 0.5 && danger.redF() > danger.greenF() + 0.2, qPrintable(source));
         }
     }
 
@@ -975,6 +998,26 @@ private Q_SLOTS:
             }
             QVERIFY2(opaque > 20, qPrintable(file));
         }
+    }
+
+    // The previous desktop is the next desktop mirrored (context pies' desktop
+    // switch, live walk LW-59).
+    void previousDesktopMirrorsNext()
+    {
+        const QString dir = QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/");
+        const QImage next = QIcon(dir + QStringLiteral("tt-nextdesk.svg")).pixmap(48, 48).toImage().convertToFormat(QImage::Format_ARGB32);
+        const QImage prev = QIcon(dir + QStringLiteral("tt-prevdesk.svg")).pixmap(48, 48).toImage().convertToFormat(QImage::Format_ARGB32);
+        QVERIFY(!next.isNull() && !prev.isNull());
+        // Mirrored by hand: QImage::flipped is Qt 6.9, mirrored() deprecated there.
+        QImage mirror(next.size(), next.format());
+        for (int y = 0; y < next.height(); ++y)
+            for (int x = 0; x < next.width(); ++x)
+                mirror.setPixel(next.width() - 1 - x, y, next.pixel(x, y));
+        int differ = 0;
+        for (int y = 0; y < prev.height(); ++y)
+            for (int x = 0; x < prev.width(); ++x)
+                differ += qAbs(qAlpha(prev.pixel(x, y)) - qAlpha(mirror.pixel(x, y))) > 64 ? 1 : 0;
+        QVERIFY2(differ <= 4, qPrintable(QString::number(differ))); // antialiasing may differ by a pixel
     }
 
     // The pointer on the hub of any pie but the home pie: the hub turns

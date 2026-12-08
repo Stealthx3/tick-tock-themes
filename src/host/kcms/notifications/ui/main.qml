@@ -66,7 +66,8 @@ KCM.SimpleKCM {
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             }
             QQC2.Switch {
-                Accessible.name: text
+                Accessible.name: i18n("Do not disturb")
+                Accessible.description: text
                 Kirigami.FormData.label: i18n("Do not disturb:")
                 text: checked ? i18n("On: new notifications go straight to recall") : i18n("Off")
                 checked: root.installed && root.notifications.DoNotDisturb
@@ -101,6 +102,25 @@ KCM.SimpleKCM {
                     enabled: hours.on
                     text: hours.on ? hours.span[1] : ""
                     onEditingFinished: hours.set(hours.span[0], text)
+                }
+            }
+
+            // Apps muted from the notification pie (Mute app), so they can be
+            // unmuted (live walk LW-17).
+            ColumnLayout {
+                Kirigami.FormData.label: i18n("Muted apps:")
+                visible: kcm.appMutes.length > 0
+                Repeater {
+                    model: kcm.appMutes
+                    delegate: QQC2.Switch {
+                        id: mute
+                        required property var modelData
+                        readonly property string appName: kcm.application(modelData.id).name ?? modelData.id
+                        Accessible.name: i18n("Mute %1", appName)
+                        text: appName
+                        checked: modelData.muted
+                        onToggled: kcm.setAppMuted(modelData.id, checked)
+                    }
                 }
             }
 

@@ -12,7 +12,7 @@ Everything lives in `plasma/`, generated at configure time from `themes/ember/th
 | Plasma style (desktop theme) | `org.ticktock.ember` | `share/plasma/desktoptheme/` | **Built** |
 | Tick-Tock extras | `org.ticktock.ember/ticktock/` | inside the Plasma style | **Built**, read by the `plasma` source |
 | Sound theme (freedesktop) | `org.ticktock.ember` | `share/sounds/` | **Built** |
-| Global theme (look-and-feel) | `org.ticktock.ember.desktop` | `share/plasma/look-and-feel/` | **Built** (no previews yet) |
+| Global theme (look-and-feel) | `org.ticktock.ember.desktop` | `share/plasma/look-and-feel/` | **Built** |
 | Icons, cursor, splash | Breeze Dark's icons, Breeze's cursors and splash | set by the global theme | **Built** (Breeze's) |
 
 - **The Plasma style** carries the same colors as the color scheme (its `colors` file) and, at first, no SVGs of its own: KSvg falls back to Breeze's ("default") for every SVG a style lacks and recolors it from the style's colors. Rectangular surfaces keep Breeze's shapes until the artbook draws Ember's (Open points 24).
@@ -81,7 +81,7 @@ A global theme cannot choose the sound theme (no look-and-feel key for `kdegloba
 | Application style, window decoration | Breeze (placeholder) |
 | Splash | Breeze's (placeholder) |
 
-The splash, lock screen and logout screens come from Breeze's global theme, the package structure's fallback. **No preview images yet:** System Settings shows the theme without a thumbnail until previews are taken from a real session (the Dell). Test: `plasma.global_theme` (KPackage loads it, its defaults name Ember's scheme and style, Breeze carries the splash). In the lab's arch-plasma image, `plasma-apply-lookandfeel --list` lists it, and applying it in a throwaway home writes the scheme into `kdeglobals` and the rest into `kdedefaults` (Plasma 6's layered defaults).
+The splash, lock screen and logout screens come from Breeze's global theme, the package structure's fallback. **Previews** (`contents/previews/preview.png` 960x540 and `fullscreenpreview.jpg` 1920x1080) are Ember's home pie on the artbook plates' backdrop, drawn by `tools/render-state --home --aim 2` (live walk LW-76: Breeze's screenshot showed before). A screenshot of a real Ember desktop replaces them once one is taken. Test: `plasma.global_theme` (KPackage loads it, its defaults name Ember's scheme and style, Breeze carries the splash). In the lab's arch-plasma image, `plasma-apply-lookandfeel --list` lists it, and applying it in a throwaway home writes the scheme into `kdeglobals` and the rest into `kdedefaults` (Plasma 6's layered defaults).
 
 ## The plasma theme source
 

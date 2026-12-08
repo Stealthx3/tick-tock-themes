@@ -18,6 +18,24 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Fix pass: the settings pages (2026-12-07, in review)
+
+Audit 2026-12-06: TH-14, TH-15, TH-18, TH-20, TH-26, TH-27, TH-32, TH-33; input IN-14; live walk LW-17, LW-40 (Bluetooth).
+
+- **The Timepiece (TH-26):** Icon order is one form row holding its list, so a move no longer breaks Kirigami's FormLayout (140 TypeErrors and a row below the closing note); its arrows get the padding they need to draw, and tooltips. Icon order and Always show list Bluetooth, as the band does (LW-40).
+- **Look and Sound:** each sound's slider is named after its sound (TH-14: all eleven were unnamed); the Theme sounds and Do not disturb switches are named for what they switch, not "On" or "Off" (TH-15); the volume and level controls are disabled while Theme sounds is off (TH-18); "Pies follow" names the pack in `[Theme] Name` instead of always "(Ember)" (TH-20).
+- **Pies:** the last slice with an item can't be removed (TH-32: Apply saved a pie of eight empty slices); disabled row buttons are drawn faint (TH-33); the preview's look is `inert`, so a screen reader hears one named picture, not eight disabled menu items (TH-27); "Zoom pies, the clock and lists with:" (IN-14).
+- **Notifications:** apps muted from the notification pie are listed with a switch, so they can be unmuted (LW-17).
+- Still open: the Pies preview draws a slice the engine would dim live (LW-40's second half) only once the preview knows availability; a play button per sound (TH-16).
+- Tests: `host.settings_timepiece` `theIconOrderMoves`; `host.settings_module` `thePageLoads` (every slider named, names distinct); `accessible_source_test` (no name from state, every LevelSlider labelled); `host.settings_pies` `aPieKeepsOneSlice` and the inert preview; `host.settings_small_modules` muted apps.
+## Fix pass: color tokens for the shell's components (2026-12-07, in review)
+
+Audit 2026-12-06: controls CT-30, notifications NT-21, Timepiece TP-24.
+
+- **A missing `danger` is Ember's** (`#ff5a5a1a`), never an empty color: Petal's pull drew black. Petal now has its own `danger` and `dangerLabel` (the looks spec's Paper palette: fill `rgba(255,90,90,0.14)`, label `#C23B3B`).
+- **New optional version 2 tokens**, each with a fallback: `accentFill` (Ember `#f2a516`, the components' lit amber), `attention` (the accent), `callAnswer`, `callDecline`, `callLabel` (the components' values), `peekDisc`, `peekRim`, `peekGlyph`. `ThemePalette` exposes them by the same names; the Plasma source derives the amber and peek tokens from the style. Values are the components' (PLACEHOLDER), since the artbook names one amber only.
+- **Interface:** a theme that uses the new keys is refused by builds older than this (version 2 readers refuse unknown keys). Ember uses three of them, compiled in, so nothing outside changes.
+- Test: `renderer.second_theme` `everyColorTokenResolves`.
 ## Fix pass: the sounds themselves (2026-12-07, in review)
 
 Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Petal's missing `notificationArrive`; the Table's note on Petal's breeze at -13.7 LUFS.
@@ -34,6 +52,14 @@ Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Pet
 - **The hub's second line takes the lines it needs, up to four,** rather than elide at 1x (the pull's "Release early to …", from controls through the pie engine).
 - Tests: `renderer.second_theme` `anAimIsAnnouncedOnce`, `theHouseIsOnlyHome`. LW-49 has no test yet (a hollow root in a node chain).
 - Still to do: the engine's `nodeLabel*` (tick-tock-pie-engine#87, open).
+## Fix pass: settings follow the file too (2026-12-07, in review)
+
+tick-tock-table#99: in one Dell run in two, plasmashell never applied `kwriteconfig6 --notify`'s AmbianceVolume change. `ThemeSettings` followed `[Theme]` and `[Sound]` only through KConfigWatcher's D-Bus `ConfigChanged`, so a lost signal, or a write with no `--notify` (an editor, a sync tool), was never seen. It now also watches `ticktockrc` on disk (100 ms after the last change; a save that replaces the file is watched again) and re-reads; `reload()` emits only on a real change, so a write seen both ways is applied once. Root cause of the lost signal: not reproduced. KConfigWatcher (KF 6) reparses and emits for every ConfigChanged it receives, so the signal itself did not reach plasmashell's match; the file watch covers it whatever the cause. Test: `renderer.feedback_sounds` `aChangeWithoutNotifyLands`.
+
+## Fix pass: Ember's global-theme previews, the previous-desktop glyph (2026-12-07, in review)
+
+- **Ember's own previews (live walk LW-76):** System Settings showed Breeze's screenshot for Ember's global theme. `contents/previews/preview.png` (960x540) and `fullscreenpreview.jpg` (1920x1080) are now Ember's home pie on the artbook plates' backdrop, drawn by `tools/render-state --home --aim 2`, until a screenshot of a real Ember desktop replaces them. Test: `plasma.global_theme` `itsPreviewsAreEmbers`.
+- **`tt-prevdesk` (context pies#98, live walk LW-59):** the previous desktop, `tt-nextdesk` mirrored (PLACEHOLDER, not in the artbook; `tools/generate-glyphs.js`). Test: `renderer.second_theme` `previousDesktopMirrorsNext`.
 
 ## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
 
