@@ -4,6 +4,11 @@
 #include "themesettings.h"
 #include "iconsource.h"
 
+#include <QFileInfo>
+#include <QFileSystemWatcher>
+#include <QStandardPaths>
+#include <QTimer>
+
 #if TICKTOCK_THEMES_HAVE_KDE
 #include <KConfigGroup>
 #include <KConfigWatcher>
@@ -29,6 +34,8 @@ struct ThemeSettings::Private {
     KSharedConfigPtr config;
     KConfigWatcher::Ptr watcher;
 #endif
+    QFileSystemWatcher *files = nullptr;
+    QTimer *settle = nullptr;
 };
 
 ThemeSettings::ThemeSettings(QObject *parent)
@@ -42,6 +49,34 @@ ThemeSettings::ThemeSettings(QObject *parent)
         if (group.name() == QLatin1String("Theme") || group.name() == QLatin1String("Sound"))
             reload();
     });
+    // The file itself too: in one run in two of the Table's e2e, plasmashell
+    // never saw `kwriteconfig6 --notify`'s ConfigChanged for AmbianceVolume
+    // (tick-tock-table#99), and a change written without --notify, by an
+    // editor or a sync tool, sends none. reload() only emits on a real
+    // change, so a write seen both ways is applied once.
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    const QString file = dir + QStringLiteral("/ticktockrc");
+    d->files = new QFileSystemWatcher(this);
+    d->settle = new QTimer(this);
+    d->settle->setSingleShot(true);
+    d->settle->setInterval(100); // a save is a write and a rename
+    auto watch = [this, dir, file] {
+        // A save replaces the file, which drops a watch on it: watch it again,
+        // or the folder until it exists.
+        if (QFileInfo::exists(file)) {
+            if (!d->files->files().contains(file))
+                d->files->addPath(file);
+        } else if (!d->files->directories().contains(dir) && QFileInfo::exists(dir)) {
+            d->files->addPath(dir);
+        }
+    };
+    connect(d->settle, &QTimer::timeout, this, [this, watch] {
+        watch();
+        reload();
+    });
+    connect(d->files, &QFileSystemWatcher::fileChanged, d->settle, qOverload<>(&QTimer::start));
+    connect(d->files, &QFileSystemWatcher::directoryChanged, d->settle, qOverload<>(&QTimer::start));
+    watch();
 #endif
     reload();
 }

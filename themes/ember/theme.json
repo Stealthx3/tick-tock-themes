@@ -47,7 +47,10 @@
     "dangerLabel": "#ff8a8a",
     "raised": "#1d232e",
     "shadow": "#00000073",
-    "link": "#ffb23f99"
+    "link": "#ffb23f99",
+    "accentFill": "#f2a516",
+    "peekRim": "#ffffff38",
+    "peekGlyph": "#ffffff"
   },
   "overview": {
     "dim": "#0e1118",
