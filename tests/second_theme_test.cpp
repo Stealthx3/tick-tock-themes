@@ -833,6 +833,8 @@ private Q_SLOTS:
         QCOMPARE(look->property("hubProgress").toReal(), 1.0); // no bloom
         QTRY_COMPARE(look->property("swapFold").toReal(), 1.0); // the slices unfolded
         QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // Every shipped theme, and the Plasma source, resolves every color token
     // to a visible color: a missing token takes its fallback, never an empty
     // color (controls CT-30: Petal's pull drew black). `fill`, `fillEdge` and
