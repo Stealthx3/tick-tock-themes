@@ -140,7 +140,7 @@ KCM.SimpleKCM {
                 onClicked: kcm.forgetZooms = true
             }
             QQC2.Label {
-                text: i18n("Grow or shrink an open pie with the inputs below.")
+                text: i18n("Grow or shrink an open pie, the Timepiece's clock or a list with the inputs below.")
                 opacity: 0.7
             }
             // Which inputs zoom ([Input]; controller triggers are release 2).
@@ -153,7 +153,7 @@ KCM.SimpleKCM {
                 delegate: QQC2.CheckBox {
                     required property var modelData
                     required property int index
-                    Kirigami.FormData.label: index === 0 ? i18n("Zoom with:") : ""
+                    Kirigami.FormData.label: index === 0 ? i18n("Zoom pies, the clock and lists with:") : ""
                     text: modelData.label
                     checked: kcm.settings("ticktock-input.kcfg")[modelData.entry]
                     onToggled: kcm.settings("ticktock-input.kcfg")[modelData.entry] = checked
