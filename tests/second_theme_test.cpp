@@ -828,6 +828,8 @@ private Q_SLOTS:
         json.write(text);
         json.close();
         QTRY_COMPARE(theme->property("name").toString(), QStringLiteral("Petal, edited"));
+    }
+
     // Every shipped theme, and the Plasma source, resolves every color token
     // to a visible color: a missing token takes its fallback, never an empty
     // color (controls CT-30: Petal's pull drew black). `fill`, `fillEdge` and
