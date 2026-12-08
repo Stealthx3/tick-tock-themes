@@ -50,7 +50,8 @@ Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Pet
 - **The house only on the home pie (LW-09):** a parent node shows its level's icon, else its letter; the house only when `controller.home`.
 - **No node name over a hollow ring's content (LW-49):** the content (a launcher, a thumbnail) carries its own.
 - **The hub's second line takes the lines it needs, up to four,** rather than elide at 1x (the pull's "Release early to …", from controls through the pie engine).
-- Tests: `renderer.second_theme` `anAimIsAnnouncedOnce`, `theHouseIsOnlyHome`. LW-49 has no test yet (a hollow root in a node chain).
+- **A label fits inside its petal (Petal at 1x, routed by controls through the pie engine):** a petal is much narrower than its sector, so "Night light" and "Do not disturb" ran past their petals and vanished on a dark backdrop. The fit now measures the petal itself, an ellipse sampled from the theme's outline path (`petalAxes`), and the label shrinks, wraps or elides inside it.
+- Tests: `renderer.second_theme` `anAimIsAnnouncedOnce`, `theHouseIsOnlyHome`, `petalLabelsFitTheirPetals`. LW-49 has no test yet (a hollow root in a node chain).
 - Still to do: the engine's `nodeLabel*` (tick-tock-pie-engine#87, open).
 ## Fix pass: settings follow the file too (2026-12-07, in review)
 

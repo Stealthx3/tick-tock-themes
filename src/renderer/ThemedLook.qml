@@ -105,6 +105,31 @@ Item {
     readonly property real outerRadiusFactor: disc === "glass-disc" ? (shapeSpec.discOuter ?? 1) : 1
     readonly property string disc: shapeSpec.disc === "petals" ? "petals" : "glass-disc"
     readonly property var outline: disc === "petals" ? (shapeSpec.outline ?? null) : null
+    /// A petal's size in the outline's specimen units, sampled from its path
+    /// (M and C commands): half its length along the slice's direction and
+    /// half its width across. A label fits inside the petal, not the wider
+    /// sector (Petal's labels ran past their petals at 1x).
+    readonly property var petalAxes: {
+        if (!outline || !outline.path)
+            return null;
+        const nums = String(outline.path).match(/-?\d*\.?\d+(?:e-?\d+)?/gi);
+        if (!nums || nums.length < 8)
+            return null;
+        const v = nums.map(Number);
+        let x0 = v[0], y0 = v[1];
+        let minX = x0, maxX = x0, minY = y0, maxY = y0;
+        for (let i = 2; i + 5 < v.length; i += 6) {
+            const [x1, y1, x2, y2, x3, y3] = v.slice(i, i + 6);
+            for (let k = 1; k <= 16; ++k) {
+                const t = k / 16, u = 1 - t;
+                const x = u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
+                const y = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+                minX = Math.min(minX, x), maxX = Math.max(maxX, x), minY = Math.min(minY, y), maxY = Math.max(maxY, y);
+            }
+            x0 = x3, y0 = y3;
+        }
+        return { half: (maxY - minY) / 2, across: (maxX - minX) / 2 };
+    }
     readonly property var labelSpec: shapeSpec.labels ?? null
     readonly property var handArc: shapeSpec.handArc ?? null
     readonly property real zoom: controller.zoom
@@ -1261,6 +1286,27 @@ Item {
                             const c = Math.abs(Math.cos(rad(slice.s.center))), sn = Math.abs(Math.sin(rad(slice.s.center)));
                             if (sn > 0.05)
                                 room = Math.min(room, (band - h * c) / sn);
+                            // A petal: the widest box of height h whose corners
+                            // stay inside the petal (an ellipse along the
+                            // slice's direction), with a margin.
+                            const axes = slice.outlined ? look.petalAxes : null;
+                            if (axes) {
+                                const L = axes.half * slice.kOutline * 0.9, W = axes.across * slice.kOutline * 0.88;
+                                const dx = Math.sin(rad(slice.s.center)), dy = -Math.cos(rad(slice.s.center));
+                                const inside = w => [[w / 2, h / 2], [w / 2, -h / 2]].every(([x, y]) => {
+                                    const along = x * dx + y * dy, across = -x * dy + y * dx;
+                                    return (along / L) ** 2 + (across / W) ** 2 <= 1;
+                                });
+                                let lo = 0, hi = 2 * Math.max(L, W);
+                                for (let i = 0; i < 14; ++i) {
+                                    const mid = (lo + hi) / 2;
+                                    if (inside(mid))
+                                        lo = mid;
+                                    else
+                                        hi = mid;
+                                }
+                                return lo; // no minimum: the label shrinks or elides to the petal
+                            }
                             return Math.max(24 * look.zoom, room);
                         }
                         /// Whether h fits along the ring at the narrowest width.

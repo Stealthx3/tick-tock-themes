@@ -878,6 +878,42 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // A label fits inside its petal, not the wider sector around it (Petal's
+    // labels ran past their petals at 1x: "Night light", "Do not disturb").
+    void petalLabelsFitTheirPetals()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("petal")));
+        QVERIFY(root);
+        QStringList items;
+        for (const char *label : {"Night light", "Do not disturb", "Wi-Fi", "Bluetooth", "Screenshot", "Volume"})
+            items << QStringLiteral(R"({"id":"%1","label":"%2","action":{"type":"t","args":{}}})").arg(items.size()).arg(QString::fromLatin1(label));
+        root->setProperty("menuJson", QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"q","label":"Q","items":[%1]}})").arg(items.join(QLatin1Char(','))));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        const QVariantMap axes = look->property("petalAxes").toMap();
+        QVERIFY(axes.value(QStringLiteral("across")).toDouble() > 0);
+        for (int i = 0; i < 6; ++i) {
+            auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY(slice);
+            auto *label = findItem(slice, QStringLiteral("label"));
+            QVERIFY(label && label->isVisible());
+            const double k = slice->property("kOutline").toDouble();
+            const double longest = 2 * std::max(axes.value(QStringLiteral("across")).toDouble(), axes.value(QStringLiteral("half")).toDouble()) * k;
+            const double drawn = label->property("contentWidth").toDouble();
+            QVERIFY2(drawn <= longest, qPrintable(QStringLiteral("%1: %2 px in a petal at most %3 px").arg(label->property("text").toString()).arg(drawn).arg(longest)));
+            QVERIFY2(drawn <= label->width() + 0.5, qPrintable(label->property("text").toString() + QStringLiteral(" overflows its box")));
+        }
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // A parent node shows the house only for the home pie; any other parent
     // shows its own icon or letter (live walk LW-09).
     void theHouseIsOnlyHome()
