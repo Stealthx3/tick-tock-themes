@@ -28,6 +28,16 @@ Audit 2026-12-06: TH-23; live walk LW-07, LW-23, LW-34, LW-39; context pies F-12
 - **Grayscale text (LW-34, F-12):** every text the look draws uses distance-field rendering (`textRenderType`, default `Text.QtRendering`): pie surfaces are translucent, where subpixel text fringes. The Timepiece's own texts and the `ticktock` platform theme (in tick-tock-context-pies) are theirs.
 - **A half fan's hub text keeps to the visible half (LW-39).**
 - Tests: `renderer.second_theme` `hublessFansShowThePlate` (contrast at least 4.5 in Ember and Petal), `boundaryTicksStandAlone`, `appIconsKeepTheirArt`, `textIsGrayscale`, `aFansHubTextSitsInItsVisibleHalf`.
+## Fix pass: the settings pages (2026-12-07, in review)
+
+Audit 2026-12-06: TH-14, TH-15, TH-18, TH-20, TH-26, TH-27, TH-32, TH-33; input IN-14; live walk LW-17, LW-40 (Bluetooth).
+
+- **The Timepiece (TH-26):** Icon order is one form row holding its list, so a move no longer breaks Kirigami's FormLayout (140 TypeErrors and a row below the closing note); its arrows get the padding they need to draw, and tooltips. Icon order and Always show list Bluetooth, as the band does (LW-40).
+- **Look and Sound:** each sound's slider is named after its sound (TH-14: all eleven were unnamed); the Theme sounds and Do not disturb switches are named for what they switch, not "On" or "Off" (TH-15); the volume and level controls are disabled while Theme sounds is off (TH-18); "Pies follow" names the pack in `[Theme] Name` instead of always "(Ember)" (TH-20).
+- **Pies:** the last slice with an item can't be removed (TH-32: Apply saved a pie of eight empty slices); disabled row buttons are drawn faint (TH-33); the preview's look is `inert`, so a screen reader hears one named picture, not eight disabled menu items (TH-27); "Zoom pies, the clock and lists with:" (IN-14).
+- **Notifications:** apps muted from the notification pie are listed with a switch, so they can be unmuted (LW-17).
+- Still open: the Pies preview draws a slice the engine would dim live (LW-40's second half) only once the preview knows availability; a play button per sound (TH-16).
+- Tests: `host.settings_timepiece` `theIconOrderMoves`; `host.settings_module` `thePageLoads` (every slider named, names distinct); `accessible_source_test` (no name from state, every LevelSlider labelled); `host.settings_pies` `aPieKeepsOneSlice` and the inert preview; `host.settings_small_modules` muted apps.
 ## Fix pass: color tokens for the shell's components (2026-12-07, in review)
 
 Audit 2026-12-06: controls CT-30, notifications NT-21, Timepiece TP-24.
@@ -47,6 +57,11 @@ Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Pet
 ## Fix pass: settings follow the file too (2026-12-07, in review)
 
 tick-tock-table#99: in one Dell run in two, plasmashell never applied `kwriteconfig6 --notify`'s AmbianceVolume change. `ThemeSettings` followed `[Theme]` and `[Sound]` only through KConfigWatcher's D-Bus `ConfigChanged`, so a lost signal, or a write with no `--notify` (an editor, a sync tool), was never seen. It now also watches `ticktockrc` on disk (100 ms after the last change; a save that replaces the file is watched again) and re-reads; `reload()` emits only on a real change, so a write seen both ways is applied once. Root cause of the lost signal: not reproduced. KConfigWatcher (KF 6) reparses and emits for every ConfigChanged it receives, so the signal itself did not reach plasmashell's match; the file watch covers it whatever the cause. Test: `renderer.feedback_sounds` `aChangeWithoutNotifyLands`.
+
+## Fix pass: Ember's global-theme previews, the previous-desktop glyph (2026-12-07, in review)
+
+- **Ember's own previews (live walk LW-76):** System Settings showed Breeze's screenshot for Ember's global theme. `contents/previews/preview.png` (960x540) and `fullscreenpreview.jpg` (1920x1080) are now Ember's home pie on the artbook plates' backdrop, drawn by `tools/render-state --home --aim 2`, until a screenshot of a real Ember desktop replaces them. Test: `plasma.global_theme` `itsPreviewsAreEmbers`.
+- **`tt-prevdesk` (context pies#98, live walk LW-59):** the previous desktop, `tt-nextdesk` mirrored (PLACEHOLDER, not in the artbook; `tools/generate-glyphs.js`). Test: `renderer.second_theme` `previousDesktopMirrorsNext`.
 
 ## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
 

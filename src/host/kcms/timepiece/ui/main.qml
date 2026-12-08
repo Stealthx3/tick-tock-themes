@@ -45,6 +45,7 @@ KCM.SimpleKCM {
         { id: "volume", label: i18n("Volume") },
         { id: "microphone", label: i18n("Microphone") },
         { id: "network", label: i18n("Network") },
+        { id: "bluetooth", label: i18n("Bluetooth") },
         { id: "vpn", label: i18n("VPN") },
         { id: "battery", label: i18n("Battery") }
     ]
@@ -133,32 +134,48 @@ KCM.SimpleKCM {
                 onActivated: index => root.timepiece.Size = root.sizes[index].id
             }
 
-            Repeater {
-                model: root.orderedGlyphs
-                delegate: RowLayout {
-                    id: orderRow
-                    required property var modelData
-                    required property int index
-                    Kirigami.FormData.label: index === 0 ? i18n("Icon order:") : ""
-                    QQC2.Label {
-                        text: orderRow.modelData.label
-                        Layout.minimumWidth: Kirigami.Units.gridUnit * 6
-                    }
-                    QQC2.ToolButton {
-                        Accessible.name: text
-                        icon.name: "go-up"
-                        display: QQC2.AbstractButton.IconOnly
-                        text: i18n("Move %1 earlier", orderRow.modelData.label)
-                        enabled: orderRow.index > 0
-                        onClicked: root.moveGlyph(orderRow.index, orderRow.index - 1)
-                    }
-                    QQC2.ToolButton {
-                        Accessible.name: text
-                        icon.name: "go-down"
-                        display: QQC2.AbstractButton.IconOnly
-                        text: i18n("Move %1 later", orderRow.modelData.label)
-                        enabled: orderRow.index < root.orderedGlyphs.length - 1
-                        onClicked: root.moveGlyph(orderRow.index, orderRow.index + 1)
+            // One form row holding the whole list (audit TH-26): a Repeater
+            // straight in the FormLayout re-created its rows on every move,
+            // which broke Kirigami's layout and logged TypeErrors.
+            ColumnLayout {
+                Kirigami.FormData.label: i18n("Icon order:")
+                spacing: 0
+                Repeater {
+                    model: root.orderedGlyphs
+                    delegate: RowLayout {
+                        id: orderRow
+                        required property var modelData
+                        required property int index
+                        QQC2.Label {
+                            text: orderRow.modelData.label
+                            Layout.minimumWidth: Kirigami.Units.gridUnit * 6
+                        }
+                        QQC2.ToolButton {
+                            Accessible.name: text
+                            icon.name: "go-up"
+                            display: QQC2.AbstractButton.IconOnly
+                            // As the Pies editor's row buttons: the default
+                            // padding left the icon no room, so it drew blank.
+                            padding: Kirigami.Units.smallSpacing / 2
+                            text: i18n("Move %1 earlier", orderRow.modelData.label)
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            enabled: orderRow.index > 0
+                            onClicked: root.moveGlyph(orderRow.index, orderRow.index - 1)
+                        }
+                        QQC2.ToolButton {
+                            Accessible.name: text
+                            icon.name: "go-down"
+                            display: QQC2.AbstractButton.IconOnly
+                            padding: Kirigami.Units.smallSpacing / 2
+                            text: i18n("Move %1 later", orderRow.modelData.label)
+                            QQC2.ToolTip.text: text
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            enabled: orderRow.index < root.orderedGlyphs.length - 1
+                            onClicked: root.moveGlyph(orderRow.index, orderRow.index + 1)
+                        }
                     }
                 }
             }

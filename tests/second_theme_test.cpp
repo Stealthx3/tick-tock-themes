@@ -994,6 +994,24 @@ private Q_SLOTS:
         QVERIFY2(art.contains(qRgb(0x31, 0x36, 0x3b)) && art.contains(qRgb(0xfc, 0xfc, 0xfc)), "the app icon was tinted");
         const QSet<QRgb> mask = colorsOf(QStringLiteral("tt-test-mask"));
         QVERIFY2(mask.contains(qRgb(0xff, 0, 0)), "a symbolic icon was not tinted");
+    // The previous desktop is the next desktop mirrored (context pies' desktop
+    // switch, live walk LW-59).
+    void previousDesktopMirrorsNext()
+    {
+        const QString dir = QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/");
+        const QImage next = QIcon(dir + QStringLiteral("tt-nextdesk.svg")).pixmap(48, 48).toImage().convertToFormat(QImage::Format_ARGB32);
+        const QImage prev = QIcon(dir + QStringLiteral("tt-prevdesk.svg")).pixmap(48, 48).toImage().convertToFormat(QImage::Format_ARGB32);
+        QVERIFY(!next.isNull() && !prev.isNull());
+        // Mirrored by hand: QImage::flipped is Qt 6.9, mirrored() deprecated there.
+        QImage mirror(next.size(), next.format());
+        for (int y = 0; y < next.height(); ++y)
+            for (int x = 0; x < next.width(); ++x)
+                mirror.setPixel(next.width() - 1 - x, y, next.pixel(x, y));
+        int differ = 0;
+        for (int y = 0; y < prev.height(); ++y)
+            for (int x = 0; x < prev.width(); ++x)
+                differ += qAbs(qAlpha(prev.pixel(x, y)) - qAlpha(mirror.pixel(x, y))) > 64 ? 1 : 0;
+        QVERIFY2(differ <= 4, qPrintable(QString::number(differ))); // antialiasing may differ by a pixel
     }
 
     // The pointer on the hub of any pie but the home pie: the hub turns
