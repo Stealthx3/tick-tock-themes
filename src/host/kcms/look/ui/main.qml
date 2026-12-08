@@ -63,7 +63,20 @@ KCM.SimpleKCM {
         { entry: "NotchLevel", label: i18n("Detent stops") },
         { entry: "FlipLevel", label: i18n("Turning a switch on") },
         { entry: "FlipOffLevel", label: i18n("Turning a switch off") },
-        { entry: "NotificationArriveLevel", label: i18n("Notifications") }
+        { entry: "NotificationArriveLevel", label: i18n("A notification arriving") },
+        { entry: "NotificationFoldLevel", label: i18n("A notification folding away") },
+        { entry: "TimepieceDodgeLevel", label: i18n("The Timepiece moving aside") },
+        { entry: "TimepieceWakeLevel", label: i18n("The Timepiece waking") }
+    ]
+
+    /// A volume per kind of sound under the All sounds master (maintainer,
+    /// 2026-12-08); the ambiance is the last.
+    readonly property var categories: [
+        { entry: "PiesVolume", label: i18n("Pies") },
+        { entry: "ControlsVolume", label: i18n("Controls") },
+        { entry: "NotificationsVolume", label: i18n("Notifications") },
+        { entry: "TimepieceVolume", label: i18n("The Timepiece") },
+        { entry: "AmbianceVolume", label: i18n("Ambiance on the Table") }
     ]
 
     // A per-effect speed: "Same as all effects", then the six steps. Owners
@@ -156,19 +169,34 @@ KCM.SimpleKCM {
             LevelSlider {
                 // Off with Theme sounds off, kept visible (audit TH-18).
                 enabled: themeSounds.checked
-                Accessible.name: i18n("Feedback volume")
-                Kirigami.FormData.label: i18n("Feedback volume:")
-                label: i18n("Feedback volume")
+                Accessible.name: i18n("All sounds")
+                Kirigami.FormData.label: i18n("All sounds:")
+                label: i18n("All sounds")
                 settings: root.themes
-                entry: "FeedbackVolume"
+                entry: "AllSounds"
             }
-            LevelSlider {
-                enabled: themeSounds.checked
-                Accessible.name: i18n("Ambiance volume")
-                Kirigami.FormData.label: i18n("Ambiance volume:")
-                label: i18n("Ambiance volume")
-                settings: root.themes
-                entry: "AmbianceVolume"
+            // One row holding the category volumes (a Repeater straight in the
+            // FormLayout breaks it, audit TH-26).
+            ColumnLayout {
+                Kirigami.FormData.label: i18n("Volume of:")
+                spacing: 0
+                Repeater {
+                    model: root.categories
+                    delegate: RowLayout {
+                        id: categoryRow
+                        required property var modelData
+                        QQC2.Label {
+                            text: categoryRow.modelData.label
+                            Layout.minimumWidth: Kirigami.Units.gridUnit * 8
+                        }
+                        LevelSlider {
+                            enabled: themeSounds.checked
+                            label: categoryRow.modelData.label
+                            settings: root.themes
+                            entry: categoryRow.modelData.entry
+                        }
+                    }
+                }
             }
             QQC2.CheckBox {
                 Accessible.name: text

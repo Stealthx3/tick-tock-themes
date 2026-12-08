@@ -18,6 +18,16 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Look and Sound: All sounds and a volume per category (2026-12-08, in review)
+
+Maintainer's decisions (2026-12-08): an adjustable volume for every kind of sound under an **All sounds** master (audit TH-03's open question), and levels for the three new Ember sounds (TH-17).
+
+- **Schema (`[Sound]`):** `AllSounds`; `PiesVolume`, `ControlsVolume`, `NotificationsVolume`, `TimepieceVolume` beside `AmbianceVolume`; `NotificationFoldLevel`, `TimepieceDodgeLevel`, `TimepieceWakeLevel`. `FeedbackVolume` is still read (it multiplies) but no longer shown.
+- **`ThemeSettings.allSounds`** (the Table multiplies its ambiance by it: its `allSounds` placeholder) and **`categoryVolumes`**.
+- **`FeedbackSounds.category`:** which volume a player's sounds follow; empty means by event (detent, notch and flips are controls, `notification*` and `timepiece*` their own, the rest pies). The pie look sets "pies". **tick-tock-controls** should set `category: "controls"` so its ticks follow the Controls volume.
+- **Look and Sound:** All sounds, then one row holding Pies, Controls, Notifications, The Timepiece and Ambiance on the Table, then each sound's level (fifteen).
+- Tests: `renderer.feedback_sounds` `categoriesAndTheMaster`; the settings page tests (every slider named and distinct).
+
 ## Fix pass: the look (2026-12-07, in review)
 
 Audit 2026-12-06: TH-23; live walk LW-07, LW-23, LW-34, LW-39; context pies F-12.

@@ -47,6 +47,12 @@ class FeedbackSounds : public QObject
     Q_PROPERTY(bool gated READ isGated WRITE setGated NOTIFY gatedChanged)
     /// True while it plays nothing: muted, or gated and the gate is silent.
     Q_PROPERTY(bool silent READ isSilent NOTIFY silentChanged)
+    /// Which volume in Look and Sound this player's sounds follow: "pies",
+    /// "controls", "notifications" or "timepiece". Empty (the default): by
+    /// event (detent, notch and flips are controls; notification* and
+    /// timepiece* their own; the rest pies). tick-tock-controls sets
+    /// "controls", so its ticks follow the Controls volume.
+    Q_PROPERTY(QString category READ category WRITE setCategory NOTIFY categoryChanged)
     /// Whether this build can play audio at all (Qt Multimedia found).
     Q_PROPERTY(bool audioAvailable READ audioAvailable CONSTANT)
 
@@ -81,6 +87,10 @@ public:
     bool isMuted() const;
     void setMuted(bool muted);
     bool isSilent() const;
+    QString category() const;
+    void setCategory(const QString &category);
+    /// The category whose volume `event` follows here.
+    QString categoryOf(const QString &event) const;
     bool isGated() const;
     void setGated(bool gated);
     static bool audioAvailable();
@@ -92,6 +102,7 @@ Q_SIGNALS:
     void mutedChanged();
     void gatedChanged();
     void silentChanged();
+    void categoryChanged();
     /// A sound for `event` was played (or would have been, when muted, gated
     /// silent or with no audio output): its file and the volume it got (ducked
     /// under media, when gated).
@@ -107,6 +118,7 @@ private:
     bool m_muted = false;
     bool m_gated = true;
     bool m_silent = false;
+    QString m_category;
     void updateSilent();
     QHash<QString, QSoundEffect *> m_effects;
     QHash<QString, QElapsedTimer> m_lastPlayed;

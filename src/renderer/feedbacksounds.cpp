@@ -72,7 +72,11 @@ bool FeedbackSounds::play(const QString &event)
     }
     const QUrl url(sound.value(QStringLiteral("url")).toString());
     const qreal level = m_levels.contains(event) ? qBound(0.0, m_levels.value(event).toReal(), 1.0) : 1.0;
-    const qreal own = m_settings->themeSounds() ? m_settings->feedbackVolume() * m_settings->soundLevels().value(event, 1.0).toReal() : 0.0;
+    // The All sounds master, the category's volume, the old Feedback volume
+    // (still read, no longer shown) and the event's own level.
+    const qreal own = m_settings->themeSounds() ? m_settings->allSounds() * m_settings->categoryVolumes().value(categoryOf(event), 1.0).toReal()
+            * m_settings->feedbackVolume() * m_settings->soundLevels().value(event, 1.0).toReal()
+                                                : 0.0;
     SoundGate *gate = SoundGate::instance();
     const qreal duck = m_gated && gate->mediaPlaying() ? SoundGate::DuckLevel : 1.0;
     const qreal volume = own * qBound(0.0, m_volume, 1.0) * level * sound.value(QStringLiteral("volume")).toReal() * duck;
@@ -164,6 +168,29 @@ void FeedbackSounds::setMuted(bool muted)
     if (muted != m_muted) {
         m_muted = muted;
         Q_EMIT mutedChanged();
+    }
+}
+QString FeedbackSounds::categoryOf(const QString &event) const
+{
+    if (!m_category.isEmpty())
+        return m_category;
+    if (event == QLatin1String("detent") || event == QLatin1String("notch") || event == QLatin1String("flip") || event == QLatin1String("flipOff"))
+        return QStringLiteral("controls");
+    if (event.startsWith(QLatin1String("notification")))
+        return QStringLiteral("notifications");
+    if (event.startsWith(QLatin1String("timepiece")))
+        return QStringLiteral("timepiece");
+    return QStringLiteral("pies");
+}
+QString FeedbackSounds::category() const
+{
+    return m_category;
+}
+void FeedbackSounds::setCategory(const QString &category)
+{
+    if (category != m_category) {
+        m_category = category;
+        Q_EMIT categoryChanged();
     }
 }
 bool FeedbackSounds::isSilent() const

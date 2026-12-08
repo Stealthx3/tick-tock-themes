@@ -15,6 +15,7 @@
 #include <QGuiApplication>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -258,6 +259,42 @@ private Q_SLOTS:
         QTRY_COMPARE(settings->property("ambianceVolume").toReal(), 0.7);
         QFile::remove(m_config.path() + QStringLiteral("/ticktockrc"));
         QTRY_COMPARE(settings->property("ambianceVolume").toReal(), 1.0);
+    }
+
+    // The All sounds master over a volume per category (maintainer,
+    // 2026-12-08): each event follows its category, or the player's own.
+    void categoriesAndTheMaster()
+    {
+        if (!HAVE_KCONFIG)
+            QSKIP("ThemeSettings reads ticktockrc with KConfig, not in this build");
+        auto write = [this](const QByteArray &text) {
+            QFile rc(m_config.path() + QStringLiteral("/ticktockrc"));
+            QVERIFY(rc.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            rc.write(text);
+        };
+        auto restore = qScopeGuard([this] {
+            QFile::remove(m_config.path() + QStringLiteral("/ticktockrc"));
+        });
+        QScopedPointer<QObject> plain(createSounds());
+        const qreal openFull = playOnce(plain.data(), QStringLiteral("open")).value(2).toReal();
+        const qreal detentFull = playOnce(plain.data(), QStringLiteral("detent")).value(2).toReal();
+        QVERIFY(openFull > 0 && detentFull > 0);
+
+        write("[Sound]\nControlsVolume=0\n");
+        QScopedPointer<QObject> sounds(createSounds());
+        QCOMPARE(playOnce(sounds.data(), QStringLiteral("detent")).value(2).toReal(), 0.0); // a control's sound
+        QVERIFY(qAbs(playOnce(sounds.data(), QStringLiteral("open")).value(2).toReal() - openFull) < 1e-6); // a pie's is not
+        // A player in the controls' category: its tick follows Controls.
+        QScopedPointer<QObject> controls(createSounds("category: \"controls\"\n"));
+        QCOMPARE(playOnce(controls.data(), QStringLiteral("tick")).value(2).toReal(), 0.0);
+
+        write("[Sound]\nAllSounds=0\n");
+        QScopedPointer<QObject> muted(createSounds());
+        QCOMPARE(playOnce(muted.data(), QStringLiteral("open")).value(2).toReal(), 0.0);
+        QObject *settings = m_engine->singletonInstance<QObject *>("org.ticktock.themes", "ThemeSettings");
+        QMetaObject::invokeMethod(settings, "reload");
+        QCOMPARE(settings->property("allSounds").toReal(), 0.0); // for the Table's ambiance
+        QCOMPARE(settings->property("categoryVolumes").toMap().value(QStringLiteral("pies")).toReal(), 1.0);
     }
 
     // [Sound] AmbianceVolume for the Table (tick-tock-table T-01).
