@@ -1,5 +1,9 @@
 # Status
 
+## Pies: forgetting a context pie's slot positions (2026-12-08, in review)
+
+tick-tock-context-pies F-09 (#107): "Forget a context pie's slot positions: Never / After N openings / After N days" on System Settings → Tick-Tock → Pies, for `[ContextMenus] ForgetSlices` (never by default, afterOpenings, afterDays), `ForgetAfterOpenings` (20, 1 to 1000) and `ForgetAfterDays` (30, 1 to 3650), context pies' keys. Each number is editable only in its own mode. Shown when context pies declares the key. Test: `host.settings_pies` `contextMenus`.
+
 ## Check first: feedback-sound latency (measured 2026-11-29)
 
 **Result: Qt Multimedia's `QSoundEffect` is fast enough, and as fast as driving PipeWire directly, when Qt plays through PipeWire (Qt 6.10 and later; Qt 6.12 in the lab).** In both cases, the delay from an event to its sound leaving the PipeWire graph is decided by the graph's quantum, not by the API: on average about half a quantum, and never more than one. Qt over PulseAudio (`pipewire-pulse`) adds about one more quantum. The theme renderer therefore plays feedback with `QSoundEffect` (renderer layer, Qt only, no new dependency) and does not need its own PipeWire client.
