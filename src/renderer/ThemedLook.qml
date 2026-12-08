@@ -1305,7 +1305,8 @@ Item {
                                     else
                                         hi = mid;
                                 }
-                                return lo; // no minimum: the label shrinks or elides to the petal
+                                // Within the petal and clear of the neighbours' labels.
+                                return Math.min(room, lo);
                             }
                             return Math.max(24 * look.zoom, room);
                         }
