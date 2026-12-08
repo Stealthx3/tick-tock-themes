@@ -619,9 +619,18 @@ Item {
                 }
                 Text {
                     objectName: "nodeName-" + level.levelIndex
-                    anchors.top: parent.bottom
-                    anchors.topMargin: parent.width * 0.12
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    // On the side the engine keeps clear of the chain's links
+                    // (nodeLabelAngle, nodeLabelX/Y; tick-tock-pie-engine#87,
+                    // live walk LW-08): its near edge at that point, kept on
+                    // screen. Without them, below the node.
+                    readonly property bool placed: level.lv && level.lv.nodeLabelX !== undefined
+                    readonly property real angle: placed ? level.lv.nodeLabelAngle ?? 180 : 180
+                    readonly property real alignX: angle > 30 && angle < 150 ? 0 : (angle > 210 && angle < 330 ? 1 : 0.5)
+                    readonly property real alignY: angle >= 330 || angle <= 30 ? 1 : (angle >= 150 && angle <= 210 ? 0 : 0.5)
+                    readonly property real atX: placed ? level.lv.nodeLabelX : parent.x + parent.width / 2
+                    readonly property real atY: placed ? level.lv.nodeLabelY : parent.y + parent.height * 1.12
+                    x: Math.round(Math.max(0, Math.min(look.width - width, atX - width * alignX))) - parent.x
+                    y: Math.round(Math.max(0, Math.min(look.height - height, atY - height * alignY))) - parent.y
                     // A hollow ring's content (a launcher, a thumbnail) carries
                     // its own name: no second one over it (live walk LW-49).
                     visible: !(level.lv && level.lv.hollow === true)

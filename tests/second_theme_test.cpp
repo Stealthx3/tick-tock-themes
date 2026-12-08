@@ -840,6 +840,44 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // A parent node's name goes where the engine keeps clear of the chain's
+    // links (nodeLabelAngle, nodeLabelX/Y; tick-tock-pie-engine#87).
+    void aNodeNameGoesWhereTheEngineSays()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        for (int i = 0; i < 8 && pie->property("aimedIndex").toInt() != 0; ++i)
+            QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+        QMetaObject::invokeMethod(pie, "select"); // Apps: a submenu
+        QTRY_COMPARE(pie->property("levels").toList().size(), 2);
+        const QVariantMap lv = pie->property("levels").toList().at(0).toMap();
+        if (!lv.contains(QStringLiteral("nodeLabelX")))
+            QSKIP("the pinned pie engine has no nodeLabelX (tick-tock-pie-engine#87)");
+        waitUntilSettled(look);
+        auto *name = findItem(look, QStringLiteral("nodeName-0"));
+        QVERIFY(name && name->isVisible());
+        const QRectF r = name->mapRectToScene(QRectF(0, 0, name->width(), name->height()));
+        const double angle = lv.value(QStringLiteral("nodeLabelAngle")).toDouble();
+        const QPointF at(lv.value(QStringLiteral("nodeLabelX")).toDouble(), lv.value(QStringLiteral("nodeLabelY")).toDouble());
+        // The near edge at the point.
+        const QPointF edge = angle > 30 && angle < 150 ? QPointF(r.left(), r.center().y())
+            : angle > 210 && angle < 330            ? QPointF(r.right(), r.center().y())
+            : angle >= 150 && angle <= 210          ? QPointF(r.center().x(), r.top())
+                                                    : QPointF(r.center().x(), r.bottom());
+        QVERIFY2(QLineF(edge, at).length() < 2.5 || !QRectF(0, 0, window->width(), window->height()).contains(r.adjusted(1, 1, -1, -1)),
+                 qPrintable(QStringLiteral("name edge at %1,%2, engine says %3,%4 (angle %5)").arg(edge.x()).arg(edge.y()).arg(at.x()).arg(at.y()).arg(angle)));
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // A parent node shows the house only for the home pie; any other parent
     // shows its own icon or letter (live walk LW-09).
     void theHouseIsOnlyHome()
