@@ -40,13 +40,12 @@ Item {
     // "57%") is only described, so a screen reader is not cut off every
     // second (tick-tock-pie-engine's rule, audit PE-08).
     Accessible.description: controller.open ? (controller.hubAccessibleDescription || controller.hubDescription || "") : ""
-    readonly property string aimKey: {
     Accessible.ignored: inert
     /// A picture of a pie, not a pie (the Pies settings preview): nothing in
     /// it is offered to assistive technology, whose users get the slice list
     /// instead (audit TH-27: eight disabled menu items were read out).
     property bool inert: false
-    readonly property string spokenAim: {
+    readonly property string aimKey: {
         const c = controller;
         return c.open ? [c.levels.length, c.aimedIndex, c.backAimed, c.hubAimed === true, c.hubLabel].join("|") : "";
     }
