@@ -22,6 +22,14 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 
 Audit 2026-12-06: TH-21. A theme loaded from a folder or installed in `~/.local/share/tick-tock/themes` reloads when its `theme.json` changes on disk (150 ms after the last change, so an editor's write-and-rename is one reload). Themes compiled in are not watched. Test: `renderer.second_theme` `aFolderThemeFollowsItsFile`.
 
+## Fix pass: color tokens for the shell's components (2026-12-07, in review)
+
+Audit 2026-12-06: controls CT-30, notifications NT-21, Timepiece TP-24.
+
+- **A missing `danger` is Ember's** (`#ff5a5a1a`), never an empty color: Petal's pull drew black. Petal now has its own `danger` and `dangerLabel` (the looks spec's Paper palette: fill `rgba(255,90,90,0.14)`, label `#C23B3B`).
+- **New optional version 2 tokens**, each with a fallback: `accentFill` (Ember `#f2a516`, the components' lit amber), `attention` (the accent), `callAnswer`, `callDecline`, `callLabel` (the components' values), `peekDisc`, `peekRim`, `peekGlyph`. `ThemePalette` exposes them by the same names; the Plasma source derives the amber and peek tokens from the style. Values are the components' (PLACEHOLDER), since the artbook names one amber only.
+- **Interface:** a theme that uses the new keys is refused by builds older than this (version 2 readers refuse unknown keys). Ember uses three of them, compiled in, so nothing outside changes.
+- Test: `renderer.second_theme` `everyColorTokenResolves`.
 ## Fix pass: the sounds themselves (2026-12-07, in review)
 
 Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Petal's missing `notificationArrive`; the Table's note on Petal's breeze at -13.7 LUFS.
@@ -30,6 +38,10 @@ Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Pet
 - **No clicks (TH-07, NT-25):** every sound that is not a loop starts on 0 and ends in a 10 ms raised-cosine fade. The select chime and the two-note notification chime ring out (1.6 s and 1.9 s) instead of stopping at -43 dBFS. Every Ember sound keeps its loudness target.
 - **Petal at Ember's targets (TH-10):** open -28, aim -30, ambiance -42 integrated (the breeze was -13.7), with `loudness` records and no `volume`s. Petal gains `notificationArrive`, two muted plucks (PLACEHOLDER: the artbook gives Petal no notification sound).
 - Test: `core.theme_assets` reads every file a shipped theme names: PCM 16-bit mono 48 kHz, no DC, peak at most -1 dBFS, at most 2 % of the power below 30 Hz, a clean start and tail for non-loops, the loudness record within 0.5 LU, and for the ambiance at least 30 % above 150 Hz.
+## Fix pass: settings follow the file too (2026-12-07, in review)
+
+tick-tock-table#99: in one Dell run in two, plasmashell never applied `kwriteconfig6 --notify`'s AmbianceVolume change. `ThemeSettings` followed `[Theme]` and `[Sound]` only through KConfigWatcher's D-Bus `ConfigChanged`, so a lost signal, or a write with no `--notify` (an editor, a sync tool), was never seen. It now also watches `ticktockrc` on disk (100 ms after the last change; a save that replaces the file is watched again) and re-reads; `reload()` emits only on a real change, so a write seen both ways is applied once. Root cause of the lost signal: not reproduced. KConfigWatcher (KF 6) reparses and emits for every ConfigChanged it receives, so the signal itself did not reach plasmashell's match; the file watch covers it whatever the cause. Test: `renderer.feedback_sounds` `aChangeWithoutNotifyLands`.
+
 ## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
 
 Audit 2026-12-06, TH-02, TH-03 (the provider part), tick-tock-table T-01, tick-tock-notifications NT-05, context pies F-18.
