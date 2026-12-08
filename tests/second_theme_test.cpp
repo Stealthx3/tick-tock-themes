@@ -840,6 +840,30 @@ private Q_SLOTS:
             }
         }
         QMetaObject::invokeMethod(pie, "dismiss");
+    // Every shipped theme, and the Plasma source, resolves every color token
+    // to a visible color: a missing token takes its fallback, never an empty
+    // color (controls CT-30: Petal's pull drew black). `fill`, `fillEdge` and
+    // `shadow` may be none by design.
+    void everyColorTokenResolves()
+    {
+        for (const QString &source : {QStringLiteral("ember"), QStringLiteral(PETAL_DIR)}) {
+            QQmlComponent component(&m_engine);
+            component.setData(QStringLiteral("import org.ticktock.themes\nTheme { source: \"%1\" }").arg(source).toUtf8(), QUrl(QStringLiteral("file:///tokens.qml")));
+            QScopedPointer<QObject> theme(component.create());
+            QVERIFY2(theme, qPrintable(component.errorString()));
+            QTRY_COMPARE(theme->property("status").toInt(), 1); // Ready
+            const QVariantMap colors = theme->property("colors").toMap();
+            for (const char *key : {"surface", "surfaceEdge", "label", "labelMuted", "accent", "accentLabel", "hub", "hubLabel", "tick", "link",
+                                    "hubEdge", "tickMinor", "flash", "danger", "dangerLabel", "raised", "accentFill", "attention", "callAnswer",
+                                    "callDecline", "callLabel", "peekDisc", "peekRim", "peekGlyph"}) {
+                QVERIFY2(colors.contains(QLatin1String(key)), key);
+                const QColor c = colors.value(QLatin1String(key)).value<QColor>();
+                QVERIFY2(c.isValid() && c.alpha() > 0, qPrintable(source + QLatin1Char(' ') + QLatin1String(key)));
+            }
+            // A pull stays red: its hue is not near black.
+            const QColor danger = colors.value(QStringLiteral("danger")).value<QColor>();
+            QVERIFY2(danger.redF() > 0.5 && danger.redF() > danger.greenF() + 0.2, qPrintable(source));
+        }
     }
 
     // The tick: at most one per interval, and under the person's [Sound].

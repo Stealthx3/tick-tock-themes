@@ -615,7 +615,8 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
     {
         const QJsonObject o = r.object(root, "colors", "");
         r.checkKeys(o, "colors", {"surface", "surfaceEdge", "label", "labelMuted", "accent", "accentLabel", "hub", "hubLabel", "tick", "link"},
-                    {"fill", "fillEdge", "hubEdge", "tickMinor", "flash", "danger", "dangerLabel", "shadow", "fills", "raised"});
+                    {"fill", "fillEdge", "hubEdge", "tickMinor", "flash", "danger", "dangerLabel", "shadow", "fills", "raised", "accentFill",
+                     "attention", "callAnswer", "callDecline", "callLabel", "peekDisc", "peekRim", "peekGlyph"});
         const std::string at = "colors.";
         t.colors.surface = r.color(o, "surface", at);
         t.colors.surfaceEdge = r.color(o, "surfaceEdge", at);
@@ -636,6 +637,14 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
         t.colors.dangerLabel = r.optionalColor(o, "dangerLabel", at);
         t.colors.raised = r.optionalColor(o, "raised", at);
         t.colors.shadow = r.optionalColor(o, "shadow", at);
+        t.colors.accentFill = r.optionalColor(o, "accentFill", at);
+        t.colors.attention = r.optionalColor(o, "attention", at);
+        t.colors.callAnswer = r.optionalColor(o, "callAnswer", at);
+        t.colors.callDecline = r.optionalColor(o, "callDecline", at);
+        t.colors.callLabel = r.optionalColor(o, "callLabel", at);
+        t.colors.peekDisc = r.optionalColor(o, "peekDisc", at);
+        t.colors.peekRim = r.optionalColor(o, "peekRim", at);
+        t.colors.peekGlyph = r.optionalColor(o, "peekGlyph", at);
         if (r.version >= 2 && o.contains(QLatin1String("fills"))) {
             const QJsonValue v = o.value(QLatin1String("fills"));
             const QJsonArray a = v.toArray();
