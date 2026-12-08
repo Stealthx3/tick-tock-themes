@@ -149,4 +149,8 @@ set(_lnf_src "${CMAKE_CURRENT_SOURCE_DIR}/look-and-feel/org.ticktock.ember.deskt
 set(_lnf "${_data}/plasma/look-and-feel/org.ticktock.ember.desktop")
 configure_file("${_lnf_src}/metadata.json" "${_lnf}/metadata.json" @ONLY)
 configure_file("${_lnf_src}/contents/defaults" "${_lnf}/contents/defaults" COPYONLY)
+# Ember's own previews (live walk LW-76: Breeze's were shown): its home pie on
+# the artbook plates' backdrop, drawn by tools/render-state.
+configure_file("${_lnf_src}/contents/previews/preview.png" "${_lnf}/contents/previews/preview.png" COPYONLY)
+configure_file("${_lnf_src}/contents/previews/fullscreenpreview.jpg" "${_lnf}/contents/previews/fullscreenpreview.jpg" COPYONLY)
 install(DIRECTORY "${_lnf}" DESTINATION "${KDE_INSTALL_DATADIR}/plasma/look-and-feel")

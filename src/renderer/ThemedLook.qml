@@ -34,6 +34,11 @@ Item {
     // level's at rest, as the hub reads.
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Pie menu")
+    Accessible.ignored: inert
+    /// A picture of a pie, not a pie (the Pies settings preview): nothing in
+    /// it is offered to assistive technology, whose users get the slice list
+    /// instead (audit TH-27: eight disabled menu items were read out).
+    property bool inert: false
     readonly property string spokenAim: {
         const c = controller;
         if (!c.open)
@@ -495,7 +500,7 @@ Item {
             Accessible.role: Accessible.PopupMenu
             Accessible.name: lv ? (lv.label ?? "") : ""
             Accessible.description: lv ? (lv.accessibleDescription ?? lv.description ?? "") : ""
-            Accessible.ignored: ghost || asNode || elsewhere
+            Accessible.ignored: look.inert || ghost || asNode || elsewhere
             visible: lv !== null && presence > 0.001
             opacity: presence
 
@@ -920,7 +925,7 @@ Item {
                     }
                     // A gap (an empty slot that keeps every direction): nothing
                     // is drawn or read.
-                    Accessible.ignored: s.gap === true
+                    Accessible.ignored: look.inert || s.gap === true
                     visible: s.gap !== true
                     Accessible.checkable: s.flip === true
                     Accessible.checked: s.flip === true && s.checked === true
@@ -1434,7 +1439,7 @@ Item {
                         Accessible.role: Accessible.MenuItem
                         Accessible.name: s.label ?? ""
                         Accessible.description: s.accessibleDescription ?? s.description ?? ""
-                        Accessible.ignored: s.gap === true
+                        Accessible.ignored: look.inert || s.gap === true
                         opacity: s.gap === true ? 0 : (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35))
                         Accessible.checkable: s.flip === true
                         Accessible.checked: s.flip === true && s.checked === true

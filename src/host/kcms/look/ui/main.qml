@@ -114,7 +114,14 @@ KCM.SimpleKCM {
             QQC2.RadioButton {
                 Accessible.name: text
                 Kirigami.FormData.label: i18n("Pies follow:")
-                text: i18n("Tick-Tock's theme (Ember)")
+                // The pack [Theme] Name names (empty is Ember): a shipped name,
+                // an installed id or a folder (audit TH-20).
+                readonly property string pack: {
+                    const n = String(root.themes.Name ?? "").replace(/\/+$/, "");
+                    const base = n.substring(n.lastIndexOf("/") + 1);
+                    return base.length > 0 ? base.charAt(0).toUpperCase() + base.substring(1) : "Ember";
+                }
+                text: i18n("Tick-Tock's theme (%1)", pack)
                 checked: root.themes.Source === 0
                 onToggled: if (checked) root.themes.Source = 0
             }
@@ -131,7 +138,9 @@ KCM.SimpleKCM {
                 Kirigami.FormData.label: i18n("Sound")
             }
             QQC2.Switch {
-                Accessible.name: text
+                id: themeSounds
+                // Named for what it switches, not its state (audit TH-15).
+                Accessible.name: i18n("Theme sounds")
                 Kirigami.FormData.label: i18n("Theme sounds:")
                 text: checked ? i18n("On") : i18n("Off")
                 checked: root.themes.ThemeSounds === 0
@@ -145,6 +154,8 @@ KCM.SimpleKCM {
                 onClicked: KCM.KCMLauncher.openSystemSettings("kcm_soundtheme")
             }
             LevelSlider {
+                // Off with Theme sounds off, kept visible (audit TH-18).
+                enabled: themeSounds.checked
                 Accessible.name: i18n("Feedback volume")
                 Kirigami.FormData.label: i18n("Feedback volume:")
                 label: i18n("Feedback volume")
@@ -152,6 +163,7 @@ KCM.SimpleKCM {
                 entry: "FeedbackVolume"
             }
             LevelSlider {
+                enabled: themeSounds.checked
                 Accessible.name: i18n("Ambiance volume")
                 Kirigami.FormData.label: i18n("Ambiance volume:")
                 label: i18n("Ambiance volume")
@@ -161,6 +173,7 @@ KCM.SimpleKCM {
             QQC2.CheckBox {
                 Accessible.name: text
                 id: showLevels
+                enabled: themeSounds.checked
                 Kirigami.FormData.label: i18n("Each sound:")
                 text: i18n("Show a level for each sound")
             }
@@ -168,6 +181,10 @@ KCM.SimpleKCM {
                 model: showLevels.checked ? root.levels : []
                 delegate: LevelSlider {
                     required property var modelData
+                    enabled: themeSounds.checked
+                    // The slider's own name (audit TH-14: the form label is
+                    // not on the slider, so all eleven were unnamed).
+                    label: modelData.label
                     Kirigami.FormData.label: modelData.label + ":"
                     settings: root.themes
                     entry: modelData.entry
