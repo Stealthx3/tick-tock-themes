@@ -855,6 +855,8 @@ private Q_SLOTS:
         QVERIFY2(palette, qPrintable(component.errorString()));
         QCOMPARE(palette->property("edgeWidth").toReal(), 1.5); // Ember's shape.edgeWidth
         QCOMPARE(palette->property("hairline").value<QColor>(), QColor::fromRgba(0x1affffff)); // Ember's surfaceEdge
+    }
+
     // Every shipped theme, and the Plasma source, resolves every color token
     // to a visible color: a missing token takes its fallback, never an empty
     // color (controls CT-30: Petal's pull drew black). `fill`, `fillEdge` and
