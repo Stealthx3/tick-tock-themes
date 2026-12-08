@@ -18,6 +18,16 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Fix pass: the look (2026-12-07, in review)
+
+Audit 2026-12-06: TH-23; live walk LW-07, LW-23, LW-34, LW-39; context pies F-12.
+
+- **Light themes keep their contrast (TH-23):** the hubless fan's plate and the icon preview pill were a fixed near-black under the theme's label, so Petal's (and a light Plasma scheme's) dark text could not be read. Both are now the theme's surface at 90 %, and a chain node's hairline is the label at 25 % instead of a fixed white.
+- **A boundary tick stands alone (LW-07):** no minor tick within half a step of a slice boundary.
+- **App icons keep their art (LW-23):** only one-tone gray icons are tinted; a two-tone icon such as Breeze's Konsole was flattened into a silhouette.
+- **Grayscale text (LW-34, F-12):** every text the look draws uses distance-field rendering (`textRenderType`, default `Text.QtRendering`): pie surfaces are translucent, where subpixel text fringes. The Timepiece's own texts and the `ticktock` platform theme (in tick-tock-context-pies) are theirs.
+- **A half fan's hub text keeps to the visible half (LW-39).**
+- Tests: `renderer.second_theme` `hublessFansShowThePlate` (contrast at least 4.5 in Ember and Petal), `boundaryTicksStandAlone`, `appIconsKeepTheirArt`, `textIsGrayscale`, `aFansHubTextSitsInItsVisibleHalf`.
 ## Fix pass: the settings pages (2026-12-07, in review)
 
 Audit 2026-12-06: TH-14, TH-15, TH-18, TH-20, TH-26, TH-27, TH-32, TH-33; input IN-14; live walk LW-17, LW-40 (Bluetooth).
