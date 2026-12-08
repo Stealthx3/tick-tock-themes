@@ -15,5 +15,5 @@ add_dependencies(render-state TickTockThemesQml TickTockPieEngineQml)
 # fan's span follows the edge or corner it is summoned on (TH-30).
 add_test(NAME tick-tock-themes.tools.render_state
          COMMAND ${CMAKE_COMMAND} -DTOOL=$<TARGET_FILE:render-state> -DMENU=${PROJECT_SOURCE_DIR}/tests/data/test-home.json
-                 -DOUT=${CMAKE_CURRENT_BINARY_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/smoke_test.cmake)
+                 -DOUT=${CMAKE_CURRENT_BINARY_DIR} -DPETAL=${PROJECT_SOURCE_DIR}/themes/petal -P ${CMAKE_CURRENT_SOURCE_DIR}/smoke_test.cmake)
 set_tests_properties(tick-tock-themes.tools.render_state PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)

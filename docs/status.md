@@ -23,6 +23,7 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 Audit 2026-12-06: TH-29, TH-30.
 
 - **The classic list is drawn and tested (TH-29):** `renderer.second_theme` `theListFormIsDrawn` summons the list form (rule 2.41) in Ember and Petal: every row inside the window, the aimed row on the accent, every label inside its row. `render-state --form list` draws it.
+- **`render-state --theme <name|folder>`** draws another theme (it reads a private ticktockrc, so it could only draw Ember).
 - **render-state opens a fan away from its edge (TH-30):** without `--span-start`, the span follows the edge or corner `--at` is on, as the shell opens it; the default 270 drew a corner fan as a 20 px sliver. Test: `tools.render_state` (edge fans, a corner fan and the list).
 
 ## Fix pass: the settings pages (2026-12-07, in review)

@@ -160,6 +160,7 @@ int main(int argc, char **argv)
     opt("form", "full, edge, corner or list", "form", "full");
     opt("span-start", "a fan's spanStart, degrees (default: from the edge or corner --at is on)", "deg", "");
     opt("size", "image size", "WxH", "600x600");
+    opt("theme", "the Tick-Tock theme to draw: a shipped name, an installed id or a folder (default Ember)", "name", "");
     opt("at", "where the pie is summoned (default: the middle)", "X,Y", "");
     opt("open", "slices to open first, level by level, e.g. 0,2", "list", "");
     opt("aim", "slice of the newest level to aim", "index", "");
@@ -173,6 +174,16 @@ int main(int argc, char **argv)
     const QStringList args = p.positionalArguments();
     if (args.size() != 2)
         p.showHelp(2);
+
+    // The theme, as [Theme] Name in the private ticktockrc (render-state never
+    // reads the person's own).
+    if (p.isSet(QStringLiteral("theme"))) {
+        QFile rc(config.filePath(QStringLiteral("ticktockrc")));
+        if (!rc.open(QIODevice::WriteOnly) || rc.write("[Theme]\nName=" + p.value(QStringLiteral("theme")).toUtf8() + "\n") < 0) {
+            qCritical("cannot write the theme setting");
+            return 1;
+        }
+    }
 
     QFile menu(args.at(0));
     if (!menu.open(QIODevice::ReadOnly)) {
