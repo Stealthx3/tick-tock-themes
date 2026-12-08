@@ -994,6 +994,8 @@ private Q_SLOTS:
         QVERIFY2(art.contains(qRgb(0x31, 0x36, 0x3b)) && art.contains(qRgb(0xfc, 0xfc, 0xfc)), "the app icon was tinted");
         const QSet<QRgb> mask = colorsOf(QStringLiteral("tt-test-mask"));
         QVERIFY2(mask.contains(qRgb(0xff, 0, 0)), "a symbolic icon was not tinted");
+    }
+
     // The previous desktop is the next desktop mirrored (context pies' desktop
     // switch, live walk LW-59).
     void previousDesktopMirrorsNext()
