@@ -3,6 +3,8 @@
 
 #include "pieeditor.h"
 
+#include <KLocalizedString>
+
 #include <KConfigGroup>
 #include <KSharedConfig>
 #include <QDir>
@@ -442,8 +444,21 @@ void PieEditor::replace(int at, const QString &entry)
 }
 void PieEditor::remove(int at)
 {
-    if (Pie *p = pie(); p && at >= 0)
-        after(layout()->remove(std::size_t(at)));
+    Pie *p = pie();
+    if (!p || at < 0)
+        return;
+    // A pie keeps at least one slice with an item (audit TH-32: removing
+    // every slice saved a pie that opens as an empty ring).
+    const QVariantList all = slices();
+    int filled = 0;
+    for (const QVariant &v : all)
+        filled += v.toMap().value(QStringLiteral("empty")).toBool() ? 0 : 1;
+    if (at < all.size() && !all.at(at).toMap().value(QStringLiteral("empty")).toBool() && filled <= 1) {
+        m_error = i18n("A pie keeps at least one slice.");
+        Q_EMIT changed();
+        return;
+    }
+    after(layout()->remove(std::size_t(at)));
 }
 void PieEditor::add(int at, const QString &entry)
 {

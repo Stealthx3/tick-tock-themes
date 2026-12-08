@@ -52,6 +52,7 @@ Item {
             ThemedLook {
                 theme: ActiveTheme.theme
                 soundMuted: true // a preview redraws on every edit
+                inert: true // the Loader is the named picture; the list names the slices
             }
         }
     }

@@ -33,6 +33,7 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-sidebyside` | Side by side |
 | `tt-pin` | Keep on top, Pin to wall, Pin |
 | `tt-nextdesk` | Next desktop |
+| `tt-prevdesk` | Previous desktop (placeholder, not in the artbook: `tt-nextdesk` mirrored) |
 | `tt-resize` | Resize |
 | `tt-fullscreen` | Fullscreen |
 | `tt-overview` | Overview |

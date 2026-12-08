@@ -27,6 +27,9 @@ const placeholders = {
     // through, or with a dot either side.
     'bluetooth-off': ['Bluetooth off', I.bluetooth + '<path d="M4 4l16 16"/>'],
     'bluetooth-connected': ['Bluetooth connected', I.bluetooth + '<path d="M3.5 12h.01M20.5 12h.01"/>'],
+    // The previous desktop: the artbook's next-desktop glyph, mirrored
+    // (tick-tock-context-pies#98, live walk LW-59).
+    prevdesk: ['Previous desktop', '<g transform="matrix(-1 0 0 1 24 0)">' + I.nextdesk + '</g>'],
 };
 for (const [key, [label, body]] of Object.entries(placeholders)) {
     if (!(key in I)) {
