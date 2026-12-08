@@ -19,6 +19,10 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <QQmlContext>
+#include <QQmlProperty>
+#include <functional>
+
 #include "accessible_audit.h"
 
 class SettingsPiesTest : public QObject
@@ -147,6 +151,42 @@ private Q_SLOTS:
         QVERIFY2(!rc().contains("table="), rc().constData()); // the default is not written
     }
 
+    // A pie keeps at least one slice (audit TH-32): removing them all left
+    // an empty ring. The last remove is refused with a message.
+    void aPieKeepsOneSlice()
+    {
+        QObject *editor = m_module->property("editor").value<QObject *>();
+        QVERIFY(editor);
+        auto filled = [editor] {
+            int n = 0;
+            for (const QVariant &v : editor->property("slices").toList())
+                n += v.toMap().value(QStringLiteral("empty")).toBool() ? 0 : 1;
+            return n;
+        };
+        for (int guard = 0; guard < 16 && filled() > 1; ++guard) {
+            const QVariantList all = editor->property("slices").toList();
+            for (int i = 0; i < all.size(); ++i) {
+                const QVariantMap s = all.at(i).toMap();
+                if (!s.value(QStringLiteral("empty")).toBool() && !s.value(QStringLiteral("fixed")).toBool()) {
+                    QMetaObject::invokeMethod(editor, "remove", Q_ARG(int, i));
+                    break;
+                }
+            }
+        }
+        if (filled() > 1)
+            QSKIP("every remaining slice is fixed");
+        QCOMPARE(filled(), 1);
+        const QVariantList all = editor->property("slices").toList();
+        for (int i = 0; i < all.size(); ++i) {
+            if (!all.at(i).toMap().value(QStringLiteral("empty")).toBool())
+                QMetaObject::invokeMethod(editor, "remove", Q_ARG(int, i));
+        }
+        QCOMPARE(filled(), 1);
+        QVERIFY(!editor->property("error").toString().isEmpty());
+        QMetaObject::invokeMethod(editor, "restoreDefault");
+        m_module->load();
+    }
+
     // Full pie, fan and half-fan each have a layout; a form without its own
     // follows the one before, and each resets by itself.
     void everyFormHasItsLayout()
@@ -223,6 +263,29 @@ private Q_SLOTS:
             QVERIFY2(seen > 0, "no interactive items on the accessibility bus");
             QVERIFY2(unnamed.isEmpty(), qPrintable(QStringLiteral("unnamed: ") + unnamed.join(QStringLiteral("; "))));
         }
+        // The preview is one named picture: its look is inert, and none of
+        // its slices is offered as a menu item (audit TH-27).
+        QQuickItem *look = nullptr;
+        std::function<void(QQuickItem *)> findLook = [&](QQuickItem *item) {
+            if (!look && item->property("inert").isValid() && item->property("colors").isValid())
+                look = item;
+            for (QQuickItem *child : item->childItems())
+                findLook(child);
+        };
+        QTRY_VERIFY((findLook(page), look != nullptr));
+        QVERIFY(look->property("inert").toBool());
+        int menuItems = 0;
+        std::function<void(QQuickItem *)> offered = [&](QQuickItem *item) {
+            const int role = QQmlProperty::read(item, QStringLiteral("Accessible.role"), qmlContext(item)).toInt();
+            if (role == QAccessible::MenuItem) {
+                ++menuItems;
+                QVERIFY2(QQmlProperty::read(item, QStringLiteral("Accessible.ignored"), qmlContext(item)).toBool(),
+                         qPrintable(QQmlProperty::read(item, QStringLiteral("Accessible.name"), qmlContext(item)).toString()));
+            }
+            for (QQuickItem *child : item->childItems())
+                offered(child);
+        };
+        offered(look);
         const QByteArray dir = qgetenv("TICKTOCK_THEMES_SNAPSHOT_DIR");
         if (!dir.isEmpty()) {
             QQuickWindow window;

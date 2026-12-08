@@ -41,6 +41,8 @@ private Q_SLOTS:
             "^[ \\t]*(?:QQC2\\.)?(?:Button|ToolButton|CheckBox|RadioButton|Switch|ComboBox|Slider|TextField|TabButton|SpinBox|SliceButton|TimeField|Dial) \\{[ \\t]*$"),
                                          QRegularExpression::MultilineOption);
         const QRegularExpression page(QStringLiteral("^(?:KCM\\.SimpleKCM|ColumnLayout) \\{[ \\t]*$"), QRegularExpression::MultilineOption);
+        const QRegularExpression levelSlider(QStringLiteral("^[ \\t]*(?:delegate: )?LevelSlider \\{[ \\t]*$"), QRegularExpression::MultilineOption);
+        const QRegularExpression stateText(QStringLiteral("^[ \\t]*text: checked \\?"), QRegularExpression::MultilineOption);
         QStringList problems;
         int controls = 0, pages = 0;
         QDirIterator it(QStringLiteral(KCMS_DIR), {QStringLiteral("*.qml")}, QDir::Files, QDirIterator::Subdirectories);
@@ -63,8 +65,22 @@ private Q_SLOTS:
                 const auto m = it2.next();
                 ++controls;
                 const QString own = ownLevel(blockAfter(s.indexOf(QLatin1Char('{'), m.capturedStart())));
+                const int line = s.left(m.capturedStart()).count(QLatin1Char('\n')) + 1;
                 if (!own.contains(QLatin1String("Accessible.name")) && !own.contains(QLatin1String("Accessible.ignored")))
-                    problems << QStringLiteral("%1:%2 control without Accessible.name").arg(QFileInfo(path).fileName()).arg(s.left(m.capturedStart()).count(QLatin1Char('\n')) + 1);
+                    problems << QStringLiteral("%1:%2 control without Accessible.name").arg(QFileInfo(path).fileName()).arg(line);
+                // A name that is the control's state ("On", "Off") says
+                // nothing of what it switches (audit TH-15).
+                if (own.contains(QLatin1String("Accessible.name: text")) && stateText.match(own).hasMatch())
+                    problems << QStringLiteral("%1:%2 named by its state (text depends on checked)").arg(QFileInfo(path).fileName()).arg(line);
+            }
+            // The Look page's level rows: the inner slider is named by the
+            // row's `label`, which every use must set (audit TH-14).
+            for (auto it2 = levelSlider.globalMatch(s); it2.hasNext();) {
+                const auto m = it2.next();
+                ++controls;
+                const QString own = ownLevel(blockAfter(s.indexOf(QLatin1Char('{'), m.capturedStart())));
+                if (!QRegularExpression(QStringLiteral("^[ \\t]*label:"), QRegularExpression::MultilineOption).match(own).hasMatch())
+                    problems << QStringLiteral("%1:%2 LevelSlider without label (its slider's name)").arg(QFileInfo(path).fileName()).arg(s.left(m.capturedStart()).count(QLatin1Char('\n')) + 1);
             }
             for (auto it2 = page.globalMatch(s); it2.hasNext();) {
                 const auto m = it2.next();
