@@ -89,7 +89,12 @@ QtObject {
             tickMinor: hex(ink, 0.18),
             flash: hex(Qt.tint(p.highlight, Qt.rgba(1, 1, 1, 0.75)), 1),
             link: hex(p.highlight, 0.6),
-            raised: hex(p.button, 1)
+            raised: hex(p.button, 1),
+            accentFill: hex(p.highlight, 1),
+            attention: hex(p.highlight, 1),
+            peekDisc: hex(p.window, 0.9),
+            peekRim: hex(ink, 0.22),
+            peekGlyph: hex(ink, 1)
         };
     }
     /// The "plasma" source's theme (maintainer decision 16, 2026-12-01): the

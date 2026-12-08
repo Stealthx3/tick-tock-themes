@@ -236,6 +236,30 @@ private Q_SLOTS:
         QVERIFY2(soundEffectWarnings <= 1, qPrintable(QString::number(soundEffectWarnings)));
     }
 
+    // A change written to ticktockrc with no notification (or whose
+    // ConfigChanged is lost, as in one Table e2e run in two) still lands:
+    // ThemeSettings follows the file too.
+    void aChangeWithoutNotifyLands()
+    {
+        if (!HAVE_KCONFIG)
+            QSKIP("ThemeSettings reads ticktockrc with KConfig, not in this build");
+        QObject *settings = m_engine->singletonInstance<QObject *>("org.ticktock.themes", "ThemeSettings");
+        QVERIFY(settings);
+        auto write = [this](const QByteArray &text) {
+            QFile rc(m_config.path() + QStringLiteral("/ticktockrc"));
+            QVERIFY(rc.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            rc.write(text);
+        };
+        write("[Sound]\nAmbianceVolume=0.4\n");
+        QTRY_COMPARE(settings->property("ambianceVolume").toReal(), 0.4);
+        // Replaced, as a save does (a new file): still followed.
+        QFile::remove(m_config.path() + QStringLiteral("/ticktockrc"));
+        write("[Sound]\nAmbianceVolume=0.7\n");
+        QTRY_COMPARE(settings->property("ambianceVolume").toReal(), 0.7);
+        QFile::remove(m_config.path() + QStringLiteral("/ticktockrc"));
+        QTRY_COMPARE(settings->property("ambianceVolume").toReal(), 1.0);
+    }
+
     // [Sound] AmbianceVolume for the Table (tick-tock-table T-01).
     void theAmbianceVolumeIsRead()
     {
