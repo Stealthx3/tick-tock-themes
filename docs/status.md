@@ -63,6 +63,10 @@ tick-tock-table#99: in one Dell run in two, plasmashell never applied `kwritecon
 - **Ember's own previews (live walk LW-76):** System Settings showed Breeze's screenshot for Ember's global theme. `contents/previews/preview.png` (960x540) and `fullscreenpreview.jpg` (1920x1080) are now Ember's home pie on the artbook plates' backdrop, drawn by `tools/render-state --home --aim 2`, until a screenshot of a real Ember desktop replaces them. Test: `plasma.global_theme` `itsPreviewsAreEmbers`.
 - **`tt-prevdesk` (context pies#98, live walk LW-59):** the previous desktop, `tt-nextdesk` mirrored (PLACEHOLDER, not in the artbook; `tools/generate-glyphs.js`). Test: `renderer.second_theme` `previousDesktopMirrorsNext`.
 
+## `tt-copyto`, Copy to… (2026-12-08, in review)
+
+For tick-tock-context-pies' file pie ("Copy to", `copyto_submenu`): `tt-moveto`'s folder with a plus in place of its arrow (PLACEHOLDER, not in the artbook; `tools/generate-glyphs.js`). `tt-prevdesk` is already in (#113). Test: `renderer.second_theme` `emberIconsResolve` (every tt- glyph renders, monochrome) and `copyToIsItsOwnGlyph`.
+
 ## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
 
 Audit 2026-12-06, TH-02, TH-03 (the provider part), tick-tock-table T-01, tick-tock-notifications NT-05, context pies F-18.

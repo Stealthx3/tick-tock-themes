@@ -1016,6 +1016,16 @@ private Q_SLOTS:
         QVERIFY2(differ <= 4, qPrintable(QString::number(differ))); // antialiasing may differ by a pixel
     }
 
+    // Copy to… has its own glyph, not Move to…'s (context pies' file pie).
+    void copyToIsItsOwnGlyph()
+    {
+        const QString dir = QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/");
+        const QImage copy = QIcon(dir + QStringLiteral("tt-copyto.svg")).pixmap(48, 48).toImage();
+        const QImage move = QIcon(dir + QStringLiteral("tt-moveto.svg")).pixmap(48, 48).toImage();
+        QVERIFY(!copy.isNull() && !move.isNull());
+        QVERIFY(copy != move);
+    }
+
     // The pointer on the hub of any pie but the home pie: the hub turns
     // amber and offers Home (artbook, hub-home plate).
     void theHubOffersHome()
