@@ -24,7 +24,7 @@ Maintainer's decisions (2026-12-08): an adjustable volume for every kind of soun
 
 - **Schema (`[Sound]`):** `AllSounds`; `PiesVolume`, `ControlsVolume`, `NotificationsVolume`, `TimepieceVolume` beside `AmbianceVolume`; `NotificationFoldLevel`, `TimepieceDodgeLevel`, `TimepieceWakeLevel`. `FeedbackVolume` is still read (it multiplies) but no longer shown.
 - **`ThemeSettings.allSounds`** (the Table multiplies its ambiance by it: its `allSounds` placeholder) and **`categoryVolumes`**.
-- **`FeedbackSounds.category`:** which volume a player's sounds follow; empty means by event (detent, notch and flips are controls, `notification*` and `timepiece*` their own, the rest pies). The pie look sets "pies". **tick-tock-controls** should set `category: "controls"` so its ticks follow the Controls volume.
+- **`FeedbackSounds.category`:** which volume a player's sounds follow; empty means by event (detent, notch and flips are controls, `notification*` and `timepiece*` their own, the rest pies). The pie look sets "pies". A call may name its own: `play(event, category)` and `tick(category)` beat the player's category, so tick-tock-controls, which plays through the pie look's shared player, passes "controls".
 - **Look and Sound:** All sounds, then one row holding Pies, Controls, Notifications, The Timepiece and Ambiance on the Table, then each sound's level (fifteen).
 - Tests: `renderer.feedback_sounds` `categoriesAndTheMaster`; the settings page tests (every slider named and distinct).
 

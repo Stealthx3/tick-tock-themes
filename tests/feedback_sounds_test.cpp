@@ -287,6 +287,20 @@ private Q_SLOTS:
         // A player in the controls' category: its tick follows Controls.
         QScopedPointer<QObject> controls(createSounds("category: \"controls\"\n"));
         QCOMPARE(playOnce(controls.data(), QStringLiteral("tick")).value(2).toReal(), 0.0);
+        // A per-call category beats the player's own: the controls play
+        // through the pie look's shared "pies" player and pass "controls".
+        QScopedPointer<QObject> pies(createSounds("category: \"pies\"\n"));
+        QTest::qWait(FeedbackGapMs + 10);
+        QSignalSpy perCall(pies.data(), SIGNAL(played(QString, QUrl, qreal, bool)));
+        bool played = false;
+        QMetaObject::invokeMethod(pies.data(), "tick", Q_RETURN_ARG(bool, played), Q_ARG(QString, QStringLiteral("controls")));
+        QVERIFY(played);
+        QCOMPARE(perCall.at(0).at(2).toReal(), 0.0);
+        QTest::qWait(FeedbackGapMs + 10);
+        QMetaObject::invokeMethod(pies.data(), "play", Q_RETURN_ARG(bool, played), Q_ARG(QString, QStringLiteral("detent")),
+                                  Q_ARG(QString, QStringLiteral("pies")));
+        QVERIFY(played && perCall.size() == 2);
+        QVERIFY(perCall.at(1).at(2).toReal() > 0); // a detent played as a pie's sound follows Pies
 
         write("[Sound]\nAllSounds=0\n");
         QScopedPointer<QObject> muted(createSounds());

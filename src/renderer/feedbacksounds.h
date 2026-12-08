@@ -67,13 +67,16 @@ public:
     /// itself mid-attack.
     /// The person's [Sound] settings apply on top of volume and levels:
     /// ThemeSounds none silences, FeedbackVolume and <Event>Level scale.
-    Q_INVOKABLE bool play(const QString &event);
+    /// `category`, when given, is the volume this one sound follows instead
+    /// of the player's own (the controls play through the pie look's shared
+    /// player and pass "controls").
+    Q_INVOKABLE bool play(const QString &event, const QString &category = QString());
 
     /// The light ratchet tick for a place with a haptic tick: an aim
     /// crossing, a dial's detent, a reel's step (event "tick"). At most one
     /// per TickIntervalMs in the process; false when dropped for that, or
     /// when the theme has none. Returns at once.
-    Q_INVOKABLE bool tick();
+    Q_INVOKABLE bool tick(const QString &category = QString());
     static constexpr int TickIntervalMs = 28;
     /// The shortest gap between two plays of one event (other than "tick").
     static constexpr int EventGapMs = 150;
@@ -90,7 +93,7 @@ public:
     QString category() const;
     void setCategory(const QString &category);
     /// The category whose volume `event` follows here.
-    QString categoryOf(const QString &event) const;
+    QString categoryOf(const QString &event, const QString &category = QString()) const;
     bool isGated() const;
     void setGated(bool gated);
     static bool audioAvailable();
