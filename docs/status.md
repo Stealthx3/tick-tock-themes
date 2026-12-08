@@ -18,6 +18,16 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Ember's sounds re-voiced out of 2-5 kHz; three new events (2026-12-08, in review)
+
+Maintainer's decisions (2026-12-08), audit TH-05, TH-06, TH-17.
+
+- **TH-05:** the most repeated sounds keep their main partials out of 2-5 kHz, the ear's most sensitive band, where repeated clicks tire: a body below 2 kHz and air above 5 kHz. Share of power at 2-5 kHz before and after: tick 86 to 1 %, aim 73 to 1 %, back 95 to 0 %, submenu 77 to 0 %, detent 100 to 0 %, open and cancel 75 to 20 %. Every loudness target unchanged.
+- **TH-06:** `tools/generate-theme-assets.py` refuses a feedback sound above -9 dBTP true peak (4x oversampled; Petal, a test theme, -1), and checks the 50 ms order: no sound meant to be quieter is more than 3 LU louder over its loudest 50 ms than one meant to be louder. The short sounds got longer, softer decays to meet it (the tick was -6.1 dBTP, the notch -3.6).
+- **TH-17:** soft Ember sounds for `notificationFold` (the two-note chime falling, -28), `timepieceDodge` (a low air sweep, -36) and `timepieceWake` (a soft rising glass note, -32); PLACEHOLDER voices and levels. Their per-sound levels come with the Look and Sound volumes.
+- To listen to on the Dell's speakers (the checklist's listening item).
+- Tests: `core.theme_assets` (true peak, 2-5 kHz share of the repeated sounds, read from the files), `core.theme_format` (the three new events and their records).
+
 ## Fix pass: the look (2026-12-07, in review)
 
 Audit 2026-12-06: TH-23; live walk LW-07, LW-23, LW-34, LW-39; context pies F-12.
