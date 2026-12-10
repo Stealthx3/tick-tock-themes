@@ -72,6 +72,11 @@ Item {
     property real feedbackVolume: 1
     property var soundLevels: ({})
     property bool soundMuted: false
+    /// Grayscale text: pie surfaces are translucent and composited over
+    /// anything, where subpixel (LCD) anti-aliasing shows colour fringes
+    /// (live walk LW-34, context pies F-12). Distance-field text also scales
+    /// cleanly with zoom. A host may set its own.
+    property int textRenderType: Text.QtRendering
 
     readonly property Theme activeTheme: theme && theme.status === Theme.Ready ? theme : defaultTheme
     readonly property alias sounds: feedback
@@ -615,9 +620,10 @@ Item {
                 width: level.lv ? level.lv.nodeRadius * 2 : 0
                 height: width
                 radius: width / 2
-                // The plate: surface at 88 %, a white hairline at 25 %.
+                // The plate: surface at 88 %, a hairline of the label at 25 %
+                // (white in Ember; dark on a light theme, audit TH-23).
                 color: Qt.alpha(look.colors.surface, 0.88)
-                border.color: "#40ffffff"
+                border.color: Qt.alpha(look.colors.label, 0.25)
                 border.width: Math.max(1, 1.5 * look.zoom)
                 id: node
                 objectName: "node-" + level.levelIndex
@@ -633,6 +639,7 @@ Item {
                     color: look.colors.hubLabel
                 }
                 Text {
+                    renderType: look.textRenderType
                     anchors.centerIn: parent
                     visible: !nodeIcon.valid
                     text: level.lv && level.lv.label ? level.lv.label.charAt(0) : ""
@@ -641,6 +648,7 @@ Item {
                     font.pixelSize: Math.max(9, parent.width * 0.25)
                 }
                 Text {
+                    renderType: look.textRenderType
                     anchors.top: parent.bottom
                     anchors.topMargin: parent.width * 0.12
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -755,6 +763,40 @@ Item {
                 transform: Scale { origin.x: level.cx; origin.y: level.cy; xScale: level.growScale; yScale: xScale }
                 readonly property var ticks: look.shapeSpec.ticks ?? null
                 readonly property bool bandTicks: ticks !== null && ticks.band !== undefined
+                objectName: "rim-" + level.levelIndex
+                /// Version 2: the boundary ticks' angles, one per slice edge.
+                readonly property var boundaryAngles: {
+                    const t = ticks;
+                    if (!t || !t.boundary || !level.lv || !level.outerFrame || level.sliceCount < 1)
+                        return [];
+                    const angles = level.lv.slices.map(s => s.from);
+                    if (discShape.sweep < 360)
+                        angles.push(level.lv.slices[level.sliceCount - 1].to);
+                    else if (level.sliceCount < 2)
+                        return [];
+                    return angles;
+                }
+                /// The minor ticks' angles: the clock's, within the sweep, none
+                /// within half a step of a boundary tick (live walk LW-07: a
+                /// dim tick 3 px beside every bright one).
+                readonly property var minorAngles: {
+                    const t = ticks;
+                    if (!t || t.count <= 0 || !level.lv || (bandTicks && !level.outerFrame))
+                        return [];
+                    const step = 360 / t.count;
+                    const bounds = bandTicks ? boundaryAngles : [];
+                    const out = [];
+                    for (let i = 0; i < t.count; ++i) {
+                        const a = i * step;
+                        const rel = ((a - discShape.a0) % 360 + 360) % 360;
+                        if (discShape.sweep < 360 && rel > discShape.sweep)
+                            continue;
+                        if (bounds.some(b => Math.abs((((a - b) % 360) + 540) % 360 - 180) < step / 2 - 1e-6))
+                            continue;
+                        out.push(a);
+                    }
+                    return out;
+                }
                 // Rim.
                 ShapePath {
                     fillColor: "transparent"
@@ -777,17 +819,13 @@ Item {
                             const out = [];
                             const R = level.radiusR;
                             const band = discShape.r1 - Math.max(level.lv.innerRadius, level.lv.anchorRadius ?? 0);
-                            for (let i = 0; i < t.count; ++i) {
-                                const a = i * 360 / t.count;
-                                const rel = ((a - discShape.a0) % 360 + 360) % 360;
-                                if (discShape.sweep < 360 && rel > discShape.sweep)
-                                    continue;
+                            for (const a of rimShape.minorAngles) {
                                 let ri, ro;
                                 if (rimShape.bandTicks) {
                                     ri = R + t.band.from * look.zoom;
                                     ro = R + t.band.to * look.zoom;
                                 } else {
-                                    const major = t.majorEvery > 0 && i % t.majorEvery === 0;
+                                    const major = t.majorEvery > 0 && Math.round(a * t.count / 360) % t.majorEvery === 0;
                                     const len = band * t.length * (major ? 2 : 1);
                                     ro = discShape.r1 - band * 0.06;
                                     ri = ro - len;
@@ -812,12 +850,7 @@ Item {
                                 return [];
                             const R = level.radiusR;
                             const ri = R + t.boundary.from * look.zoom, ro = R + t.boundary.to * look.zoom;
-                            const angles = level.lv.slices.map(s => s.from);
-                            if (discShape.sweep < 360)
-                                angles.push(level.lv.slices[level.sliceCount - 1].to);
-                            else if (level.sliceCount < 2)
-                                return [];
-                            return angles.map(a => [Qt.point(look.px(discShape.cx, ri, a), look.py(discShape.cy, ri, a)),
+                            return rimShape.boundaryAngles.map(a => [Qt.point(look.px(discShape.cx, ri, a), look.py(discShape.cy, ri, a)),
                                                     Qt.point(look.px(discShape.cx, ro, a), look.py(discShape.cy, ro, a))]);
                         }
                     }
@@ -1150,6 +1183,7 @@ Item {
                         x: look.px(slice.lv.x, slice.r1 - height / 2, along) - width / 2
                         y: look.py(slice.lv.y, slice.r1 - height / 2, along) - height / 2
                         Text {
+                            renderType: look.textRenderType
                             id: count
                             anchors.centerIn: parent
                             text: slice.s.badge ?? ""
@@ -1176,7 +1210,8 @@ Item {
                         // Kept on screen.
                         x: Math.max(0, Math.min(look.width - width, look.px(slice.lv.x, at, slice.s.center) - width / 2))
                         y: Math.max(0, Math.min(look.height - height, look.py(slice.lv.y, at, slice.s.center) - height / 2))
-                        color: Qt.rgba(11 / 255, 14 / 255, 19 / 255, 0.9)
+                        // The theme's surface, as the plate (audit TH-23).
+                        color: Qt.alpha(look.colors.surface, 0.9)
                         border.color: Qt.alpha(look.colors.accent, 0.6)
                         border.width: 1.5
                         opacity: wanted ? 1 : 0
@@ -1404,6 +1439,7 @@ Item {
                             }
                         }
                         Text {
+                            renderType: look.textRenderType
                             id: label
                             objectName: "label"
                             anchors.fill: parent
@@ -1452,6 +1488,7 @@ Item {
                         color: s.control === "pull" ? Qt.tint(look.colors.surface, Qt.alpha(look.colors.danger ?? look.colors.fill, s.aimed ? 0.35 : 0.1)) : s.aimed ? look.colors.accent : Qt.alpha(look.colors.surface, look.textureSpec.opacity)
                         border.color: look.colors.surfaceEdge
                         Text {
+                            renderType: look.textRenderType
                             anchors.fill: parent
                             anchors.leftMargin: 10
                             verticalAlignment: Text.AlignVCenter
@@ -1712,7 +1749,13 @@ Item {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: dx
                 anchors.verticalCenterOffset: dy
-                width: parent.width * 0.8
+                // A fan's hub shows only its visible half: the text keeps to
+                // the room there, between the screen edge and the rim (live
+                // walk LW-39: "Hide delay" ran over the rim).
+                readonly property real hubR: parent.width / 2
+                width: dx !== 0 ? 2 * Math.max(0, Math.min(Math.abs(dx), hubR - Math.abs(dx))) * 0.92
+                     : dy !== 0 ? 2 * Math.sqrt(Math.max(0, hubR * hubR - dy * dy)) * 0.85
+                     : parent.width * 0.8
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
                 onKeyChanged: hubFade.restart()
                 NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
@@ -1731,6 +1774,7 @@ Item {
                 // The name shrinks first, then takes two lines; it elides
                 // only when neither holds it.
                 Text {
+                    renderType: look.textRenderType
                     id: hubName
                     objectName: "hubName"
                     readonly property int full: Math.round(Math.max(10, 12 * look.zoom))
@@ -1768,6 +1812,7 @@ Item {
                 // The second line fits like the first: it shrinks, then
                 // takes two lines, and elides only when neither holds it.
                 Text {
+                    renderType: look.textRenderType
                     id: hubSub
                     objectName: "hubSub"
                     readonly property int full: Math.round(Math.max(9, 10 * look.zoom))
@@ -1830,9 +1875,11 @@ Item {
             radius: height / 2
             x: lv ? lv.x + ux * distance - width / 2 : 0
             y: lv ? lv.y + uy * distance - height / 2 : 0
-            // Fill as drawn; outline, name and line of metadata in the
-            // theme's accent and label (Ember's values on the plate).
-            color: Qt.rgba(11 / 255, 14 / 255, 19 / 255, 0.9)
+            // The theme's surface at 90 % (Ember's is the plate's near-black;
+            // a light theme's stays light under its dark label, audit
+            // TH-23); outline, name and line of metadata in the theme's
+            // accent and label.
+            color: Qt.alpha(look.colors.surface, 0.9)
             border.color: Qt.alpha(look.colors.accent, 0.6)
             border.width: 1.5 * z1
             scale: hub.grow
@@ -1840,6 +1887,8 @@ Item {
             Column {
                 anchors.centerIn: parent
                 Text {
+                    renderType: look.textRenderType
+                    objectName: "hublessPlateName"
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: look.controller.hubLabel
                     color: look.colors.label
@@ -1847,6 +1896,7 @@ Item {
                     font.weight: 650
                 }
                 Text {
+                    renderType: look.textRenderType
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: plate.withSub
                     text: look.controller.hubDescription
