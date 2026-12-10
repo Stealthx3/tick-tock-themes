@@ -149,6 +149,8 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-tray` |  |
 | `tt-bell` |  |
 | `tt-saver` |  |
+| `tt-balanced` | Balanced power (placeholder, not in the artbook: a gauge, the needle up) |
+| `tt-performance` | Performance power (placeholder, not in the artbook: a gauge, the needle to the right) |
 | `tt-vpn` |  |
 | `tt-addwidget` | Add widget (placeholder, not in the artbook) |
 | `tt-lock` | Lock in place (placeholder, not in the artbook) |

@@ -1073,6 +1073,20 @@ private Q_SLOTS:
         QVERIFY(copy != move);
     }
 
+    // The Timepiece's power profiles each have a glyph of their own.
+    void powerProfilesHaveGlyphs()
+    {
+        const QString dir = QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/");
+        QImage seen[3];
+        int i = 0;
+        for (const char *name : {"tt-saver", "tt-balanced", "tt-performance"}) {
+            seen[i] = QIcon(dir + QLatin1String(name) + QLatin1String(".svg")).pixmap(48, 48).toImage();
+            QVERIFY2(!seen[i].isNull(), name);
+            ++i;
+        }
+        QVERIFY(seen[0] != seen[1] && seen[1] != seen[2] && seen[0] != seen[2]);
+    }
+
     // The pointer on the hub of any pie but the home pie: the hub turns
     // amber and offers Home (artbook, hub-home plate).
     void theHubOffersHome()
