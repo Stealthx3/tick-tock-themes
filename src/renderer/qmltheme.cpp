@@ -14,6 +14,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
+#include <QUrl>
+#include <QtEndian>
 #include <QTimer>
 
 using ticktock::themes::Animation;
@@ -466,6 +468,38 @@ void Theme::load()
         if (*m)
             m_animation.insert(QString::fromLatin1(key), motion(**m));
     }
+    // A sound file the playback path would resample or refuse is reported
+    // here, where the settings can show it, not at play time (audit TH-19).
+    auto checkWav = [this](const QString &where, const QString &url) {
+        if (url.isEmpty())
+            return;
+        const QString path = url.startsWith(QLatin1String("qrc:")) ? url.mid(3) : QUrl(url).toLocalFile();
+        QFile f(path);
+        if (!f.open(QIODevice::ReadOnly)) {
+            m_warnings << QStringLiteral("%1: cannot read %2").arg(where, url);
+            return;
+        }
+        const QByteArray head = f.read(4096);
+        const qsizetype fmt = head.indexOf("fmt ");
+        if (!head.startsWith("RIFF") || head.mid(8, 4) != "WAVE" || fmt < 0 || fmt + 24 > head.size()) {
+            m_warnings << QStringLiteral("%1: %2 is not a WAV file").arg(where, url);
+            return;
+        }
+        const char *p = head.constData() + fmt + 8;
+        const int format = qFromLittleEndian<quint16>(p), rate = int(qFromLittleEndian<quint32>(p + 4)), bits = qFromLittleEndian<quint16>(p + 14);
+        if (format != 1 || (bits != 16 && bits != 24) || rate != 48000)
+            m_warnings << QStringLiteral("%1: %2 is %3 Hz, %4-bit%5; sounds should be PCM, 16 or 24-bit, at 48 kHz (they are resampled or refused at play time)")
+                              .arg(where, url)
+                              .arg(rate)
+                              .arg(bits)
+                              .arg(format == 1 ? QString() : QStringLiteral(", not PCM"));
+    };
+    for (const auto &[event, sound] : t.sounds.feedback) {
+        if (!sound.fromDefault)
+            checkWav(QStringLiteral("sounds.feedback.") + q(std::string(soundEventKey(event))), url(sound.file));
+    }
+    if (t.sounds.ambiance && !t.sounds.ambiance->fromDefault)
+        checkWav(QStringLiteral("sounds.ambiance"), url(t.sounds.ambiance->file));
     for (const auto &[event, sound] : t.sounds.feedback)
         m_sounds.insert(q(std::string(soundEventKey(event))),
                         QVariantMap{{QStringLiteral("url"), url(sound.file, sound.fromDefault)},

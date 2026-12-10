@@ -50,6 +50,18 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Fix pass: format checks, stroke tokens, the no-sound build (2026-12-07, in review)
+
+Audit 2026-12-06: TH-19, TH-22, TH-24 (themes part), TH-28, TH-31; notifications H07.
+
+- **Sound files are checked when a theme loads (TH-19):** a theme's own WAV that is not PCM 16 or 24-bit at 48 kHz is listed in `Theme.warnings` (a warning, not a refusal).
+- **A theme that does not load says so (H07):** `ActiveTheme` logs `[Theme] Name=… did not load, so Ember draws` with the reason, and any warnings. Petal is a test theme and is not installed: it loads by its folder (`Name=<checkout>/themes/petal`), not by name.
+- **`ThemePalette.hairline` and `edgeWidth` (TH-24):** the theme's `surfaceEdge` and `shape.edgeWidth` for components' edges (the Timepiece's band). The rim alpha and chamfer as tokens stay an open design question.
+- **`texture.material` is a label (TH-22):** documented as such; no renderer draws from it.
+- **The no-sound build is built and tested in CI (TH-31).**
+- **`iconsFitTheirSlices` summons at the window's real bottom edge (TH-28)**, so it passes in a real 1366x768 session.
+- Tests: `renderer.second_theme` `soundFilesAreChecked`, `thePaletteCarriesStrokes`.
+
 ## Fix pass: one pie swapping for another in place (2026-12-07, in review)
 
 Audit 2026-12-06: context pies F-04, with tick-tock-pie-engine#78. On `closed(Swap)` the look keeps its disc and hub and folds the slices into the hub over 90 ms (the `swap` speed; PLACEHOLDER base, the motion studies' figure), then `closeDone()`. A pie opened with `swappedIn` shows its disc and hub at once, with no bloom, and unfolds its slices from the hub over the same 90 ms. Both are inert on an engine without them. Test: `renderer.second_theme` `aSwapFoldsInPlace` (skipped until the pie engine pin includes #78).

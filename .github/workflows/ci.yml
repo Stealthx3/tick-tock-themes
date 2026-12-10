@@ -40,6 +40,14 @@ jobs:
         run: cmake --build build
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      # The build without feedback sounds (TICKTOCK_THEMES_SOUND=OFF): the
+      # paths without Qt Multimedia compile and the renderer tests pass
+      # (audit 2026-12-06 TH-31).
+      - name: Build and test without sound
+        run: |
+          cmake -S . -B build-nosound -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DTICKTOCK_BUILD_HOST=OFF -DTICKTOCK_THEMES_SOUND=OFF
+          cmake --build build-nosound
+          ctest --test-dir build-nosound --output-on-failure
       - name: Install and use the exported package
         run: |
           cmake --install build
