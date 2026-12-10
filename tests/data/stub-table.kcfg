@@ -16,6 +16,12 @@
   <group name="Table">
     <!-- Wallpaper scope (shell settings list; rules 5.8, 5.9): each screen's
          Table has its own wallpaper; with this on, each virtual desktop too. -->
+    <!-- The Table card (C-01): one card shared by every screen, or one per
+         screen (the default). -->
+    <entry name="TableCardShared" type="Bool">
+      <label>One Table card shared by every screen</label>
+      <default>false</default>
+    </entry>
     <entry name="WallpaperPerDesktop" type="Bool">
       <label>A wallpaper for each virtual desktop</label>
       <default>false</default>

@@ -107,7 +107,10 @@
       "notch": { "file": "sounds/glass-click.wav", "loudness": -27 },
       "flip": { "file": "sounds/glass-tap-rising.wav", "loudness": -28 },
       "flipOff": { "file": "sounds/glass-tap-falling.wav", "loudness": -28 },
-      "notificationArrive": { "file": "sounds/glass-chime-two-note.wav", "loudness": -20 }
+      "notificationArrive": { "file": "sounds/glass-chime-two-note.wav", "loudness": -20 },
+      "notificationFold": { "file": "sounds/glass-fold.wav", "loudness": -28 },
+      "timepieceDodge": { "file": "sounds/glass-dodge.wav", "loudness": -36 },
+      "timepieceWake": { "file": "sounds/glass-wake.wav", "loudness": -32 }
     },
     "ambiance": { "file": "sounds/warm-room-tone.wav", "loudness": -42 }
   }

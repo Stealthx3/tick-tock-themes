@@ -19,6 +19,7 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-rename` | Rename |
 | `tt-copy` | Copy |
 | `tt-moveto` | Move to… |
+| `tt-copyto` | Copy to… (placeholder, not in the artbook: `tt-moveto`'s folder with a plus) |
 | `tt-share` | Share |
 | `tt-delete` | Delete |
 | `tt-archive` | Archive |

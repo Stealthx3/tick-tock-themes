@@ -39,6 +39,7 @@ Paths: **Home** is the home pie, **Timepiece** the Timepiece pie (named the Tray
 | Clock face | tick-tock-timepiece | Timepiece → Clock face; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Face` | Built |
 | Wallpaper | tick-tock-table | Table → Wallpaper (Next, Choose…, Dial, Slideshow) | Plasma's wallpaper config | Built |
 | Wallpaper scope | tick-tock-table | Table → Settings (the Table's page); System Settings → Tick-Tock → The Table | `[Table] WallpaperPerDesktop` | Built |
+| One shared Table card | tick-tock-table | System Settings → Tick-Tock → The Table | `[Table] TableCardShared` | Built (C-01) |
 
 ### Animation speed
 

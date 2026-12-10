@@ -35,7 +35,9 @@
 #include <QStandardPaths>
 #include <QSGRendererInterface>
 #include <QTemporaryDir>
+#include <QSet>
 #include <QTest>
+#include <functional>
 #include <QtMath>
 
 #include <utility>
@@ -54,6 +56,19 @@ void collectModuleWarnings(QtMsgType type, const QMessageLogContext &context, co
         moduleWarnings << message;
     if (previousHandler)
         previousHandler(type, context, message);
+}
+
+// WCAG 2 contrast ratio of two colors (alpha ignored: the fill as drawn).
+double contrast(const QColor &a, const QColor &b)
+{
+    auto lum = [](const QColor &c) {
+        auto ch = [](double v) {
+            return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * ch(c.redF()) + 0.7152 * ch(c.greenF()) + 0.0722 * ch(c.blueF());
+    };
+    const double la = lum(a), lb = lum(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
 }
 
 /// Repeater delegates are visual children, not QObject children.
@@ -498,6 +513,14 @@ private Q_SLOTS:
         const QPointF center = text->mapToScene(QPointF(text->width() / 2, text->height() / 2));
         QVERIFY(std::fabs(center.x() - lv.value(QStringLiteral("hubTextX")).toDouble()) < 1.5);
         QVERIFY(std::fabs(center.y() - lv.value(QStringLiteral("hubTextY")).toDouble()) < 1.5);
+        // And keeps to the hub's visible half (live walk LW-39): a long name
+        // shrinks, wraps or elides there rather than run over the rim.
+        const QRectF box = text->mapRectToScene(QRectF(0, 0, text->width(), text->height()));
+        const double hubR = lv.value(QStringLiteral("hubRadius")).toDouble();
+        const double hubX = lv.value(QStringLiteral("x")).toDouble();
+        QVERIFY(hubR > 0);
+        QVERIFY2(box.left() >= hubX - 0.5 && box.right() <= hubX + hubR + 0.5,
+                 qPrintable(QStringLiteral("text from %1 to %2, hub from %3 to %4").arg(box.left()).arg(box.right()).arg(hubX).arg(hubX + hubR)));
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
@@ -968,6 +991,58 @@ private Q_SLOTS:
         }
     }
 
+    // An app's own art keeps its colors: a two-tone gray icon (Breeze's
+    // Konsole) is not a symbolic mask, so the label color does not flatten
+    // it into a silhouette (live walk LW-23). A one-tone icon is tinted.
+    void appIconsKeepTheirArt()
+    {
+        QTemporaryDir icons;
+        QVERIFY(icons.isValid());
+        const QString apps = icons.path() + QStringLiteral("/hicolor/scalable/apps");
+        QVERIFY(QDir().mkpath(apps));
+        auto write = [](const QString &path, const QByteArray &data) {
+            QFile f(path);
+            return f.open(QIODevice::WriteOnly) && f.write(data) == data.size();
+        };
+        QVERIFY(write(icons.path() + QStringLiteral("/hicolor/index.theme"),
+                      "[Icon Theme]\nName=hicolor\nDirectories=scalable/apps\n[scalable/apps]\nSize=48\nMinSize=8\nMaxSize=512\nType=Scalable\n"));
+        QVERIFY(write(apps + QStringLiteral("/tt-test-terminal.svg"),
+                      "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><rect x='4' y='4' width='40' height='40' fill='#31363b'/>"
+                      "<rect x='10' y='14' width='20' height='6' fill='#fcfcfc'/></svg>"));
+        QVERIFY(write(apps + QStringLiteral("/tt-test-mask.svg"),
+                      "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><rect x='4' y='4' width='40' height='40' fill='#232629'/></svg>"));
+        const QStringList before = QIcon::themeSearchPaths();
+        const QString themeBefore = QIcon::themeName();
+        QIcon::setThemeSearchPaths({icons.path()});
+        QIcon::setThemeName(QStringLiteral("hicolor"));
+        auto restore = qScopeGuard([&] {
+            QIcon::setThemeSearchPaths(before);
+            QIcon::setThemeName(themeBefore);
+        });
+        auto colorsOf = [this](const QString &name) {
+            QQmlComponent component(&m_engine);
+            component.setData(QStringLiteral("import QtQuick\nimport org.ticktock.themes\nWindow { width: 48; height: 48; visible: true; color: 'black'\n"
+                                             "ThemeIcon { anchors.fill: parent; name: '%1'; color: '#ff0000' } }")
+                                  .arg(name)
+                                  .toUtf8(),
+                              QUrl(QStringLiteral("file:///icon.qml")));
+            QScopedPointer<QObject> o(component.create());
+            auto *w = qobject_cast<QQuickWindow *>(o.data());
+            if (!w || !QTest::qWaitForWindowExposed(w))
+                return QSet<QRgb>();
+            const QImage image = w->grabWindow();
+            QSet<QRgb> seen;
+            for (int y = 0; y < image.height(); ++y)
+                for (int x = 0; x < image.width(); ++x)
+                    seen.insert(image.pixel(x, y) | 0xff000000);
+            return seen;
+        };
+        const QSet<QRgb> art = colorsOf(QStringLiteral("tt-test-terminal"));
+        QVERIFY2(art.contains(qRgb(0x31, 0x36, 0x3b)) && art.contains(qRgb(0xfc, 0xfc, 0xfc)), "the app icon was tinted");
+        const QSet<QRgb> mask = colorsOf(QStringLiteral("tt-test-mask"));
+        QVERIFY2(mask.contains(qRgb(0xff, 0, 0)), "a symbolic icon was not tinted");
+    }
+
     // The previous desktop is the next desktop mirrored (context pies' desktop
     // switch, live walk LW-59).
     void previousDesktopMirrorsNext()
@@ -986,6 +1061,16 @@ private Q_SLOTS:
             for (int x = 0; x < prev.width(); ++x)
                 differ += qAbs(qAlpha(prev.pixel(x, y)) - qAlpha(mirror.pixel(x, y))) > 64 ? 1 : 0;
         QVERIFY2(differ <= 4, qPrintable(QString::number(differ))); // antialiasing may differ by a pixel
+    }
+
+    // Copy to… has its own glyph, not Move to…'s (context pies' file pie).
+    void copyToIsItsOwnGlyph()
+    {
+        const QString dir = QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/");
+        const QImage copy = QIcon(dir + QStringLiteral("tt-copyto.svg")).pixmap(48, 48).toImage();
+        const QImage move = QIcon(dir + QStringLiteral("tt-moveto.svg")).pixmap(48, 48).toImage();
+        QVERIFY(!copy.isNull() && !move.isNull());
+        QVERIFY(copy != move);
     }
 
     // The pointer on the hub of any pie but the home pie: the hub turns
@@ -1069,6 +1154,63 @@ private Q_SLOTS:
         QVERIFY(root->property("played").toStringList().filter(QStringLiteral("flip qrc")).size() == 1); // the rising glass tap
     }
 
+    // A boundary tick stands alone: no minor tick within half a step of it
+    // (live walk LW-07: a dim tick 3 px beside every bright one).
+    void boundaryTicksStandAlone()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        auto *rim = findItem(look, QStringLiteral("rim-0"));
+        QVERIFY(rim);
+        const QVariantList minor = rim->property("minorAngles").toList();
+        const QVariantList bounds = rim->property("boundaryAngles").toList();
+        const int count = look->property("shapeSpec").toMap().value(QStringLiteral("ticks")).toMap().value(QStringLiteral("count")).toInt();
+        QVERIFY(count > 0 && !bounds.isEmpty() && !minor.isEmpty());
+        const double step = 360.0 / count;
+        for (const QVariant &b : bounds) {
+            for (const QVariant &m : minor) {
+                const double d = std::fabs(std::fmod(std::fmod(m.toDouble() - b.toDouble(), 360.0) + 540.0, 360.0) - 180.0);
+                QVERIFY2(d >= step / 2 - 1e-6, qPrintable(QStringLiteral("minor tick at %1 beside the boundary at %2").arg(m.toDouble()).arg(b.toDouble())));
+            }
+        }
+    }
+
+    // Every text the look draws is grayscale (distance field): pie surfaces
+    // are translucent, where subpixel text shows colour fringes (live walk
+    // LW-34, context pies F-12).
+    void textIsGrayscale()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        int texts = 0;
+        std::function<void(QQuickItem *)> walk = [&](QQuickItem *item) {
+            if (item->inherits("QQuickText")) {
+                ++texts;
+                QVERIFY2(item->property("renderType").toInt() == 0, qPrintable(item->property("text").toString())); // Text.QtRendering
+            }
+            for (QQuickItem *child : item->childItems())
+                walk(child);
+        };
+        walk(look);
+        QVERIFY(texts > 0);
+    }
+
     // A hubless fan (rule 4.2) draws no hub; the hub's text goes on a plate
     // just past the rim on the fan's center line (looks spec, "Overlay and
     // the hubless fan's plate").
@@ -1106,6 +1248,12 @@ private Q_SLOTS:
         QVERIFY2(std::fabs(r.center().y() - 400) < 1, qPrintable(QStringLiteral("plate at y %1").arg(r.center().y()))); // on the center line (3 o'clock)
         QVERIFY2(std::fabs(r.left() - (rim + 14)) < 1.5, qPrintable(QStringLiteral("plate starts at %1, rim %2").arg(r.left()).arg(rim)));
         QCOMPARE(plate->height(), pie->property("hubDescription").toString().isEmpty() ? 42.0 : 62.0);
+        // Its name reads on it in every theme (audit TH-23: Petal's dark
+        // label sat on a near-black plate).
+        auto *nameText = findItem(plate, QStringLiteral("hublessPlateName"));
+        QVERIFY(nameText);
+        const double ratio = contrast(nameText->property("color").value<QColor>(), plate->property("color").value<QColor>());
+        QVERIFY2(ratio >= 4.5, qPrintable(QStringLiteral("contrast %1").arg(ratio)));
     }
 
     // A theme that cannot be read never leaves the pie undrawn: the look
