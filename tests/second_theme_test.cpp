@@ -862,6 +862,51 @@ private Q_SLOTS:
         QCOMPARE(apps->property("resolvedName").toString(), QStringLiteral("tt-apps"));
     }
 
+    // What is aimed is announced once; a live line changing under it is only
+    // described (the pie engine's rule, audit PE-08). A long line takes a
+    // third line in the hub rather than elide at 1x (the pull's line).
+    void anAimIsAnnouncedOnce()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        QSignalSpy announced(look, SIGNAL(announced(QString)));
+        // Windows (index 1): a plain item.
+        for (int i = 0; i < 8 && pie->property("aimedIndex").toInt() != 1; ++i)
+            QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+        QCOMPARE(pie->property("aimedIndex").toInt(), 1);
+        QTRY_VERIFY(!announced.isEmpty());
+        const int afterAim = announced.size();
+        bool set = false;
+        const QStringList path{QStringLiteral("windows")};
+        for (const char *value : {"56%", "57%"}) {
+            QMetaObject::invokeMethod(pie, "setDescription", Q_RETURN_ARG(bool, set), Q_ARG(QStringList, path),
+                                      Q_ARG(QString, QString::fromLatin1(value)), Q_ARG(QVariant, QVariant()));
+            QVERIFY(set);
+            QTest::qWait(20);
+        }
+        QCOMPARE(announced.size(), afterAim); // described, not announced again
+        QCOMPARE(QQmlProperty::read(look, QStringLiteral("Accessible.description"), qmlContext(look)).toString(), QStringLiteral("57%"));
+
+        // The engine's line during a pull past the rim, at Ember's 1x hub.
+        const QString longLine = QStringLiteral("Release early to cancel");
+        QMetaObject::invokeMethod(pie, "setDescription", Q_RETURN_ARG(bool, set), Q_ARG(QStringList, path),
+                                  Q_ARG(QString, longLine), Q_ARG(QVariant, QVariant()));
+        auto *sub = findItem(look, QStringLiteral("hubSub"));
+        QVERIFY(sub);
+        QTRY_COMPARE(sub->property("text").toString(), longLine);
+        QVERIFY2(!sub->property("truncated").toBool(), "the hub's second line elided");
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // A folder theme follows its theme.json on disk: an author's edit shows
     // without restarting (audit TH-21).
     void aFolderThemeFollowsItsFile()
@@ -939,6 +984,117 @@ private Q_SLOTS:
             }
         }
         QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A parent node's name goes where the engine keeps clear of the chain's
+    // links (nodeLabelAngle, nodeLabelX/Y; tick-tock-pie-engine#87).
+    void aNodeNameGoesWhereTheEngineSays()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        for (int i = 0; i < 8 && pie->property("aimedIndex").toInt() != 0; ++i)
+            QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+        QMetaObject::invokeMethod(pie, "select"); // Apps: a submenu
+        QTRY_COMPARE(pie->property("levels").toList().size(), 2);
+        const QVariantMap lv = pie->property("levels").toList().at(0).toMap();
+        if (!lv.contains(QStringLiteral("nodeLabelX")))
+            QSKIP("the pinned pie engine has no nodeLabelX (tick-tock-pie-engine#87)");
+        waitUntilSettled(look);
+        auto *name = findItem(look, QStringLiteral("nodeName-0"));
+        QVERIFY(name && name->isVisible());
+        const QRectF r = name->mapRectToScene(QRectF(0, 0, name->width(), name->height()));
+        const double angle = lv.value(QStringLiteral("nodeLabelAngle")).toDouble();
+        const QPointF at(lv.value(QStringLiteral("nodeLabelX")).toDouble(), lv.value(QStringLiteral("nodeLabelY")).toDouble());
+        // The near edge at the point.
+        const QPointF edge = angle > 30 && angle < 150 ? QPointF(r.left(), r.center().y())
+            : angle > 210 && angle < 330            ? QPointF(r.right(), r.center().y())
+            : angle >= 150 && angle <= 210          ? QPointF(r.center().x(), r.top())
+                                                    : QPointF(r.center().x(), r.bottom());
+        QVERIFY2(QLineF(edge, at).length() < 2.5 || !QRectF(0, 0, window->width(), window->height()).contains(r.adjusted(1, 1, -1, -1)),
+                 qPrintable(QStringLiteral("name edge at %1,%2, engine says %3,%4 (angle %5)").arg(edge.x()).arg(edge.y()).arg(at.x()).arg(at.y()).arg(angle)));
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A label fits inside its petal, not the wider sector around it (Petal's
+    // labels ran past their petals at 1x: "Night light", "Do not disturb").
+    void petalLabelsFitTheirPetals()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("petal")));
+        QVERIFY(root);
+        QStringList items;
+        for (const char *label : {"Night light", "Do not disturb", "Wi-Fi", "Bluetooth", "Screenshot", "Volume"})
+            items << QStringLiteral(R"({"id":"%1","label":"%2","action":{"type":"t","args":{}}})").arg(items.size()).arg(QString::fromLatin1(label));
+        root->setProperty("menuJson", QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"q","label":"Q","items":[%1]}})").arg(items.join(QLatin1Char(','))));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        const QVariantMap axes = look->property("petalAxes").toMap();
+        QVERIFY(axes.value(QStringLiteral("across")).toDouble() > 0);
+        for (int i = 0; i < 6; ++i) {
+            auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+            QVERIFY(slice);
+            auto *label = findItem(slice, QStringLiteral("label"));
+            QVERIFY(label && label->isVisible());
+            const double k = slice->property("kOutline").toDouble();
+            const double longest = 2 * std::max(axes.value(QStringLiteral("across")).toDouble(), axes.value(QStringLiteral("half")).toDouble()) * k;
+            const double drawn = label->property("contentWidth").toDouble();
+            QVERIFY2(drawn <= longest, qPrintable(QStringLiteral("%1: %2 px in a petal at most %3 px").arg(label->property("text").toString()).arg(drawn).arg(longest)));
+            QVERIFY2(drawn <= label->width() + 0.5, qPrintable(label->property("text").toString() + QStringLiteral(" overflows its box")));
+        }
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A parent node shows the house only for the home pie; any other parent
+    // shows its own icon or letter (live walk LW-09).
+    void theHouseIsOnlyHome()
+    {
+        for (const bool home : {false, true}) {
+            QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+            QVERIFY(root);
+            auto *window = qobject_cast<QQuickWindow *>(root.data());
+            QVERIFY(QTest::qWaitForWindowExposed(window));
+            QObject *pie = root->property("controller").value<QObject *>();
+            QVariant ok;
+            QVERIFY(QMetaObject::invokeMethod(root.data(), home ? "summonHover" : "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()),
+                                              Q_ARG(QVariant, Center.y())));
+            QCOMPARE(pie->property("home").toBool(), home);
+            auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+            waitUntilSettled(look);
+            if (QTest::currentTestFailed())
+                return;
+            for (int i = 0; i < 8 && pie->property("aimedIndex").toInt() != 0; ++i)
+                QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+            QMetaObject::invokeMethod(pie, "select"); // Apps: a submenu
+            QTRY_COMPARE(pie->property("levels").toList().size(), 2);
+            auto *node = findItem(look, QStringLiteral("node-0"));
+            QVERIFY(node);
+            QString icon;
+            for (QQuickItem *child : node->childItems()) {
+                if (child->inherits("ThemeIcon"))
+                    icon = child->property("name").toString();
+            }
+            if (home)
+                QCOMPARE(icon, QStringLiteral("tt-home"));
+            else
+                QVERIFY2(icon != QLatin1String("tt-home"), qPrintable(icon));
+            QMetaObject::invokeMethod(pie, "dismiss");
+        }
     }
 
     // Every shipped theme, and the Plasma source, resolves every color token
