@@ -92,6 +92,37 @@ private Q_SLOTS:
         QVERIFY(m_module->needsSave());
         m_module->save();
         QVERIFY2(rc().contains("[ContextMenus]") && rc().contains("Style=list") && rc().contains("ListApps=org.kde.kate"), rc().constData());
+
+        // Slot memory (F-09): never by default; after N days writes the mode
+        // and its number.
+        QCOMPARE(menus->property("ForgetSlices").toInt(), 0);
+        QCOMPARE(menus->property("ForgetAfterOpenings").toInt(), 20);
+        QCOMPARE(menus->property("ForgetAfterDays").toInt(), 30);
+        menus->setProperty("ForgetSlices", 2);
+        menus->setProperty("ForgetAfterDays", 7);
+        m_module->save();
+        QVERIFY2(rc().contains("ForgetSlices=afterDays") && rc().contains("ForgetAfterDays=7"), rc().constData());
+        // Each number is editable only in its own mode.
+        QQuickItem *page = m_module->mainUi();
+        QVERIFY(page);
+        QQuickItem *days = nullptr, *openings = nullptr;
+        std::function<void(QQuickItem *)> find = [&](QQuickItem *item) {
+            if (item->inherits("QQuickSpinBox")) {
+                const QString name = QQmlProperty::read(item, QStringLiteral("Accessible.name"), qmlContext(item)).toString();
+                if (name.startsWith(QLatin1String("Days")))
+                    days = item;
+                else if (name.startsWith(QLatin1String("Openings")))
+                    openings = item;
+            }
+            for (QQuickItem *child : item->childItems())
+                find(child);
+        };
+        find(page);
+        QVERIFY(days && openings);
+        QVERIFY(days->isEnabled() && !openings->isEnabled());
+        menus->setProperty("ForgetSlices", 0);
+        QVERIFY(!days->isEnabled() && !openings->isEnabled());
+        m_module->load();
     }
 
     void forgetRememberedSizesOnApply()
