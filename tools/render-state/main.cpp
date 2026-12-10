@@ -11,6 +11,7 @@
 
 #include <QCommandLineParser>
 #include <QFile>
+#include <cstdio>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QJsonArray>
@@ -60,6 +61,8 @@ Item {
     function summon() {
         if (opts.form === "full")
             return pie.summonJson(opts.menu, opts.x, opts.y, opts.rings ? PieController.ChildRing : PieController.NodeChain, opts.home, false);
+        if (opts.form === "list") // the classic list (rule 2.41), beside the point
+            return pie.summonJson(opts.menu, opts.x, opts.y, PieController.NodeChain, opts.home, false, "", "list");
         return pie.summonFanJson(opts.menu, opts.x, opts.y, opts.form === "corner" ? PieController.CornerFan : PieController.EdgeFan,
                                  opts.spanStart, opts.hubless, -1, opts.rings ? PieController.ChildRing : PieController.NodeChain, opts.home, false, "",
                                  opts.anchor > 0 ? opts.anchor : -1);
@@ -154,9 +157,10 @@ int main(int argc, char **argv)
     const auto opt = [&p](const char *name, const char *help, const char *value, const char *def) {
         p.addOption({QString::fromLatin1(name), QString::fromLatin1(help), QString::fromLatin1(value), QString::fromLatin1(def)});
     };
-    opt("form", "full, edge or corner", "form", "full");
-    opt("span-start", "a fan's spanStart, degrees", "deg", "270");
+    opt("form", "full, edge, corner or list", "form", "full");
+    opt("span-start", "a fan's spanStart, degrees (default: from the edge or corner --at is on)", "deg", "");
     opt("size", "image size", "WxH", "600x600");
+    opt("theme", "the Tick-Tock theme to draw: a shipped name, an installed id or a folder (default Ember)", "name", "");
     opt("at", "where the pie is summoned (default: the middle)", "X,Y", "");
     opt("open", "slices to open first, level by level, e.g. 0,2", "list", "");
     opt("aim", "slice of the newest level to aim", "index", "");
@@ -171,6 +175,16 @@ int main(int argc, char **argv)
     if (args.size() != 2)
         p.showHelp(2);
 
+    // The theme, as [Theme] Name in the private ticktockrc (render-state never
+    // reads the person's own).
+    if (p.isSet(QStringLiteral("theme"))) {
+        QFile rc(config.filePath(QStringLiteral("ticktockrc")));
+        if (!rc.open(QIODevice::WriteOnly) || rc.write("[Theme]\nName=" + p.value(QStringLiteral("theme")).toUtf8() + "\n") < 0) {
+            qCritical("cannot write the theme setting");
+            return 1;
+        }
+    }
+
     QFile menu(args.at(0));
     if (!menu.open(QIODevice::ReadOnly)) {
         qCritical("cannot read %s", qPrintable(args.at(0)));
@@ -179,6 +193,23 @@ int main(int argc, char **argv)
     const QStringList size = p.value(QStringLiteral("size")).split(QLatin1Char('x'));
     const int w = size.value(0).toInt(), h = size.value(1).toInt();
     const QStringList at = p.value(QStringLiteral("at")).split(QLatin1Char(','), Qt::SkipEmptyParts);
+
+    // A fan opens away from the edge or corner it sits on, as the shell opens
+    // it (audit TH-30: the default 270 put half an edge fan off screen).
+    // Degrees clockwise from 12 o'clock, where the half or quarter starts.
+    double spanStart = 270;
+    if (p.isSet(QStringLiteral("span-start"))) {
+        spanStart = p.value(QStringLiteral("span-start")).toDouble();
+    } else if (at.size() == 2) {
+        const int x = at.at(0).toInt(), y = at.at(1).toInt();
+        const bool left = x <= 1, right = x >= w - 1, top = y <= 1, bottom = y >= h - 1;
+        if (p.value(QStringLiteral("form")) == QLatin1String("corner"))
+            spanStart = top ? (left ? 90 : 180) : (left ? 0 : 270);
+        else
+            spanStart = left ? 0 : right ? 180 : top ? 90 : bottom ? 270 : 270;
+    }
+    if (p.value(QStringLiteral("form")) == QLatin1String("edge") || p.value(QStringLiteral("form")) == QLatin1String("corner"))
+        std::fprintf(stderr, "render-state: span start %g\n", spanStart); // not qInfo: logging rules may hide it
 
     QQuickView view;
     view.engine()->addImportPath(QStringLiteral(QML_IMPORT_DIR));
@@ -189,7 +220,7 @@ int main(int argc, char **argv)
                                                        {QStringLiteral("x"), at.size() == 2 ? at.at(0).toInt() : w / 2},
                                                        {QStringLiteral("y"), at.size() == 2 ? at.at(1).toInt() : h / 2},
                                                        {QStringLiteral("form"), p.value(QStringLiteral("form"))},
-                                                       {QStringLiteral("spanStart"), p.value(QStringLiteral("span-start")).toDouble()},
+                                                       {QStringLiteral("spanStart"), spanStart},
                                                        {QStringLiteral("rings"), p.isSet(QStringLiteral("rings"))},
                                                        {QStringLiteral("anchor"), p.value(QStringLiteral("anchor")).toDouble()},
                                                        {QStringLiteral("hubless"), p.isSet(QStringLiteral("hubless"))},

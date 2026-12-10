@@ -14,6 +14,7 @@ Paths: **Home** is the home pie, **Timepiece** the Timepiece pie (named the Tray
 |---|---|---|---|---|
 | Home pie slices (rearrange, replace, add) | tick-tock-home-search (the pie), tick-tock-themes (the editor) | System Settings → Tick-Tock → Pies, with a live preview | `[Layouts] home` | Built |
 | Context menu style (pie or classic list) | tick-tock-context-pies | System Settings → Tick-Tock → Pies (once context pies installs its `.kcfg`); Shift with a right-click shows the list once (rule 2.43) | `[ContextMenus] Style` | Built (shown when installed) |
+| Forget a context pie's slot positions (never, after N openings, after N days) | tick-tock-context-pies | System Settings → Tick-Tock → Pies | `[ContextMenus] ForgetSlices`, `ForgetAfterOpenings`, `ForgetAfterDays` | Built (F-09) |
 | Classic list scope (per app or system-wide) | tick-tock-context-pies | System Settings → Tick-Tock → Pies (the apps list, picked from the installed apps) | `[ContextMenus] ListApps`, `Style` | Built (shown when installed) |
 | Pie size (zoom) | tick-tock-pie-engine | Any open pie: Ctrl and scroll, pinch, controller triggers; remembered per pie. System Settings → Tick-Tock → Pies forgets the remembered sizes | `[Pie][Zoom]` | Built |
 | Typing in a pie (system index search) | tick-tock-home-search, tick-tock-context-pies | System Settings → Tick-Tock → Pies | `[Home] TypeToSearch` | Built |
