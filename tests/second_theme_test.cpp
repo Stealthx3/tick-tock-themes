@@ -19,6 +19,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFont>
 #include <QFileInfo>
 #include <QDirIterator>
 #include <QGuiApplication>
@@ -40,6 +41,7 @@
 #include <QTemporaryDir>
 #include <QSet>
 #include <QTest>
+#include <algorithm>
 #include <functional>
 #include <QtMath>
 
@@ -159,6 +161,16 @@ const char *Scene = R"(
         // A fan from The Timepiece at the left edge, facing right (rule 4.2).
         function summonBottomFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false) }
         function summonList(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, false, false, "", "list") }
+        // Four items, the third a pull (the pie engine's rotating pull test).
+        function summonPull(x, y) {
+            pie.controlsAvailable = true
+            pie.pullMotionScale = 0
+            return pie.summonJson(JSON.stringify({ format: "org.ticktock.menu", version: 2, menu: { id: "files", label: "Files", items: [
+                { id: "open", label: "Open", action: { type: "t" } },
+                { id: "copy", label: "Copy", action: { type: "t" } },
+                { id: "delete", label: "Delete", action: { type: "t" }, control: { type: "pull" } },
+                { id: "rename", label: "Rename", action: { type: "t" } }] } }), x, y, PieController.NodeChain, false, false)
+        }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
     }
 )";
@@ -1070,6 +1082,73 @@ private Q_SLOTS:
         json.write(text);
         json.close();
         QTRY_COMPARE(theme->property("name").toString(), QStringLiteral("Petal, edited"));
+    }
+
+    // A rotating pull (pie engine #104, decision 17 refined, 2026-12-10)
+    // turns the ring: the look draws the turn at once rather than morphing
+    // to it, its clock ticks turn with the ring, and every label keeps the
+    // size it has at its slice's own angle.
+    void aRotatingPullTurnsTheRingAsOne()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        if (pie->metaObject()->indexOfMethod("setPullAngle(int,qreal)") < 0)
+            QSKIP("the pinned pie engine has no setPullAngle() (tick-tock-pie-engine#104)");
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonPull", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        const auto sizes = [&] {
+            QList<qreal> out;
+            for (int i = 0; i < 4; ++i) {
+                auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(i));
+                auto *label = slice ? findItem(slice, QStringLiteral("label")) : nullptr;
+                out << (label && label->isVisible() ? label->property("font").value<QFont>().pixelSize() : -1);
+            }
+            return out;
+        };
+        const auto ticks = [&] {
+            QList<int> out;
+            auto *rim = findItem(look, QStringLiteral("rim-0"));
+            for (const QVariant &a : rim ? rim->property("minorAngles").toList() : QVariantList())
+                out << (qRound(a.toReal() * 100) % 36000 + 36000) % 36000;
+            std::sort(out.begin(), out.end());
+            return out;
+        };
+        const QList<qreal> before = sizes();
+        QVERIFY2(!before.contains(-1), qPrintable(QString::number(before.indexOf(-1))));
+        const QList<int> ticksBefore = ticks();
+
+        bool turned = false;
+        QVERIFY(QMetaObject::invokeMethod(pie, "setPullAngle", Q_RETURN_ARG(bool, turned), Q_ARG(int, 2), Q_ARG(qreal, 60)));
+        QVERIFY(turned);
+        const qreal rotation = pie->property("levels").toList().value(0).toMap().value(QStringLiteral("rotation")).toReal();
+        QVERIFY(rotation != 0);
+        QTest::qWait(30);
+        QCOMPARE(look->property("formProgress").toReal(), 1.0); // no morph: the turn is drawn at once
+        auto *deleteSlice = findItem(look, QStringLiteral("slice-0-2"));
+        QVERIFY(deleteSlice);
+        QCOMPARE(deleteSlice->property("s").toMap().value(QStringLiteral("center")).toReal(), 60.0);
+        QCOMPARE(sizes(), before);
+        QList<int> expected;
+        for (const int a : ticksBefore)
+            expected << ((a + qRound(rotation * 100)) % 36000 + 36000) % 36000;
+        std::sort(expected.begin(), expected.end());
+        QCOMPARE(ticks(), expected);
+
+        QMetaObject::invokeMethod(pie, "endPull");
+        QTRY_COMPARE(pie->property("levels").toList().value(0).toMap().value(QStringLiteral("rotation")).toReal(), 0.0);
+        QTest::qWait(30);
+        QCOMPARE(look->property("formProgress").toReal(), 1.0);
+        QCOMPARE(sizes(), before);
+        QCOMPARE(ticks(), ticksBefore);
+        QMetaObject::invokeMethod(pie, "dismiss");
     }
 
     // The classic list (rule 2.41; what screen reader users get): drawn in

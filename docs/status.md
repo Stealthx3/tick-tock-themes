@@ -1,5 +1,9 @@
 # Status
 
+## The rotating pull: the look turns with the ring (2026-12-10, in review)
+
+With tick-tock-pie-engine#104 (decision 17 refined, the maintainer, 2026-12-10): during a destructive pull the engine turns the newest level's ring so the pulled slice points at the pointer, and gives the turn as the level's `rotation`; slices' angles and `spanStart` include it, the hub does not turn. The look draws a turn at once: its form-change morph keys and blends on angles less the turn (modulo 360). The minor clock ticks turn with the ring, so they do not blink as boundaries pass. Labels and icons are fitted at `center − rotation`, so they keep their size while the ring turns. The hubless plate stays put. Inert while `rotation` is absent or 0. The pull's shake and its reduced-motion pulse stay tick-tock-controls' PLACEHOLDER constants until the motion studies give values; then a theme-format effect (`pullShake`), the pulse derived from `danger`. Test: `renderer.second_theme` `aRotatingPullTurnsTheRingAsOne` (skipped until the pie engine pin includes #104; passes on the Dell against #104, c895d29).
+
 ## Crisp cardinal ticks (2026-12-10, in review)
 
 Audit TH-25: a 1 px rim tick at 12, 3, 6 or 9 o'clock landed on a pixel boundary and drew two pixels at half strength, softer than its diagonal neighbours. `crispTick()` moves an exactly vertical or horizontal tick of odd whole-pixel width onto a pixel's middle; others are left as they are. Test: `renderer.second_theme` `cardinalTicksAreCrisp`.
