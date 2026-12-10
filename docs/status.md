@@ -1,5 +1,9 @@
 # Status
 
+## The Plasma source's icon names (2026-12-10, in review)
+
+Live walk LW-45 (look side): with "The Plasma theme", Home's Music slot showed a folder and Context a ☰. `tt-music` now takes `media-playback-start` first, `tt-context` the overflow mark (`overflow-menu`, as Ember draws it). The newer glyphs gain Plasma names too: `tt-balanced` and `tt-performance` (Plasma's power-profile icons), `tt-saver` (`power-profile-power-saver-symbolic` first), `tt-prevdesk` (`go-previous`), `tt-copyto` (`edit-copy`). Test: `renderer.second_theme` `plasmaNamesAreSensible`.
+
 ## Pies: forgetting a context pie's slot positions (2026-12-08, in review)
 
 tick-tock-context-pies F-09 (#107): "Forget a context pie's slot positions: Never / After N openings / After N days" on System Settings → Tick-Tock → Pies, for `[ContextMenus] ForgetSlices` (never by default, afterOpenings, afterDays), `ForgetAfterOpenings` (20, 1 to 1000) and `ForgetAfterDays` (30, 1 to 3650), context pies' keys. Each number is editable only in its own mode. Shown when context pies declares the key. Test: `host.settings_pies` `contextMenus`.

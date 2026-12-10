@@ -891,6 +891,54 @@ private Q_SLOTS:
         }
     }
 
+    // With the Plasma source, tt- glyphs map to sensible Breeze names (live
+    // walk LW-45: Music showed a folder, Context a ☰).
+    void plasmaNamesAreSensible()
+    {
+        QTemporaryDir icons;
+        QVERIFY(icons.isValid());
+        QVERIFY(QDir(icons.path()).mkpath(QStringLiteral("fit/actions")));
+        QFile index(icons.path() + QStringLiteral("/fit/index.theme"));
+        QVERIFY(index.open(QIODevice::WriteOnly));
+        index.write("[Icon Theme]\nName=fit\nDirectories=actions\n\n[actions]\nSize=24\nType=Scalable\nMaxSize=256\n");
+        index.close();
+        const QString glyph = QFINDTESTDATA("../icons/hicolor/scalable/actions/tt-apps.svg");
+        // Both a wrong and a right candidate are there: the right one wins.
+        for (const char *name : {"folder-music", "media-playback-start", "open-menu-symbolic", "overflow-menu", "power-profile-balanced-symbolic",
+                                 "power-profile-performance-symbolic", "go-previous", "edit-copy"})
+            QVERIFY(QFile::copy(glyph, icons.path() + QStringLiteral("/fit/actions/%1.svg").arg(QLatin1String(name))));
+        const QStringList before = QIcon::themeSearchPaths();
+        const QString themeBefore = QIcon::themeName();
+        QIcon::setThemeSearchPaths({icons.path()});
+        QIcon::setThemeName(QStringLiteral("fit"));
+        auto restore = qScopeGuard([&] {
+            QIcon::setThemeSearchPaths(before);
+            QIcon::setThemeName(themeBefore);
+        });
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
+        QQmlComponent component(&engine);
+        component.setData("import QtQuick\nimport org.ticktock.themes\nItem {\n"
+                          "property var active: ActiveTheme\n"
+                          "function resolved(n) { const c = Qt.createQmlObject('import org.ticktock.themes\\nThemeIcon {}', this); c.name = n; return c.resolvedName } }",
+                          QUrl(QStringLiteral("file:///names.qml")));
+        QScopedPointer<QObject> root(component.create());
+        QVERIFY2(root, qPrintable(component.errorString()));
+        root->property("active").value<QObject *>()->setProperty("themeSource", QStringLiteral("plasma"));
+        auto resolved = [&](const char *name) {
+            QVariant out;
+            QMetaObject::invokeMethod(root.data(), "resolved", Q_RETURN_ARG(QVariant, out), Q_ARG(QVariant, QString::fromLatin1(name)));
+            return out.toString();
+        };
+        QCOMPARE(resolved("tt-music"), QStringLiteral("media-playback-start"));
+        QCOMPARE(resolved("tt-context"), QStringLiteral("overflow-menu"));
+        QCOMPARE(resolved("tt-balanced"), QStringLiteral("power-profile-balanced-symbolic"));
+        QCOMPARE(resolved("tt-performance"), QStringLiteral("power-profile-performance-symbolic"));
+        QCOMPARE(resolved("tt-prevdesk"), QStringLiteral("go-previous"));
+        QCOMPARE(resolved("tt-copyto"), QStringLiteral("edit-copy"));
+        root->property("active").value<QObject *>()->setProperty("themeSource", QStringLiteral("ticktock"));
+    }
+
     // The tick: at most one per interval, and under the person's [Sound].
     void theTickIsRateLimitedAndFollowsTheSettings()
     {
