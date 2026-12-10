@@ -1,5 +1,12 @@
 # Status
 
+## second_theme follows the pie engine at main (2026-12-10, in review)
+
+Shell pins round 19 (shell#87): `renderer.second_theme` failed on every leg with every component at main.
+- `sameStrokesChooseTheSameItems`: the chain stroke into Apps went a fixed 120 degrees and expected Files; pie engine main lays that pie out differently, so both themes chose Recent (the themes still agreed). The stroke now aims at Files wherever the engine puts it, as the ring case did.
+- `theHubOffersHome`: pie engine #80 (LW-14) offers Home on a hub only when the host handles `homeRequested`. The test's stand-in host, and render-state, now handle it as the shell's hosts do.
+Checked on the Dell against pie engine main (1d2eead): `second_theme` passes.
+
 ## The Table page: one shared Table card (2026-12-08, in review)
 
 tick-tock-table C-01: a "One shared Table card" switch on System Settings → Tick-Tock → The Table, for the Table's `[Table] TableCardShared` (bool, default false: one card per screen; the Table's table.kcfg). Shown only when the Table declares the key. Test: `host.settings_small_modules` `table`.
