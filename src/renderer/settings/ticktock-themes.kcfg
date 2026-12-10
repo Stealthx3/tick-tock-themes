@@ -61,6 +61,41 @@ this schema. Installed to the kcfg folder so they can read it at run time.
       </choices>
       <default>theme</default>
     </entry>
+    <!-- The All sounds master over every category, the ambiance included
+         (maintainer, 2026-12-08: audit TH-03), then one volume per category
+         (shell settings list, "Sound"). -->
+    <entry name="AllSounds" type="Double">
+      <label>All sounds: the master over every Tick-Tock sound</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <entry name="PiesVolume" type="Double">
+      <label>Pies: opening, aiming, selecting, going back</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <entry name="ControlsVolume" type="Double">
+      <label>Controls: dials, reels, switches and pulls</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <entry name="NotificationsVolume" type="Double">
+      <label>Notifications: arriving and folding away</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <entry name="TimepieceVolume" type="Double">
+      <label>The Timepiece: moving aside and waking</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Before the categories: one volume for every short sound. Still read
+         (it multiplies), no longer shown. -->
     <entry name="FeedbackVolume" type="Double">
       <label>Feedback volume: the short sounds of pies, controls, notifications and the Timepiece</label>
       <default>1.0</default>
@@ -153,6 +188,27 @@ this schema. Installed to the kcfg folder so they can read it at run time.
     <!-- Per-sound level: a notification arriving (notificationArrive, the theme format's event). -->
     <entry name="NotificationArriveLevel" type="Double">
       <label>A notification arriving</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: a notification folding away (notificationFold, the theme format's event). -->
+    <entry name="NotificationFoldLevel" type="Double">
+      <label>A notification folding away</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: the timepiece moving aside (timepieceDodge, the theme format's event). -->
+    <entry name="TimepieceDodgeLevel" type="Double">
+      <label>The Timepiece moving aside</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <!-- Per-sound level: the timepiece waking (timepieceWake, the theme format's event). -->
+    <entry name="TimepieceWakeLevel" type="Double">
+      <label>The Timepiece waking</label>
       <default>1.0</default>
       <min>0.0</min>
       <max>1.0</max>

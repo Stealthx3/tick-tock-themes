@@ -42,7 +42,9 @@ Item {
         // The plates' backdrop.
         gradient: Gradient { GradientStop { position: 0; color: "#16303a" } GradientStop { position: 1; color: "#2b2230" } }
     }
-    PieController { id: pie; screen: Qt.rect(0, 0, root.width, root.height); rememberZoom: false }
+    // Opens home, as the shell's hosts do, so the hub offers it (pie engine
+    // #80: with nothing on homeRequested it does not).
+    PieController { id: pie; screen: Qt.rect(0, 0, root.width, root.height); rememberZoom: false; onHomeRequested: (x, y) => {} }
     PieView {
         anchors.fill: parent
         controller: pie

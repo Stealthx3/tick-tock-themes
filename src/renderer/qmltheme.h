@@ -14,6 +14,9 @@
 #include <QVariantMap>
 #include <qqmlregistration.h>
 
+class QFileSystemWatcher;
+class QTimer;
+
 class Theme : public QObject
 {
     Q_OBJECT
@@ -106,6 +109,13 @@ private:
     void load();
     /// The folder (as a URL prefix ending in '/') that holds theme.json, or empty.
     QString resolve(QString *documentPath) const;
+
+    /// Follows a folder or installed theme's theme.json on disk, so a theme
+    /// author sees an edit without restarting (audit TH-21). Not for themes
+    /// compiled in.
+    void watch(const QString &documentPath);
+    QFileSystemWatcher *m_watcher = nullptr;
+    QTimer *m_reload = nullptr;
 
     QString m_source;
     QString m_document;
