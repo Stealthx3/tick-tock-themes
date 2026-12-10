@@ -102,6 +102,7 @@ Item {
 
     FeedbackSounds {
         id: feedback
+        category: "pies" // its ticks follow the Pies volume
         theme: look.activeTheme
         volume: look.feedbackVolume
         levels: look.soundLevels
