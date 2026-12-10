@@ -22,6 +22,14 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Fix pass: the list form and render-state (2026-12-07, in review)
+
+Audit 2026-12-06: TH-29, TH-30.
+
+- **The classic list is drawn and tested (TH-29):** `renderer.second_theme` `theListFormIsDrawn` summons the list form (rule 2.41) in Ember and Petal: every row inside the window, the aimed row on the accent, every label inside its row. `render-state --form list` draws it.
+- **`render-state --theme <name|folder>`** draws another theme (it reads a private ticktockrc, so it could only draw Ember).
+- **render-state opens a fan away from its edge (TH-30):** without `--span-start`, the span follows the edge or corner `--at` is on, as the shell opens it; the default 270 drew a corner fan as a 20 px sliver. Test: `tools.render_state` (edge fans, a corner fan and the list).
+
 ## Ember's sounds re-voiced out of 2-5 kHz; three new events (2026-12-08, in review)
 
 Maintainer's decisions (2026-12-08), audit TH-05, TH-06, TH-17.
