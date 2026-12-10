@@ -1710,7 +1710,15 @@ Item {
                 // the room there, between the screen edge and the rim (live
                 // walk LW-39: "Hide delay" ran over the rim).
                 readonly property real hubR: parent.width / 2
-                width: dx !== 0 ? 2 * Math.max(0, Math.min(Math.abs(dx), hubR - Math.abs(dx))) * 0.92
+                // A corner fan's hub is cut to a quarter: the engine gives the
+                // text a box inside it (hubTextWidth/Height, about two lines;
+                // tick-tock-pie-engine#95, XC-1). The text keeps to it: no icon,
+                // the name in the lines the box holds, the second line only if
+                // there is room left.
+                readonly property bool boxed: hub.lv !== null && hub.lv !== undefined && hub.lv.hubTextWidth !== undefined && hub.lv.hubTextWidth > 0
+                readonly property real boxHeight: boxed ? (hub.lv.hubTextHeight ?? 0) : Infinity
+                width: boxed ? hub.lv.hubTextWidth
+                     : dx !== 0 ? 2 * Math.max(0, Math.min(Math.abs(dx), hubR - Math.abs(dx))) * 0.92
                      : dy !== 0 ? 2 * Math.sqrt(Math.max(0, hubR * hubR - dy * dy)) * 0.85
                      : parent.width * 0.8
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
@@ -1725,7 +1733,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: look.controller.hubIcon === "go-home" ? "tt-home" : look.controller.hubIcon
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
-                    visible: valid
+                    visible: valid && !hubText.boxed
                     width: hub.width * (hubText.dx !== 0 || hubText.dy !== 0 ? 0.26 : 0.4); height: width
                 }
                 // The name shrinks first, then takes two lines; it elides
@@ -1754,7 +1762,9 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    maximumLineCount: fit.lines
+                    /// The lines the corner box holds at this size (at least one).
+                    readonly property int boxLines: hubText.boxed ? Math.max(1, Math.floor(hubText.boxHeight / Math.max(1, nameMetrics.height * fit.size / full))) : 99
+                    maximumLineCount: Math.min(fit.lines, boxLines)
                     elide: Text.ElideRight
                     text: look.controller.hubLabel
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
@@ -1792,9 +1802,11 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    maximumLineCount: fit.lines
+                    // In a corner box, only in the room the name leaves.
+                    readonly property int boxLines: hubText.boxed ? Math.floor((hubText.boxHeight - hubName.height) / Math.max(1, subMetrics.height * fit.size / full)) : 99
+                    maximumLineCount: Math.max(1, Math.min(fit.lines, boxLines))
                     elide: Text.ElideRight
-                    visible: text.length > 0
+                    visible: text.length > 0 && boxLines >= 1
                     text: look.controller.hubDescription
                     color: look.colors.labelMuted
                     font.pixelSize: fit.size

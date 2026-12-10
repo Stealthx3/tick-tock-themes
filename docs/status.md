@@ -1,5 +1,9 @@
 # Status
 
+## A corner fan's hub text keeps to the engine's box (2026-12-10, in review)
+
+XC-1 with tick-tock-pie-engine#95 (the maintainer's decision of 2026-12-08): a corner fan's hub is cut to the quarter on screen, and the engine gives its text a box there (`hubTextWidth`, `hubTextHeight`, about two lines; 36x27 px at 1x). In that box the look draws no hub icon, the name in the lines the box holds (shrinking, then wrapping, then eliding), and the second line only in the room left. Without the box (an older engine) nothing changes. Test: `renderer.second_theme` `aCornerFansHubTextStaysInItsBox` (skipped until the pie engine pin includes #95).
+
 ## second_theme follows the pie engine at main (2026-12-10, in review)
 
 Shell pins round 19 (shell#87): `renderer.second_theme` failed on every leg with every component at main.
