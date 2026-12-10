@@ -1,5 +1,9 @@
 # Status
 
+## Look and Sound: hear each sound (2026-12-10, in review)
+
+Audit TH-16: each sound's row on Look and Sound has a play button (`SoundPreview.qml`, loaded by path: no button without Tick-Tock's themes module). It plays the active theme's sound at the page's values before Apply: All sounds x the sound's category volume x its level. `FeedbackSounds.followSettings: false` leaves the saved [Sound] settings out for that; the preview is not gated (it plays in Do not disturb). Test: `host.settings_module` `thePageLoads` (Opening's button plays `open` at the page's quarter).
+
 ## second_theme follows the pie engine at main (2026-12-10, in review)
 
 Shell pins round 19 (shell#87): `renderer.second_theme` failed on every leg with every component at main.

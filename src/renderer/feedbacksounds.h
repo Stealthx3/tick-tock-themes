@@ -53,6 +53,10 @@ class FeedbackSounds : public QObject
     /// timepiece* their own; the rest pies). tick-tock-controls sets
     /// "controls", so its ticks follow the Controls volume.
     Q_PROPERTY(QString category READ category WRITE setCategory NOTIFY categoryChanged)
+    /// Whether the person's saved [Sound] settings apply (default true). A
+    /// settings page previewing a level not yet applied sets it false and
+    /// passes the unsaved product in `volume` (audit TH-16).
+    Q_PROPERTY(bool followSettings READ followSettings WRITE setFollowSettings NOTIFY followSettingsChanged)
     /// Whether this build can play audio at all (Qt Multimedia found).
     Q_PROPERTY(bool audioAvailable READ audioAvailable CONSTANT)
 
@@ -91,6 +95,8 @@ public:
     void setMuted(bool muted);
     bool isSilent() const;
     QString category() const;
+    bool followSettings() const;
+    void setFollowSettings(bool follow);
     void setCategory(const QString &category);
     /// The category whose volume `event` follows here.
     QString categoryOf(const QString &event, const QString &category = QString()) const;
@@ -106,6 +112,7 @@ Q_SIGNALS:
     void gatedChanged();
     void silentChanged();
     void categoryChanged();
+    void followSettingsChanged();
     /// A sound for `event` was played (or would have been, when muted, gated
     /// silent or with no audio output): its file and the volume it got (ducked
     /// under media, when gated).
@@ -122,6 +129,7 @@ private:
     bool m_gated = true;
     bool m_silent = false;
     QString m_category;
+    bool m_followSettings = true;
     void updateSilent();
     QHash<QString, QSoundEffect *> m_effects;
     QHash<QString, QElapsedTimer> m_lastPlayed;

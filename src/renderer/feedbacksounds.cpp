@@ -74,9 +74,10 @@ bool FeedbackSounds::play(const QString &event, const QString &category)
     const qreal level = m_levels.contains(event) ? qBound(0.0, m_levels.value(event).toReal(), 1.0) : 1.0;
     // The All sounds master, the category's volume, the old Feedback volume
     // (still read, no longer shown) and the event's own level.
-    const qreal own = m_settings->themeSounds() ? m_settings->allSounds() * m_settings->categoryVolumes().value(categoryOf(event, category), 1.0).toReal()
+    const qreal own = !m_followSettings ? 1.0
+        : m_settings->themeSounds() ? m_settings->allSounds() * m_settings->categoryVolumes().value(categoryOf(event, category), 1.0).toReal()
             * m_settings->feedbackVolume() * m_settings->soundLevels().value(event, 1.0).toReal()
-                                                : 0.0;
+                                    : 0.0;
     SoundGate *gate = SoundGate::instance();
     const qreal duck = m_gated && gate->mediaPlaying() ? SoundGate::DuckLevel : 1.0;
     const qreal volume = own * qBound(0.0, m_volume, 1.0) * level * sound.value(QStringLiteral("volume")).toReal() * duck;
@@ -183,6 +184,17 @@ QString FeedbackSounds::categoryOf(const QString &event, const QString &category
     if (event.startsWith(QLatin1String("timepiece")))
         return QStringLiteral("timepiece");
     return QStringLiteral("pies");
+}
+bool FeedbackSounds::followSettings() const
+{
+    return m_followSettings;
+}
+void FeedbackSounds::setFollowSettings(bool follow)
+{
+    if (follow != m_followSettings) {
+        m_followSettings = follow;
+        Q_EMIT followSettingsChanged();
+    }
 }
 QString FeedbackSounds::category() const
 {
