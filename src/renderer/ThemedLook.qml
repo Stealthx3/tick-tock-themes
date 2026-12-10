@@ -667,9 +667,6 @@ Item {
                     // its own name: no second one over it (live walk LW-49).
                     visible: !(level.lv && level.lv.hollow === true)
                     renderType: look.textRenderType
-                    anchors.top: parent.bottom
-                    anchors.topMargin: parent.width * 0.12
-                    anchors.horizontalCenter: parent.horizontalCenter
                     text: level.lv ? (level.lv.label ?? "") : ""
                     color: look.colors.label
                     font.pixelSize: Math.max(9, parent.width * 0.225)
