@@ -36,6 +36,13 @@ class ThemeSettings : public QObject
     Q_PROPERTY(bool themeSounds READ themeSounds NOTIFY soundChanged)
     Q_PROPERTY(qreal feedbackVolume READ feedbackVolume NOTIFY soundChanged)
     Q_PROPERTY(qreal ambianceVolume READ ambianceVolume NOTIFY soundChanged)
+    /// [Sound] AllSounds: the master over every category, the ambiance
+    /// included (maintainer, 2026-12-08). The Table multiplies its ambiance by
+    /// it; FeedbackSounds applies it itself.
+    Q_PROPERTY(qreal allSounds READ allSounds NOTIFY soundChanged)
+    /// [Sound] <Category>Volume, by category: "pies", "controls",
+    /// "notifications", "timepiece" (0..1, default 1).
+    Q_PROPERTY(QVariantMap categoryVolumes READ categoryVolumes NOTIFY soundChanged)
     Q_PROPERTY(QVariantMap soundLevels READ soundLevels NOTIFY soundChanged)
 
 public:
@@ -47,6 +54,8 @@ public:
     bool themeSounds() const;
     qreal feedbackVolume() const;
     qreal ambianceVolume() const;
+    qreal allSounds() const;
+    QVariantMap categoryVolumes() const;
     QVariantMap soundLevels() const;
 
     /// Reads the settings again (also done on every change it watches).
