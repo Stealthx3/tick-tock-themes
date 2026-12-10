@@ -1505,6 +1505,32 @@ private Q_SLOTS:
         QVERIFY(texts > 0);
     }
 
+    // A 1 px tick at 12, 3, 6 or 9 o'clock sits on a pixel's middle, so it is
+    // one crisp pixel wide, not two at half strength (audit TH-25); others
+    // are left alone.
+    void cardinalTicksAreCrisp()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QVERIFY(look);
+        auto tick = [look](QPointF a, QPointF b, double width) {
+            QVariant out;
+            QMetaObject::invokeMethod(look, "crispTick", Q_RETURN_ARG(QVariant, out), Q_ARG(QVariant, a), Q_ARG(QVariant, b), Q_ARG(QVariant, width));
+            const QVariantList l = out.toList();
+            return std::pair{l.value(0).toPointF(), l.value(1).toPointF()};
+        };
+        auto [v1, v2] = tick({300, 100}, {300, 110}, 1); // at 12 o'clock, on a pixel boundary
+        QCOMPARE(v1.x(), 300.5);
+        QCOMPARE(v2.x(), 300.5);
+        auto [h1, h2] = tick({500, 400}, {510, 400}, 1); // at 3 o'clock
+        QCOMPARE(h1.y(), 400.5);
+        auto [d1, d2] = tick({300, 100}, {307, 107}, 1); // diagonal: as it was
+        QCOMPARE(d1, QPointF(300, 100));
+        auto [w1, w2] = tick({300, 100}, {300, 110}, 2); // an even width already fills whole pixels
+        QCOMPARE(w1.x(), 300.0);
+    }
+
     // A hubless fan (rule 4.2) draws no hub; the hub's text goes on a plate
     // just past the rim on the fan's center line (looks spec, "Overlay and
     // the hubless fan's plate").

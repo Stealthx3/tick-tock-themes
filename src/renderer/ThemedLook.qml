@@ -169,6 +169,26 @@ Item {
     function has(motion) {
         return !!anim[motion];
     }
+    /// A tick with an odd whole-pixel width, exactly vertical or horizontal,
+    /// moved onto the middle of a pixel column or row: a 1 px tick at 12, 3,
+    /// 6 or 9 o'clock otherwise straddles two pixels at half strength (audit
+    /// TH-25). Any other tick is returned as it is.
+    function crispTick(p1, p2, width) {
+        const w = Math.round(width);
+        if (Math.abs(width - w) > 0.05 || w % 2 !== 1)
+            return [p1, p2];
+        const snap = v => Math.floor(v) + 0.5;
+        if (Math.abs(p1.x - p2.x) < 0.01) {
+            const x = snap(p1.x);
+            return [Qt.point(x, p1.y), Qt.point(x, p2.y)];
+        }
+        if (Math.abs(p1.y - p2.y) < 0.01) {
+            const y = snap(p1.y);
+            return [Qt.point(p1.x, y), Qt.point(p2.x, y)];
+        }
+        return [p1, p2];
+    }
+
     function ms(motion, effect) {
         const m = anim[motion];
         return m ? Math.round(m.duration * speedOf(effect)) : 0;
@@ -846,8 +866,9 @@ Item {
                                     ro = discShape.r1 - band * 0.06;
                                     ri = ro - len;
                                 }
-                                out.push([Qt.point(look.px(discShape.cx, ro, a), look.py(discShape.cy, ro, a)),
-                                          Qt.point(look.px(discShape.cx, ri, a), look.py(discShape.cy, ri, a))]);
+                                out.push(look.crispTick(Qt.point(look.px(discShape.cx, ro, a), look.py(discShape.cy, ro, a)),
+                                                        Qt.point(look.px(discShape.cx, ri, a), look.py(discShape.cy, ri, a)),
+                                                        (t.width ?? 1) * look.zoom));
                             }
                             return out;
                         }
