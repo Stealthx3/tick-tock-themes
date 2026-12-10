@@ -50,6 +50,10 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Fix pass: one pie swapping for another in place (2026-12-07, in review)
+
+Audit 2026-12-06: context pies F-04, with tick-tock-pie-engine#78. On `closed(Swap)` the look keeps its disc and hub and folds the slices into the hub over 90 ms (the `swap` speed; PLACEHOLDER base, the motion studies' figure), then `closeDone()`. A pie opened with `swappedIn` shows its disc and hub at once, with no bloom, and unfolds its slices from the hub over the same 90 ms. Both are inert on an engine without them. Test: `renderer.second_theme` `aSwapFoldsInPlace` (skipped until the pie engine pin includes #78).
+
 ## Look and Sound: All sounds and a volume per category (2026-12-08, in review)
 
 Maintainer's decisions (2026-12-08): an adjustable volume for every kind of sound under an **All sounds** master (audit TH-03's open question), and levels for the three new Ember sounds (TH-17).

@@ -17,6 +17,7 @@
 #include <QColor>
 #include <QAccessible>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QDirIterator>
@@ -860,6 +861,45 @@ private Q_SLOTS:
         QVERIFY(lasso->property("valid").toBool());
         active->setProperty("themeSource", QStringLiteral("ticktock"));
         QCOMPARE(apps->property("resolvedName").toString(), QStringLiteral("tt-apps"));
+    }
+
+    // One pie swapping for another in place (audit F-04; engine CloseReason
+    // Swap and swappedIn): the leaving pie keeps its disc and hub while its
+    // slices fold into the hub in about 90 ms, and the pie that takes its
+    // place shows its hub at once, with no bloom.
+    void aSwapFoldsInPlace()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        if (pie->metaObject()->indexOfMethod("swapOut()") < 0)
+            QSKIP("the pinned pie engine has no swapOut() (tick-tock-pie-engine#78)");
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *view = root->property("view").value<QQuickItem *>();
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        QSignalSpy finished(view, SIGNAL(closeFinished(int)));
+        QElapsedTimer clock;
+        clock.start();
+        QMetaObject::invokeMethod(pie, "swapOut");
+        QTRY_VERIFY(look->property("swapFold").toReal() < 1); // folding
+        auto *hub = findItem(look, QStringLiteral("hub"));
+        QVERIFY(hub && hub->isVisible());
+        QCOMPARE(look->property("closeProgress").toReal(), 1.0); // the disc does not close
+        QTRY_COMPARE(finished.size(), 1);
+        QVERIFY2(clock.elapsed() < 400, qPrintable(QString::number(clock.elapsed())));
+
+        pie->setProperty("swapIn", true);
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(pie->property("swappedIn").toBool());
+        QCOMPARE(look->property("hubProgress").toReal(), 1.0); // no bloom
+        QTRY_COMPARE(look->property("swapFold").toReal(), 1.0); // the slices unfolded
+        QMetaObject::invokeMethod(pie, "dismiss");
     }
 
     // What is aimed is announced once; a live line changing under it is only
