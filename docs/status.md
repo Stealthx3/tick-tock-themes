@@ -1,5 +1,12 @@
 # Status
 
+## Power-profile glyphs: tt-balanced, tt-performance (2026-12-10, in review)
+
+For the Timepiece's power profiles (its closing list): a gauge with the needle straight up (balanced) and swung right (performance), beside the existing `tt-saver`. PLACEHOLDERS in the artbook's line style (`tools/generate-glyphs.js`). Tests: `renderer.second_theme` `emberIconsResolve` (renders, monochrome), `powerProfilesHaveGlyphs`.
+
+## Pies: forgetting a context pie's slot positions (2026-12-08, in review)
+
+tick-tock-context-pies F-09 (#107): "Forget a context pie's slot positions: Never / After N openings / After N days" on System Settings → Tick-Tock → Pies, for `[ContextMenus] ForgetSlices` (never by default, afterOpenings, afterDays), `ForgetAfterOpenings` (20, 1 to 1000) and `ForgetAfterDays` (30, 1 to 3650), context pies' keys. Each number is editable only in its own mode. Shown when context pies declares the key. Test: `host.settings_pies` `contextMenus`.
 ## The Table page: one shared Table card (2026-12-08, in review)
 
 tick-tock-table C-01: a "One shared Table card" switch on System Settings → Tick-Tock → The Table, for the Table's `[Table] TableCardShared` (bool, default false: one card per screen; the Table's table.kcfg). Shown only when the Table declares the key. Test: `host.settings_small_modules` `table`.
@@ -21,6 +28,14 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **The quantum matters most.** At PipeWire's usual default of 1024 frames, feedback is up to 21 ms late in the graph alone, before the device adds its own buffer; a quantum of 256 would keep it under about 5 ms. **Decided (maintainer, 2026-11-30): feedback sounds use the session's default quantum; the shell never asks for a smaller one** (Open points 11). The delay at the default quantum is reported as a measurement, not a pass or fail target. Nothing in the shipped code requests a quantum; only the measuring tool (`tools/sound-latency`, not part of the build) forces one on its own private PipeWire to take these readings.
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
+
+## Fix pass: the list form and render-state (2026-12-07, in review)
+
+Audit 2026-12-06: TH-29, TH-30.
+
+- **The classic list is drawn and tested (TH-29):** `renderer.second_theme` `theListFormIsDrawn` summons the list form (rule 2.41) in Ember and Petal: every row inside the window, the aimed row on the accent, every label inside its row. `render-state --form list` draws it.
+- **`render-state --theme <name|folder>`** draws another theme (it reads a private ticktockrc, so it could only draw Ember).
+- **render-state opens a fan away from its edge (TH-30):** without `--span-start`, the span follows the edge or corner `--at` is on, as the shell opens it; the default 270 drew a corner fan as a 20 px sliver. Test: `tools.render_state` (edge fans, a corner fan and the list).
 
 ## Ember's sounds re-voiced out of 2-5 kHz; three new events (2026-12-08, in review)
 
