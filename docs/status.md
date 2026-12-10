@@ -1,5 +1,9 @@
 # Status
 
+## Power-profile glyphs: tt-balanced, tt-performance (2026-12-10, in review)
+
+For the Timepiece's power profiles (its closing list): a gauge with the needle straight up (balanced) and swung right (performance), beside the existing `tt-saver`. PLACEHOLDERS in the artbook's line style (`tools/generate-glyphs.js`). Tests: `renderer.second_theme` `emberIconsResolve` (renders, monochrome), `powerProfilesHaveGlyphs`.
+
 ## Pies: forgetting a context pie's slot positions (2026-12-08, in review)
 
 tick-tock-context-pies F-09 (#107): "Forget a context pie's slot positions: Never / After N openings / After N days" on System Settings → Tick-Tock → Pies, for `[ContextMenus] ForgetSlices` (never by default, afterOpenings, afterDays), `ForgetAfterOpenings` (20, 1 to 1000) and `ForgetAfterDays` (30, 1 to 3650), context pies' keys. Each number is editable only in its own mode. Shown when context pies declares the key. Test: `host.settings_pies` `contextMenus`.
