@@ -15,6 +15,7 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -58,6 +59,7 @@ private Q_SLOTS:
         qputenv("XDG_DATA_DIRS", m_data.path().toLocal8Bit());
 
         m_engine = std::make_shared<QQmlEngine>();
+        m_engine->addImportPath(QStringLiteral(QML_IMPORT_DIR)); // the sound preview's org.ticktock.themes
         const KPluginMetaData data(QStringLiteral(LOOK_KCM));
         QVERIFY2(data.isValid(), LOOK_KCM);
         QCOMPARE(data.value(QStringLiteral("X-KDE-System-Settings-Parent-Category")), QStringLiteral("ticktock"));
@@ -169,6 +171,31 @@ private Q_SLOTS:
         QVERIFY2(sliderNames.size() >= 13, qPrintable(sliderNames.join(QLatin1Char('|'))));
         QVERIFY2(!sliderNames.contains(QString()), qPrintable(sliderNames.join(QLatin1Char('|'))));
         QCOMPARE(QSet<QString>(sliderNames.begin(), sliderNames.end()).size(), sliderNames.size());
+        // Each sound has a play button at the level on the page, before Apply
+        // (audit TH-16): set Opening's level, press its button, and the theme's
+        // open sound plays at All sounds x Pies x that level.
+        QObject *themes = nullptr;
+        QMetaObject::invokeMethod(m_module, "settings", Q_RETURN_ARG(QObject *, themes), Q_ARG(QString, QStringLiteral("ticktock-themes.kcfg")));
+        QVERIFY(themes);
+        themes->setProperty("OpenLevel", 0.5);
+        themes->setProperty("PiesVolume", 0.5);
+        QQuickItem *play = nullptr;
+        std::function<void(QQuickItem *)> findPlay = [&](QQuickItem *item) {
+            if (item->inherits("QQuickToolButton") && item->property("text").toString() == QLatin1String("Play Opening a pie"))
+                play = item;
+            for (QQuickItem *child : item->childItems())
+                findPlay(child);
+        };
+        QTRY_VERIFY((findPlay(page), play != nullptr));
+        QObject *player = play->findChild<QObject *>(QStringLiteral("soundPreviewPlayer"));
+        QVERIFY(player);
+        QSignalSpy played(player, SIGNAL(played(QString, QUrl, qreal, bool)));
+        QMetaObject::invokeMethod(play, "clicked");
+        QCOMPARE(played.size(), 1);
+        QCOMPARE(played.at(0).at(0).toString(), QStringLiteral("open"));
+        // The theme's own mix times the page's 0.25: a quarter of the theme's.
+        QVERIFY2(played.at(0).at(2).toReal() > 0 && played.at(0).at(2).toReal() <= 0.25 + 1e-6, qPrintable(QString::number(played.at(0).at(2).toReal())));
+        m_module->load();
         if (AccessibleAudit::applies()) {
             int seen = 0;
             const QStringList unnamed = AccessibleAudit::unnamed(page, &seen);
