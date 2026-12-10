@@ -290,8 +290,12 @@ Item {
     property var _formFrom: null
     property var _formTarget: []
     property real formProgress: 1
+    /// How far a rotating pull has turned a level's ring (pie engine
+    /// docs/looks.md, decision 17 refined, 2026-12-10): its angles include
+    /// it, and a turn alone is drawn at once, never morphed.
+    function turnOf(lv) { return lv ? (lv.rotation || 0) : 0; }
     function formKey(lv) {
-        return lv ? [lv.form, lv.spanStart.toFixed(2), lv.span.toFixed(2), lv.slices.length].join("|") : "";
+        return lv ? [lv.form, (lv.spanStart - turnOf(lv)).toFixed(2), lv.span.toFixed(2), lv.slices.length].join("|") : "";
     }
     function formChanges(from, to) {
         if (from.length !== to.length)
@@ -310,13 +314,17 @@ Item {
             if (!a || !b || a.slices.length !== b.slices.length)
                 return b;
             const out = Object.assign({}, b);
+            // The swing is of the ring's own angles; the target's turn is
+            // drawn as it is.
+            const ta = turnOf(a), tb = turnOf(b);
             out.x = lerp(a.x, b.x, t);
             out.y = lerp(a.y, b.y, t);
-            out.spanStart = lerpAngle(a.spanStart, b.spanStart, t);
+            out.spanStart = lerpAngle(a.spanStart - ta, b.spanStart - tb, t) + tb;
             out.span = lerp(a.span, b.span, t);
             out.slices = b.slices.map((sb, j) => {
                 const sa = a.slices[j];
-                return Object.assign({}, sb, { from: lerpAngle(sa.from, sb.from, t), to: lerpAngle(sa.to, sb.to, t), center: lerpAngle(sa.center, sb.center, t) });
+                return Object.assign({}, sb, { from: lerpAngle(sa.from - ta, sb.from - tb, t) + tb, to: lerpAngle(sa.to - ta, sb.to - tb, t) + tb,
+                                               center: lerpAngle(sa.center - ta, sb.center - tb, t) + tb });
             });
             return out;
         });
@@ -870,7 +878,7 @@ Item {
                     const bounds = bandTicks ? boundaryAngles : [];
                     const out = [];
                     for (let i = 0; i < t.count; ++i) {
-                        const a = i * step;
+                        const a = i * step + look.turnOf(level.lv); // the ticks turn with the ring
                         const rel = ((a - discShape.a0) % 360 + 360) % 360;
                         if (discShape.sweep < 360 && rel > discShape.sweep)
                             continue;
@@ -908,7 +916,7 @@ Item {
                                     ri = R + t.band.from * look.zoom;
                                     ro = R + t.band.to * look.zoom;
                                 } else {
-                                    const major = t.majorEvery > 0 && Math.round(a * t.count / 360) % t.majorEvery === 0;
+                                    const major = t.majorEvery > 0 && Math.round((a - look.turnOf(level.lv)) * t.count / 360) % t.majorEvery === 0;
                                     const len = band * t.length * (major ? 2 : 1);
                                     ro = discShape.r1 - band * 0.06;
                                     ri = ro - len;
@@ -1343,11 +1351,15 @@ Item {
                         /// stays inside the slice's annular sector, padded.
                         function largestSquare() {
                             const pad = 2 * look.zoom + slice.gapPx / 2;
-                            const x = slice.markX - slice.lv.x, y = slice.markY - slice.lv.y;
+                            // At the slice's own angle, so an icon keeps its
+                            // size while a rotating pull turns the ring.
+                            const back = -ringTurn * Math.PI / 180;
+                            const x0 = slice.markX - slice.lv.x, y0 = slice.markY - slice.lv.y;
+                            const x = x0 * Math.cos(back) - y0 * Math.sin(back), y = x0 * Math.sin(back) + y0 * Math.cos(back);
                             const outer = slice.r1 - pad - reserve, inner = slice.clearR + pad;
                             // The sides are half-planes while the slice spans
                             // less than half a turn; a wider one has room.
-                            const sides = spanDeg < 180 ? [[rad(slice.s.from + slice.gapDeg), 1], [rad(slice.s.to - slice.gapDeg), -1]] : [];
+                            const sides = spanDeg < 180 ? [[rad(slice.s.from - ringTurn + slice.gapDeg), 1], [rad(slice.s.to - ringTurn - slice.gapDeg), -1]] : [];
                             function fits(h) {
                                 if (Math.hypot(Math.max(0, Math.abs(x) - h), Math.max(0, Math.abs(y) - h)) < inner
                                         || Math.hypot(Math.abs(x) + h, Math.abs(y) + h) > outer)
@@ -1377,6 +1389,11 @@ Item {
                         // a direction φ, and each mark may take half the chord
                         // toward each neighbour. Across the ring, the band.
                         readonly property real spanDeg: Math.min(360, Math.abs(slice.s.to - slice.s.from))
+                        /// A rotating pull's turn: every fit is made at the
+                        /// slice's own angle, center − turn (pie engine
+                        /// docs/looks.md), so labels and icons hold their size.
+                        readonly property real ringTurn: look.turnOf(slice.lv)
+                        readonly property real ownCenter: slice.s.center - ringTurn
                         readonly property real chord: spanDeg >= 180 ? 2 * slice.distance
                                                     : 2 * slice.distance * Math.sin(spanDeg * Math.PI / 360) - 6 * look.zoom
                         readonly property real band: slice.r1 - slice.clearR - reserve
@@ -1384,12 +1401,12 @@ Item {
                         /// The widest a box of height h may be in this slice.
                         function roomFor(h) {
                             let room = Infinity;
-                            for (const phi of [slice.s.center - spanDeg / 2, slice.s.center + spanDeg / 2]) {
+                            for (const phi of [ownCenter - spanDeg / 2, ownCenter + spanDeg / 2]) {
                                 const c = Math.abs(Math.cos(rad(phi))), sn = Math.abs(Math.sin(rad(phi)));
                                 if (c > 0.05)
                                     room = Math.min(room, (chord - h * sn) / c);
                             }
-                            const c = Math.abs(Math.cos(rad(slice.s.center))), sn = Math.abs(Math.sin(rad(slice.s.center)));
+                            const c = Math.abs(Math.cos(rad(ownCenter))), sn = Math.abs(Math.sin(rad(ownCenter)));
                             if (sn > 0.05)
                                 room = Math.min(room, (band - h * c) / sn);
                             // A petal: the widest box of height h whose corners
@@ -1398,7 +1415,7 @@ Item {
                             const axes = slice.outlined ? look.petalAxes : null;
                             if (axes) {
                                 const L = axes.half * slice.kOutline * 0.9, W = axes.across * slice.kOutline * 0.88;
-                                const dx = Math.sin(rad(slice.s.center)), dy = -Math.cos(rad(slice.s.center));
+                                const dx = Math.sin(rad(ownCenter)), dy = -Math.cos(rad(ownCenter));
                                 const inside = w => [[w / 2, h / 2], [w / 2, -h / 2]].every(([x, y]) => {
                                     const along = x * dx + y * dy, across = -x * dy + y * dx;
                                     return (along / L) ** 2 + (across / W) ** 2 <= 1;
@@ -1418,7 +1435,7 @@ Item {
                         }
                         /// Whether h fits along the ring at the narrowest width.
                         function fitsHeight(h) {
-                            for (const phi of [slice.s.center - spanDeg / 2, slice.s.center + spanDeg / 2]) {
+                            for (const phi of [ownCenter - spanDeg / 2, ownCenter + spanDeg / 2]) {
                                 if (24 * look.zoom * Math.abs(Math.cos(rad(phi))) + h * Math.abs(Math.sin(rad(phi))) > chord)
                                     return false;
                             }
@@ -1983,7 +2000,8 @@ Item {
             readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
             readonly property bool withSub: look.controller.hubDescription.length > 0
             readonly property real z1: look.zoom
-            readonly property real angle: lv ? lv.spanStart + lv.span / 2 : 0
+            // The hub stays upright in a rotating pull: so does its plate.
+            readonly property real angle: lv ? lv.spanStart - look.turnOf(lv) + lv.span / 2 : 0
             readonly property real rim: lv ? lv.radius * (look.disc === "glass-disc" ? (look.shapeSpec.discOuter ?? 1) : 1) : 0
             readonly property real ux: Math.sin(angle * Math.PI / 180)
             readonly property real uy: -Math.cos(angle * Math.PI / 180)
