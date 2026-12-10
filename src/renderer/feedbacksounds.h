@@ -35,7 +35,9 @@ class FeedbackSounds : public QObject
 
     Q_PROPERTY(Theme *theme READ theme WRITE setTheme NOTIFY themeChanged)
     /// A volume of the host's own on top of the person's [Sound] settings
-    /// (which FeedbackSounds applies itself), 0 to 1. Default 1.
+    /// (which FeedbackSounds applies itself), 0 to 1. Default 1. Like the
+    /// person's levels it is perceptual: the product of the levels is mapped
+    /// to amplitude on Qt's logarithmic scale; the theme's `volume` is a gain.
     Q_PROPERTY(qreal volume READ volume WRITE setVolume NOTIFY volumeChanged)
     /// Per-event levels (event key to 0..1) that override nothing but their event.
     Q_PROPERTY(QVariantMap levels READ levels WRITE setLevels NOTIFY levelsChanged)
@@ -131,7 +133,10 @@ private:
     QString m_category;
     bool m_followSettings = true;
     void updateSilent();
-    QHash<QString, QSoundEffect *> m_effects;
+    /// Voices per event (TH-13): a QMultiHash, Voices effects per event.
+    static constexpr int Voices = 2;
+    QMultiHash<QString, QSoundEffect *> m_effects;
+    int m_nextVoice = 0;
     QHash<QString, QElapsedTimer> m_lastPlayed;
     /// Events whose effect failed on this output (no device, or a format it
     /// refuses): not tried again until the outputs change, so a machine with

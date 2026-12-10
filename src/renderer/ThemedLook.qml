@@ -362,7 +362,11 @@ Item {
         // controller and a change of form would never be seen as one.
         const levels = Array.from(controller.levels, lv => Object.assign({}, lv));
         if (controller.open) {
+            // One sound per change: a level that opened or went back is
+            // heard as that, not also as a tick (audit TH-13).
+            let levelSound = false;
             if (!_wasOpen) {
+                levelSound = true;
                 closeAnim.stop();
                 swapOutAnim.stop();
                 _swapping = false;
@@ -389,8 +393,10 @@ Item {
                 }
                 feedback.play("open");
             } else if (levels.length > _lastDepth) {
+                levelSound = true;
                 feedback.play("submenu");
             } else if (levels.length < _lastDepth) {
+                levelSound = true;
                 feedback.play("back");
                 if (has("submenuFold")) {
                     const left = [];
@@ -416,7 +422,7 @@ Item {
             _lastPointer = pointer;
             // A tick at each aim crossing, with the rim flash; a dimmed slice
             // gives none (rule 2.28).
-            if (aimed >= 0 && (aimed !== _lastAimed || levels.length !== _lastDepth)
+            if (aimed >= 0 && !levelSound && aimed !== _lastAimed
                     && levels[levels.length - 1]?.slices?.find(s => s.index === aimed)?.enabled !== false)
                 feedback.tick();
             _lastAimed = aimed;
