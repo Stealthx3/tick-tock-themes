@@ -111,6 +111,58 @@ KCM.SimpleKCM {
                 }
             }
 
+            // ---- Context pies' slot memory (tick-tock-context-pies F-09) ----
+            // [ContextMenus] ForgetSlices: never (default), after a number
+            // of openings or after a number of days; each number is used only
+            // by its own mode.
+            ColumnLayout {
+                id: forget
+                visible: kcm.has("contextmenusettings.kcfg", "ForgetSlices")
+                Kirigami.FormData.label: i18n("Forget a context pie's slot positions:")
+                spacing: 0
+                readonly property int mode: visible ? root.menus.ForgetSlices : 0
+                QQC2.RadioButton {
+                    Accessible.name: i18n("Never forget a context pie's slot positions")
+                    text: i18n("Never")
+                    checked: forget.mode === 0
+                    onToggled: if (checked) root.menus.ForgetSlices = 0
+                }
+                RowLayout {
+                    QQC2.RadioButton {
+                        Accessible.name: i18n("Forget slot positions after a number of openings")
+                        text: i18n("After")
+                        checked: forget.mode === 1
+                        onToggled: if (checked) root.menus.ForgetSlices = 1
+                    }
+                    QQC2.SpinBox {
+                        Accessible.name: i18n("Openings before slot positions are forgotten")
+                        enabled: forget.mode === 1
+                        from: 1
+                        to: 1000
+                        value: forget.visible ? root.menus.ForgetAfterOpenings : 20
+                        onValueModified: root.menus.ForgetAfterOpenings = value
+                    }
+                    QQC2.Label { text: i18n("openings") }
+                }
+                RowLayout {
+                    QQC2.RadioButton {
+                        Accessible.name: i18n("Forget slot positions after a number of days")
+                        text: i18n("After")
+                        checked: forget.mode === 2
+                        onToggled: if (checked) root.menus.ForgetSlices = 2
+                    }
+                    QQC2.SpinBox {
+                        Accessible.name: i18n("Days before slot positions are forgotten")
+                        enabled: forget.mode === 2
+                        from: 1
+                        to: 3650
+                        value: forget.visible ? root.menus.ForgetAfterDays : 30
+                        onValueModified: root.menus.ForgetAfterDays = value
+                    }
+                    QQC2.Label { text: i18n("days") }
+                }
+            }
+
             // ---- Typing in a pie (rule 2.44) ----
             QQC2.CheckBox {
                 Accessible.name: text

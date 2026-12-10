@@ -29,6 +29,10 @@ const placeholders = {
     'bluetooth-connected': ['Bluetooth connected', I.bluetooth + '<path d="M3.5 12h.01M20.5 12h.01"/>'],
     // The previous desktop: the artbook's next-desktop glyph, mirrored
     // (tick-tock-context-pies#98, live walk LW-59).
+    // The Timepiece's power profiles (its closing list): a gauge, the needle
+    // straight up for balanced and swung right for performance.
+    balanced: ['Balanced power', '<path d="M4 17.5a8 8 0 1 1 16 0"/><path d="M6.6 12.2l1 .8M12 9.5v1.2M17.4 12.2l-1 .8"/><path d="M12 17.5V12"/>'],
+    performance: ['Performance power', '<path d="M4 17.5a8 8 0 1 1 16 0"/><path d="M6.6 12.2l1 .8M12 9.5v1.2M17.4 12.2l-1 .8"/><path d="M12 17.5l3.9-3.9"/>'],
     prevdesk: ['Previous desktop', '<g transform="matrix(-1 0 0 1 24 0)">' + I.nextdesk + '</g>'],
     // Copy to…: the artbook's Move to… folder, with a plus for the copy in
     // place of its arrow (tick-tock-context-pies' file pie, "Copy to").
