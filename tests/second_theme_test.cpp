@@ -17,6 +17,7 @@
 #include <QColor>
 #include <QAccessible>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QDirIterator>
@@ -54,7 +55,10 @@ QStringList moduleWarnings;
 QtMessageHandler previousHandler = nullptr;
 void collectModuleWarnings(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
-    if (type == QtWarningMsg && (message.contains(QLatin1String("org/ticktock/themes/")) || QByteArray(context.file ? context.file : "").contains("org/ticktock/themes/")))
+    // ActiveTheme's own reports ("tick-tock-themes: [Theme] Name=… did not
+    // load") are deliberate, not QML errors.
+    if (type == QtWarningMsg && !message.startsWith(QLatin1String("tick-tock-themes:"))
+        && (message.contains(QLatin1String("org/ticktock/themes/")) || QByteArray(context.file ? context.file : "").contains("org/ticktock/themes/")))
         moduleWarnings << message;
     if (previousHandler)
         previousHandler(type, context, message);
@@ -671,8 +675,10 @@ private Q_SLOTS:
         // Eight is the most a pie holds (rule 2.21: more become a list).
         QTest::addColumn<QString>("summon");
         QTest::addColumn<QPoint>("at");
-        QTest::newRow("edge fan") << QStringLiteral("summonBottomFan") << QPoint(640, 800);
-        QTest::newRow("corner fan") << QStringLiteral("summonCornerFan") << QPoint(0, 800);
+        // y -1: the window's bottom edge, wherever the session puts it (a
+        // real 1366x768 session clamps the window to 732 px; audit TH-28).
+        QTest::newRow("edge fan") << QStringLiteral("summonBottomFan") << QPoint(640, -1);
+        QTest::newRow("corner fan") << QStringLiteral("summonCornerFan") << QPoint(0, -1);
         QTest::newRow("full pie") << QStringLiteral("summonHover") << Center;
     }
     void iconsFitTheirSlices()
@@ -706,6 +712,10 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitForWindowExposed(window));
         QObject *pie = root->property("controller").value<QObject *>();
         pie->setProperty("rememberZoom", false);
+        if (at.y() < 0)
+            at.setY(window->height());
+        else if (at == Center && (window->width() < 2 * Center.x() || window->height() < 2 * Center.y()))
+            at = QPoint(window->width() / 2, window->height() / 2);
         QVariant ok;
         QVERIFY(QMetaObject::invokeMethod(root.data(), summon.toLatin1().constData(), Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, at.x()), Q_ARG(QVariant, at.y())));
         QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
@@ -891,6 +901,96 @@ private Q_SLOTS:
         QCOMPARE(pie->property("levels").toList().size(), 2);
         const QStringList heard = root->property("played").toStringList().mid(before);
         QVERIFY2(heard.size() == 1 && heard.first().startsWith(QLatin1String("submenu ")), qPrintable(heard.join(QStringLiteral(", "))));
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A theme's own sound files are checked when it loads: one the playback
+    // path would resample or refuse is listed in its warnings (audit TH-19).
+    void soundFilesAreChecked()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.path() + QStringLiteral("/petal");
+        QDirIterator it(QStringLiteral(PETAL_DIR), QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString from = it.next();
+            const QString to = root + from.mid(QStringLiteral(PETAL_DIR).size());
+            QVERIFY(QDir().mkpath(QFileInfo(to).path()));
+            QVERIFY(QFile::copy(from, to));
+        }
+        // A 44.1 kHz file in place of the paper rustle.
+        QByteArray wav("RIFF\0\0\0\0WAVEfmt ", 16);
+        auto u32 = [&wav](quint32 v) { wav.append(reinterpret_cast<const char *>(&v), 4); };
+        auto u16 = [&wav](quint16 v) { wav.append(reinterpret_cast<const char *>(&v), 2); };
+        u32(16); u16(1); u16(1); u32(44100); u32(88200); u16(2); u16(16);
+        wav.append("data", 4); u32(4); u32(0);
+        QFile rustle(root + QStringLiteral("/sounds/paper-rustle.wav"));
+        QVERIFY(rustle.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        rustle.write(wav);
+        rustle.close();
+        auto load = [this](const QString &source) {
+            QQmlComponent component(&m_engine);
+            component.setData(QStringLiteral("import org.ticktock.themes\nTheme { source: \"%1\" }").arg(source).toUtf8(), QUrl(QStringLiteral("file:///wav.qml")));
+            return component.create();
+        };
+        QScopedPointer<QObject> good(load(QStringLiteral(PETAL_DIR)));
+        QVERIFY(good);
+        QTRY_COMPARE(good->property("status").toInt(), 1);
+        QVERIFY2(good->property("warnings").toStringList().filter(QStringLiteral("48 kHz")).isEmpty(), qPrintable(good->property("warnings").toStringList().join(QLatin1Char('\n'))));
+        QScopedPointer<QObject> bad(load(root));
+        QVERIFY(bad);
+        QTRY_COMPARE(bad->property("status").toInt(), 1); // a warning, not a refusal
+        const QStringList warnings = bad->property("warnings").toStringList().filter(QStringLiteral("sounds.feedback.open"));
+        QVERIFY2(warnings.size() == 1 && warnings.first().contains(QLatin1String("44100")), qPrintable(bad->property("warnings").toStringList().join(QLatin1Char('\n'))));
+    }
+
+    // ThemePalette carries the theme's hairline and edge width (audit TH-24).
+    void thePaletteCarriesStrokes()
+    {
+        QQmlComponent component(&m_engine);
+        component.setData("import org.ticktock.themes\nThemePalette {}", QUrl(QStringLiteral("file:///strokes.qml")));
+        QScopedPointer<QObject> palette(component.create());
+        QVERIFY2(palette, qPrintable(component.errorString()));
+        QCOMPARE(palette->property("edgeWidth").toReal(), 1.5); // Ember's shape.edgeWidth
+        QCOMPARE(palette->property("hairline").value<QColor>(), QColor::fromRgba(0x1affffff)); // Ember's surfaceEdge
+    }
+
+    // One pie swapping for another in place (audit F-04; engine CloseReason
+    // Swap and swappedIn): the leaving pie keeps its disc and hub while its
+    // slices fold into the hub in about 90 ms, and the pie that takes its
+    // place shows its hub at once, with no bloom.
+    void aSwapFoldsInPlace()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        if (pie->metaObject()->indexOfMethod("swapOut()") < 0)
+            QSKIP("the pinned pie engine has no swapOut() (tick-tock-pie-engine#78)");
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *view = root->property("view").value<QQuickItem *>();
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        QSignalSpy finished(view, SIGNAL(closeFinished(int)));
+        QElapsedTimer clock;
+        clock.start();
+        QMetaObject::invokeMethod(pie, "swapOut");
+        QTRY_VERIFY(look->property("swapFold").toReal() < 1); // folding
+        auto *hub = findItem(look, QStringLiteral("hub"));
+        QVERIFY(hub && hub->isVisible());
+        QCOMPARE(look->property("closeProgress").toReal(), 1.0); // the disc does not close
+        QTRY_COMPARE(finished.size(), 1);
+        QVERIFY2(clock.elapsed() < 400, qPrintable(QString::number(clock.elapsed())));
+
+        pie->setProperty("swapIn", true);
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(pie->property("swappedIn").toBool());
+        QCOMPARE(look->property("hubProgress").toReal(), 1.0); // no bloom
+        QTRY_COMPARE(look->property("swapFold").toReal(), 1.0); // the slices unfolded
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
@@ -1537,6 +1637,32 @@ private Q_SLOTS:
         };
         walk(look);
         QVERIFY(texts > 0);
+    }
+
+    // A 1 px tick at 12, 3, 6 or 9 o'clock sits on a pixel's middle, so it is
+    // one crisp pixel wide, not two at half strength (audit TH-25); others
+    // are left alone.
+    void cardinalTicksAreCrisp()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QVERIFY(look);
+        auto tick = [look](QPointF a, QPointF b, double width) {
+            QVariant out;
+            QMetaObject::invokeMethod(look, "crispTick", Q_RETURN_ARG(QVariant, out), Q_ARG(QVariant, a), Q_ARG(QVariant, b), Q_ARG(QVariant, width));
+            const QVariantList l = out.toList();
+            return std::pair{l.value(0).toPointF(), l.value(1).toPointF()};
+        };
+        auto [v1, v2] = tick({300, 100}, {300, 110}, 1); // at 12 o'clock, on a pixel boundary
+        QCOMPARE(v1.x(), 300.5);
+        QCOMPARE(v2.x(), 300.5);
+        auto [h1, h2] = tick({500, 400}, {510, 400}, 1); // at 3 o'clock
+        QCOMPARE(h1.y(), 400.5);
+        auto [d1, d2] = tick({300, 100}, {307, 107}, 1); // diagonal: as it was
+        QCOMPARE(d1, QPointF(300, 100));
+        auto [w1, w2] = tick({300, 100}, {300, 110}, 2); // an even width already fills whole pixels
+        QCOMPARE(w1.x(), 300.0);
     }
 
     // A hubless fan (rule 4.2) draws no hub; the hub's text goes on a plate

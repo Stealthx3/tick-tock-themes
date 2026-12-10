@@ -1,5 +1,9 @@
 # Status
 
+## Crisp cardinal ticks (2026-12-10, in review)
+
+Audit TH-25: a 1 px rim tick at 12, 3, 6 or 9 o'clock landed on a pixel boundary and drew two pixels at half strength, softer than its diagonal neighbours. `crispTick()` moves an exactly vertical or horizontal tick of odd whole-pixel width onto a pixel's middle; others are left as they are. Test: `renderer.second_theme` `cardinalTicksAreCrisp`.
+
 ## The Plasma source's icon names (2026-12-10, in review)
 
 Live walk LW-45 (look side): with "The Plasma theme", Home's Music slot showed a folder and Context a ☰. `tt-music` now takes `media-playback-start` first, `tt-context` the overflow mark (`overflow-menu`, as Ember draws it). The newer glyphs gain Plasma names too: `tt-balanced` and `tt-performance` (Plasma's power-profile icons), `tt-saver` (`power-profile-power-saver-symbolic` first), `tt-prevdesk` (`go-previous`), `tt-copyto` (`edit-copy`). Test: `renderer.second_theme` `plasmaNamesAreSensible`.
@@ -53,6 +57,22 @@ Audit 2026-12-06: TH-08, TH-13.
 - **Levels are perceptual (TH-08):** the product of the person's levels (feedback volume, the event's level, a host's `volume`) maps to amplitude on Qt's logarithmic scale, so half a slider is about -16 dB instead of -6 dB, and the lowest steps no longer jump to silence. The theme's own `volume` and the media duck stay gains. The Table's ambiance has the same linear curve (`ambiancelevel.cpp`): theirs.
 - **A sound no longer cuts itself off (TH-13):** two voices per event, so one played again while it still rings starts on the idle voice. The look plays one sound per change: opening a pie or a submenu, or going back, is not also heard as a tick for the slice aimed on the new level.
 - Tests: `renderer.second_theme` `theTickIsRateLimitedAndFollowsTheSettings` (the log mapping) and `aSubmenuSoundsOnce`.
+
+## Fix pass: format checks, stroke tokens, the no-sound build (2026-12-07, in review)
+
+Audit 2026-12-06: TH-19, TH-22, TH-24 (themes part), TH-28, TH-31; notifications H07.
+
+- **Sound files are checked when a theme loads (TH-19):** a theme's own WAV that is not PCM 16 or 24-bit at 48 kHz is listed in `Theme.warnings` (a warning, not a refusal).
+- **A theme that does not load says so (H07):** `ActiveTheme` logs `[Theme] Name=… did not load, so Ember draws` with the reason, and any warnings. Petal is a test theme and is not installed: it loads by its folder (`Name=<checkout>/themes/petal`), not by name.
+- **`ThemePalette.hairline` and `edgeWidth` (TH-24):** the theme's `surfaceEdge` and `shape.edgeWidth` for components' edges (the Timepiece's band). The rim alpha and chamfer as tokens stay an open design question.
+- **`texture.material` is a label (TH-22):** documented as such; no renderer draws from it.
+- **The no-sound build is built and tested in CI (TH-31).**
+- **`iconsFitTheirSlices` summons at the window's real bottom edge (TH-28)**, so it passes in a real 1366x768 session.
+- Tests: `renderer.second_theme` `soundFilesAreChecked`, `thePaletteCarriesStrokes`.
+
+## Fix pass: one pie swapping for another in place (2026-12-07, in review)
+
+Audit 2026-12-06: context pies F-04, with tick-tock-pie-engine#78. On `closed(Swap)` the look keeps its disc and hub and folds the slices into the hub over 90 ms (the `swap` speed; PLACEHOLDER base, the motion studies' figure), then `closeDone()`. A pie opened with `swappedIn` shows its disc and hub at once, with no bloom, and unfolds its slices from the hub over the same 90 ms. Both are inert on an engine without them. Test: `renderer.second_theme` `aSwapFoldsInPlace` (skipped until the pie engine pin includes #78).
 
 ## Look and Sound: All sounds and a volume per category (2026-12-08, in review)
 

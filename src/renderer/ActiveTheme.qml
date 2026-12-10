@@ -47,6 +47,15 @@ QtObject {
     /// not load, for the settings to show.
     readonly property Theme loaded: Theme {
         source: active.source
+        // Said once, not silently drawn in Ember (notifications H07: Name=Petal
+        // looked like it did nothing; Petal is a test theme, not installed,
+        // so it loads only by its folder).
+        onLoaded: {
+            if (status === Theme.Error && source !== "")
+                console.warn("tick-tock-themes: [Theme] Name=" + source + " did not load, so Ember draws:", errorString);
+            for (const w of warnings)
+                console.warn("tick-tock-themes:", source + ":", w);
+        }
     }
     /// Ember, the default, complete theme (maintainer decision, 2026-11-30).
     readonly property Theme ember: Theme {

@@ -66,6 +66,12 @@ QtObject {
     /// the Timepiece's core pill (the theme's `raised` token, solid).
     readonly property color raised: solid(colors.raised)
 
+    /// Not a SystemPalette color: a hairline (the theme's `surfaceEdge`, with
+    /// its alpha) and the width a theme draws its edges at (`shape.edgeWidth`,
+    /// logical pixels), for components that drew 1 px of text at 14 % of their
+    /// own (audit TH-24: the Timepiece's band edges).
+    readonly property color hairline: colors.surfaceEdge
+    readonly property real edgeWidth: ActiveTheme.theme.shape.edgeWidth ?? 1
     // Not SystemPalette colors: the shell's components' own tokens
     // (theme-format.md; audit 2026-12-06 NT-21, TP-24).
     /// A lit control's fill (a bead pill, a recall control that is on, the aim hand).
