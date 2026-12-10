@@ -102,6 +102,7 @@ Item {
 
     FeedbackSounds {
         id: feedback
+        category: "pies" // its ticks follow the Pies volume
         theme: look.activeTheme
         volume: look.feedbackVolume
         levels: look.soundLevels
@@ -1731,9 +1732,21 @@ Item {
                 // the room there, between the screen edge and the rim (live
                 // walk LW-39: "Hide delay" ran over the rim).
                 readonly property real hubR: parent.width / 2
-                width: dx !== 0 ? 2 * Math.max(0, Math.min(Math.abs(dx), hubR - Math.abs(dx))) * 0.92
-                     : dy !== 0 ? 2 * Math.sqrt(Math.max(0, hubR * hubR - dy * dy)) * 0.85
-                     : parent.width * 0.8
+                // A corner fan's hub is cut to a quarter: the engine gives the
+                // text a box inside it (hubTextWidth/Height, about two lines;
+                // tick-tock-pie-engine#95, XC-1). The text keeps to it: no icon,
+                // the name in the lines the box holds, the second line only if
+                // there is room left.
+                // Read once, safely: the level may go before these re-evaluate.
+                readonly property real boxWidth: hub.lv ? (hub.lv.hubTextWidth ?? 0) : 0
+                readonly property bool boxed: boxWidth > 0
+                readonly property real boxHeight: boxed && hub.lv ? (hub.lv.hubTextHeight ?? 0) : Infinity
+                // The room in the hub's visible part, and never wider than the
+                // engine's box when it gives one.
+                readonly property real visibleWidth: dx !== 0 ? 2 * Math.max(0, Math.min(Math.abs(dx), hubR - Math.abs(dx))) * 0.92
+                                                   : dy !== 0 ? 2 * Math.sqrt(Math.max(0, hubR * hubR - dy * dy)) * 0.85
+                                                   : parent.width * 0.8
+                width: boxed ? Math.min(boxWidth, visibleWidth) : visibleWidth
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
                 onKeyChanged: hubFade.restart()
                 NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
@@ -1746,7 +1759,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: look.controller.hubIcon === "go-home" ? "tt-home" : look.controller.hubIcon
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
-                    visible: valid
+                    visible: valid && !hubText.boxed
                     width: hub.width * (hubText.dx !== 0 || hubText.dy !== 0 ? 0.26 : 0.4); height: width
                 }
                 // The name shrinks first, then takes two lines; it elides
@@ -1775,7 +1788,9 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    maximumLineCount: fit.lines
+                    /// The lines the corner box holds at this size (at least one).
+                    readonly property int boxLines: hubText.boxed ? Math.max(1, Math.floor(hubText.boxHeight / Math.max(1, nameMetrics.height * fit.size / full))) : 99
+                    maximumLineCount: Math.min(fit.lines, boxLines)
                     elide: Text.ElideRight
                     text: look.controller.hubLabel
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
@@ -1813,9 +1828,11 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    maximumLineCount: fit.lines
+                    // In a corner box, only in the room the name leaves.
+                    readonly property int boxLines: hubText.boxed ? Math.floor((hubText.boxHeight - hubName.height) / Math.max(1, subMetrics.height * fit.size / full)) : 99
+                    maximumLineCount: Math.max(1, Math.min(fit.lines, boxLines))
                     elide: Text.ElideRight
-                    visible: text.length > 0
+                    visible: text.length > 0 && boxLines >= 1
                     text: look.controller.hubDescription
                     color: look.colors.labelMuted
                     font.pixelSize: fit.size

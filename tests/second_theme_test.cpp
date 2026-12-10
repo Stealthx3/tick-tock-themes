@@ -18,6 +18,8 @@
 #include <QAccessible>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QDirIterator>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QJsonArray>
@@ -103,6 +105,7 @@ const char *Scene = R"(
         property var activations: []
         property var played: []
         property var toggles: []
+        property var homes: []
         property alias controller: pie
         property alias view: view
         property alias theme: currentTheme
@@ -112,6 +115,10 @@ const char *Scene = R"(
             screen: Qt.rect(0, 0, 1280, 800)
             onActivated: (path, actionType, actionArgs) => win.activations.push(path.join("/"))
             onToggled: (path, checked, binding, actionType, actionArgs) => win.toggles.push(path.join("/") + "=" + checked)
+            // A host that opens home, as the shell's do: with nothing on
+            // homeRequested the engine offers no Home on the hub (pie engine
+            // #80, LW-14).
+            onHomeRequested: (x, y) => win.homes.push(x + "," + y)
         }
         PieView {
             id: view
@@ -142,6 +149,7 @@ const char *Scene = R"(
         function summonHover(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, true, false) }
         function summonContext(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, false, false) }
         function summonHubbedFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, false, -1, win.mode, true, false) }
+        function summonHubbedCorner(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.CornerFan, 0, false, -1, win.mode, true, false) }
         function summonCornerFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.CornerFan, 0, true, -1, win.mode, true, false) }
         function summonClockFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false, "", 22) }
         // A fan from The Timepiece at the left edge, facing right (rule 4.2).
@@ -215,9 +223,9 @@ private Q_SLOTS:
         QCOMPARE(line(QStringLiteral("chain flick 3 slow")), QStringLiteral("table | closed"));
         QCOMPARE(line(QStringLiteral("chain flick 7 fast")), QStringLiteral("favorites | closed"));
         QCOMPARE(line(QStringLiteral("chain flick 6 fast")), QStringLiteral("- | open 1 levels, hub Home")); // Music is dimmed: it takes no aim and nothing runs (rule 2.30)
-        QCOMPARE(line(QStringLiteral("chain stroke up, then 120")), QStringLiteral("apps/files | closed"));
+        QCOMPARE(line(QStringLiteral("chain stroke up, then Files")), QStringLiteral("apps/files | closed"));
         QCOMPARE(line(QStringLiteral("chain stroke 225, then 90, then 0")), QStringLiteral("settings/sound/output | closed"));
-        QCOMPARE(line(QStringLiteral("ring stroke up, then 120")), QStringLiteral("apps/files | closed"));
+        QCOMPARE(line(QStringLiteral("ring stroke up, then Files")), QStringLiteral("apps/files | closed"));
         QCOMPARE(line(QStringLiteral("ring stroke 225, then 90, then 0")), QStringLiteral("settings/sound/output | closed"));
         QCOMPARE(line(QStringLiteral("chain hover click 4")), QStringLiteral("power | closed"));
         QCOMPARE(line(QStringLiteral("ring flick 2 fast")), QStringLiteral("context | closed"));
@@ -524,6 +532,41 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // A corner fan's hub is cut to a quarter; the engine gives its text a box
+    // there (hubTextWidth/Height, tick-tock-pie-engine#95, XC-1), and the
+    // text stays inside it.
+    void aCornerFansHubTextStaysInItsBox()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHubbedCorner", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 0), Q_ARG(QVariant, window->height())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        const QVariantMap lv = pie->property("levels").toList().at(0).toMap();
+        if (!lv.contains(QStringLiteral("hubTextWidth")))
+            QSKIP("the pinned pie engine has no hubTextWidth (tick-tock-pie-engine#95)");
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        const double w = lv.value(QStringLiteral("hubTextWidth")).toDouble(), h = lv.value(QStringLiteral("hubTextHeight")).toDouble();
+        const QPointF at(lv.value(QStringLiteral("hubTextX")).toDouble(), lv.value(QStringLiteral("hubTextY")).toDouble());
+        const QRectF box(at.x() - w / 2 - 1, at.y() - h / 2 - 1, w + 2, h + 2);
+        for (const char *name : {"hubName", "hubSub", "hubIcon"}) {
+            auto *item = findItem(look, QString::fromLatin1(name));
+            if (!item || !item->isVisible() || item->height() <= 0)
+                continue;
+            const QRectF r = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+            QVERIFY2(box.contains(r), qPrintable(QStringLiteral("%1 at %2,%3 %4x%5, box %6,%7 %8x%9").arg(QLatin1String(name)).arg(r.x()).arg(r.y()).arg(r.width())
+                                                     .arg(r.height()).arg(box.x()).arg(box.y()).arg(box.width()).arg(box.height())));
+        }
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // The host keeps the surface up until the look has played the close.
     void theCloseIsReported()
     {
@@ -817,6 +860,39 @@ private Q_SLOTS:
         QVERIFY(lasso->property("valid").toBool());
         active->setProperty("themeSource", QStringLiteral("ticktock"));
         QCOMPARE(apps->property("resolvedName").toString(), QStringLiteral("tt-apps"));
+    }
+
+    // A folder theme follows its theme.json on disk: an author's edit shows
+    // without restarting (audit TH-21).
+    void aFolderThemeFollowsItsFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.path() + QStringLiteral("/petal");
+        QDirIterator it(QStringLiteral(PETAL_DIR), QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString from = it.next();
+            const QString to = root + from.mid(QStringLiteral(PETAL_DIR).size());
+            QVERIFY(QDir().mkpath(QFileInfo(to).path()));
+            QVERIFY(QFile::copy(from, to));
+            QFile::setPermissions(to, QFile::ReadOwner | QFile::WriteOwner);
+        }
+        QQmlComponent component(&m_engine);
+        component.setData(QStringLiteral("import org.ticktock.themes\nTheme { source: \"%1\" }").arg(root).toUtf8(), QUrl(QStringLiteral("file:///watch.qml")));
+        QScopedPointer<QObject> theme(component.create());
+        QVERIFY(theme);
+        QTRY_COMPARE(theme->property("status").toInt(), 1);
+        const QString before = theme->property("name").toString();
+        QFile json(root + QStringLiteral("/theme.json"));
+        QVERIFY(json.open(QIODevice::ReadOnly));
+        QByteArray text = json.readAll();
+        json.close();
+        QVERIFY(text.contains(QStringLiteral("\"name\": \"%1\"").arg(before).toUtf8()));
+        text.replace(QStringLiteral("\"name\": \"%1\"").arg(before).toUtf8(), "\"name\": \"Petal, edited\"");
+        QVERIFY(json.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        json.write(text);
+        json.close();
+        QTRY_COMPARE(theme->property("name").toString(), QStringLiteral("Petal, edited"));
     }
 
     // The classic list (rule 2.41; what screen reader users get): drawn in
@@ -2206,12 +2282,17 @@ private:
                 if (!QTest::qWaitFor([&] { return pie->property("levels").toList().size() == 2; }, 5000)) // Apps opened
                     qWarning("Apps opened: not reached");
                 if (mode == nodeChain) {
+                    // Toward Files wherever the engine lays the new pie out
+                    // (its orientation is the engine's: pie engine main turned
+                    // it, and a fixed 120 degrees then chose Recent).
                     const QPoint h = newestHub();
-                    stroke({h, toward(h, 120, 60), toward(h, 120, 120)}, 20);
+                    const QPoint files = onSlice(QStringLiteral("Files"));
+                    const double a = std::fmod(qRadiansToDegrees(std::atan2(files.x() - h.x(), -(files.y() - h.y()))) + 360, 360);
+                    stroke({h, toward(h, a, 60), toward(h, a, 120)}, 20);
                 } else {
                     stroke({onApps, toward(sub, 120, 60), onSlice(QStringLiteral("Files"))}, 20);
                 }
-                record(QStringLiteral("%1 stroke up, then 120").arg(m));
+                record(QStringLiteral("%1 stroke up, then Files").arg(m));
             }
             // Settings, then Sound, then Output: three levels, one release each.
             {
