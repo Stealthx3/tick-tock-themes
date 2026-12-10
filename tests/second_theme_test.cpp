@@ -103,6 +103,7 @@ const char *Scene = R"(
         property var activations: []
         property var played: []
         property var toggles: []
+        property var homes: []
         property alias controller: pie
         property alias view: view
         property alias theme: currentTheme
@@ -112,6 +113,10 @@ const char *Scene = R"(
             screen: Qt.rect(0, 0, 1280, 800)
             onActivated: (path, actionType, actionArgs) => win.activations.push(path.join("/"))
             onToggled: (path, checked, binding, actionType, actionArgs) => win.toggles.push(path.join("/") + "=" + checked)
+            // A host that opens home, as the shell's do: with nothing on
+            // homeRequested the engine offers no Home on the hub (pie engine
+            // #80, LW-14).
+            onHomeRequested: (x, y) => win.homes.push(x + "," + y)
         }
         PieView {
             id: view
