@@ -4,7 +4,7 @@
 # render-state with a fan on an edge and in a corner, with no --span-start:
 # the fan must open away from the edge (audit TH-30: the default 270 drew a
 # corner fan as a 20 px sliver). Run by CTest with -DTOOL, -DMENU, -DOUT.
-foreach(case "edge;0,300;0" "corner;0,0;90" "edge;300,599;270" "list;300,300;")
+foreach(case "edge;0,300;0" "corner;0,0;90" "edge;300,599;270" "list;300,300;none")  # "none": no span to check (an empty last element is dropped by older CMake, CMP0007)
     list(GET case 0 form)
     list(GET case 1 at)
     list(GET case 2 span)
@@ -16,19 +16,17 @@ foreach(case "edge;0,300;0" "corner;0,0;90" "edge;300,599;270" "list;300,300;")
     if(NOT EXISTS "${OUT}/${form}.png")
         message(FATAL_ERROR "render-state --form ${form} wrote no image")
     endif()
-    if(NOT span STREQUAL "" AND NOT err MATCHES "span start ${span}\n")
+    if(NOT span STREQUAL "none" AND NOT err MATCHES "span start ${span}\n")
         message(FATAL_ERROR "render-state --form ${form} --at ${at}: expected span start ${span}, got: ${err}")
     endif()
 endforeach()
 
 # --theme draws another theme: Petal's render is not Ember's.
-foreach(theme "" "${PETAL}")
-    if(theme STREQUAL "")
-        set(name ember)
-        set(args)
+foreach(name ember petal)
+    if(name STREQUAL "petal")
+        set(args --theme "${PETAL}")
     else()
-        set(name petal)
-        set(args --theme "${theme}")
+        set(args)
     endif()
     execute_process(COMMAND "${TOOL}" "${MENU}" "${OUT}/theme-${name}.png" --size 400x400 ${args}
                     RESULT_VARIABLE rc ERROR_VARIABLE err)
