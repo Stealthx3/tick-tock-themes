@@ -18,6 +18,8 @@
 #include <QAccessible>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QDirIterator>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QJsonArray>
@@ -103,6 +105,7 @@ const char *Scene = R"(
         property var activations: []
         property var played: []
         property var toggles: []
+        property var homes: []
         property alias controller: pie
         property alias view: view
         property alias theme: currentTheme
@@ -112,6 +115,10 @@ const char *Scene = R"(
             screen: Qt.rect(0, 0, 1280, 800)
             onActivated: (path, actionType, actionArgs) => win.activations.push(path.join("/"))
             onToggled: (path, checked, binding, actionType, actionArgs) => win.toggles.push(path.join("/") + "=" + checked)
+            // A host that opens home, as the shell's do: with nothing on
+            // homeRequested the engine offers no Home on the hub (pie engine
+            // #80, LW-14).
+            onHomeRequested: (x, y) => win.homes.push(x + "," + y)
         }
         PieView {
             id: view
@@ -215,9 +222,9 @@ private Q_SLOTS:
         QCOMPARE(line(QStringLiteral("chain flick 3 slow")), QStringLiteral("table | closed"));
         QCOMPARE(line(QStringLiteral("chain flick 7 fast")), QStringLiteral("favorites | closed"));
         QCOMPARE(line(QStringLiteral("chain flick 6 fast")), QStringLiteral("- | open 1 levels, hub Home")); // Music is dimmed: it takes no aim and nothing runs (rule 2.30)
-        QCOMPARE(line(QStringLiteral("chain stroke up, then 120")), QStringLiteral("apps/files | closed"));
+        QCOMPARE(line(QStringLiteral("chain stroke up, then Files")), QStringLiteral("apps/files | closed"));
         QCOMPARE(line(QStringLiteral("chain stroke 225, then 90, then 0")), QStringLiteral("settings/sound/output | closed"));
-        QCOMPARE(line(QStringLiteral("ring stroke up, then 120")), QStringLiteral("apps/files | closed"));
+        QCOMPARE(line(QStringLiteral("ring stroke up, then Files")), QStringLiteral("apps/files | closed"));
         QCOMPARE(line(QStringLiteral("ring stroke 225, then 90, then 0")), QStringLiteral("settings/sound/output | closed"));
         QCOMPARE(line(QStringLiteral("chain hover click 4")), QStringLiteral("power | closed"));
         QCOMPARE(line(QStringLiteral("ring flick 2 fast")), QStringLiteral("context | closed"));
@@ -817,6 +824,39 @@ private Q_SLOTS:
         QVERIFY(lasso->property("valid").toBool());
         active->setProperty("themeSource", QStringLiteral("ticktock"));
         QCOMPARE(apps->property("resolvedName").toString(), QStringLiteral("tt-apps"));
+    }
+
+    // A folder theme follows its theme.json on disk: an author's edit shows
+    // without restarting (audit TH-21).
+    void aFolderThemeFollowsItsFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.path() + QStringLiteral("/petal");
+        QDirIterator it(QStringLiteral(PETAL_DIR), QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString from = it.next();
+            const QString to = root + from.mid(QStringLiteral(PETAL_DIR).size());
+            QVERIFY(QDir().mkpath(QFileInfo(to).path()));
+            QVERIFY(QFile::copy(from, to));
+            QFile::setPermissions(to, QFile::ReadOwner | QFile::WriteOwner);
+        }
+        QQmlComponent component(&m_engine);
+        component.setData(QStringLiteral("import org.ticktock.themes\nTheme { source: \"%1\" }").arg(root).toUtf8(), QUrl(QStringLiteral("file:///watch.qml")));
+        QScopedPointer<QObject> theme(component.create());
+        QVERIFY(theme);
+        QTRY_COMPARE(theme->property("status").toInt(), 1);
+        const QString before = theme->property("name").toString();
+        QFile json(root + QStringLiteral("/theme.json"));
+        QVERIFY(json.open(QIODevice::ReadOnly));
+        QByteArray text = json.readAll();
+        json.close();
+        QVERIFY(text.contains(QStringLiteral("\"name\": \"%1\"").arg(before).toUtf8()));
+        text.replace(QStringLiteral("\"name\": \"%1\"").arg(before).toUtf8(), "\"name\": \"Petal, edited\"");
+        QVERIFY(json.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        json.write(text);
+        json.close();
+        QTRY_COMPARE(theme->property("name").toString(), QStringLiteral("Petal, edited"));
     }
 
     // The classic list (rule 2.41; what screen reader users get): drawn in
@@ -2180,12 +2220,17 @@ private:
                 if (!QTest::qWaitFor([&] { return pie->property("levels").toList().size() == 2; }, 5000)) // Apps opened
                     qWarning("Apps opened: not reached");
                 if (mode == nodeChain) {
+                    // Toward Files wherever the engine lays the new pie out
+                    // (its orientation is the engine's: pie engine main turned
+                    // it, and a fixed 120 degrees then chose Recent).
                     const QPoint h = newestHub();
-                    stroke({h, toward(h, 120, 60), toward(h, 120, 120)}, 20);
+                    const QPoint files = onSlice(QStringLiteral("Files"));
+                    const double a = std::fmod(qRadiansToDegrees(std::atan2(files.x() - h.x(), -(files.y() - h.y()))) + 360, 360);
+                    stroke({h, toward(h, a, 60), toward(h, a, 120)}, 20);
                 } else {
                     stroke({onApps, toward(sub, 120, 60), onSlice(QStringLiteral("Files"))}, 20);
                 }
-                record(QStringLiteral("%1 stroke up, then 120").arg(m));
+                record(QStringLiteral("%1 stroke up, then Files").arg(m));
             }
             // Settings, then Sound, then Output: three levels, one release each.
             {

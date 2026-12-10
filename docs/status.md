@@ -1,5 +1,11 @@
 # Status
 
+## second_theme follows the pie engine at main (2026-12-10, in review)
+
+Shell pins round 19 (shell#87): `renderer.second_theme` failed on every leg with every component at main.
+- `sameStrokesChooseTheSameItems`: the chain stroke into Apps went a fixed 120 degrees and expected Files; pie engine main lays that pie out differently, so both themes chose Recent (the themes still agreed). The stroke now aims at Files wherever the engine puts it, as the ring case did.
+- `theHubOffersHome`: pie engine #80 (LW-14) offers Home on a hub only when the host handles `homeRequested`. The test's stand-in host, and render-state, now handle it as the shell's hosts do.
+Checked on the Dell against pie engine main (1d2eead): `second_theme` passes.
 ## Power-profile glyphs: tt-balanced, tt-performance (2026-12-10, in review)
 
 For the Timepiece's power profiles (its closing list): a gauge with the needle straight up (balanced) and swung right (performance), beside the existing `tt-saver`. PLACEHOLDERS in the artbook's line style (`tools/generate-glyphs.js`). Tests: `renderer.second_theme` `emberIconsResolve` (renders, monochrome), `powerProfilesHaveGlyphs`.
@@ -38,6 +44,9 @@ Maintainer's decisions (2026-12-08): an adjustable volume for every kind of soun
 - **`FeedbackSounds.category`:** which volume a player's sounds follow; empty means by event (detent, notch and flips are controls, `notification*` and `timepiece*` their own, the rest pies). The pie look sets "pies". A call may name its own: `play(event, category)` and `tick(category)` beat the player's category, so tick-tock-controls, which plays through the pie look's shared player, passes "controls".
 - **Look and Sound:** All sounds, then one row holding Pies, Controls, Notifications, The Timepiece and Ambiance on the Table, then each sound's level (fifteen).
 - Tests: `renderer.feedback_sounds` `categoriesAndTheMaster`; the settings page tests (every slider named and distinct).
+## Fix pass: a folder theme follows its file (2026-12-07, in review)
+
+Audit 2026-12-06: TH-21. A theme loaded from a folder or installed in `~/.local/share/tick-tock/themes` reloads when its `theme.json` changes on disk (150 ms after the last change, so an editor's write-and-rename is one reload). Themes compiled in are not watched. Test: `renderer.second_theme` `aFolderThemeFollowsItsFile`.
 ## Fix pass: the list form and render-state (2026-12-07, in review)
 
 Audit 2026-12-06: TH-29, TH-30.
