@@ -1715,14 +1715,16 @@ Item {
                 // tick-tock-pie-engine#95, XC-1). The text keeps to it: no icon,
                 // the name in the lines the box holds, the second line only if
                 // there is room left.
-                readonly property bool boxed: hub.lv !== null && hub.lv !== undefined && hub.lv.hubTextWidth !== undefined && hub.lv.hubTextWidth > 0
-                readonly property real boxHeight: boxed ? (hub.lv.hubTextHeight ?? 0) : Infinity
+                // Read once, safely: the level may go before these re-evaluate.
+                readonly property real boxWidth: hub.lv ? (hub.lv.hubTextWidth ?? 0) : 0
+                readonly property bool boxed: boxWidth > 0
+                readonly property real boxHeight: boxed && hub.lv ? (hub.lv.hubTextHeight ?? 0) : Infinity
                 // The room in the hub's visible part, and never wider than the
                 // engine's box when it gives one.
                 readonly property real visibleWidth: dx !== 0 ? 2 * Math.max(0, Math.min(Math.abs(dx), hubR - Math.abs(dx))) * 0.92
                                                    : dy !== 0 ? 2 * Math.sqrt(Math.max(0, hubR * hubR - dy * dy)) * 0.85
                                                    : parent.width * 0.8
-                width: boxed ? Math.min(hub.lv.hubTextWidth, visibleWidth) : visibleWidth
+                width: boxed ? Math.min(boxWidth, visibleWidth) : visibleWidth
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
                 onKeyChanged: hubFade.restart()
                 NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
