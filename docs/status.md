@@ -3,6 +3,9 @@
 ## The Plasma source's icon names (2026-12-10, in review)
 
 Live walk LW-45 (look side): with "The Plasma theme", Home's Music slot showed a folder and Context a ☰. `tt-music` now takes `media-playback-start` first, `tt-context` the overflow mark (`overflow-menu`, as Ember draws it). The newer glyphs gain Plasma names too: `tt-balanced` and `tt-performance` (Plasma's power-profile icons), `tt-saver` (`power-profile-power-saver-symbolic` first), `tt-prevdesk` (`go-previous`), `tt-copyto` (`edit-copy`). Test: `renderer.second_theme` `plasmaNamesAreSensible`.
+## Power-profile glyphs: tt-balanced, tt-performance (2026-12-10, in review)
+
+For the Timepiece's power profiles (its closing list): a gauge with the needle straight up (balanced) and swung right (performance), beside the existing `tt-saver`. PLACEHOLDERS in the artbook's line style (`tools/generate-glyphs.js`). Tests: `renderer.second_theme` `emberIconsResolve` (renders, monochrome), `powerProfilesHaveGlyphs`.
 
 ## Pies: forgetting a context pie's slot positions (2026-12-08, in review)
 
