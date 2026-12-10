@@ -1,5 +1,9 @@
 # Status
 
+## A disabled list row keeps the list's plate (2026-12-10, in review)
+
+Live walk shift-list-2 (08, 11: Kate's find bar, the notification pill's list): in the classic list a disabled row dimmed the whole row, plate included, so the window behind showed through. Now the plate stays as an enabled row's and only the row's text takes the theme's `dimmedOpacity` (list rows draw no icon). Test: `renderer.second_theme` `aDisabledRowKeepsTheListsPlate`, a list with disabled rows over a striped desktop, both themes (before the fix a disabled row showed 174 of the stripes' contrast, an enabled row 18).
+
 ## The rotating pull: the look turns with the ring (2026-12-10, in review)
 
 With tick-tock-pie-engine#104 (decision 17 refined, the maintainer, 2026-12-10): during a destructive pull the engine turns the newest level's ring so the pulled slice points at the pointer, and gives the turn as the level's `rotation`; slices' angles and `spanStart` include it, the hub does not turn. The look draws a turn at once: its form-change morph keys and blends on angles less the turn (modulo 360). The minor clock ticks turn with the ring, so they do not blink as boundaries pass. Labels and icons are fitted at `center − rotation`, so they keep their size while the ring turns. The hubless plate stays put. Inert while `rotation` is absent or 0. The pull's shake and its reduced-motion pulse stay tick-tock-controls' PLACEHOLDER constants until the motion studies give values; then a theme-format effect (`pullShake`), the pulse derived from `danger`. Test: `renderer.second_theme` `aRotatingPullTurnsTheRingAsOne` (skipped until the pie engine pin includes #104; passes on the Dell against #104, c895d29).
