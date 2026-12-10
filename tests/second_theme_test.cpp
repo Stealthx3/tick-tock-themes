@@ -148,6 +148,7 @@ const char *Scene = R"(
         function summonClockFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false, "", 22) }
         // A fan from The Timepiece at the left edge, facing right (rule 4.2).
         function summonBottomFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false) }
+        function summonList(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, false, false, "", "list") }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
     }
 )";
@@ -853,6 +854,52 @@ private Q_SLOTS:
         QTRY_COMPARE(theme->property("name").toString(), QStringLiteral("Petal, edited"));
     }
 
+    // The classic list (rule 2.41; what screen reader users get): drawn in
+    // both themes, rows inside the window, the aimed row on the accent, and
+    // every label inside its row (audit TH-29).
+    void theListFormIsDrawn_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::newRow("ember") << QStringLiteral("ember");
+        QTest::newRow("petal") << QStringLiteral("petal");
+    }
+    void theListFormIsDrawn()
+    {
+        QFETCH(QString, name);
+        QScopedPointer<QObject> root(create(name));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonList", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        QVERIFY(pie->property("listForm").toBool());
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+        QTest::qWait(600);
+        const int count = pie->property("levels").toList().at(0).toMap().value(QStringLiteral("slices")).toList().size();
+        QVERIFY(count > 0);
+        const int aimed = pie->property("aimedIndex").toInt();
+        QVERIFY(aimed >= 0);
+        const QColor accent = look->property("colors").toMap().value(QStringLiteral("accent")).value<QColor>();
+        for (int i = 0; i < count; ++i) {
+            auto *row = findItem(look, QStringLiteral("row-0-%1").arg(i));
+            QVERIFY2(row && row->isVisible(), qPrintable(QString::number(i)));
+            const QRectF r = row->mapRectToScene(QRectF(0, 0, row->width(), row->height()));
+            QVERIFY2(r.left() >= -0.5 && r.right() <= window->width() + 0.5 && r.top() >= -0.5 && r.bottom() <= window->height() + 0.5,
+                     qPrintable(QStringLiteral("row %1 at %2,%3 %4x%5").arg(i).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height())));
+            if (i == aimed)
+                QCOMPARE(row->property("color").value<QColor>().rgb(), accent.rgb());
+            for (QQuickItem *child : row->childItems()) {
+                if (child->inherits("QQuickText") && child->isVisible()) {
+                    QVERIFY2(child->x() >= 0 && child->x() + child->width() <= row->width() + 0.5, qPrintable(child->property("text").toString()));
+                }
+            }
+        }
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // Every shipped theme, and the Plasma source, resolves every color token
     // to a visible color: a missing token takes its fallback, never an empty
     // color (controls CT-30: Petal's pull drew black). `fill`, `fillEdge` and
@@ -1059,6 +1106,20 @@ private Q_SLOTS:
         const QImage move = QIcon(dir + QStringLiteral("tt-moveto.svg")).pixmap(48, 48).toImage();
         QVERIFY(!copy.isNull() && !move.isNull());
         QVERIFY(copy != move);
+    }
+
+    // The Timepiece's power profiles each have a glyph of their own.
+    void powerProfilesHaveGlyphs()
+    {
+        const QString dir = QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/");
+        QImage seen[3];
+        int i = 0;
+        for (const char *name : {"tt-saver", "tt-balanced", "tt-performance"}) {
+            seen[i] = QIcon(dir + QLatin1String(name) + QLatin1String(".svg")).pixmap(48, 48).toImage();
+            QVERIFY2(!seen[i].isNull(), name);
+            ++i;
+        }
+        QVERIFY(seen[0] != seen[1] && seen[1] != seen[2] && seen[0] != seen[2]);
     }
 
     // The pointer on the hub of any pie but the home pie: the hub turns
