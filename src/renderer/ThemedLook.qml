@@ -295,7 +295,10 @@ Item {
     /// it, and a turn alone is drawn at once, never morphed.
     function turnOf(lv) { return lv ? (lv.rotation || 0) : 0; }
     function formKey(lv) {
-        return lv ? [lv.form, (lv.spanStart - turnOf(lv)).toFixed(2), lv.span.toFixed(2), lv.slices.length].join("|") : "";
+        // Modulo a turn: the engine keeps spanStart within 0 to 360, so less
+        // the turn it may read 360 where it was 0.
+        const start = Math.round(((((lv ? lv.spanStart - turnOf(lv) : 0) % 360) + 360) % 360) * 100) % 36000;
+        return lv ? [lv.form, start, lv.span.toFixed(2), lv.slices.length].join("|") : "";
     }
     function formChanges(from, to) {
         if (from.length !== to.length)
