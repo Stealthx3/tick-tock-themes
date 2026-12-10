@@ -1,5 +1,11 @@
 # Status
 
+## second_theme follows the pie engine at main (2026-12-10, in review)
+
+Shell pins round 19 (shell#87): `renderer.second_theme` failed on every leg with every component at main.
+- `sameStrokesChooseTheSameItems`: the chain stroke into Apps went a fixed 120 degrees and expected Files; pie engine main lays that pie out differently, so both themes chose Recent (the themes still agreed). The stroke now aims at Files wherever the engine puts it, as the ring case did.
+- `theHubOffersHome`: pie engine #80 (LW-14) offers Home on a hub only when the host handles `homeRequested`. The test's stand-in host, and render-state, now handle it as the shell's hosts do.
+Checked on the Dell against pie engine main (1d2eead): `second_theme` passes.
 ## Power-profile glyphs: tt-balanced, tt-performance (2026-12-10, in review)
 
 For the Timepiece's power profiles (its closing list): a gauge with the needle straight up (balanced) and swung right (performance), beside the existing `tt-saver`. PLACEHOLDERS in the artbook's line style (`tools/generate-glyphs.js`). Tests: `renderer.second_theme` `emberIconsResolve` (renders, monochrome), `powerProfilesHaveGlyphs`.
