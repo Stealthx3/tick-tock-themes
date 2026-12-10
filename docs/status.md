@@ -4,6 +4,10 @@
 
 Audit TH-25: a 1 px rim tick at 12, 3, 6 or 9 o'clock landed on a pixel boundary and drew two pixels at half strength, softer than its diagonal neighbours. `crispTick()` moves an exactly vertical or horizontal tick of odd whole-pixel width onto a pixel's middle; others are left as they are. Test: `renderer.second_theme` `cardinalTicksAreCrisp`.
 
+## The Plasma source's icon names (2026-12-10, in review)
+
+Live walk LW-45 (look side): with "The Plasma theme", Home's Music slot showed a folder and Context a ☰. `tt-music` now takes `media-playback-start` first, `tt-context` the overflow mark (`overflow-menu`, as Ember draws it). The newer glyphs gain Plasma names too: `tt-balanced` and `tt-performance` (Plasma's power-profile icons), `tt-saver` (`power-profile-power-saver-symbolic` first), `tt-prevdesk` (`go-previous`), `tt-copyto` (`edit-copy`). Test: `renderer.second_theme` `plasmaNamesAreSensible`.
+
 ## A corner fan's hub text keeps to the engine's box (2026-12-10, in review)
 
 XC-1 with tick-tock-pie-engine#95 (the maintainer's decision of 2026-12-08): a corner fan's hub is cut to the quarter on screen, and the engine gives its text a box there (`hubTextWidth`, `hubTextHeight`, about two lines; 36x27 px at 1x). In that box the look draws no hub icon, the name in the lines the box holds (shrinking, then wrapping, then eliding), and the second line only in the room left. Without the box (an older engine) nothing changes. Test: `renderer.second_theme` `aCornerFansHubTextStaysInItsBox` (skipped until the pie engine pin includes #95).
@@ -112,6 +116,15 @@ Audit 2026-12-06: TH-01, TH-07, TH-09, TH-10, TH-11; notifications NT-25 and Pet
 - **No clicks (TH-07, NT-25):** every sound that is not a loop starts on 0 and ends in a 10 ms raised-cosine fade. The select chime and the two-note notification chime ring out (1.6 s and 1.9 s) instead of stopping at -43 dBFS. Every Ember sound keeps its loudness target.
 - **Petal at Ember's targets (TH-10):** open -28, aim -30, ambiance -42 integrated (the breeze was -13.7), with `loudness` records and no `volume`s. Petal gains `notificationArrive`, two muted plucks (PLACEHOLDER: the artbook gives Petal no notification sound).
 - Test: `core.theme_assets` reads every file a shipped theme names: PCM 16-bit mono 48 kHz, no DC, peak at most -1 dBFS, at most 2 % of the power below 30 Hz, a clean start and tail for non-loops, the loudness record within 0.5 LU, and for the ambiance at least 30 % above 150 Hz.
+## Fix pass: look items routed by the pie engine (2026-12-07, in review)
+
+- **One announcement per aim (PE-08's rule):** the look announces when what is aimed changes (the level, the slice, Back or the hub), not when a live line under it changes ("56%", "57%"): that is the pane's `Accessible.description`. `announced(text)` reports each one, for tests.
+- **The house only on the home pie (LW-09):** a parent node shows its level's icon, else its letter; the house only when `controller.home`.
+- **No node name over a hollow ring's content (LW-49):** the content (a launcher, a thumbnail) carries its own.
+- **The hub's second line takes the lines it needs, up to four,** rather than elide at 1x (the pull's "Release early to …", from controls through the pie engine).
+- **A label fits inside its petal (Petal at 1x, routed by controls through the pie engine):** a petal is much narrower than its sector, so "Night light" and "Do not disturb" ran past their petals and vanished on a dark backdrop. The fit now measures the petal itself, an ellipse sampled from the theme's outline path (`petalAxes`), and the label shrinks, wraps or elides inside it.
+- Tests: `renderer.second_theme` `anAimIsAnnouncedOnce`, `theHouseIsOnlyHome`, `petalLabelsFitTheirPetals`. LW-49 has no test yet (a hollow root in a node chain).
+- Still to do: the engine's `nodeLabel*` (tick-tock-pie-engine#87, open).
 ## Fix pass: settings follow the file too (2026-12-07, in review)
 
 tick-tock-table#99: in one Dell run in two, plasmashell never applied `kwriteconfig6 --notify`'s AmbianceVolume change. `ThemeSettings` followed `[Theme]` and `[Sound]` only through KConfigWatcher's D-Bus `ConfigChanged`, so a lost signal, or a write with no `--notify` (an editor, a sync tool), was never seen. It now also watches `ticktockrc` on disk (100 ms after the last change; a save that replaces the file is watched again) and re-reads; `reload()` emits only on a real change, so a write seen both ways is applied once. Root cause of the lost signal: not reproduced. KConfigWatcher (KF 6) reparses and emits for every ConfigChanged it receives, so the signal itself did not reach plasmashell's match; the file watch covers it whatever the cause. Test: `renderer.feedback_sounds` `aChangeWithoutNotifyLands`.

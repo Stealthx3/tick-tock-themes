@@ -34,19 +34,35 @@ Item {
     // level's at rest, as the hub reads.
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Pie menu")
+    //
+    // Announced once per aim: when what is aimed changes (the level, the
+    // slice, Back or the hub). A live line that changes under it ("56%",
+    // "57%") is only described, so a screen reader is not cut off every
+    // second (tick-tock-pie-engine's rule, audit PE-08).
+    Accessible.description: controller.open ? (controller.hubAccessibleDescription || controller.hubDescription || "") : ""
     Accessible.ignored: inert
     /// A picture of a pie, not a pie (the Pies settings preview): nothing in
     /// it is offered to assistive technology, whose users get the slice list
     /// instead (audit TH-27: eight disabled menu items were read out).
     property bool inert: false
-    readonly property string spokenAim: {
+    readonly property string aimKey: {
         const c = controller;
-        if (!c.open)
-            return "";
-        const name = c.backAimed ? qsTr("Back to %1").arg(c.hubLabel) : c.hubLabel;
-        return c.hubAccessibleDescription ? name + ", " + c.hubAccessibleDescription : name;
+        return c.open ? [c.levels.length, c.aimedIndex, c.backAimed, c.hubAimed === true, c.hubLabel].join("|") : "";
     }
-    onSpokenAimChanged: if (spokenAim !== "") Accessible.announce(spokenAim)
+    /// The text of every announcement (for tests), and the last one.
+    signal announced(string text)
+    property string spokenAim: ""
+    onAimKeyChanged: {
+        const c = controller;
+        if (aimKey === "")
+            return;
+        const name = c.backAimed ? qsTr("Back to %1").arg(c.hubLabel) : c.hubLabel;
+        const spoken = c.hubAccessibleDescription || c.hubDescription || "";
+        const text = spoken ? name + ", " + spoken : name;
+        spokenAim = text;
+        Accessible.announce(text);
+        announced(text);
+    }
 
     required property PieController controller
     /// The All effects speed from PieView (its effectiveMotionScale): 1
@@ -94,6 +110,31 @@ Item {
     readonly property real outerRadiusFactor: disc === "glass-disc" ? (shapeSpec.discOuter ?? 1) : 1
     readonly property string disc: shapeSpec.disc === "petals" ? "petals" : "glass-disc"
     readonly property var outline: disc === "petals" ? (shapeSpec.outline ?? null) : null
+    /// A petal's size in the outline's specimen units, sampled from its path
+    /// (M and C commands): half its length along the slice's direction and
+    /// half its width across. A label fits inside the petal, not the wider
+    /// sector (Petal's labels ran past their petals at 1x).
+    readonly property var petalAxes: {
+        if (!outline || !outline.path)
+            return null;
+        const nums = String(outline.path).match(/-?\d*\.?\d+(?:e-?\d+)?/gi);
+        if (!nums || nums.length < 8)
+            return null;
+        const v = nums.map(Number);
+        let x0 = v[0], y0 = v[1];
+        let minX = x0, maxX = x0, minY = y0, maxY = y0;
+        for (let i = 2; i + 5 < v.length; i += 6) {
+            const [x1, y1, x2, y2, x3, y3] = v.slice(i, i + 6);
+            for (let k = 1; k <= 16; ++k) {
+                const t = k / 16, u = 1 - t;
+                const x = u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
+                const y = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+                minX = Math.min(minX, x), maxX = Math.max(maxX, x), minY = Math.min(minY, y), maxY = Math.max(maxY, y);
+            }
+            x0 = x3, y0 = y3;
+        }
+        return { half: (maxY - minY) / 2, across: (maxX - minX) / 2 };
+    }
     readonly property var labelSpec: shapeSpec.labels ?? null
     readonly property var handArc: shapeSpec.handArc ?? null
     readonly property real zoom: controller.zoom
@@ -615,7 +656,9 @@ Item {
                     anchors.centerIn: parent
                     width: parent.width * 0.5
                     height: width
-                    name: level.lv ? (level.lv.icon || (level.levelIndex === 0 ? "tt-home" : "")) : ""
+                    // The house only for the home pie; any other parent shows
+                    // its own icon, else its letter (live walk LW-09).
+                    name: level.lv ? (level.lv.icon || (level.levelIndex === 0 && look.controller.home === true ? "tt-home" : "")) : ""
                     color: look.colors.hubLabel
                 }
                 Text {
@@ -628,10 +671,23 @@ Item {
                     font.pixelSize: Math.max(9, parent.width * 0.25)
                 }
                 Text {
+                    objectName: "nodeName-" + level.levelIndex
+                    // On the side the engine keeps clear of the chain's links
+                    // (nodeLabelAngle, nodeLabelX/Y; tick-tock-pie-engine#87,
+                    // live walk LW-08): its near edge at that point, kept on
+                    // screen. Without them, below the node.
+                    readonly property bool placed: level.lv && level.lv.nodeLabelX !== undefined
+                    readonly property real angle: placed ? level.lv.nodeLabelAngle ?? 180 : 180
+                    readonly property real alignX: angle > 30 && angle < 150 ? 0 : (angle > 210 && angle < 330 ? 1 : 0.5)
+                    readonly property real alignY: angle >= 330 || angle <= 30 ? 1 : (angle >= 150 && angle <= 210 ? 0 : 0.5)
+                    readonly property real atX: placed ? level.lv.nodeLabelX : parent.x + parent.width / 2
+                    readonly property real atY: placed ? level.lv.nodeLabelY : parent.y + parent.height * 1.12
+                    x: Math.round(Math.max(0, Math.min(look.width - width, atX - width * alignX))) - parent.x
+                    y: Math.round(Math.max(0, Math.min(look.height - height, atY - height * alignY))) - parent.y
+                    // A hollow ring's content (a launcher, a thumbnail) carries
+                    // its own name: no second one over it (live walk LW-49).
+                    visible: !(level.lv && level.lv.hollow === true)
                     renderType: look.textRenderType
-                    anchors.top: parent.bottom
-                    anchors.topMargin: parent.width * 0.12
-                    anchors.horizontalCenter: parent.horizontalCenter
                     text: level.lv ? (level.lv.label ?? "") : ""
                     color: look.colors.label
                     font.pixelSize: Math.max(9, parent.width * 0.225)
@@ -1287,6 +1343,28 @@ Item {
                             const c = Math.abs(Math.cos(rad(slice.s.center))), sn = Math.abs(Math.sin(rad(slice.s.center)));
                             if (sn > 0.05)
                                 room = Math.min(room, (band - h * c) / sn);
+                            // A petal: the widest box of height h whose corners
+                            // stay inside the petal (an ellipse along the
+                            // slice's direction), with a margin.
+                            const axes = slice.outlined ? look.petalAxes : null;
+                            if (axes) {
+                                const L = axes.half * slice.kOutline * 0.9, W = axes.across * slice.kOutline * 0.88;
+                                const dx = Math.sin(rad(slice.s.center)), dy = -Math.cos(rad(slice.s.center));
+                                const inside = w => [[w / 2, h / 2], [w / 2, -h / 2]].every(([x, y]) => {
+                                    const along = x * dx + y * dy, across = -x * dy + y * dx;
+                                    return (along / L) ** 2 + (across / W) ** 2 <= 1;
+                                });
+                                let lo = 0, hi = 2 * Math.max(L, W);
+                                for (let i = 0; i < 14; ++i) {
+                                    const mid = (lo + hi) / 2;
+                                    if (inside(mid))
+                                        lo = mid;
+                                    else
+                                        hi = mid;
+                                }
+                                // Within the petal and clear of the neighbours' labels.
+                                return Math.min(room, lo);
+                            }
                             return Math.max(24 * look.zoom, room);
                         }
                         /// Whether h fits along the ring at the narrowest width.
@@ -1823,7 +1901,10 @@ Item {
                                     return { size: size, lines: 2 };
                             }
                         }
-                        return { size: least, lines: 2 };
+                        // A long line (a pull's "Release early to …") takes the
+                        // lines it needs, up to four, rather than elide at 1x
+                        // (controls, via the pie engine).
+                        return { size: least, lines: 4 }; // a cap: it wraps to what it needs
                     }
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
