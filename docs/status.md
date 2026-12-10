@@ -1,5 +1,18 @@
 # Status
 
+## A corner fan's hub text keeps to the engine's box (2026-12-10, in review)
+
+XC-1 with tick-tock-pie-engine#95 (the maintainer's decision of 2026-12-08): a corner fan's hub is cut to the quarter on screen, and the engine gives its text a box there (`hubTextWidth`, `hubTextHeight`, about two lines; 36x27 px at 1x). In that box the look draws no hub icon, the name in the lines the box holds (shrinking, then wrapping, then eliding), and the second line only in the room left. Without the box (an older engine) nothing changes. Test: `renderer.second_theme` `aCornerFansHubTextStaysInItsBox` (skipped until the pie engine pin includes #95).
+## Look and Sound: hear each sound (2026-12-10, in review)
+
+Audit TH-16: each sound's row on Look and Sound has a play button (`SoundPreview.qml`, loaded by path: no button without Tick-Tock's themes module). It plays the active theme's sound at the page's values before Apply: All sounds x the sound's category volume x its level. `FeedbackSounds.followSettings: false` leaves the saved [Sound] settings out for that; the preview is not gated (it plays in Do not disturb). Test: `host.settings_module` `thePageLoads` (Opening's button plays `open` at the page's quarter).
+
+## second_theme follows the pie engine at main (2026-12-10, in review)
+
+Shell pins round 19 (shell#87): `renderer.second_theme` failed on every leg with every component at main.
+- `sameStrokesChooseTheSameItems`: the chain stroke into Apps went a fixed 120 degrees and expected Files; pie engine main lays that pie out differently, so both themes chose Recent (the themes still agreed). The stroke now aims at Files wherever the engine puts it, as the ring case did.
+- `theHubOffersHome`: pie engine #80 (LW-14) offers Home on a hub only when the host handles `homeRequested`. The test's stand-in host, and render-state, now handle it as the shell's hosts do.
+Checked on the Dell against pie engine main (1d2eead): `second_theme` passes.
 ## Power-profile glyphs: tt-balanced, tt-performance (2026-12-10, in review)
 
 For the Timepiece's power profiles (its closing list): a gauge with the needle straight up (balanced) and swung right (performance), beside the existing `tt-saver`. PLACEHOLDERS in the artbook's line style (`tools/generate-glyphs.js`). Tests: `renderer.second_theme` `emberIconsResolve` (renders, monochrome), `powerProfilesHaveGlyphs`.
@@ -29,6 +42,18 @@ Accuracy is about ±1 ms (the capture side's own timing). Findings to carry forw
 - **Dropped plays:** at quantum 1024, `QSoundEffect` on the PipeWire backend twice in 40 plays produced no sound at all within 250 ms. Not seen at 256 or 64. To recheck on real hardware; if it holds, a fallback to a direct stream is cheap (the tool already has one).
 - **Not measured:** the device's own output latency (ALSA period and the DAC), which only real hardware shows; Ubuntu 26.04's Qt (Plasma 6.6 LTS image), whose Qt Multimedia version decides whether it has the PipeWire backend; and the delay from an input event through QML to `play()`. The real-hardware check is on tick-tock-shell's Linux machine checklist (see Interface needs).
 
+## Look and Sound: All sounds and a volume per category (2026-12-08, in review)
+
+Maintainer's decisions (2026-12-08): an adjustable volume for every kind of sound under an **All sounds** master (audit TH-03's open question), and levels for the three new Ember sounds (TH-17).
+
+- **Schema (`[Sound]`):** `AllSounds`; `PiesVolume`, `ControlsVolume`, `NotificationsVolume`, `TimepieceVolume` beside `AmbianceVolume`; `NotificationFoldLevel`, `TimepieceDodgeLevel`, `TimepieceWakeLevel`. `FeedbackVolume` is still read (it multiplies) but no longer shown.
+- **`ThemeSettings.allSounds`** (the Table multiplies its ambiance by it: its `allSounds` placeholder) and **`categoryVolumes`**.
+- **`FeedbackSounds.category`:** which volume a player's sounds follow; empty means by event (detent, notch and flips are controls, `notification*` and `timepiece*` their own, the rest pies). The pie look sets "pies". A call may name its own: `play(event, category)` and `tick(category)` beat the player's category, so tick-tock-controls, which plays through the pie look's shared player, passes "controls".
+- **Look and Sound:** All sounds, then one row holding Pies, Controls, Notifications, The Timepiece and Ambiance on the Table, then each sound's level (fifteen).
+- Tests: `renderer.feedback_sounds` `categoriesAndTheMaster`; the settings page tests (every slider named and distinct).
+## Fix pass: a folder theme follows its file (2026-12-07, in review)
+
+Audit 2026-12-06: TH-21. A theme loaded from a folder or installed in `~/.local/share/tick-tock/themes` reloads when its `theme.json` changes on disk (150 ms after the last change, so an editor's write-and-rename is one reload). Themes compiled in are not watched. Test: `renderer.second_theme` `aFolderThemeFollowsItsFile`.
 ## Fix pass: the list form and render-state (2026-12-07, in review)
 
 Audit 2026-12-06: TH-29, TH-30.

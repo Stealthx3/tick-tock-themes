@@ -189,9 +189,10 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
         STUB_NOTIFICATIONS_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-notificationssettings.kcfg"
         THEMES_KCFG="${PROJECT_SOURCE_DIR}/src/renderer/settings/ticktock-themes.kcfg"
         STUB_TABLE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-table.kcfg"
-        STUB_PIE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-pie.kcfg")
+        STUB_PIE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-pie.kcfg"
+        QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(tick-tock-themes.host.settings_module PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    add_dependencies(tick-tock-themes.host.settings_module kcm_ticktock_look)
+    add_dependencies(tick-tock-themes.host.settings_module kcm_ticktock_look TickTockThemesQml)
 endif()
 
 # System Settings → Tick-Tock → Pies.

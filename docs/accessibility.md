@@ -8,7 +8,7 @@ Plasma's KCM framework and Kirigami give every Qt Quick Controls item its role a
 
 - Every control has a non-empty name, proven by `tests/accessible_audit.h` in each settings test: the page is shown in a window and every shown interactive item (button, check box, radio button, combo box, slider, spin box, dial, editable text, tab, menu item, list item) must have a name on the accessibility bus. Read-only text and the parts inside a combo box are not controls.
 - Icon-only buttons (slice rows, "Use pies in…", Timepiece order buttons) carry their action as `text`, which is also their tooltip, and are named by it.
-- The volume sliders in Look and Sound are named ("Feedback volume", "Ambiance volume"): their form label is not on the slider.
+- The volume sliders in Look and Sound are named ("All sounds", one per category such as "Pies", and each sound's own): their form label is not on the slider.
 - Pies: the pie chooser is "Pie to edit"; the three tabs are tab buttons; **the live preview** is a graphic named "Preview of the <pie> pie, <full pie | fan | half-fan>" with a description that it follows the list and takes no input; **the slice editor** rows are list items "Slice N: <name>", each row's buttons name their action and the slice ("Move X one place back", "Replace X", "Change icon of X…", "Reset icon of X", "Remove X"). Slice icons in a row are decorative (`Accessible.ignored`).
 - Keyboard: nothing was added; every control is a standard focusable Qt Quick Controls item, reachable in the page's tab order. The preview takes no input and no focus.
 
