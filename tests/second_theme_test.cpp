@@ -18,6 +18,8 @@
 #include <QAccessible>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QDirIterator>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QJsonArray>
@@ -822,6 +824,39 @@ private Q_SLOTS:
         QVERIFY(lasso->property("valid").toBool());
         active->setProperty("themeSource", QStringLiteral("ticktock"));
         QCOMPARE(apps->property("resolvedName").toString(), QStringLiteral("tt-apps"));
+    }
+
+    // A folder theme follows its theme.json on disk: an author's edit shows
+    // without restarting (audit TH-21).
+    void aFolderThemeFollowsItsFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.path() + QStringLiteral("/petal");
+        QDirIterator it(QStringLiteral(PETAL_DIR), QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString from = it.next();
+            const QString to = root + from.mid(QStringLiteral(PETAL_DIR).size());
+            QVERIFY(QDir().mkpath(QFileInfo(to).path()));
+            QVERIFY(QFile::copy(from, to));
+            QFile::setPermissions(to, QFile::ReadOwner | QFile::WriteOwner);
+        }
+        QQmlComponent component(&m_engine);
+        component.setData(QStringLiteral("import org.ticktock.themes\nTheme { source: \"%1\" }").arg(root).toUtf8(), QUrl(QStringLiteral("file:///watch.qml")));
+        QScopedPointer<QObject> theme(component.create());
+        QVERIFY(theme);
+        QTRY_COMPARE(theme->property("status").toInt(), 1);
+        const QString before = theme->property("name").toString();
+        QFile json(root + QStringLiteral("/theme.json"));
+        QVERIFY(json.open(QIODevice::ReadOnly));
+        QByteArray text = json.readAll();
+        json.close();
+        QVERIFY(text.contains(QStringLiteral("\"name\": \"%1\"").arg(before).toUtf8()));
+        text.replace(QStringLiteral("\"name\": \"%1\"").arg(before).toUtf8(), "\"name\": \"Petal, edited\"");
+        QVERIFY(json.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        json.write(text);
+        json.close();
+        QTRY_COMPARE(theme->property("name").toString(), QStringLiteral("Petal, edited"));
     }
 
     // The classic list (rule 2.41; what screen reader users get): drawn in
