@@ -1,5 +1,9 @@
 # Status
 
+## The Plasma source's icon names (2026-12-10, in review)
+
+Live walk LW-45 (look side): with "The Plasma theme", Home's Music slot showed a folder and Context a ☰. `tt-music` now takes `media-playback-start` first, `tt-context` the overflow mark (`overflow-menu`, as Ember draws it). The newer glyphs gain Plasma names too: `tt-balanced` and `tt-performance` (Plasma's power-profile icons), `tt-saver` (`power-profile-power-saver-symbolic` first), `tt-prevdesk` (`go-previous`), `tt-copyto` (`edit-copy`). Test: `renderer.second_theme` `plasmaNamesAreSensible`.
+
 ## A corner fan's hub text keeps to the engine's box (2026-12-10, in review)
 
 XC-1 with tick-tock-pie-engine#95 (the maintainer's decision of 2026-12-08): a corner fan's hub is cut to the quarter on screen, and the engine gives its text a box there (`hubTextWidth`, `hubTextHeight`, about two lines; 36x27 px at 1x). In that box the look draws no hub icon, the name in the lines the box holds (shrinking, then wrapping, then eliding), and the second line only in the room left. Without the box (an older engine) nothing changes. Test: `renderer.second_theme` `aCornerFansHubTextStaysInItsBox` (skipped until the pie engine pin includes #95).
