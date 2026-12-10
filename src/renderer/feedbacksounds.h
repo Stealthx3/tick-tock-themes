@@ -49,6 +49,16 @@ class FeedbackSounds : public QObject
     Q_PROPERTY(bool gated READ isGated WRITE setGated NOTIFY gatedChanged)
     /// True while it plays nothing: muted, or gated and the gate is silent.
     Q_PROPERTY(bool silent READ isSilent NOTIFY silentChanged)
+    /// Which volume in Look and Sound this player's sounds follow: "pies",
+    /// "controls", "notifications" or "timepiece". Empty (the default): by
+    /// event (detent, notch and flips are controls; notification* and
+    /// timepiece* their own; the rest pies). tick-tock-controls sets
+    /// "controls", so its ticks follow the Controls volume.
+    Q_PROPERTY(QString category READ category WRITE setCategory NOTIFY categoryChanged)
+    /// Whether the person's saved [Sound] settings apply (default true). A
+    /// settings page previewing a level not yet applied sets it false and
+    /// passes the unsaved product in `volume` (audit TH-16).
+    Q_PROPERTY(bool followSettings READ followSettings WRITE setFollowSettings NOTIFY followSettingsChanged)
     /// Whether this build can play audio at all (Qt Multimedia found).
     Q_PROPERTY(bool audioAvailable READ audioAvailable CONSTANT)
 
@@ -63,13 +73,16 @@ public:
     /// itself mid-attack.
     /// The person's [Sound] settings apply on top of volume and levels:
     /// ThemeSounds none silences, FeedbackVolume and <Event>Level scale.
-    Q_INVOKABLE bool play(const QString &event);
+    /// `category`, when given, is the volume this one sound follows instead
+    /// of the player's own (the controls play through the pie look's shared
+    /// player and pass "controls").
+    Q_INVOKABLE bool play(const QString &event, const QString &category = QString());
 
     /// The light ratchet tick for a place with a haptic tick: an aim
     /// crossing, a dial's detent, a reel's step (event "tick"). At most one
     /// per TickIntervalMs in the process; false when dropped for that, or
     /// when the theme has none. Returns at once.
-    Q_INVOKABLE bool tick();
+    Q_INVOKABLE bool tick(const QString &category = QString());
     static constexpr int TickIntervalMs = 28;
     /// The shortest gap between two plays of one event (other than "tick").
     static constexpr int EventGapMs = 150;
@@ -83,6 +96,12 @@ public:
     bool isMuted() const;
     void setMuted(bool muted);
     bool isSilent() const;
+    QString category() const;
+    bool followSettings() const;
+    void setFollowSettings(bool follow);
+    void setCategory(const QString &category);
+    /// The category whose volume `event` follows here.
+    QString categoryOf(const QString &event, const QString &category = QString()) const;
     bool isGated() const;
     void setGated(bool gated);
     static bool audioAvailable();
@@ -94,6 +113,8 @@ Q_SIGNALS:
     void mutedChanged();
     void gatedChanged();
     void silentChanged();
+    void categoryChanged();
+    void followSettingsChanged();
     /// A sound for `event` was played (or would have been, when muted, gated
     /// silent or with no audio output): its file and the volume it got (ducked
     /// under media, when gated).
@@ -109,6 +130,8 @@ private:
     bool m_muted = false;
     bool m_gated = true;
     bool m_silent = false;
+    QString m_category;
+    bool m_followSettings = true;
     void updateSilent();
     /// Voices per event (TH-13): a QMultiHash, Voices effects per event.
     static constexpr int Voices = 2;
