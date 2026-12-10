@@ -10,11 +10,13 @@
 #include <QEasingCurve>
 #include <QFile>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QtEndian>
+#include <QTimer>
 
 using ticktock::themes::Animation;
 using ticktock::themes::Color;
@@ -236,6 +238,23 @@ QString Theme::resolve(QString *documentPath) const
     return {};
 }
 
+void Theme::watch(const QString &documentPath)
+{
+    if (m_watcher && !m_watcher->files().isEmpty())
+        m_watcher->removePaths(m_watcher->files());
+    if (documentPath.isEmpty() || documentPath.startsWith(QLatin1Char(':')))
+        return;
+    if (!m_watcher) {
+        m_watcher = new QFileSystemWatcher(this);
+        m_reload = new QTimer(this);
+        m_reload->setSingleShot(true);
+        m_reload->setInterval(150); // an editor's save is often a write and a rename
+        connect(m_reload, &QTimer::timeout, this, &Theme::load);
+        connect(m_watcher, &QFileSystemWatcher::fileChanged, m_reload, qOverload<>(&QTimer::start));
+    }
+    m_watcher->addPath(documentPath);
+}
+
 void Theme::load()
 {
     m_status = Null;
@@ -259,6 +278,7 @@ void Theme::load()
     if (!m_source.isEmpty()) {
         QString documentPath;
         base = resolve(&documentPath);
+        watch(documentPath);
         QFile file(documentPath);
         if (base.isEmpty() || !file.open(QIODevice::ReadOnly)) {
             m_status = Error;
