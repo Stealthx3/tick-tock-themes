@@ -17,6 +17,7 @@
 #include <QColor>
 #include <QAccessible>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QDirIterator>
@@ -922,6 +923,45 @@ private Q_SLOTS:
         QCOMPARE(palette->property("hairline").value<QColor>(), QColor::fromRgba(0x1affffff)); // Ember's surfaceEdge
     }
 
+    // One pie swapping for another in place (audit F-04; engine CloseReason
+    // Swap and swappedIn): the leaving pie keeps its disc and hub while its
+    // slices fold into the hub in about 90 ms, and the pie that takes its
+    // place shows its hub at once, with no bloom.
+    void aSwapFoldsInPlace()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        if (pie->metaObject()->indexOfMethod("swapOut()") < 0)
+            QSKIP("the pinned pie engine has no swapOut() (tick-tock-pie-engine#78)");
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *view = root->property("view").value<QQuickItem *>();
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        QSignalSpy finished(view, SIGNAL(closeFinished(int)));
+        QElapsedTimer clock;
+        clock.start();
+        QMetaObject::invokeMethod(pie, "swapOut");
+        QTRY_VERIFY(look->property("swapFold").toReal() < 1); // folding
+        auto *hub = findItem(look, QStringLiteral("hub"));
+        QVERIFY(hub && hub->isVisible());
+        QCOMPARE(look->property("closeProgress").toReal(), 1.0); // the disc does not close
+        QTRY_COMPARE(finished.size(), 1);
+        QVERIFY2(clock.elapsed() < 400, qPrintable(QString::number(clock.elapsed())));
+
+        pie->setProperty("swapIn", true);
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(pie->property("swappedIn").toBool());
+        QCOMPARE(look->property("hubProgress").toReal(), 1.0); // no bloom
+        QTRY_COMPARE(look->property("swapFold").toReal(), 1.0); // the slices unfolded
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // What is aimed is announced once; a live line changing under it is only
     // described (the pie engine's rule, audit PE-08). A long line takes a
     // third line in the hub rather than elide at 1x (the pull's line).
@@ -1563,6 +1603,32 @@ private Q_SLOTS:
         };
         walk(look);
         QVERIFY(texts > 0);
+    }
+
+    // A 1 px tick at 12, 3, 6 or 9 o'clock sits on a pixel's middle, so it is
+    // one crisp pixel wide, not two at half strength (audit TH-25); others
+    // are left alone.
+    void cardinalTicksAreCrisp()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QVERIFY(look);
+        auto tick = [look](QPointF a, QPointF b, double width) {
+            QVariant out;
+            QMetaObject::invokeMethod(look, "crispTick", Q_RETURN_ARG(QVariant, out), Q_ARG(QVariant, a), Q_ARG(QVariant, b), Q_ARG(QVariant, width));
+            const QVariantList l = out.toList();
+            return std::pair{l.value(0).toPointF(), l.value(1).toPointF()};
+        };
+        auto [v1, v2] = tick({300, 100}, {300, 110}, 1); // at 12 o'clock, on a pixel boundary
+        QCOMPARE(v1.x(), 300.5);
+        QCOMPARE(v2.x(), 300.5);
+        auto [h1, h2] = tick({500, 400}, {510, 400}, 1); // at 3 o'clock
+        QCOMPARE(h1.y(), 400.5);
+        auto [d1, d2] = tick({300, 100}, {307, 107}, 1); // diagonal: as it was
+        QCOMPARE(d1, QPointF(300, 100));
+        auto [w1, w2] = tick({300, 100}, {300, 110}, 2); // an even width already fills whole pixels
+        QCOMPARE(w1.x(), 300.0);
     }
 
     // A hubless fan (rule 4.2) draws no hub; the hub's text goes on a plate

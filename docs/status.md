@@ -1,5 +1,9 @@
 # Status
 
+## Crisp cardinal ticks (2026-12-10, in review)
+
+Audit TH-25: a 1 px rim tick at 12, 3, 6 or 9 o'clock landed on a pixel boundary and drew two pixels at half strength, softer than its diagonal neighbours. `crispTick()` moves an exactly vertical or horizontal tick of odd whole-pixel width onto a pixel's middle; others are left as they are. Test: `renderer.second_theme` `cardinalTicksAreCrisp`.
+
 ## The Plasma source's icon names (2026-12-10, in review)
 
 Live walk LW-45 (look side): with "The Plasma theme", Home's Music slot showed a folder and Context a ☰. `tt-music` now takes `media-playback-start` first, `tt-context` the overflow mark (`overflow-menu`, as Ember draws it). The newer glyphs gain Plasma names too: `tt-balanced` and `tt-performance` (Plasma's power-profile icons), `tt-saver` (`power-profile-power-saver-symbolic` first), `tt-prevdesk` (`go-previous`), `tt-copyto` (`edit-copy`). Test: `renderer.second_theme` `plasmaNamesAreSensible`.
@@ -57,6 +61,10 @@ Audit 2026-12-06: TH-19, TH-22, TH-24 (themes part), TH-28, TH-31; notifications
 - **The no-sound build is built and tested in CI (TH-31).**
 - **`iconsFitTheirSlices` summons at the window's real bottom edge (TH-28)**, so it passes in a real 1366x768 session.
 - Tests: `renderer.second_theme` `soundFilesAreChecked`, `thePaletteCarriesStrokes`.
+
+## Fix pass: one pie swapping for another in place (2026-12-07, in review)
+
+Audit 2026-12-06: context pies F-04, with tick-tock-pie-engine#78. On `closed(Swap)` the look keeps its disc and hub and folds the slices into the hub over 90 ms (the `swap` speed; PLACEHOLDER base, the motion studies' figure), then `closeDone()`. A pie opened with `swappedIn` shows its disc and hub at once, with no bloom, and unfolds its slices from the hub over the same 90 ms. Both are inert on an engine without them. Test: `renderer.second_theme` `aSwapFoldsInPlace` (skipped until the pie engine pin includes #78).
 
 ## Look and Sound: All sounds and a volume per category (2026-12-08, in review)
 
