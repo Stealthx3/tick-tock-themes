@@ -1,5 +1,9 @@
 # Status
 
+## The Table page: one shared Table card (2026-12-08, in review)
+
+tick-tock-table C-01: a "One shared Table card" switch on System Settings → Tick-Tock → The Table, for the Table's `[Table] TableCardShared` (bool, default false: one card per screen; the Table's table.kcfg). Shown only when the Table declares the key. Test: `host.settings_small_modules` `table`.
+
 ## Check first: feedback-sound latency (measured 2026-11-29)
 
 **Result: Qt Multimedia's `QSoundEffect` is fast enough, and as fast as driving PipeWire directly, when Qt plays through PipeWire (Qt 6.10 and later; Qt 6.12 in the lab).** In both cases, the delay from an event to its sound leaving the PipeWire graph is decided by the graph's quantum, not by the API: on average about half a quantum, and never more than one. Qt over PulseAudio (`pipewire-pulse`) adds about one more quantum. The theme renderer therefore plays feedback with `QSoundEffect` (renderer layer, Qt only, no new dependency) and does not need its own PipeWire client.
@@ -26,6 +30,26 @@ Audit 2026-12-06: TH-08, TH-13.
 - **A sound no longer cuts itself off (TH-13):** two voices per event, so one played again while it still rings starts on the idle voice. The look plays one sound per change: opening a pie or a submenu, or going back, is not also heard as a tick for the slice aimed on the new level.
 - Tests: `renderer.second_theme` `theTickIsRateLimitedAndFollowsTheSettings` (the log mapping) and `aSubmenuSoundsOnce`.
 
+## Ember's sounds re-voiced out of 2-5 kHz; three new events (2026-12-08, in review)
+
+Maintainer's decisions (2026-12-08), audit TH-05, TH-06, TH-17.
+
+- **TH-05:** the most repeated sounds keep their main partials out of 2-5 kHz, the ear's most sensitive band, where repeated clicks tire: a body below 2 kHz and air above 5 kHz. Share of power at 2-5 kHz before and after: tick 86 to 1 %, aim 73 to 1 %, back 95 to 0 %, submenu 77 to 0 %, detent 100 to 0 %, open and cancel 75 to 20 %. Every loudness target unchanged.
+- **TH-06:** `tools/generate-theme-assets.py` refuses a feedback sound above -9 dBTP true peak (4x oversampled; Petal, a test theme, -1), and checks the 50 ms order: no sound meant to be quieter is more than 3 LU louder over its loudest 50 ms than one meant to be louder. The short sounds got longer, softer decays to meet it (the tick was -6.1 dBTP, the notch -3.6).
+- **TH-17:** soft Ember sounds for `notificationFold` (the two-note chime falling, -28), `timepieceDodge` (a low air sweep, -36) and `timepieceWake` (a soft rising glass note, -32); PLACEHOLDER voices and levels. Their per-sound levels come with the Look and Sound volumes.
+- To listen to on the Dell's speakers (the checklist's listening item).
+- Tests: `core.theme_assets` (true peak, 2-5 kHz share of the repeated sounds, read from the files), `core.theme_format` (the three new events and their records).
+
+## Fix pass: the look (2026-12-07, in review)
+
+Audit 2026-12-06: TH-23; live walk LW-07, LW-23, LW-34, LW-39; context pies F-12.
+
+- **Light themes keep their contrast (TH-23):** the hubless fan's plate and the icon preview pill were a fixed near-black under the theme's label, so Petal's (and a light Plasma scheme's) dark text could not be read. Both are now the theme's surface at 90 %, and a chain node's hairline is the label at 25 % instead of a fixed white.
+- **A boundary tick stands alone (LW-07):** no minor tick within half a step of a slice boundary.
+- **App icons keep their art (LW-23):** only one-tone gray icons are tinted; a two-tone icon such as Breeze's Konsole was flattened into a silhouette.
+- **Grayscale text (LW-34, F-12):** every text the look draws uses distance-field rendering (`textRenderType`, default `Text.QtRendering`): pie surfaces are translucent, where subpixel text fringes. The Timepiece's own texts and the `ticktock` platform theme (in tick-tock-context-pies) are theirs.
+- **A half fan's hub text keeps to the visible half (LW-39).**
+- Tests: `renderer.second_theme` `hublessFansShowThePlate` (contrast at least 4.5 in Ember and Petal), `boundaryTicksStandAlone`, `appIconsKeepTheirArt`, `textIsGrayscale`, `aFansHubTextSitsInItsVisibleHalf`.
 ## Fix pass: the settings pages (2026-12-07, in review)
 
 Audit 2026-12-06: TH-14, TH-15, TH-18, TH-20, TH-26, TH-27, TH-32, TH-33; input IN-14; live walk LW-17, LW-40 (Bluetooth).
@@ -60,6 +84,10 @@ tick-tock-table#99: in one Dell run in two, plasmashell never applied `kwritecon
 
 - **Ember's own previews (live walk LW-76):** System Settings showed Breeze's screenshot for Ember's global theme. `contents/previews/preview.png` (960x540) and `fullscreenpreview.jpg` (1920x1080) are now Ember's home pie on the artbook plates' backdrop, drawn by `tools/render-state --home --aim 2`, until a screenshot of a real Ember desktop replaces them. Test: `plasma.global_theme` `itsPreviewsAreEmbers`.
 - **`tt-prevdesk` (context pies#98, live walk LW-59):** the previous desktop, `tt-nextdesk` mirrored (PLACEHOLDER, not in the artbook; `tools/generate-glyphs.js`). Test: `renderer.second_theme` `previousDesktopMirrorsNext`.
+
+## `tt-copyto`, Copy to… (2026-12-08, in review)
+
+For tick-tock-context-pies' file pie ("Copy to", `copyto_submenu`): `tt-moveto`'s folder with a plus in place of its arrow (PLACEHOLDER, not in the artbook; `tools/generate-glyphs.js`). `tt-prevdesk` is already in (#113). Test: `renderer.second_theme` `emberIconsResolve` (every tt- glyph renders, monochrome) and `copyToIsItsOwnGlyph`.
 
 ## Fix pass: the sound gate and the Ambiance volume (2026-12-07, in review)
 

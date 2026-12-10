@@ -167,6 +167,53 @@ double integrated(const std::vector<double> &x)
     return mean(kept);
 }
 
+// The true peak (ITU-R BS.1770-4 annex 2): 4x oversampled through a
+// 12-tap-per-phase windowed sinc, as tools/generate-theme-assets.py does.
+double truePeak(const std::vector<double> &x)
+{
+    constexpr int factor = 4, half = 6;
+    double peak = 0;
+    for (int p = 0; p < factor; ++p) {
+        double taps[2 * half];
+        for (int k = -half + 1, j = 0; k <= half; ++k, ++j) {
+            const double t = k - double(p) / factor;
+            const double sinc = std::abs(t) < 1e-12 ? 1.0 : std::sin(M_PI * t) / (M_PI * t);
+            const double window = std::abs(t) < half ? 0.5 * (1 + std::cos(M_PI * t / half)) : 0.0;
+            taps[j] = sinc * window;
+        }
+        for (size_t i = 0; i < x.size(); ++i) {
+            double acc = 0;
+            for (int j = 0; j < 2 * half; ++j) {
+                const qsizetype k = qsizetype(i) + j - half + 1;
+                if (k >= 0 && k < qsizetype(x.size()))
+                    acc += x[size_t(k)] * taps[j];
+            }
+            peak = std::max(peak, std::abs(acc));
+        }
+    }
+    return peak;
+}
+
+// The share of power between 2 and 5 kHz, exactly: the DFT's bins there
+// (Goertzel), against all of it (Parseval). A filter's skirts would count a
+// partial just below 2 kHz as in the band.
+double midShare(const std::vector<double> &x)
+{
+    const size_t n = x.size();
+    const size_t from = size_t(std::ceil(2000.0 * double(n) / Rate)), to = size_t(std::floor(5000.0 * double(n) / Rate));
+    double band = 0;
+    for (size_t k = from; k <= to; ++k) {
+        const double w = 2 * M_PI * double(k) / double(n), c = 2 * std::cos(w);
+        double s1 = 0, s2 = 0;
+        for (double v : x) {
+            const double s0 = v + c * s1 - s2;
+            s2 = s1, s1 = s0;
+        }
+        band += s1 * s1 + s2 * s2 - c * s1 * s2; // |X_k|^2
+    }
+    return 2 * band / double(n) / std::max(1e-30, power(x));
+}
+
 double dB(double v)
 {
     return 20 * std::log10(std::max(v, 1e-12));
@@ -224,6 +271,20 @@ private Q_SLOTS:
         QVERIFY2(low <= 0.02, qPrintable(QStringLiteral("%1 % of the power below 30 Hz").arg(100 * low)));
 
         if (!loop) {
+            // TH-06: Ember's feedback under -9 dBTP; Petal (a test theme)
+            // under -1.
+            const double ceiling = file.contains(QLatin1String("/ember/")) ? -9.0 : -1.0;
+            const double tp = dB(truePeak(x));
+            QVERIFY2(tp <= ceiling + 0.1, qPrintable(QStringLiteral("true peak %1 dBTP").arg(tp)));
+            // TH-05: Ember's most repeated sounds keep their main partials out
+            // of 2-5 kHz, where repeated clicks tire.
+            static const QStringList repeated{QStringLiteral("ember open"), QStringLiteral("ember aim"), QStringLiteral("ember tick"),
+                                              QStringLiteral("ember back"), QStringLiteral("ember submenu"), QStringLiteral("ember detent"),
+                                              QStringLiteral("ember select")};
+            if (repeated.contains(QString::fromLatin1(QTest::currentDataTag()))) {
+                const double mid = midShare(x);
+                QVERIFY2(mid <= 0.25, qPrintable(QStringLiteral("%1 % of the power at 2-5 kHz").arg(100 * mid)));
+            }
             QCOMPARE(x.front(), 0.0);
             QCOMPARE(x.back(), 0.0);
             const size_t tail = size_t(0.002 * Rate);

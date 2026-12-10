@@ -30,6 +30,9 @@ const placeholders = {
     // The previous desktop: the artbook's next-desktop glyph, mirrored
     // (tick-tock-context-pies#98, live walk LW-59).
     prevdesk: ['Previous desktop', '<g transform="matrix(-1 0 0 1 24 0)">' + I.nextdesk + '</g>'],
+    // Copy to…: the artbook's Move to… folder, with a plus for the copy in
+    // place of its arrow (tick-tock-context-pies' file pie, "Copy to").
+    copyto: ['Copy to…', '<path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10.5v6M9 13.5h6"/>'],
 };
 for (const [key, [label, body]] of Object.entries(placeholders)) {
     if (!(key in I)) {

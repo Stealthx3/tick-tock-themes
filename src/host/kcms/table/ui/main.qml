@@ -32,6 +32,22 @@ KCM.SimpleKCM {
             Layout.fillWidth: true
             visible: root.installed
 
+            // One Table card for every screen, or one each (tick-tock-table
+            // C-01; the Table's key). Shown when the Table declares it.
+            QQC2.Switch {
+                Accessible.name: i18n("One shared Table card")
+                Accessible.description: checked ? i18n("Every screen shows the same card") : i18n("Each screen has its own card")
+                Kirigami.FormData.label: i18n("Table card:")
+                visible: kcm.has("table.kcfg", "TableCardShared")
+                text: i18n("One shared Table card")
+                checked: visible && root.table.TableCardShared
+                onToggled: root.table.TableCardShared = checked
+            }
+            QQC2.Label {
+                visible: kcm.has("table.kcfg", "TableCardShared")
+                text: i18n("Off: each screen has a card of its own.")
+                opacity: 0.7
+            }
             QQC2.CheckBox {
                 Accessible.name: text
                 Kirigami.FormData.label: i18n("Wallpaper:")
