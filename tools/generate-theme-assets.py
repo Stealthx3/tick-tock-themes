@@ -41,6 +41,49 @@ def fade_out(samples, seconds=0.010):
     return out
 
 
+# TH-06 (maintainer, 2026-12-08): the 400 ms momentary loudness under-reads
+# a short transient, so a feedback sound may also not peak above -9 dBTP, and
+# its loudest 50 ms keeps the order of the targets (checked in main()).
+TRUE_PEAK_CEILING = -9.0
+SHORT_WINDOW = 0.05
+short_levels = {}  # file -> (target, loudest 50 ms in LUFS)
+
+
+def true_peak_db(samples, factor=4, taps_per_phase=12):
+    """The true peak (ITU-R BS.1770-4 annex 2): the peak of the signal
+    oversampled 4x through a windowed-sinc interpolator."""
+    half = taps_per_phase // 2
+    phases = []
+    for p in range(factor):
+        frac = p / factor
+        taps = []
+        for k in range(-half + 1, half + 1):
+            x = k - frac
+            sinc = 1.0 if abs(x) < 1e-12 else math.sin(math.pi * x) / (math.pi * x)
+            window = 0.5 * (1 + math.cos(math.pi * x / half)) if abs(x) < half else 0.0
+            taps.append(sinc * window)
+        phases.append(taps)
+    n = len(samples)
+    peak = 0.0
+    for i in range(n):
+        for taps in phases:
+            acc = 0.0
+            for j, t in enumerate(taps):
+                k = i + j - half + 1
+                if 0 <= k < n:
+                    acc += samples[k] * t
+            peak = max(peak, abs(acc))
+    return 20 * math.log10(max(peak, 1e-12))
+
+
+def short_max_lufs(samples, window=SHORT_WINDOW):
+    """The loudest `window` of K-weighted level (the sound padded)."""
+    win = int(window * RATE)
+    weighted = k_weighting(samples + [0.0] * win)
+    hop = max(1, int(0.005 * RATE))
+    return max(block_loudness(weighted, i, win) for i in range(0, max(1, len(weighted) - win + 1), hop))
+
+
 def write_wav(path, samples, loudness=None, integrated=False, loop=False):
     """Writes 16-bit mono. With `loudness` (LUFS), scales the sound to it;
     without, normalizes the peak to about -1 dBFS. A sound that is not a
@@ -65,7 +108,17 @@ def write_wav(path, samples, loudness=None, integrated=False, loop=False):
     if loudness is not None:
         quantized = [int(round(s * 32767)) / 32767 for s in out]
         got = integrated_lufs(quantized) if integrated else momentary_max_lufs(quantized)
-        print(f"{os.path.relpath(path, ROOT)}: {got:.1f} LUFS ({'integrated' if integrated else 'momentary'}, target {loudness})")
+        line = f"{os.path.relpath(path, ROOT)}: {got:.1f} LUFS ({'integrated' if integrated else 'momentary'}, target {loudness})"
+        if not loop:
+            tp = true_peak_db(quantized)
+            short = short_max_lufs(quantized)
+            short_levels[os.path.relpath(path, ROOT)] = (loudness, short)
+            line += f", true peak {tp:.1f} dBTP, 50 ms {short:.1f} LUFS"
+            # Ember's feedback under -9 dBTP; Petal, a test theme, under -1.
+            ceiling = TRUE_PEAK_CEILING if os.path.relpath(path, ROOT).startswith("ember/") else -1.0
+            if tp > ceiling:
+                raise SystemExit(f"{line}: true peak above {ceiling} dBTP")
+        print(line)
 
 
 # ---- loudness (ITU-R BS.1770-4), mono ----
@@ -181,44 +234,49 @@ def silence(seconds):
 
 # ---- Ember (looks spec, "Sound (Ember)"). Every event has a sound. ----
 
-GLASS = [(3150, 1.0), (5230, 0.55), (7900, 0.25)]  # the glass's partials
+# The glass's partials. Re-voiced out of 2-5 kHz, the ear's most sensitive
+# band, where clicks repeated over a session tire (audit TH-05, maintainer
+# 2026-12-08): a body below 2 kHz and air above 5 kHz, nothing between.
+GLASS = [(1760, 1.0), (5600, 0.4), (8400, 0.18)]
 
 
-def tick(ratio=1.0, decay=0.009, seconds=0.045, partials=GLASS):
+def tick(decay=0.009, seconds=0.045, partials=GLASS):
     n = int(RATE * seconds)
-    return [sum(a * math.sin(2 * math.pi * f * ratio * i / RATE) for f, a in partials) * env(i / RATE, 0.0006, decay) for i in range(n)]
+    return [sum(a * math.sin(2 * math.pi * f * i / RATE) for f, a in partials) * env(i / RATE, 0.0006, decay) for i in range(n)]
 
 
 def glass_tick():
     """aim: a glass tick, one per slice crossed."""
-    return tick()
+    return tick(decay=0.018, seconds=0.08)
 
 
 def glass_tick_low():
     """back: the glass tick, a fifth lower and softer (softer: its loudness)."""
-    return tick(ratio=2 / 3, decay=0.011)
+    return tick(decay=0.016, seconds=0.07, partials=[(1173.3, 1.0), (5280, 0.32)])
 
 
 def glass_tick_high():
-    """submenu: a lighter, higher glass tick (a fifth higher, shorter, thinner)."""
-    return tick(ratio=3 / 2, decay=0.006, seconds=0.035, partials=GLASS[:2])
+    """submenu: a lighter, higher glass tick (higher, shorter, thinner): its
+    air above 5 kHz leads, over a softer body."""
+    return tick(decay=0.014, seconds=0.06, partials=[(1568, 0.55), (6272, 0.8)])
 
 
 def ratchet_tick(bright=False):
     """tick: a sports watch's bezel turning one detent, for every haptic tick:
     the pawl's strike and, 4 ms later, its smaller landing; inharmonic metal
-    partials over a very short noise burst. About 20 ms."""
-    partials = [(3900, 1.0), (6350, 0.7), (9800, 0.35)] if bright else [(2650, 1.0), (4400, 0.65), (7100, 0.3)]
+    partials over a very short noise burst. About 30 ms. The metal sits
+    below 2 kHz and its sparkle above 5 kHz (TH-05)."""
+    partials = [(1520, 1.0), (5650, 0.55), (9800, 0.3)] if bright else [(1240, 1.0), (1790, 0.6), (5400, 0.35)]
     rnd = random.Random(7)
-    n = int(RATE * 0.022)
-    noise = highpass([rnd.uniform(-1, 1) for _ in range(n)], 3000)
+    n = int(RATE * 0.03)
+    noise = highpass(highpass([rnd.uniform(-1, 1) for _ in range(n)], 5500), 5500)
     out = [0.0] * n
     for start, level in ((0.0, 1.0), (0.004, 0.45)):
         first = int(RATE * start)
         for i in range(first, n):
             t = (i - first) / RATE
             ring = sum(a * math.sin(2 * math.pi * f * t) for f, a in partials)
-            out[i] += level * (ring * env(t, 0.00015, 0.0022) + 1.4 * noise[i - first] * env(t, 0.0001, 0.0006))
+            out[i] += level * (ring * env(t, 0.0008, 0.0045) + 0.8 * noise[i - first] * env(t, 0.0003, 0.0008))
     tail = int(RATE * 0.003)
     for i in range(tail):
         out[n - 1 - i] *= i / tail
@@ -227,45 +285,46 @@ def ratchet_tick(bright=False):
 
 def glass_tick_fine():
     """dial: a fine glass tick per step, quieter than the aim tick."""
-    return tick(ratio=1.26, decay=0.004, seconds=0.025, partials=GLASS[:1])
+    return tick(decay=0.008, seconds=0.04, partials=[(1480, 1.0), (5900, 0.45)])
 
 
 def glass_click():
     """notch: a firm glass click with the haptic click: a lower body under a
-    short noise transient."""
+    short, high noise transient."""
     rnd = random.Random(6613)
-    n = int(RATE * 0.06)
-    body = [(1980, 1.0), (3150, 0.6), (4870, 0.3)]
+    n = int(RATE * 0.2)
+    body = [(990, 1.0), (1585, 0.6), (5300, 0.25)]
+    snap = highpass(highpass([rnd.uniform(-1, 1) for _ in range(n)], 5500), 5500)
     out = []
     for i in range(n):
         t = i / RATE
-        tone = sum(a * math.sin(2 * math.pi * f * t) for f, a in body) * env(t, 0.0004, 0.014)
-        snap = rnd.uniform(-1, 1) * env(t, 0.0001, 0.0015) * 1.2
-        out.append(tone + snap)
+        tone = sum(a * math.sin(2 * math.pi * f * t) for f, a in body) * env(t, 0.002, 0.06)
+        out.append(tone + snap[i] * env(t, 0.0003, 0.0015) * 0.5)
     return out
 
 
 def glass_tap(rising):
     """flip: a two-tone glass tap, rising for on and falling for off."""
-    low, high = 1760.0, 2349.3  # a fourth apart
+    low, high = 1318.5, 1760.0  # a fourth apart, E6 and A6
     first, second = (low, high) if rising else (high, low)
     out = []
     for f, start in ((first, 0.0), (second, 0.07)):
         n0 = int(RATE * start)
-        note = [sum(a * math.sin(2 * math.pi * f * r * i / RATE) for r, a in ((1, 1.0), (2.76, 0.35))) * env(i / RATE, 0.0005, 0.02) for i in range(int(RATE * 0.11))]
+        note = [sum(a * math.sin(2 * math.pi * f * r * i / RATE) for r, a in ((1, 1.0), (4.2, 0.3))) * env(i / RATE, 0.0008, 0.02) for i in range(int(RATE * 0.11))]
         out += [0.0] * (n0 + len(note) - len(out))
         for i, v in enumerate(note):
             out[n0 + i] += v
     return out
 
 
-def glass_breath():
-    """open: a glass breath, a short, soft airy swell, rising."""
+def glass_breath(f_from=800, f_to=1900, shimmer_hz=5600):
+    """open: a glass breath, a short, soft airy swell, rising (its band below
+    2 kHz and a shimmer above 5 kHz, TH-05)."""
     rnd = random.Random(7121)
     n = int(RATE * 0.26)
     noise = [rnd.uniform(-1, 1) for _ in range(n)]
-    airy = bandpass_sweep(noise, 1400, 4200, q=1.4)
-    shimmer = [0.25 * math.sin(2 * math.pi * 3150 * i / RATE) for i in range(n)]
+    airy = bandpass_sweep(noise, f_from, f_to, q=1.4)
+    shimmer = [0.2 * math.sin(2 * math.pi * shimmer_hz * i / RATE) for i in range(n)]
     out = []
     for i in range(n):
         t = i / n
@@ -280,20 +339,56 @@ def glass_breath_falling():
 
 
 def soft_chime():
-    """select: a soft chime (rung out until below -60 dB)."""
+    """select: a soft chime (rung out until below -60 dB); its upper partial
+    moved above 5 kHz (TH-05)."""
     n = int(RATE * 1.6)
-    partials = [(880, 1.0, 0.35), (1322.5, 0.5, 0.25), (2640, 0.22, 0.12), (3961, 0.1, 0.08)]
+    partials = [(880, 1.0, 0.35), (1322.5, 0.5, 0.25), (1760, 0.18, 0.15), (5280, 0.06, 0.06)]
     return [sum(a * math.sin(2 * math.pi * f * i / RATE) * env(i / RATE, 0.006, d) for f, a, d in partials) for i in range(n)]
 
 
 def two_note_chime():
-    """notification: a soft two-note glass chime (rung out until below -60 dB)."""
+    """notification: a soft two-note glass chime (rung out until below -60 dB);
+    its overtones above 5 kHz, not on the 2-5 kHz harmonics (TH-05)."""
     out = [0.0] * int(RATE * 1.9)
     for f0, start in ((1046.5, 0.0), (1568.0, 0.16)):  # C6, then G6
         n0 = int(RATE * start)
         for i in range(len(out) - n0):
             t = i / RATE
-            out[n0 + i] += sum(a * math.sin(2 * math.pi * f0 * r * t) * env(t, 0.005, d) for r, a, d in ((1, 1.0, 0.3), (2.0, 0.35, 0.18), (3.01, 0.12, 0.1)))
+            out[n0 + i] += sum(a * math.sin(2 * math.pi * f0 * r * t) * env(t, 0.005, d) for r, a, d in ((1, 1.0, 0.3), (5.4, 0.12, 0.1)))
+    return out
+
+
+# ---- TH-17 (maintainer, 2026-12-08): soft Ember sounds for the three events
+# that had none. PLACEHOLDER voices and levels, in the glass family. ----
+
+def glass_fold():
+    """notificationFold: a notification folding away, the two-note chime's
+    notes falling, short and soft."""
+    out = [0.0] * int(RATE * 0.7)
+    for f0, start in ((1568.0, 0.0), (1046.5, 0.09)):  # G6, then C6
+        n0 = int(RATE * start)
+        for i in range(len(out) - n0):
+            t = i / RATE
+            out[n0 + i] += sum(a * math.sin(2 * math.pi * f0 * r * t) * env(t, 0.004, d) for r, a, d in ((1, 1.0, 0.12), (5.4, 0.08, 0.05)))
+    return out
+
+
+def glass_dodge():
+    """timepieceDodge: the Timepiece sliding out of the way, a brief low air
+    sweep."""
+    return glass_breath(f_from=1500, f_to=600, shimmer_hz=6200)
+
+
+def glass_wake():
+    """timepieceWake: the Timepiece waking, a soft rising glass note over a
+    little air."""
+    n = int(RATE * 0.35)
+    breath = glass_breath(f_from=700, f_to=1500, shimmer_hz=5800)
+    out = [0.0] * n
+    for i in range(n):
+        t = i / RATE
+        phase = 2 * math.pi * (1175 * t + 300 * (min(t, 0.2) ** 2 / 0.4 + max(0.0, t - 0.2)))  # D6 gliding up 300 Hz
+        out[i] = 0.5 * math.sin(phase) * env(t, 0.02, 0.09) + 0.6 * (breath[i] if i < len(breath) else 0.0)
     return out
 
 
@@ -367,7 +462,7 @@ def two_plucks():
         for i in range(len(out) - n0):
             s = buf[i % period]
             buf[i % period] = 0.48 * (s + buf[(i + 1) % period])
-            out[n0 + i] += s * env(i / RATE, 0.001, 0.09)
+            out[n0 + i] += s * env(i / RATE, 0.001, 0.14)
     # The random string start carries DC: high-passed out.
     return lowpass(highpass(highpass(out, 90), 90), 2600)
 
@@ -433,6 +528,19 @@ def paper_grain(size=128, base_frequency=0.9, octaves=2, seed=3, color=(0.35, 0.
     return rows
 
 
+def check_short_order(levels, slack=3.0):
+    """A sound meant to be quieter (its loudness target) is not more than
+    `slack` LU louder than a louder one over its loudest 50 ms (TH-06: the
+    tick, the quietest, matched the select chime there)."""
+    bad = []
+    for a, (ta, sa) in levels.items():
+        for b, (tb, sb) in levels.items():
+            if ta < tb - 0.5 and sa > sb + slack:
+                bad.append(f"{a} (target {ta}, 50 ms {sa:.1f}) is louder than {b} (target {tb}, 50 ms {sb:.1f})")
+    if bad:
+        raise SystemExit("short-window order:\n  " + "\n  ".join(bad))
+
+
 def main():
     ember = os.path.join(ROOT, "ember", "sounds")
     write_wav(os.path.join(ember, "glass-breath.wav"), glass_breath(), -28)
@@ -447,7 +555,12 @@ def main():
     write_wav(os.path.join(ember, "glass-tap-rising.wav"), glass_tap(True), -28)
     write_wav(os.path.join(ember, "glass-tap-falling.wav"), glass_tap(False), -28)
     write_wav(os.path.join(ember, "glass-chime-two-note.wav"), two_note_chime(), -20)
+    # TH-17: the three events that had no sound (PLACEHOLDER levels).
+    write_wav(os.path.join(ember, "glass-fold.wav"), glass_fold(), -28)
+    write_wav(os.path.join(ember, "glass-dodge.wav"), glass_dodge(), -36)
+    write_wav(os.path.join(ember, "glass-wake.wav"), glass_wake(), -32)
     write_wav(os.path.join(ember, "warm-room-tone.wav"), warm_room_tone(), -42, integrated=True, loop=True)
+    check_short_order({k: v for k, v in short_levels.items() if k.startswith("ember/")})
     # Petal at Ember's targets (audit 2026-12-06 TH-10): open, aim, the
     # notification and the ambiance.
     petal = os.path.join(ROOT, "petal", "sounds")

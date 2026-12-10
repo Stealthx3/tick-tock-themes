@@ -1,5 +1,9 @@
 # Status
 
+## The Table page: one shared Table card (2026-12-08, in review)
+
+tick-tock-table C-01: a "One shared Table card" switch on System Settings → Tick-Tock → The Table, for the Table's `[Table] TableCardShared` (bool, default false: one card per screen; the Table's table.kcfg). Shown only when the Table declares the key. Test: `host.settings_small_modules` `table`.
+
 ## Check first: feedback-sound latency (measured 2026-11-29)
 
 **Result: Qt Multimedia's `QSoundEffect` is fast enough, and as fast as driving PipeWire directly, when Qt plays through PipeWire (Qt 6.10 and later; Qt 6.12 in the lab).** In both cases, the delay from an event to its sound leaving the PipeWire graph is decided by the graph's quantum, not by the API: on average about half a quantum, and never more than one. Qt over PulseAudio (`pipewire-pulse`) adds about one more quantum. The theme renderer therefore plays feedback with `QSoundEffect` (renderer layer, Qt only, no new dependency) and does not need its own PipeWire client.
@@ -27,6 +31,15 @@ Maintainer's decisions (2026-12-08): an adjustable volume for every kind of soun
 - **`FeedbackSounds.category`:** which volume a player's sounds follow; empty means by event (detent, notch and flips are controls, `notification*` and `timepiece*` their own, the rest pies). The pie look sets "pies". A call may name its own: `play(event, category)` and `tick(category)` beat the player's category, so tick-tock-controls, which plays through the pie look's shared player, passes "controls".
 - **Look and Sound:** All sounds, then one row holding Pies, Controls, Notifications, The Timepiece and Ambiance on the Table, then each sound's level (fifteen).
 - Tests: `renderer.feedback_sounds` `categoriesAndTheMaster`; the settings page tests (every slider named and distinct).
+## Ember's sounds re-voiced out of 2-5 kHz; three new events (2026-12-08, in review)
+
+Maintainer's decisions (2026-12-08), audit TH-05, TH-06, TH-17.
+
+- **TH-05:** the most repeated sounds keep their main partials out of 2-5 kHz, the ear's most sensitive band, where repeated clicks tire: a body below 2 kHz and air above 5 kHz. Share of power at 2-5 kHz before and after: tick 86 to 1 %, aim 73 to 1 %, back 95 to 0 %, submenu 77 to 0 %, detent 100 to 0 %, open and cancel 75 to 20 %. Every loudness target unchanged.
+- **TH-06:** `tools/generate-theme-assets.py` refuses a feedback sound above -9 dBTP true peak (4x oversampled; Petal, a test theme, -1), and checks the 50 ms order: no sound meant to be quieter is more than 3 LU louder over its loudest 50 ms than one meant to be louder. The short sounds got longer, softer decays to meet it (the tick was -6.1 dBTP, the notch -3.6).
+- **TH-17:** soft Ember sounds for `notificationFold` (the two-note chime falling, -28), `timepieceDodge` (a low air sweep, -36) and `timepieceWake` (a soft rising glass note, -32); PLACEHOLDER voices and levels. Their per-sound levels come with the Look and Sound volumes.
+- To listen to on the Dell's speakers (the checklist's listening item).
+- Tests: `core.theme_assets` (true peak, 2-5 kHz share of the repeated sounds, read from the files), `core.theme_format` (the three new events and their records).
 
 ## Fix pass: the look (2026-12-07, in review)
 

@@ -157,6 +157,8 @@ private Q_SLOTS:
             {SoundEvent::Open, -28},   {SoundEvent::Aim, -30},  {SoundEvent::Select, -24}, {SoundEvent::Back, -32},
             {SoundEvent::Cancel, -34}, {SoundEvent::Submenu, -30}, {SoundEvent::Detent, -34}, {SoundEvent::Notch, -27},
             {SoundEvent::Flip, -28},   {SoundEvent::FlipOff, -28}, {SoundEvent::NotificationArrive, -20},
+            // TH-17 (maintainer, 2026-12-08): soft sounds for the last three.
+            {SoundEvent::NotificationFold, -28}, {SoundEvent::TimepieceDodge, -36}, {SoundEvent::TimepieceWake, -32},
         };
         for (const auto &[event, lufs] : loudness) {
             QVERIFY2(t.sounds.feedback.count(event), std::string(soundEventKey(event)).c_str());
