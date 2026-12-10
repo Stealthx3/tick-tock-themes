@@ -1,5 +1,8 @@
 # Status
 
+## Pies: forgetting a context pie's slot positions (2026-12-08, in review)
+
+tick-tock-context-pies F-09 (#107): "Forget a context pie's slot positions: Never / After N openings / After N days" on System Settings → Tick-Tock → Pies, for `[ContextMenus] ForgetSlices` (never by default, afterOpenings, afterDays), `ForgetAfterOpenings` (20, 1 to 1000) and `ForgetAfterDays` (30, 1 to 3650), context pies' keys. Each number is editable only in its own mode. Shown when context pies declares the key. Test: `host.settings_pies` `contextMenus`.
 ## The Table page: one shared Table card (2026-12-08, in review)
 
 tick-tock-table C-01: a "One shared Table card" switch on System Settings → Tick-Tock → The Table, for the Table's `[Table] TableCardShared` (bool, default false: one card per screen; the Table's table.kcfg). Shown only when the Table declares the key. Test: `host.settings_small_modules` `table`.
