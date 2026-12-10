@@ -20,5 +20,24 @@ module test (the same entries).
     </entry>
     <entry name="ListApps" type="StringList">
     </entry>
+    <!-- Slot memory (F-09, tick-tock-context-pies#107). -->
+    <entry name="ForgetSlices" type="Enum">
+      <choices>
+        <choice name="never"/>
+        <choice name="afterOpenings"/>
+        <choice name="afterDays"/>
+      </choices>
+      <default>never</default>
+    </entry>
+    <entry name="ForgetAfterOpenings" type="Int">
+      <default>20</default>
+      <min>1</min>
+      <max>1000</max>
+    </entry>
+    <entry name="ForgetAfterDays" type="Int">
+      <default>30</default>
+      <min>1</min>
+      <max>3650</max>
+    </entry>
   </group>
 </kcfg>
