@@ -1,5 +1,8 @@
 # Status
 
+## A corner fan's hub text keeps to the engine's box (2026-12-10, in review)
+
+XC-1 with tick-tock-pie-engine#95 (the maintainer's decision of 2026-12-08): a corner fan's hub is cut to the quarter on screen, and the engine gives its text a box there (`hubTextWidth`, `hubTextHeight`, about two lines; 36x27 px at 1x). In that box the look draws no hub icon, the name in the lines the box holds (shrinking, then wrapping, then eliding), and the second line only in the room left. Without the box (an older engine) nothing changes. Test: `renderer.second_theme` `aCornerFansHubTextStaysInItsBox` (skipped until the pie engine pin includes #95).
 ## Look and Sound: hear each sound (2026-12-10, in review)
 
 Audit TH-16: each sound's row on Look and Sound has a play button (`SoundPreview.qml`, loaded by path: no button without Tick-Tock's themes module). It plays the active theme's sound at the page's values before Apply: All sounds x the sound's category volume x its level. `FeedbackSounds.followSettings: false` leaves the saved [Sound] settings out for that; the preview is not gated (it plays in Do not disturb). Test: `host.settings_module` `thePageLoads` (Opening's button plays `open` at the page's quarter).

@@ -149,6 +149,7 @@ const char *Scene = R"(
         function summonHover(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, true, false) }
         function summonContext(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, false, false) }
         function summonHubbedFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, false, -1, win.mode, true, false) }
+        function summonHubbedCorner(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.CornerFan, 0, false, -1, win.mode, true, false) }
         function summonCornerFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.CornerFan, 0, true, -1, win.mode, true, false) }
         function summonClockFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 270, true, -1, win.mode, true, false, "", 22) }
         // A fan from The Timepiece at the left edge, facing right (rule 4.2).
@@ -528,6 +529,41 @@ private Q_SLOTS:
         QVERIFY(hubR > 0);
         QVERIFY2(box.left() >= hubX - 0.5 && box.right() <= hubX + hubR + 0.5,
                  qPrintable(QStringLiteral("text from %1 to %2, hub from %3 to %4").arg(box.left()).arg(box.right()).arg(hubX).arg(hubX + hubR)));
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A corner fan's hub is cut to a quarter; the engine gives its text a box
+    // there (hubTextWidth/Height, tick-tock-pie-engine#95, XC-1), and the
+    // text stays inside it.
+    void aCornerFansHubTextStaysInItsBox()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHubbedCorner", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 0), Q_ARG(QVariant, window->height())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        const QVariantMap lv = pie->property("levels").toList().at(0).toMap();
+        if (!lv.contains(QStringLiteral("hubTextWidth")))
+            QSKIP("the pinned pie engine has no hubTextWidth (tick-tock-pie-engine#95)");
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        const double w = lv.value(QStringLiteral("hubTextWidth")).toDouble(), h = lv.value(QStringLiteral("hubTextHeight")).toDouble();
+        const QPointF at(lv.value(QStringLiteral("hubTextX")).toDouble(), lv.value(QStringLiteral("hubTextY")).toDouble());
+        const QRectF box(at.x() - w / 2 - 1, at.y() - h / 2 - 1, w + 2, h + 2);
+        for (const char *name : {"hubName", "hubSub", "hubIcon"}) {
+            auto *item = findItem(look, QString::fromLatin1(name));
+            if (!item || !item->isVisible() || item->height() <= 0)
+                continue;
+            const QRectF r = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+            QVERIFY2(box.contains(r), qPrintable(QStringLiteral("%1 at %2,%3 %4x%5, box %6,%7 %8x%9").arg(QLatin1String(name)).arg(r.x()).arg(r.y()).arg(r.width())
+                                                     .arg(r.height()).arg(box.x()).arg(box.y()).arg(box.width()).arg(box.height())));
+        }
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
