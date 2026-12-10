@@ -75,10 +75,14 @@ void ThemeIcon::setColor(const QColor &color)
 
 namespace
 {
-/// True when every visible pixel is a shade of gray: a symbolic icon.
+/// True when every visible pixel is one shade of gray: a symbolic icon. Two
+/// tones of gray (a dark terminal with a white prompt, Breeze's Konsole) are
+/// an app's own art, not a mask: tinting them made a solid silhouette (live
+/// walk LW-23).
 bool isMonochrome(const QImage &image)
 {
     int opaque = 0;
+    int darkest = 255, lightest = 0;
     for (int y = 0; y < image.height(); ++y) {
         const QRgb *line = reinterpret_cast<const QRgb *>(image.constScanLine(y));
         for (int x = 0; x < image.width(); ++x) {
@@ -90,9 +94,14 @@ bool isMonochrome(const QImage &image)
             const int lo = qMin(qRed(p), qMin(qGreen(p), qBlue(p)));
             if (hi - lo > 40 * qAlpha(p) / 255)
                 return false;
+            if (qAlpha(p) >= 200) {
+                const int gray = qGray(qUnpremultiply(p));
+                darkest = qMin(darkest, gray);
+                lightest = qMax(lightest, gray);
+            }
         }
     }
-    return opaque > 0;
+    return opaque > 0 && lightest - darkest <= 64;
 }
 } // namespace
 
