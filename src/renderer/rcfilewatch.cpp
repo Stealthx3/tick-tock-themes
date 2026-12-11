@@ -6,6 +6,9 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 
+namespace ticktock::themes
+{
+
 RcFileWatch::RcFileWatch(const QString &fileName, QObject *parent)
     : QObject(parent)
 {
@@ -61,3 +64,4 @@ void RcFileWatch::watch()
     if (!m_files.directories().contains(dir))
         m_files.addPath(dir);
 }
+} // namespace ticktock::themes

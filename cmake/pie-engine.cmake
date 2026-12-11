@@ -18,8 +18,9 @@
 # waiting for the look's close (pull request 57), and a hub aimed only once
 # the pointer has left it and come back (pull request 59), and icon fit and
 # preview geometry (pull requests 61 and 63), and fans under a host widget
-# (anchorRadius, pull request 64).
-set(TICKTOCK_PIEENGINE_PIN "8fd0658aa8dd5fa1aa0785229f0baa09e87ee16c")
+# (anchorRadius, pull request 64), and what a live pie dims, for the Pies
+# preview (dimmedSlices, recordDims; pull request 111, audit LW-40).
+set(TICKTOCK_PIEENGINE_PIN "3d948bacc9bf75a9485a8a076c921a9c56b4d20b")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)

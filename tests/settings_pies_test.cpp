@@ -13,6 +13,7 @@
 #include <QDir>
 #include <QFile>
 #include <QIcon>
+#include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -29,7 +30,7 @@ class SettingsPiesTest : public QObject
 {
     Q_OBJECT
 
-    QTemporaryDir m_config, m_data;
+    QTemporaryDir m_config, m_data, m_state;
     std::shared_ptr<QQmlEngine> m_engine;
     KQuickConfigModule *m_module = nullptr;
 
@@ -52,8 +53,10 @@ class SettingsPiesTest : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
-        QVERIFY(m_config.isValid() && m_data.isValid());
+        QVERIFY(m_config.isValid() && m_data.isValid() && m_state.isValid());
         qputenv("XDG_CONFIG_HOME", m_config.path().toLocal8Bit());
+        // The pie engine's own state (what live pies dim) stays in the run.
+        qputenv("XDG_STATE_HOME", m_state.path().toLocal8Bit());
         QVERIFY(QDir().mkpath(m_data.filePath(QStringLiteral("config.kcfg"))));
         for (const auto &[from, to] : {std::pair{STUB_MENUS_KCFG, "contextmenusettings.kcfg"},
                                        std::pair{STUB_PIE_KCFG, "ticktock-pie.kcfg"},
@@ -282,6 +285,83 @@ private Q_SLOTS:
         m_module->save();
         QVERIFY2(!rc().contains("widgets=games"), rc().constData());
         editor->setProperty("form", 0);
+    }
+
+    // The preview dims what the live pie dimmed when it was last shown
+    // (audit LW-40): a live Table pie with Wallpaper disabled, shown as its
+    // owner shows it, leaves the engine's record; the preview reads it, maps
+    // its slots to the live ids and dims Wallpaper's. Its own pie records
+    // nothing, so the live record survives the preview.
+    void thePreviewDimsWhatTheLivePieDims()
+    {
+        QQmlComponent live(m_engine.get());
+        live.setData("import QtQuick\nimport org.ticktock.pieengine\n"
+                     "PieController { screen: Qt.rect(0, 0, 800, 600)\n"
+                     "  function show(json) { return summonJson(json, 400, 300, PieController.NodeChain, false, false) } }",
+                     QUrl(QStringLiteral("file:///live-table.qml")));
+        QScopedPointer<QObject> pie(live.create());
+        QVERIFY2(pie, qPrintable(live.errorString()));
+        if (pie->metaObject()->indexOfProperty("recordDims") < 0)
+            QSKIP("The pie engine predates dimmedSlices (tick-tock-pie-engine#111)");
+        const auto dims = [](QObject *controller) {
+            QVariantMap out;
+            QMetaObject::invokeMethod(controller, "dimmedSlices", Q_RETURN_ARG(QVariantMap, out), Q_ARG(QString, QStringLiteral("table")),
+                                      Q_ARG(QStringList, QStringList()));
+            return out;
+        };
+        QVERIFY(dims(pie.data()).isEmpty()); // never shown
+        QVariant ok;
+        QMetaObject::invokeMethod(pie.data(), "show", Q_RETURN_ARG(QVariant, ok),
+                                  Q_ARG(QVariant, QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"table","label":"Table","items":[)"
+                                                                 R"({"id":"widgets","label":"Widgets","action":{"type":"t"}},)"
+                                                                 R"({"id":"settings","label":"Settings","action":{"type":"t"}},)"
+                                                                 R"({"id":"wallpaper","label":"Wallpaper","enabled":false,"description":"Locked","action":{"type":"t"}}]}})")));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        QTRY_VERIFY(dims(pie.data()).contains(QStringLiteral("wallpaper")));
+        QMetaObject::invokeMethod(pie.data(), "dismiss");
+
+        QObject *editor = m_module->property("editor").value<QObject *>();
+        QVERIFY(editor);
+        editor->setProperty("current", QStringLiteral("table"));
+        const QStringList liveIds = editor->property("liveIds").toStringList();
+        const int wallpaper = liveIds.indexOf(QStringLiteral("wallpaper"));
+        QVERIFY2(wallpaper >= 0, qPrintable(liveIds.join(u',')));
+        QVERIFY(liveIds.contains(QStringLiteral("widgets")));
+
+        QQuickItem *page = m_module->mainUi();
+        QVERIFY(page);
+        QQuickItem *preview = nullptr;
+        std::function<void(QQuickItem *)> find = [&](QQuickItem *item) {
+            if (!preview && item->property("liveIds").isValid() && item->property("controller").isValid())
+                preview = item;
+            for (QQuickItem *child : item->childItems())
+                find(child);
+        };
+        QTRY_VERIFY((find(page), preview != nullptr));
+        QObject *controller = preview->property("controller").value<QObject *>();
+        QVERIFY(controller);
+        QCOMPARE(controller->property("recordDims").toBool(), false);
+        // Sized here: with no window, the page's layout never runs.
+        preview->setSize(QSizeF(400, 400));
+        QMetaObject::invokeMethod(preview, "show");
+        const auto slice = [&](int i) {
+            const QVariantList slices = controller->property("levels").toList().value(0).toMap().value(QStringLiteral("slices")).toList();
+            for (const QVariant &v : slices) {
+                if (v.toMap().value(QStringLiteral("id")).toString() == QStringLiteral("slot-%1").arg(i))
+                    return v.toMap();
+            }
+            return QVariantMap();
+        };
+        QTRY_VERIFY(!slice(wallpaper).isEmpty());
+        QCOMPARE(slice(wallpaper).value(QStringLiteral("enabled")).toBool(), false);
+        for (int i = 0; i < liveIds.size(); ++i) {
+            if (i != wallpaper && !liveIds.at(i).isEmpty())
+                QVERIFY2(slice(i).value(QStringLiteral("enabled")).toBool(), qPrintable(liveIds.at(i)));
+        }
+        // The preview's own pie, which dims Wallpaper too, replaced nothing:
+        // the reason is still the live pie's.
+        QTest::qWait(50);
+        QCOMPARE(dims(controller).value(QStringLiteral("wallpaper")).toString(), QStringLiteral("Locked"));
     }
 
     void thePageLoads()

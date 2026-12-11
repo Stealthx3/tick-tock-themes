@@ -14,20 +14,43 @@ Item {
     property string menu: ""
     /// {start, hubless, corner} for a fan; empty: a full pie.
     property var fan: ({})
+    /// The pie's id in System Settings ("home", a submenu "window.move-to"),
+    /// and each menu item's id in the live pie (PieEditor.liveIds): the
+    /// preview dims what the live pie dimmed when last shown (audit LW-40).
+    property string pieId: ""
+    property var liveIds: []
     readonly property alias controller: pie
+
+    /// The menu with the slices the live pie dims set disabled. Read at each
+    /// show: the record has no signal, and every edit shows the pie again.
+    function dimmedMenu() {
+        if (pieId === "" || liveIds.length === 0)
+            return menu;
+        const dot = pieId.indexOf(".");
+        const dimmed = pie.dimmedSlices(dot < 0 ? pieId : pieId.slice(0, dot), dot < 0 ? [] : [pieId.slice(dot + 1)]);
+        if (Object.keys(dimmed).length === 0)
+            return menu;
+        const doc = JSON.parse(menu);
+        doc.menu.items.forEach((item, i) => {
+            if (item.gap !== true && liveIds[i] && dimmed[liveIds[i]] !== undefined)
+                item.enabled = false;
+        });
+        return JSON.stringify(doc);
+    }
 
     function show() {
         pie.dismiss();
         if (menu === "" || width <= 0)
             return;
+        const shown = dimmedMenu();
         if (fan.start === undefined) {
-            pie.summonJson(menu, width / 2, height / 2, PieController.NodeChain, false, false);
+            pie.summonJson(shown, width / 2, height / 2, PieController.NodeChain, false, false);
             return;
         }
         // The apex sits opposite the fan's center line, so the fan fills the box.
         const corner = fan.corner === true;
         const direction = (fan.start + (corner ? 45 : 90)) * Math.PI / 180;
-        pie.summonFanJson(menu, width * (0.5 - 0.3 * Math.sin(direction)), height * (0.5 + 0.3 * Math.cos(direction)),
+        pie.summonFanJson(shown, width * (0.5 - 0.3 * Math.sin(direction)), height * (0.5 + 0.3 * Math.cos(direction)),
                           corner ? PieController.CornerFan : PieController.EdgeFan, fan.start, fan.hubless === true, -1,
                           PieController.NodeChain, false, false);
     }
@@ -36,12 +59,17 @@ Item {
     enabled: false
     onMenuChanged: Qt.callLater(show)
     onFanChanged: Qt.callLater(show)
+    onPieIdChanged: Qt.callLater(show)
+    onLiveIdsChanged: Qt.callLater(show)
     onWidthChanged: Qt.callLater(show)
 
     PieController {
         id: pie
         screen: Qt.rect(0, 0, preview.width, preview.height)
         rememberZoom: false
+        // The preview summons the live pie's id: it must never replace the
+        // live pie's record of what it dims.
+        recordDims: false
     }
     PieView {
         // Scaled so the whole disc fits the preview.

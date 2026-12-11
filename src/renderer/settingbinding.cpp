@@ -138,7 +138,7 @@ struct SettingBinding::Private {
 #if TICKTOCK_THEMES_HAVE_KDE
     KSharedConfigPtr config;
     KConfigWatcher::Ptr watcher;
-    QPointer<RcFileWatch> file;
+    QPointer<ticktock::themes::RcFileWatch> file;
 #endif
     bool usable() const
     {
@@ -182,8 +182,8 @@ void SettingBinding::load()
             // whose ConfigChanged was lost (kwriteconfig6 --notify exits
             // before it goes out) or never sent (RcFileWatch).
             delete d->file;
-            d->file = new RcFileWatch(d->entry.file, this);
-            connect(d->file, &RcFileWatch::changed, this, &SettingBinding::reload);
+            d->file = new ticktock::themes::RcFileWatch(d->entry.file, this);
+            connect(d->file, &ticktock::themes::RcFileWatch::changed, this, &SettingBinding::reload);
         }
         d->config->reparseConfiguration();
         KConfigGroup g(d->config, d->entry.groups.constFirst());

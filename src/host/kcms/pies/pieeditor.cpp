@@ -371,6 +371,34 @@ QString PieEditor::menu() const
                                  .toJson(QJsonDocument::Compact));
 }
 
+QStringList PieEditor::liveIds() const
+{
+    QStringList out;
+    if (!pie())
+        return out;
+    // As the owners name their slices: an item by its own id, an app and a
+    // folder by their whole layout entry (tick-tock-pie-engine,
+    // docs/menu-model.md).
+    for (const PieSlot &s : layout()->slots()) {
+        const QString value = QString::fromStdString(s.value);
+        switch (s.kind) {
+        case PieSlot::Kind::Empty:
+            out << QString();
+            break;
+        case PieSlot::Kind::Item:
+            out << value;
+            break;
+        case PieSlot::Kind::App:
+            out << QStringLiteral("app:") + value;
+            break;
+        case PieSlot::Kind::Folder:
+            out << QStringLiteral("folder:") + value;
+            break;
+        }
+    }
+    return out;
+}
+
 bool PieEditor::canAppend() const
 {
     const Pie *p = pie();

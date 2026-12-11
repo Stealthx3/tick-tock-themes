@@ -50,7 +50,7 @@ ThemeSettings::ThemeSettings(QObject *parent)
     // (tick-tock-table#99), and a change written without --notify sends none.
     // reload() only emits on a real change, so a write seen both ways is
     // applied once.
-    connect(new RcFileWatch(QStringLiteral("ticktockrc"), this), &RcFileWatch::changed, this, &ThemeSettings::reload);
+    connect(new ticktock::themes::RcFileWatch(QStringLiteral("ticktockrc"), this), &ticktock::themes::RcFileWatch::changed, this, &ThemeSettings::reload);
 #endif
     reload();
 }

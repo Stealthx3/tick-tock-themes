@@ -87,6 +87,8 @@ ColumnLayout {
             onLoaded: {
                 item.fan = Qt.binding(() => view.editor.fan);
                 item.menu = Qt.binding(() => view.editor.menu);
+                item.pieId = Qt.binding(() => view.editor.current);
+                item.liveIds = Qt.binding(() => view.editor.liveIds);
             }
             QQC2.Label {
                 anchors.centerIn: parent
