@@ -1602,7 +1602,10 @@ Item {
                         Accessible.name: s.label ?? ""
                         Accessible.description: s.accessibleDescription ?? s.description ?? ""
                         Accessible.ignored: look.inert || s.gap === true
-                        opacity: s.gap === true ? 0 : (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35))
+                        // A disabled row keeps the list's plate: only its
+                        // text dims (live walk, shift-list-2: greyed rows
+                        // let the window behind show through).
+                        opacity: s.gap === true ? 0 : 1
                         Accessible.checkable: s.flip === true
                         Accessible.checked: s.flip === true && s.checked === true
                         Accessible.selected: s.aimed === true
@@ -1620,7 +1623,9 @@ Item {
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
                             visible: !look.slicesContentHidden
+                            objectName: "rowLabel"
                             text: parent.s.label + (parent.s.submenu ? " ›" : "")
+                            opacity: parent.s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)
                             color: parent.s.control === "pull" ? (look.colors.dangerLabel ?? look.colors.label) : parent.s.aimed ? look.colors.accentLabel : look.colors.label
                             font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * look.zoom)
                         }

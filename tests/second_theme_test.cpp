@@ -112,6 +112,8 @@ const char *Scene = R"(
         property var played: []
         property var toggles: []
         property var homes: []
+        /// A busy desktop behind the pie: 6 px black and white stripes.
+        property bool busy: false
         property alias controller: pie
         property alias view: view
         property alias theme: currentTheme
@@ -125,6 +127,13 @@ const char *Scene = R"(
             // homeRequested the engine offers no Home on the hub (pie engine
             // #80, LW-14).
             onHomeRequested: (x, y) => win.homes.push(x + "," + y)
+        }
+        Row {
+            visible: win.busy
+            Repeater {
+                model: win.busy ? 1280 / 6 + 1 : 0
+                Rectangle { width: 6; height: 800; color: index % 2 ? "white" : "black" }
+            }
         }
         PieView {
             id: view
@@ -170,6 +179,15 @@ const char *Scene = R"(
                 { id: "copy", label: "Copy", action: { type: "t" } },
                 { id: "delete", label: "Delete", action: { type: "t" }, control: { type: "pull" } },
                 { id: "rename", label: "Rename", action: { type: "t" } }] } }), x, y, PieController.NodeChain, false, false)
+        }
+        // A list whose middle rows are disabled, as Kate's find bar gives.
+        function summonDisabledList(x, y) {
+            return pie.summonJson(JSON.stringify({ format: "org.ticktock.menu", version: 2, menu: { id: "edit", label: "Edit", items: [
+                { id: "copy", label: "Copy", action: { type: "t" } },
+                { id: "settings", label: "Settings", enabled: false, action: { type: "t" } },
+                { id: "open", label: "Open", enabled: false, action: { type: "t" } },
+                { id: "mute", label: "Mute app", action: { type: "t" } },
+                { id: "dismiss", label: "Dismiss", action: { type: "t" } }] } }), x, y, PieController.NodeChain, false, false, "", "list")
         }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
     }
@@ -1148,6 +1166,71 @@ private Q_SLOTS:
         QCOMPARE(look->property("formProgress").toReal(), 1.0);
         QCOMPARE(sizes(), before);
         QCOMPARE(ticks(), ticksBefore);
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A disabled row keeps the list's plate and dims only its text: over a
+    // busy desktop it shows no more of what is behind than an enabled row
+    // (live walk shift-list-2: Kate's find bar and the notification pill's
+    // list let the window behind show through their greyed rows).
+    void aDisabledRowKeepsTheListsPlate_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::newRow("ember") << QStringLiteral("ember");
+        QTest::newRow("petal") << QStringLiteral("petal");
+    }
+    void aDisabledRowKeepsTheListsPlate()
+    {
+        QFETCH(QString, name);
+        QScopedPointer<QObject> root(create(name));
+        QVERIFY(root);
+        root->setProperty("busy", true);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonDisabledList", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        QVERIFY(pie->property("listForm").toBool());
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QTest::qWait(600); // past the opening
+        const QImage image = window->grabWindow();
+        const qreal dpr = image.devicePixelRatio();
+        const int aimed = pie->property("aimedIndex").toInt();
+        // How far a row's plate differs over a black and a white stripe: what
+        // shows through it. Sampled on its right, clear of the text.
+        const auto through = [&](int i) {
+            auto *row = findItem(look, QStringLiteral("row-0-%1").arg(i));
+            if (!row)
+                return -1;
+            const QRectF r = row->mapRectToScene(QRectF(0, 0, row->width(), row->height()));
+            int black = int(r.right()) - 20;
+            while ((black / 6) % 2 != 0)
+                --black;
+            black = black / 6 * 6 + 3; // the middle of a black stripe
+            const int white = black - 6; // and of the white one before it
+            const int y = int(r.center().y());
+            const QColor a = image.pixelColor(QPoint(int(black * dpr), int(y * dpr)));
+            const QColor b = image.pixelColor(QPoint(int(white * dpr), int(y * dpr)));
+            return std::max({std::abs(a.red() - b.red()), std::abs(a.green() - b.green()), std::abs(a.blue() - b.blue())});
+        };
+        int reference = -1;
+        for (int i : {0, 3, 4}) {
+            if (i != aimed) {
+                reference = through(i);
+                break;
+            }
+        }
+        QVERIFY(reference >= 0);
+        for (int i : {1, 2}) {
+            QVERIFY(i != aimed);
+            const int seen = through(i);
+            QVERIFY2(seen >= 0 && seen <= reference + 4, qPrintable(QStringLiteral("row %1 shows %2 of the stripes, an enabled row %3").arg(i).arg(seen).arg(reference)));
+            auto *row = findItem(look, QStringLiteral("row-0-%1").arg(i));
+            auto *label = findItem(row, QStringLiteral("rowLabel"));
+            QVERIFY(label);
+            QVERIFY(label->opacity() < 1); // the text is what dims
+        }
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
