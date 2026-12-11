@@ -1,5 +1,7 @@
 # Status
 
+Per-PR entries are in docs/status/, newest first by file name.
+
 ## The list's plate is glass, as the disc (2026-12-10, in review)
 
 The maintainer's decision on #128's open point (2026-12-10): "Make the list glassy too." The classic list's plate takes the pie disc's glass in each theme (the texture's opacity: Ember 0.93, Petal opaque), still as one plate. The plate, its rows' tints, separators and text are drawn opaque into one layer and the glass applies to the layer, so what shows through is the same everywhere on the list: rows and seams add no transparency of their own. Test: `renderer.second_theme` `aListIsItsPlate` now requires every pixel inside the plate to pass the glass's share of the desktop (over black and over white, within 2 of 255 × (1 − glass)), and nothing outside it.

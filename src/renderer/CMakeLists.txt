@@ -17,6 +17,7 @@ target_sources(TickTockThemesQml PRIVATE
     plasmastyle.cpp plasmastyle.h
     themesettings.cpp themesettings.h
     settingbinding.cpp settingbinding.h
+    rcfilewatch.cpp rcfilewatch.h
 )
 # ActiveTheme is the one active theme for every host (a singleton); ThemePalette
 # is SystemPalette in the active theme's colors.
