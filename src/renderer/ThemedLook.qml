@@ -1599,8 +1599,8 @@ Item {
                 objectName: "listPlate-" + level.levelIndex
                 x: level.cx
                 y: level.cy
-                width: level.isList ? level.lv.width : 0
-                height: level.isList ? level.lv.rowHeight * level.sliceCount : 0
+                width: level.isList ? (level.lv.width ?? 0) : 0
+                height: level.isList ? (level.lv.rowHeight ?? 0) * level.sliceCount : 0
                 opacity: level.progress
                 transform: Scale { yScale: 0.92 + 0.08 * level.progress }
                 readonly property real radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 0
@@ -1615,7 +1615,9 @@ Item {
                         delegate: Rectangle {
                             id: row
                             required property int index
-                            readonly property var s: level.lv.slices[index]
+                            // A pie that becomes a list keeps its level: for a
+                            // moment a row may outlive the slice it showed.
+                            readonly property var s: level.lv && index < level.lv.slices.length ? level.lv.slices[index] : ({ label: "", enabled: true, gap: true })
                             readonly property bool gap: s.gap === true
                             objectName: "row-" + level.levelIndex + "-" + index
                             Accessible.role: Accessible.MenuItem
@@ -1627,8 +1629,8 @@ Item {
                             Accessible.selected: s.aimed === true
                             Accessible.focused: s.aimed === true
                             enabled: s.enabled !== false
-                            width: level.lv.width
-                            height: level.lv.rowHeight
+                            width: listPlate.width
+                            height: level.lv ? level.lv.rowHeight : 0
                             radius: listPlate.radius
                             // Only the tint: the plate is behind. A pull's tint
                             // is opaque (a tint of the surface), the accent too.
@@ -1638,7 +1640,7 @@ Item {
                             // The separator between two rows, on the plate.
                             Rectangle {
                                 objectName: "rowSeparator"
-                                visible: row.index > 0 && !row.gap && !(level.lv.slices[row.index - 1].gap === true)
+                                visible: row.index > 0 && !row.gap && !!level.lv && level.lv.slices[row.index - 1]?.gap !== true
                                 width: parent.width
                                 height: 1
                                 color: look.colors.surfaceEdge
