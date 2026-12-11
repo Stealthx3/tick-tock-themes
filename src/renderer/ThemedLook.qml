@@ -1586,13 +1586,17 @@ Item {
             }
 
             // ---- a list: below the third level (rule 2.23) ----
-            // A list is its plate: one opaque plate behind every row, so
-            // nothing behind the list shows through it. Rows draw only the
-            // aim or pull tint and a separator on the plate; a gap is an
-            // empty row of it. (Live walk shift-list-2: each row was its own
-            // translucent rectangle with a border, and Qt Quick draws no fill
-            // under a border, so the seams between rows showed the window
-            // behind as dashes, and so did the rows, faintly.)
+            // A list is its plate: one plate behind every row, with the pie
+            // disc's glass (the theme's texture opacity; Ember 0.93), so what
+            // shows through is the same everywhere on it (the maintainer,
+            // 2026-12-10: "Make the list glassy too"). The plate and all it
+            // holds are drawn opaque into one layer, and the glass applies to
+            // the layer: rows, tints, separators and text add no transparency
+            // of their own. Rows draw only the aim or pull tint and a separator
+            // on the plate; a gap is an empty row of it. (Live walk
+            // shift-list-2: each row was its own translucent rectangle with a
+            // border, and Qt Quick draws no fill under a border, so the seams
+            // between rows showed the window behind as dashes.)
             Item {
                 id: listPlate
                 visible: level.isList && !level.asNode
@@ -1601,7 +1605,12 @@ Item {
                 y: level.cy
                 width: level.isList ? (level.lv.width ?? 0) : 0
                 height: level.isList ? (level.lv.rowHeight ?? 0) * level.sliceCount : 0
-                opacity: level.progress
+                /// The disc's glass: how much of the plate covers what is behind.
+                readonly property real glass: look.textureSpec.opacity ?? 1
+                opacity: level.progress * glass
+                // One layer, so the opacity applies to the list as a whole
+                // and not to each of its overlapping parts.
+                layer.enabled: opacity < 1
                 transform: Scale { yScale: 0.92 + 0.08 * level.progress }
                 readonly property real radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 0
                 Rectangle {
