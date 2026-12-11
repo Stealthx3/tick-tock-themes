@@ -104,7 +104,9 @@ const char *Scene = R"(
     Window {
         id: win
         width: 1280; height: 800; visible: true
-        color: "#4d5866"
+        color: win.ground
+        /// The desktop's colour: the list test draws over black, then white.
+        property color ground: "#4d5866"
         required property string themeName
         property string menuJson
         property int mode: PieController.NodeChain
@@ -188,6 +190,16 @@ const char *Scene = R"(
                 { id: "open", label: "Open", enabled: false, action: { type: "t" } },
                 { id: "mute", label: "Mute app", action: { type: "t" } },
                 { id: "dismiss", label: "Dismiss", action: { type: "t" } }] } }), x, y, PieController.NodeChain, false, false, "", "list")
+        }
+        // A list with a disabled row and a gap (the pie engine's
+        // listFormDrawsOnlyItsPlate).
+        function summonPlateList(x, y) {
+            return pie.summonJson(JSON.stringify({ format: "org.ticktock.menu", version: 2, menu: { id: "edit", label: "Edit", items: [
+                { id: "copy", label: "Copy", action: { type: "t" } },
+                { id: "settings", label: "Settings", enabled: false, action: { type: "t" } },
+                { id: "space", gap: true },
+                { id: "open", label: "Open", action: { type: "t" } },
+                { id: "mute", label: "Mute app", action: { type: "t" } }] } }), x, y, PieController.NodeChain, false, false, "", "list")
         }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
     }
@@ -1231,6 +1243,89 @@ private Q_SLOTS:
             QVERIFY(label);
             QVERIFY(label->opacity() < 1); // the text is what dims
         }
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A list is its plate (live walk shift-list-2): drawn over a black and
+    // then a white desktop, every pixel outside the plate is the desktop and
+    // every pixel inside it is the same over both. Each row was its own
+    // translucent rectangle with a border, and Qt Quick draws no fill under
+    // a border: the seams showed the window behind as white dashes. Covers a
+    // disabled row and a gap, and a list summoned fresh, right after a pie
+    // closed, and in place of an open pie (no leftover pie layers).
+    void aListIsItsPlate_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("before");
+        for (const QString &name : {QStringLiteral("ember"), QStringLiteral("petal")}) {
+            QTest::addRow("%s fresh", qPrintable(name)) << name << QString();
+            QTest::addRow("%s after a pie closed", qPrintable(name)) << name << QStringLiteral("closed");
+            QTest::addRow("%s over an open pie", qPrintable(name)) << name << QStringLiteral("open");
+        }
+    }
+    void aListIsItsPlate()
+    {
+        QFETCH(QString, name);
+        QFETCH(QString, before);
+        QScopedPointer<QObject> root(create(name));
+        QVERIFY(root);
+        root->setProperty("ground", QColor(Qt::black));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        if (!before.isEmpty()) {
+            QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+            QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+            QTest::qWait(400);
+            if (before == QLatin1String("closed"))
+                QMetaObject::invokeMethod(pie, "dismiss");
+        }
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonPlateList", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        QVERIFY(pie->property("listForm").toBool());
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QTest::qWait(800); // past the opening and any closing
+        auto *plate = findItem(look, QStringLiteral("listPlate-0"));
+        QVERIFY(plate && plate->isVisible());
+        const QRectF r = plate->mapRectToScene(QRectF(0, 0, plate->width(), plate->height()));
+        QVERIFY(r.width() > 0 && r.height() > 0);
+        const qreal corner = plate->property("radius").toReal() + 1;
+        const QImage overBlack = window->grabWindow().convertToFormat(QImage::Format_RGB32);
+        root->setProperty("ground", QColor(Qt::white));
+        QTest::qWait(50);
+        const QImage overWhite = window->grabWindow().convertToFormat(QImage::Format_RGB32);
+        QCOMPARE(overWhite.size(), overBlack.size());
+        const qreal dpr = overBlack.devicePixelRatio();
+        const auto diff = [](QRgb a, QRgb b) {
+            return std::max({std::abs(qRed(a) - qRed(b)), std::abs(qGreen(a) - qGreen(b)), std::abs(qBlue(a) - qBlue(b))});
+        };
+        int outside = 0, inside = 0;
+        QPoint firstOutside, firstInside;
+        for (int py = 0; py < overBlack.height(); ++py) {
+            const QRgb *b = reinterpret_cast<const QRgb *>(overBlack.constScanLine(py));
+            const QRgb *w = reinterpret_cast<const QRgb *>(overWhite.constScanLine(py));
+            for (int px = 0; px < overBlack.width(); ++px) {
+                const QPointF p(px / dpr, py / dpr);
+                if (!r.adjusted(-2, -2, 2, 2).contains(p)) {
+                    if (diff(b[px], qRgb(0, 0, 0)) > 2 || diff(w[px], qRgb(255, 255, 255)) > 2) {
+                        if (outside++ == 0)
+                            firstOutside = QPoint(px, py);
+                    }
+                    continue;
+                }
+                const QRectF in = r.adjusted(1, 1, -1, -1);
+                if (!in.contains(p))
+                    continue; // the edge's antialiasing
+                const bool nearCorner = (p.x() < in.left() + corner || p.x() > in.right() - corner) && (p.y() < in.top() + corner || p.y() > in.bottom() - corner);
+                if (!nearCorner && diff(b[px], w[px]) > 2) {
+                    if (inside++ == 0)
+                        firstInside = QPoint(px, py);
+                }
+            }
+        }
+        QVERIFY2(outside == 0, qPrintable(QStringLiteral("%1 pixels outside the plate are not the desktop, the first at %2,%3").arg(outside).arg(firstOutside.x()).arg(firstOutside.y())));
+        QVERIFY2(inside == 0, qPrintable(QStringLiteral("%1 pixels inside the plate show the desktop, the first at %2,%3 (plate %4,%5 %6x%7)").arg(inside).arg(firstInside.x()).arg(firstInside.y()).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height())));
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
