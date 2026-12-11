@@ -1248,7 +1248,9 @@ private Q_SLOTS:
 
     // A list is its plate (live walk shift-list-2): drawn over a black and
     // then a white desktop, every pixel outside the plate is the desktop and
-    // every pixel inside it is the same over both. Each row was its own
+    // every pixel inside it lets the desktop through by the same amount, the
+    // disc's glass (the maintainer, 2026-12-10: "Make the list glassy too";
+    // Ember 0.93, Petal opaque). Each row was its own
     // translucent rectangle with a border, and Qt Quick draws no fill under
     // a border: the seams showed the window behind as white dashes. Covers a
     // disabled row and a gap, and a list summoned fresh, right after a pie
@@ -1291,6 +1293,10 @@ private Q_SLOTS:
         const QRectF r = plate->mapRectToScene(QRectF(0, 0, plate->width(), plate->height()));
         QVERIFY(r.width() > 0 && r.height() > 0);
         const qreal corner = plate->property("radius").toReal() + 1;
+        const qreal glass = plate->property("glass").toReal();
+        QVERIFY(glass > 0 && glass <= 1);
+        // What a white desktop adds over a black one, through the glass.
+        const int through = qRound(255 * (1 - glass));
         const QImage overBlack = window->grabWindow().convertToFormat(QImage::Format_RGB32);
         root->setProperty("ground", QColor(Qt::white));
         QTest::qWait(50);
@@ -1300,6 +1306,13 @@ private Q_SLOTS:
         const auto diff = [](QRgb a, QRgb b) {
             return std::max({std::abs(qRed(a) - qRed(b)), std::abs(qGreen(a) - qGreen(b)), std::abs(qBlue(a) - qBlue(b))});
         };
+        // How far a pixel over white and over black stray from the glass.
+        const auto offGlass = [through](QRgb overBlack, QRgb overWhite) {
+            return std::max({std::abs(qRed(overWhite) - qRed(overBlack) - through),
+                             std::abs(qGreen(overWhite) - qGreen(overBlack) - through),
+                             std::abs(qBlue(overWhite) - qBlue(overBlack) - through)});
+        };
+        int worst = 0;
         int outside = 0, inside = 0;
         QPoint firstOutside, firstInside;
         for (int py = 0; py < overBlack.height(); ++py) {
@@ -1318,14 +1331,19 @@ private Q_SLOTS:
                 if (!in.contains(p))
                     continue; // the edge's antialiasing
                 const bool nearCorner = (p.x() < in.left() + corner || p.x() > in.right() - corner) && (p.y() < in.top() + corner || p.y() > in.bottom() - corner);
-                if (!nearCorner && diff(b[px], w[px]) > 2) {
+                if (nearCorner)
+                    continue;
+                const int off = offGlass(b[px], w[px]);
+                worst = std::max(worst, off);
+                if (off > 2) {
                     if (inside++ == 0)
                         firstInside = QPoint(px, py);
                 }
             }
         }
         QVERIFY2(outside == 0, qPrintable(QStringLiteral("%1 pixels outside the plate are not the desktop, the first at %2,%3").arg(outside).arg(firstOutside.x()).arg(firstOutside.y())));
-        QVERIFY2(inside == 0, qPrintable(QStringLiteral("%1 pixels inside the plate show the desktop, the first at %2,%3 (plate %4,%5 %6x%7)").arg(inside).arg(firstInside.x()).arg(firstInside.y()).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height())));
+        QVERIFY2(inside == 0, qPrintable(QStringLiteral("%1 pixels inside the plate are not the glass's %2 of the desktop (off by up to %3), the first at %4,%5 (plate %6,%7 %8x%9)")
+                                             .arg(inside).arg(through).arg(worst).arg(firstInside.x()).arg(firstInside.y()).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height())));
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
