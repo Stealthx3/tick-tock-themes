@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QScopeGuard>
 #include <QScopedPointer>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -106,6 +107,30 @@ private Q_SLOTS:
         QCOMPARE(zoom->property("maximum").toDouble(), 3.0);
         QMetaObject::invokeMethod(zoom.data(), "request", Q_ARG(double, 2.0));
         QVERIFY2(rc().contains("[Example][Zoom]") && rc().contains("home=2"), rc().constData());
+    }
+
+    // A value written to the file with no ConfigChanged reaches an open
+    // binding: kwriteconfig6 --notify exits before its asynchronous signal
+    // goes out (tick-tock-table#117), and an editor sends none.
+    void aChangeWithoutNotifyLands()
+    {
+        QScopedPointer<QObject> b(binding(QStringLiteral("ticktock-themes.kcfg"), QStringLiteral("Sound"), QStringLiteral("AmbianceVolume")));
+        QVERIFY(b->property("available").toBool());
+        const QString path = m_config.filePath(QStringLiteral("ticktockrc"));
+        const QByteArray before = rc();
+        auto restore = qScopeGuard([&] {
+            QFile f(path);
+            if (f.open(QIODevice::WriteOnly))
+                f.write(before);
+        });
+        QByteArray text = before;
+        text.append("\n[Sound]\nAmbianceVolume=0.3\n");
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(text);
+        }
+        QTRY_COMPARE(b->property("value").toDouble(), 0.3);
     }
 
     void onlyWhatTheSchemaHas()

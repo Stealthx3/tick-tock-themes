@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "plasmastyle.h"
+#include "rcfilewatch.h"
 
 #include <QEvent>
 #include <QFileInfo>
@@ -51,6 +52,9 @@ PlasmaStyle::PlasmaStyle(QObject *parent)
         if (group.name() == QLatin1String("Theme"))
             reload();
     });
+    // The file too: plasma-apply-desktoptheme, like kwriteconfig6 --notify,
+    // may exit before its asynchronous ConfigChanged goes out (RcFileWatch).
+    connect(new RcFileWatch(QStringLiteral("plasmarc"), this), &RcFileWatch::changed, this, &PlasmaStyle::reload);
 #endif
     reload();
 }

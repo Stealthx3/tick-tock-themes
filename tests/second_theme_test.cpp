@@ -2245,9 +2245,10 @@ Item {
 
         // plasmarc names Breeze ("default", no colors file, no extras): the
         // palette's colors on Ember's metrics.
+        // Followed from the file itself, with no ConfigChanged: the tools
+        // that write plasmarc may exit before it goes out (RcFileWatch).
         QVERIFY(write(plasmarc, "[Theme]\nname=default\n"));
-        QMetaObject::invokeMethod(style, "reload");
-        QCOMPARE(style->property("name").toString(), QStringLiteral("default"));
+        QTRY_COMPARE(style->property("name").toString(), QStringLiteral("default"));
         QVERIFY(!style->property("ownColors").toBool());
         QCOMPARE(style->property("extras").toString(), QString());
         QCOMPARE(theme()->property("name").toString(), QStringLiteral("Ember"));
