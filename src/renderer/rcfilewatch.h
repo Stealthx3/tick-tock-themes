@@ -8,6 +8,8 @@
 #include <QString>
 #include <QTimer>
 
+namespace ticktock::themes
+{
 /// Follows one config file by its writes, beside KConfigWatcher.
 ///
 /// KConfig sends ConfigChanged asynchronously, and `kwriteconfig6 --notify`
@@ -16,7 +18,8 @@
 /// sync tool) sends none. changed() comes once a write settles, and when the
 /// file appears or goes; a save that replaces the file (a write and a rename)
 /// is followed too, and a file that does not exist yet is waited for in the
-/// nearest folder on its path that does.
+/// nearest folder on its path that does. In a namespace: the pie engine's
+/// QML plugin, loaded into the same process, has its own RcFileWatch.
 class RcFileWatch : public QObject
 {
     Q_OBJECT
@@ -40,3 +43,4 @@ private:
     bool m_existed = false;
     bool m_written = false;
 };
+} // namespace ticktock::themes

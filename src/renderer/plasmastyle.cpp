@@ -54,7 +54,7 @@ PlasmaStyle::PlasmaStyle(QObject *parent)
     });
     // The file too: plasma-apply-desktoptheme, like kwriteconfig6 --notify,
     // may exit before its asynchronous ConfigChanged goes out (RcFileWatch).
-    connect(new RcFileWatch(QStringLiteral("plasmarc"), this), &RcFileWatch::changed, this, &PlasmaStyle::reload);
+    connect(new ticktock::themes::RcFileWatch(QStringLiteral("plasmarc"), this), &ticktock::themes::RcFileWatch::changed, this, &PlasmaStyle::reload);
 #endif
     reload();
 }

@@ -35,6 +35,11 @@ class PieEditor : public QObject
     Q_PROPERTY(QVariantList choices READ choices NOTIFY changed)
     /// The current pie as a menu document, for the preview.
     Q_PROPERTY(QString menu READ menu NOTIFY changed)
+    /// The id each of the menu's items has in the live pie, in the menu's
+    /// order (a gap: ""): "music", "app:org.kde.dolphin",
+    /// "folder:file:///srv". The preview dims those the live pie dims
+    /// (PieController::dimmedSlices, audit LW-40).
+    Q_PROPERTY(QStringList liveIds READ liveIds NOTIFY changed)
     Q_PROPERTY(bool canAppend READ canAppend NOTIFY changed)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY changed)
     Q_PROPERTY(bool isDefault READ isCurrentDefault NOTIFY changed)
@@ -61,6 +66,7 @@ public:
     QVariantList slices() const;
     QVariantList choices() const;
     QString menu() const;
+    QStringList liveIds() const;
     bool canAppend() const;
     bool canUndo() const;
     bool isCurrentDefault() const;
