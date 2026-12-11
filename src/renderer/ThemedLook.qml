@@ -1586,50 +1586,88 @@ Item {
             }
 
             // ---- a list: below the third level (rule 2.23) ----
-            Column {
+            // A list is its plate: one opaque plate behind every row, so
+            // nothing behind the list shows through it. Rows draw only the
+            // aim or pull tint and a separator on the plate; a gap is an
+            // empty row of it. (Live walk shift-list-2: each row was its own
+            // translucent rectangle with a border, and Qt Quick draws no fill
+            // under a border, so the seams between rows showed the window
+            // behind as dashes, and so did the rows, faintly.)
+            Item {
+                id: listPlate
                 visible: level.isList && !level.asNode
+                objectName: "listPlate-" + level.levelIndex
                 x: level.cx
                 y: level.cy
+                width: level.isList ? (level.lv.width ?? 0) : 0
+                height: level.isList ? (level.lv.rowHeight ?? 0) * level.sliceCount : 0
                 opacity: level.progress
                 transform: Scale { yScale: 0.92 + 0.08 * level.progress }
-                Repeater {
-                    model: level.isList ? level.sliceCount : 0
-                    delegate: Rectangle {
-                        required property int index
-                        readonly property var s: level.lv.slices[index]
-                        objectName: "row-" + level.levelIndex + "-" + index
-                        Accessible.role: Accessible.MenuItem
-                        Accessible.name: s.label ?? ""
-                        Accessible.description: s.accessibleDescription ?? s.description ?? ""
-                        Accessible.ignored: look.inert || s.gap === true
-                        // A disabled row keeps the list's plate: only its
-                        // text dims (live walk, shift-list-2: greyed rows
-                        // let the window behind show through).
-                        opacity: s.gap === true ? 0 : 1
-                        Accessible.checkable: s.flip === true
-                        Accessible.checked: s.flip === true && s.checked === true
-                        Accessible.selected: s.aimed === true
-                        Accessible.focused: s.aimed === true
-                        enabled: s.enabled !== false
-                        width: level.lv.width
-                        height: level.lv.rowHeight
-                        radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 0
-                        color: s.control === "pull" ? Qt.tint(look.colors.surface, Qt.alpha(look.colors.danger ?? look.colors.fill, s.aimed ? 0.35 : 0.1)) : s.aimed ? look.colors.accent : Qt.alpha(look.colors.surface, look.textureSpec.opacity)
-                        border.color: look.colors.surfaceEdge
-                        Text {
-                            renderType: look.textRenderType
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                            visible: !look.slicesContentHidden
-                            objectName: "rowLabel"
-                            text: parent.s.label + (parent.s.submenu ? " ›" : "")
-                            opacity: parent.s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)
-                            color: parent.s.control === "pull" ? (look.colors.dangerLabel ?? look.colors.label) : parent.s.aimed ? look.colors.accentLabel : look.colors.label
-                            font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * look.zoom)
+                readonly property real radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 0
+                Rectangle {
+                    anchors.fill: parent
+                    radius: listPlate.radius
+                    color: Qt.alpha(look.colors.surface, 1)
+                }
+                Column {
+                    Repeater {
+                        model: level.isList ? level.sliceCount : 0
+                        delegate: Rectangle {
+                            id: row
+                            required property int index
+                            // A pie that becomes a list keeps its level: for a
+                            // moment a row may outlive the slice it showed.
+                            readonly property var s: level.lv && index < level.lv.slices.length ? level.lv.slices[index] : ({ label: "", enabled: true, gap: true })
+                            readonly property bool gap: s.gap === true
+                            objectName: "row-" + level.levelIndex + "-" + index
+                            Accessible.role: Accessible.MenuItem
+                            Accessible.name: s.label ?? ""
+                            Accessible.description: s.accessibleDescription ?? s.description ?? ""
+                            Accessible.ignored: look.inert || gap
+                            Accessible.checkable: s.flip === true
+                            Accessible.checked: s.flip === true && s.checked === true
+                            Accessible.selected: s.aimed === true
+                            Accessible.focused: s.aimed === true
+                            enabled: s.enabled !== false
+                            width: listPlate.width
+                            height: level.lv ? level.lv.rowHeight : 0
+                            radius: listPlate.radius
+                            // Only the tint: the plate is behind. A pull's tint
+                            // is opaque (a tint of the surface), the accent too.
+                            color: gap ? "transparent"
+                                : s.control === "pull" ? Qt.tint(look.colors.surface, Qt.alpha(look.colors.danger ?? look.colors.fill, s.aimed ? 0.35 : 0.1))
+                                : s.aimed ? look.colors.accent : "transparent"
+                            // The separator between two rows, on the plate.
+                            Rectangle {
+                                objectName: "rowSeparator"
+                                visible: row.index > 0 && !row.gap && !!level.lv && level.lv.slices[row.index - 1]?.gap !== true
+                                width: parent.width
+                                height: 1
+                                color: look.colors.surfaceEdge
+                            }
+                            Text {
+                                renderType: look.textRenderType
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                                visible: !look.slicesContentHidden && !row.gap
+                                objectName: "rowLabel"
+                                text: row.s.label + (row.s.submenu ? " ›" : "")
+                                // A disabled row keeps the plate: only its text dims.
+                                opacity: row.s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)
+                                color: row.s.control === "pull" ? (look.colors.dangerLabel ?? look.colors.label) : row.s.aimed ? look.colors.accentLabel : look.colors.label
+                                font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * look.zoom)
+                            }
                         }
                     }
+                }
+                // The plate's edge, drawn over it (never over the window).
+                Rectangle {
+                    anchors.fill: parent
+                    radius: listPlate.radius
+                    color: "transparent"
+                    border.color: look.colors.surfaceEdge
                 }
             }
         }
