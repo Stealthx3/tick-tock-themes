@@ -26,3 +26,13 @@ Plasma. When `TICKTOCK_EXPECT_PLASMA=out-of-range` (the Plasma 6.3 job of
 Kirigami build their accessible tree so that items are reported unnamed
 although the QML sets the name. `accessible_source_test` still runs there and
 proves that every control and page sets its name.
+
+## Second pass (release 1 plan 7.1, 2026-12-11)
+
+What changed since 2026-12-06, and how each is read:
+
+- **The list form** (rule 2.41; drawn as one glass plate since #128 and #129): the level is a popup menu named after what opened it, each row a menu item named by its label, a gap row not read, a dimmed row disabled, the aimed row selected and focused. A row now reads a slice's badge in its description, as a pie slice does: it was dropped, since the list does not draw badges. `second_theme::aListIsReadAsAMenu`.
+- **The rotating pull** (#126): the ring turns as one drawing; its slices keep their menu items and names, and what the hub says is the engine's description (`slicesFollowTheAccessibilityConvention`).
+- **The Pies preview's dims** (LW-40, #132): the preview is one named picture, so the dims are read on the slice list: a row the live pie dimmed when last shown says "Dimmed in the live pie: <reason>" in its description, and the picture's description says it dims as the live pie did. `settings_pies::thePreviewDimsWhatTheLivePieDims`.
+- **The sound volumes and play buttons** (#116, #123): "All sounds", one slider per category named by it, each sound's own slider and its "Play <sound>" button; `settings_module::thePageLoads` checks every slider is named and no two share a name, with every level shown, before the runtime audit.
+- **Other new controls** (Icon order rows #105, the Table's "One shared Table card" #117, Pies' "Forget a context pie's slot positions" #118): named, by `accessible_source_test` and each page's runtime audit.

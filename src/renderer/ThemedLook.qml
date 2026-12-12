@@ -1631,7 +1631,11 @@ Item {
                             objectName: "row-" + level.levelIndex + "-" + index
                             Accessible.role: Accessible.MenuItem
                             Accessible.name: s.label ?? ""
-                            Accessible.description: s.accessibleDescription ?? s.description ?? ""
+                            // As a pie slice's: a badge the list does not draw is still read.
+                            Accessible.description: {
+                                const said = s.accessibleDescription ?? s.description ?? "";
+                                return s.badge ? (said ? said + ", " + s.badge : s.badge) : said;
+                            }
                             Accessible.ignored: look.inert || gap
                             Accessible.checkable: s.flip === true
                             Accessible.checked: s.flip === true && s.checked === true
@@ -1655,18 +1659,36 @@ Item {
                                 color: look.colors.surfaceEdge
                             }
                             Text {
+                                id: rowLabel
                                 renderType: look.textRenderType
                                 anchors.fill: parent
                                 anchors.leftMargin: 10
+                                // Clear of the submenu chevron.
+                                anchors.rightMargin: row.s.submenu ? 10 + rowChevron.implicitWidth + 6 : 10
                                 verticalAlignment: Text.AlignVCenter
                                 elide: Text.ElideRight
                                 visible: !look.slicesContentHidden && !row.gap
                                 objectName: "rowLabel"
-                                text: row.s.label + (row.s.submenu ? " ›" : "")
+                                text: row.s.label
                                 // A disabled row keeps the plate: only its text dims.
                                 opacity: row.s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)
                                 color: row.s.control === "pull" ? (look.colors.dangerLabel ?? look.colors.label) : row.s.aimed ? look.colors.accentLabel : look.colors.label
                                 font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * look.zoom)
+                            }
+                            // A submenu's chevron at the row's right edge, as the
+                            // themed list's plate draws it (artbook ed. 5.17 p. 60).
+                            Text {
+                                id: rowChevron
+                                objectName: "rowChevron"
+                                renderType: look.textRenderType
+                                anchors.right: parent.right
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: rowLabel.visible && !!row.s.submenu
+                                text: "›"
+                                opacity: rowLabel.opacity
+                                color: rowLabel.color
+                                font.pixelSize: rowLabel.font.pixelSize
                             }
                         }
                     }

@@ -230,7 +230,7 @@ private Q_SLOTS:
         QTest::addColumn<QString>("file");
         QTest::addColumn<bool>("loop");
         QTest::addColumn<double>("loudness"); // NaN: no record
-        for (const QString theme : {QStringLiteral("ember"), QStringLiteral("petal")}) {
+        for (const QString &theme : {QStringLiteral("ember"), QStringLiteral("petal")}) {
             QFile f(QStringLiteral(THEMES_DIR "/") + theme + QStringLiteral("/theme.json"));
             QVERIFY(f.open(QIODevice::ReadOnly));
             const QJsonObject sounds = QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("sounds")).toObject();

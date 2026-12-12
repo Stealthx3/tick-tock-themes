@@ -201,6 +201,14 @@ const char *Scene = R"(
                 { id: "open", label: "Open", action: { type: "t" } },
                 { id: "mute", label: "Mute app", action: { type: "t" } }] } }), x, y, PieController.NodeChain, false, false, "", "list")
         }
+        function summonReadList(x, y) {
+            return pie.summonJson(JSON.stringify({ format: "org.ticktock.menu", version: 2, menu: { id: "edit", label: "Edit", items: [
+                { id: "copy", label: "Copy", badge: "3", action: { type: "t" } },
+                { id: "settings", label: "Settings", enabled: false, action: { type: "t" } },
+                { id: "space", gap: true },
+                { id: "open", label: "Open", action: { type: "t" } },
+                { id: "mute", label: "Mute app", action: { type: "t" } }] } }), x, y, PieController.NodeChain, false, false, "", "list")
+        }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
     }
 )";
@@ -1347,6 +1355,55 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // Screen readers: a list is read as a pie is (tick-tock-pie-engine
+    // docs/accessibility.md): a popup menu of menu items, a gap not read, a
+    // dimmed row disabled, a badge spoken, the aimed row selected and focused.
+    void aListIsReadAsAMenu()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonReadList", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        QVERIFY(pie->property("listForm").toBool());
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto attached = [](QObject *item, const char *name) {
+            return QQmlProperty(item, QLatin1String("Accessible.") + QLatin1String(name), qmlContext(item)).read();
+        };
+        QTest::qWait(600);
+        auto *level = findItem(look, QStringLiteral("level-0"));
+        QVERIFY(level);
+        QCOMPARE(attached(level, "role").toInt(), int(QAccessible::PopupMenu));
+        QCOMPARE(attached(level, "name").toString(), QStringLiteral("Edit"));
+        QVERIFY(!attached(level, "ignored").toBool());
+        const QStringList names{QStringLiteral("Copy"), QStringLiteral("Settings"), QString(), QStringLiteral("Open"), QStringLiteral("Mute app")};
+        for (int i = 0; i < names.size(); ++i) {
+            auto *row = findItem(look, QStringLiteral("row-0-%1").arg(i));
+            QVERIFY2(row, qPrintable(QString::number(i)));
+            if (names.at(i).isEmpty()) {
+                QVERIFY(attached(row, "ignored").toBool()); // the gap
+                continue;
+            }
+            QVERIFY(!attached(row, "ignored").toBool());
+            QAccessibleInterface *read = QAccessible::queryAccessibleInterface(row);
+            QVERIFY(read);
+            QCOMPARE(read->role(), QAccessible::MenuItem);
+            QCOMPARE(read->text(QAccessible::Name), names.at(i));
+            QCOMPARE(row->isEnabled(), i != 1);
+        }
+        QCOMPARE(QAccessible::queryAccessibleInterface(findItem(look, QStringLiteral("row-0-0")))->text(QAccessible::Description), QStringLiteral("3"));
+        QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+        QTRY_VERIFY(pie->property("aimedIndex").toInt() >= 0);
+        auto *aimed = findItem(look, QStringLiteral("row-0-%1").arg(pie->property("aimedIndex").toInt()));
+        QVERIFY(aimed);
+        QTRY_VERIFY(attached(aimed, "selected").toBool());
+        QVERIFY(attached(aimed, "focused").toBool());
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // The classic list (rule 2.41; what screen reader users get): drawn in
     // both themes, rows inside the window, the aimed row on the accent, and
     // every label inside its row (audit TH-29).
@@ -1376,6 +1433,7 @@ private Q_SLOTS:
         const int aimed = pie->property("aimedIndex").toInt();
         QVERIFY(aimed >= 0);
         const QColor accent = look->property("colors").toMap().value(QStringLiteral("accent")).value<QColor>();
+        bool sawSubmenu = false;
         for (int i = 0; i < count; ++i) {
             auto *row = findItem(look, QStringLiteral("row-0-%1").arg(i));
             QVERIFY2(row && row->isVisible(), qPrintable(QString::number(i)));
@@ -1384,12 +1442,25 @@ private Q_SLOTS:
                      qPrintable(QStringLiteral("row %1 at %2,%3 %4x%5").arg(i).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height())));
             if (i == aimed)
                 QCOMPARE(row->property("color").value<QColor>().rgb(), accent.rgb());
+            // A submenu's chevron sits at the row's right edge, not after the
+            // label (themed list plate, artbook ed. 5.17 p. 60).
+            const bool submenu = pie->property("levels").toList().at(0).toMap().value(QStringLiteral("slices")).toList().at(i).toMap().value(QStringLiteral("submenu")).toBool();
+            auto *chevron = findItem(row, QStringLiteral("rowChevron"));
+            QVERIFY(chevron);
+            QCOMPARE(chevron->isVisible(), submenu);
+            QVERIFY(!findItem(row, QStringLiteral("rowLabel"))->property("text").toString().contains(QStringLiteral("›")));
+            if (submenu) {
+                sawSubmenu = true;
+                QVERIFY2(row->width() - (chevron->x() + chevron->width()) <= 12, qPrintable(QString::number(chevron->x())));
+                QVERIFY(findItem(row, QStringLiteral("rowLabel"))->width() <= chevron->x());
+            }
             for (QQuickItem *child : row->childItems()) {
                 if (child->inherits("QQuickText") && child->isVisible()) {
                     QVERIFY2(child->x() >= 0 && child->x() + child->width() <= row->width() + 0.5, qPrintable(child->property("text").toString()));
                 }
             }
         }
+        QVERIFY(sawSubmenu); // Apps
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 

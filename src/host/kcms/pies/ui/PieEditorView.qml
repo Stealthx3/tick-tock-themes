@@ -77,13 +77,14 @@ ColumnLayout {
 
         // The preview: the real engine and look, taking no input.
         Loader {
+            id: preview
             Layout.preferredWidth: Kirigami.Units.gridUnit * 20
             Layout.preferredHeight: Kirigami.Units.gridUnit * 20
             Layout.alignment: Qt.AlignTop
             source: "PiePreview.qml"
             Accessible.role: Accessible.Graphic
             Accessible.name: i18n("Preview of the %1 pie, %2", (view.editor.pies.find(p => p.id === view.editor.current)?.name ?? ""), [i18n("full pie"), i18n("fan"), i18n("half-fan")][view.editor.form] ?? "")
-            Accessible.description: i18n("Shows the slices in the order listed on the right. It takes no input.")
+            Accessible.description: i18n("Shows the slices in the order listed on the right, dimmed where the live pie dimmed them when last shown. It takes no input.")
             onLoaded: {
                 item.fan = Qt.binding(() => view.editor.fan);
                 item.menu = Qt.binding(() => view.editor.menu);
@@ -116,9 +117,14 @@ ColumnLayout {
                     /// (audit TH-32: removing every slice saved an empty pie).
                     readonly property bool lastItem: !modelData.empty && view.editor.slices.filter(s => !s.empty).length <= 1
                     readonly property string name: modelData.empty ? i18n("Empty") : modelData.label
+                    /// Why the live pie dimmed this slice when last shown
+                    /// (undefined: it did not). The preview shows it; this reads it.
+                    readonly property var dimmed: preview.item?.dims?.[view.editor.liveIds[index] || "-"]
 
+                    objectName: "sliceRow-" + index
                     Accessible.role: Accessible.ListItem
                     Accessible.name: i18n("Slice %1: %2", row.index + 1, row.name)
+                    Accessible.description: dimmed === undefined ? "" : dimmed ? i18n("Dimmed in the live pie: %1", dimmed) : i18n("Dimmed in the live pie")
                     Kirigami.Icon {
                         Accessible.ignored: true // decorative: the row's label names it
                         source: row.modelData.icon

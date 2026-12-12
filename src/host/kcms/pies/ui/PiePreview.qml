@@ -19,15 +19,21 @@ Item {
     /// preview dims what the live pie dimmed when last shown (audit LW-40).
     property string pieId: ""
     property var liveIds: []
+    /// What the live pie dimmed when last shown, id -> reason: the slice
+    /// list reads it out, as the preview is one picture.
+    property var dims: ({})
     readonly property alias controller: pie
 
     /// The menu with the slices the live pie dims set disabled. Read at each
     /// show: the record has no signal, and every edit shows the pie again.
     function dimmedMenu() {
-        if (pieId === "" || liveIds.length === 0)
+        if (pieId === "" || liveIds.length === 0) {
+            dims = {};
             return menu;
+        }
         const dot = pieId.indexOf(".");
         const dimmed = pie.dimmedSlices(dot < 0 ? pieId : pieId.slice(0, dot), dot < 0 ? [] : [pieId.slice(dot + 1)]);
+        dims = dimmed;
         if (Object.keys(dimmed).length === 0)
             return menu;
         const doc = JSON.parse(menu);
