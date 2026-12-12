@@ -362,6 +362,21 @@ private Q_SLOTS:
         // the reason is still the live pie's.
         QTest::qWait(50);
         QCOMPARE(dims(controller).value(QStringLiteral("wallpaper")).toString(), QStringLiteral("Locked"));
+
+        // The preview is one picture: the slice list reads what it dims.
+        const auto described = [&](int i) {
+            QQuickItem *row = nullptr;
+            std::function<void(QQuickItem *)> findRow = [&](QQuickItem *item) {
+                if (!row && item->objectName() == QStringLiteral("sliceRow-%1").arg(i))
+                    row = item;
+                for (QQuickItem *child : item->childItems())
+                    findRow(child);
+            };
+            findRow(page);
+            return row ? QQmlProperty(row, QStringLiteral("Accessible.description"), qmlContext(row)).read().toString() : QStringLiteral("(no row)");
+        };
+        QTRY_COMPARE(described(wallpaper), QStringLiteral("Dimmed in the live pie: Locked"));
+        QCOMPARE(described(liveIds.indexOf(QStringLiteral("widgets"))), QString());
     }
 
     void thePageLoads()

@@ -504,7 +504,7 @@ void PieEditor::restoreDefault()
 }
 void PieEditor::undo()
 {
-    if (Pie *p = pie())
+    if (pie())
         after(layout()->undo());
 }
 
