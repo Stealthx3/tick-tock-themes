@@ -14,11 +14,18 @@
 // device adds its own output latency on top (ALSA period plus the DAC); that
 // part needs real hardware (see docs/status.md).
 //
-// Usage: ticktock-sound-latency <qt|pipewire> [trials] [quantum]
+// Usage: ticktock-sound-latency <qt|backend|pipewire> [trials] [quantum]
+//   backend: FeedbackSounds' sound backend plugin (soundbackend.h), the one
+//   TICKTOCK_SOUND_PLUGIN names (the native PipeWire stream "Tick-Tock
+//   sounds"). Also reports how long play() holds the calling (GUI) thread.
 //   quantum: the PipeWire node.latency the direct stream asks for (frames at
 //   48 kHz), default 256. Qt's stream picks its own.
 
+#include "soundbackend.h"
+
 #include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QPluginLoader>
 #include <QSoundEffect>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -226,6 +233,18 @@ int main(int argc, char **argv)
     QSoundEffect effect;
     effect.setSource(QUrl::fromLocalFile(QString::fromStdString(wav)));
     effect.setVolume(1.0);
+    ticktock::themes::SoundBackend *soundBackend = nullptr;
+    int backendSound = -1;
+    std::vector<double> blocked; // ms spent inside the backend's play()
+    if (backend == QLatin1String("backend")) {
+        QPluginLoader loader(qEnvironmentVariable("TICKTOCK_SOUND_PLUGIN"));
+        soundBackend = qobject_cast<ticktock::themes::SoundBackend *>(loader.instance());
+        QString error;
+        if (!soundBackend || !soundBackend->isAvailable() || (backendSound = soundBackend->load(QString::fromStdString(wav), &error)) < 0) {
+            std::printf("no sound backend: %s %s\n", qPrintable(loader.errorString()), qPrintable(error));
+            return 1;
+        }
+    }
 
     std::vector<double> results;
     int done = 0;
@@ -242,8 +261,10 @@ int main(int argc, char **argv)
                 std::printf("trial %d: not heard within 250 ms\n", done);
             g_eventAt = 0;
             if (warmup < 0 && ++done >= trials) {
-                report(backend == QLatin1String("pipewire") ? "pipewire-stream" : "qt-qsoundeffect", results,
-                       backend == QLatin1String("pipewire") ? quantum : "qt-default");
+                report(backend == QLatin1String("pipewire") ? "pipewire-stream" : soundBackend ? "sound-backend" : "qt-qsoundeffect", results,
+                       backend == QLatin1String("pipewire") ? quantum : "session");
+                if (!blocked.empty())
+                    report("sound-backend-play-call", blocked, "caller thread");
                 QCoreApplication::quit();
                 return;
             }
@@ -254,6 +275,14 @@ int main(int argc, char **argv)
         if (backend == QLatin1String("pipewire")) {
             g_eventAt = nowMs();
             player.pending = true;
+        } else if (soundBackend) {
+            g_eventAt = nowMs();
+            QElapsedTimer call;
+            call.start();
+            if (!soundBackend->play(backendSound, 1.0f))
+                std::printf("the sound backend did not play\n");
+            if (warmup < 0)
+                blocked.push_back(call.nsecsElapsed() / 1e6);
         } else {
             if (effect.status() != QSoundEffect::Ready) {
                 std::printf("QSoundEffect status %d, waiting\n", int(effect.status()));

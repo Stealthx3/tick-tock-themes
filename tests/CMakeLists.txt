@@ -69,6 +69,32 @@ if(TICKTOCK_BUILD_RENDERER)
     endif()
     set_tests_properties(tick-tock-themes.renderer.feedback_sounds PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_dependencies(feedback_sounds_test TickTockThemesQml)
+
+    # FeedbackSounds through a sound backend (src/renderer/soundbackend.h):
+    # a fake one, found by TICKTOCK_SOUND_PLUGIN.
+    add_library(fake_sound_backend MODULE fake_sound_backend.cpp ${PROJECT_SOURCE_DIR}/src/renderer/soundbackend.h)
+    target_include_directories(fake_sound_backend PRIVATE ${PROJECT_SOURCE_DIR}/src/renderer)
+    target_link_libraries(fake_sound_backend PRIVATE Qt6::Core)
+    add_executable(feedback_backend_test feedback_backend_test.cpp)
+    target_link_libraries(feedback_backend_test PRIVATE Qt6::Gui Qt6::Qml Qt6::Test)
+    target_compile_definitions(feedback_backend_test PRIVATE
+        QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
+        FAKE_PLUGIN="$<TARGET_FILE:fake_sound_backend>")
+    add_test(NAME tick-tock-themes.renderer.feedback_backend COMMAND feedback_backend_test)
+    set_tests_properties(tick-tock-themes.renderer.feedback_backend PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+    add_dependencies(feedback_backend_test TickTockThemesQml fake_sound_backend)
+endif()
+
+# The native PipeWire backend (host layer), where libpipewire is installed.
+if(TARGET ticktock_sound_pipewire)
+    ecm_add_test(sound_pipewire_test.cpp ${PROJECT_SOURCE_DIR}/src/renderer/soundbackend.h
+        TEST_NAME tick-tock-themes.host.sound_pipewire
+        LINK_LIBRARIES Qt6::Core Qt6::Test)
+    target_include_directories(tick-tock-themes.host.sound_pipewire PRIVATE ${PROJECT_SOURCE_DIR}/src/renderer)
+    target_compile_definitions(tick-tock-themes.host.sound_pipewire PRIVATE
+        PIPEWIRE_PLUGIN="$<TARGET_FILE:ticktock_sound_pipewire>"
+        THEMES_DIR="${PROJECT_SOURCE_DIR}/themes")
+    add_dependencies(tick-tock-themes.host.sound_pipewire ticktock_sound_pipewire)
 endif()
 
 # Ember as a KDE color scheme: KColorScheme, the reader every KDE app and the
