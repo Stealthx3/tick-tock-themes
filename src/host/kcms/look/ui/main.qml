@@ -159,6 +159,18 @@ KCM.SimpleKCM {
                 checked: root.themes.Source === 1
                 onToggled: if (checked) root.themes.Source = 1
             }
+            // The app colors the Tick-Tock theme asks for (Ember: dark),
+            // applied on Apply when it is picked, never at login.
+            Loader {
+                id: appColors
+                Kirigami.FormData.label: i18n("Apps:")
+                visible: status === Loader.Ready && item.visible
+                source: "AppColorsBox.qml"
+                onLoaded: {
+                    item.settings = Qt.binding(() => root.themes);
+                    item.module = kcm;
+                }
+            }
 
             // ---- Sound ----
             Kirigami.Separator {

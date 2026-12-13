@@ -250,6 +250,31 @@ Version 2 adds `loudness` to a sound: the loudness its file is mastered to, in L
 
 A theme's `volume` is its own mix, under the person's levels: the shell multiplies it by the feedback or ambiance volume and the event's own level, and Theme sounds off silences both (shell settings list, "Sound"; whether there is also an All sounds master is an open design question). The rules that stay fixed (rule 1.18) are the shell's, not the theme's: every sound has a visual partner (the theme's `rimFlash` for `aim`, the fill and fold for `select`, the opening for `open`), and the shell is silent behind fullscreen apps and in Do not disturb and ducks under playing media. `FeedbackSounds` applies the second through `SoundGate`, one per process: it follows Do not disturb (tick-tock-notifications) and MPRIS players on the session bus, and a host that can see windows sets `SoundGate.fullscreen`. Ducking is to half the volume (PLACEHOLDER, `SoundGate::DuckLevel`). A burst of one event sounds once (`FeedbackSounds::EventGapMs`, 150 ms). Files are WAV in version 1 (PCM, 16 or 24-bit, at 48 kHz: a theme's own files are checked when it loads, and anything else is listed in `Theme.warnings`), because the playback paths play WAV with no decoder in between: the native PipeWire backend where it is installed (`ticktock_sound_pipewire`, one stream "Tick-Tock sounds" with media.role Event, mixed on PipeWire's real-time thread and inactive between sounds; `src/renderer/soundbackend.h`), else Qt Multimedia's `QSoundEffect` (latency of both measured in `docs/status.md` and `docs/status/2026-12-13-sound-pipewire.md`). Kando's sound themes are the precedent (a file and a volume per event); Kando's pitch ranges are left out because the playback path cannot vary pitch.
 
+### `appearance`: dark or light, for applications (optional, version 2 on)
+
+```json
+"appearance": { "mode": "dark", "colorScheme": "TickTockEmber" }
+```
+
+What the theme is and asks of applications (maintainer, 2026-12-13):
+- `mode`: `dark` or `light`.
+- `colorScheme`: the KDE color scheme that says so (letters, digits, `-`, `_`, `.`; at most 64). Without it, BreezeDark or BreezeLight for the mode.
+
+Ember: dark, `TickTockEmber`. A theme without the key asks for nothing. In version 3 it is the one section never taken from Ember: a theme says itself whether it is dark or light.
+
+**When it applies.** Only when the person picks the theme in System Settings → Tick-Tock → Look and Sound and applies, with "Ember also sets dark colors for apps" on (`[Theme] AppColors`, on by default). Never at login. Then:
+- **On a pick:** `plasma-apply-colorscheme` sets the scheme, and the scheme it replaced is remembered (`ticktockstaterc [AppAppearance]`).
+- **On a switch away** (to a theme without the key, to the Plasma theme, or with the box turned off): the replaced scheme comes back. This happens only while the scheme Tick-Tock applied is still the one in use. A scheme the person chose in System Settings since stays, and the record is dropped.
+
+**What applications hear.** Tick-Tock keeps its own configured mode; whatever mode is configured is what is reported. Applications that follow the system learn the system theme's real mode through the color scheme:
+- the portal's `org.freedesktop.appearance color-scheme` (xdg-desktop-portal-kde);
+- GTK's `gtk-application-prefer-dark-theme` and gsettings `color-scheme` (kde-gtk-config);
+- Qt's `QStyleHints::colorScheme()` under the KDE platform theme.
+
+All three call a scheme dark when its window background is darker than its window text. Ember's global theme, its TickTockEmber color scheme and its Plasma style's colors are dark by that rule (`plasma.color_scheme` `emberReadsAsDark`; `plasma.dark`: Qt reports Dark with Ember applied, where the KDE platform theme is installed).
+
+Applications with their own explicit setting are left alone: Tick-Tock provides the signal and never forces an application's theme.
+
 ## Reading rules and versions
 
 - `format` must be `"org.ticktock.theme"`; `version` must be a whole number from 1. A **newer version is refused whole**, never half read: a version 1 reader refuses a version 2 document.
@@ -310,6 +335,7 @@ PieView {
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-11-29 | First version (milestone M6). |
+| 3, addition | 2026-12-13 | `appearance` (`mode`, `colorScheme`): whether the theme is dark or light for applications, applied only on a pick in the Look settings (read from version 2 documents on; not taken from Ember in version 3). `Theme.controlRingOuter(radius, zoom)` in the renderer. An optional key: older readers warn and ignore it. |
 | 3, addition | 2026-11-30 | The color token `raised` (read from version 2 documents on). An optional key, so older readers warn and ignore it and draw the fallback; no version change (reading rules: unknown keys warn). |
 | 3 | 2026-11-30 | Maintainer decision: every themeable key is optional and comes from Ember, key by key; a malformed value is Ember's with a warning; only `format`, `version`, `id` and `name` are required. No new keys. A version number rather than a minor addition, because a version 2 reader refuses a document with keys missing; with version 3 it refuses it as newer instead of listing missing keys. Versions 1 and 2 read as before. |
 | 2 | 2026-11-30 | The looks spec (artbook edition 5.13): `cubic-bezier` easings; `to`, `opacityFrom`, `delay`, `stagger`, `each`, `fromDistance` on effects; the effects `selectFlash`, `flip` (rule 2.12), `aimHandSwing`, `aimHandFade`, `submenuLink`, `childRing`, `submenuFold`, `submenuRegrow`, `controlSlicesOut`, `controlIn`, `controlBackOrbit`; the shape keys `discOuter`, `sliceInset`, `dimmedOpacity`, `aimedScale`, `ticks.band`, `ticks.boundary`, `handArc`, `labels`, `shadow`, `flashBand`, `outline`; the color tokens `fill`, `fillEdge`, `hubEdge`, `tickMinor`, `flash`, `danger`, `dangerLabel`, `shadow`, `fills`; `texture.backdropBlur`; the sound event `flipOff` and a sound's `loudness`. Additive: every version 1 document reads unchanged. A version number rather than a minor addition, because version 1 readers refuse curves and values they do not know rather than ignore them. |

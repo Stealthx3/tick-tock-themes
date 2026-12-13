@@ -36,6 +36,7 @@ Paths: **Home** is the home pie, **Timepiece** the Timepiece pie (named the Tray
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
 | Theme | tick-tock-themes | System Settings → Global Theme (Ember among the installed global themes); System Settings → Tick-Tock → Look and Sound: which theme the pies follow | `[Theme] Source` (and Plasma's global theme, decision 14) | Built |
+| App colors from the Tick-Tock theme | tick-tock-themes | System Settings → Tick-Tock → Look and Sound: "Ember also sets dark colors for apps" | `[Theme] AppColors` (on by default; applied when the person picks the theme, never at login; docs/theme-format.md, "appearance") | Built |
 | Theme packs (install) | tick-tock-themes | | | Not release 1 (decided: theme packs wait for IceTheme; release 1 has Ember and any installed Plasma global theme) |
 | Clock face | tick-tock-timepiece | Timepiece → Clock face; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Face` | Built |
 | Wallpaper | tick-tock-table | Table → Wallpaper (Next, Choose…, Dial, Slideshow) | Plasma's wallpaper config | Built |

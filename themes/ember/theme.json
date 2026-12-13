@@ -113,5 +113,6 @@
       "timepieceWake": { "file": "sounds/glass-wake.wav", "loudness": -32 }
     },
     "ambiance": { "file": "sounds/warm-room-tone.wav", "loudness": -42 }
-  }
+  },
+  "appearance": { "mode": "dark", "colorScheme": "TickTockEmber" }
 }

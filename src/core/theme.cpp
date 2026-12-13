@@ -64,7 +64,9 @@ public:
             for (auto it = o.begin(); it != o.end(); ++it) {
                 const std::string key = str(it.key());
                 const std::string path = where.empty() ? key : where + "." + key;
-                if (behaviorKeys().count(key))
+                // appearance.mode is dark or light for applications, not
+                // the pie's mode: the one name the scan lets through.
+                if (behaviorKeys().count(key) && path != "appearance.mode")
                     error(path, "a theme cannot change slice order or how the pie behaves (rule 1.19)");
                 scanForBehavior(it.value(), path);
             }
@@ -83,7 +85,7 @@ public:
             all.insert(all.end(), sinceV2.begin(), sinceV2.end());
         for (auto it = o.begin(); it != o.end(); ++it) {
             const std::string key = str(it.key());
-            if (behaviorKeys().count(key))
+            if (behaviorKeys().count(key) && !(where == "appearance" && key == "mode"))
                 continue; // already an error
             if (std::none_of(all.begin(), all.end(), [&](const char *k) { return key == k; }))
                 warn(where.empty() ? key : where + "." + key, "unknown key, ignored");
@@ -496,7 +498,7 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
 {
     r.scanForBehavior(root, "");
     r.checkKeys(root, "", {"format", "version", "id", "name", "author", "themeVersion", "license", "description", "shape", "colors", "texture", "animation", "sounds"},
-                {"overview"});
+                {"overview", "appearance"});
 
     Theme t;
     t.formatVersion = r.version;
@@ -691,6 +693,22 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
         t.overview = std::move(v);
     }
 
+    // The appearance it asks of applications (optional, version 2 on).
+    if (r.version >= 2 && root.contains(QLatin1String("appearance"))) {
+        const QJsonObject o = r.object(root, "appearance", "");
+        r.checkKeys(o, "appearance", {"mode", "colorScheme"});
+        Appearance a;
+        a.mode = r.choice<AppMode>(o, "mode", "appearance.", {{"dark", AppMode::Dark}, {"light", AppMode::Light}}, std::nullopt);
+        a.colorScheme = r.text(o, "colorScheme", "appearance.", false);
+        const bool plain = std::all_of(a.colorScheme.begin(), a.colorScheme.end(), [](char c) {
+            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+        });
+        if (!plain || a.colorScheme.size() > 64 || (!a.colorScheme.empty() && a.colorScheme.front() == '.'))
+            r.error("appearance.colorScheme", "must be a color scheme's name: letters, digits, '-', '_' and '.', at most 64");
+        else
+            t.appearance = a;
+    }
+
     // Texture.
     {
         const QJsonObject o = r.object(root, "texture", "");
@@ -865,9 +883,11 @@ ThemeReadResult readOverEmber(const QJsonObject &root, int version)
             return std::move(r.result);
     }
 
+    // Not inherited from Ember: its metadata, and its appearance (a theme
+    // says itself whether it is dark or light).
     QJsonObject merged = emberRoot();
     for (const QString &k : merged.keys()) {
-        if (isMetadata(k))
+        if (isMetadata(k) || k == QLatin1String("appearance"))
             merged.remove(k);
     }
     merged = overlay(merged, root);

@@ -27,6 +27,13 @@ this schema. Installed to the kcfg folder so they can read it at run time.
       <label>The Tick-Tock theme: a shipped name, an installed id or a folder; empty is Ember</label>
       <default></default>
     </entry>
+    <!-- The theme format's "appearance" (maintainer, 2026-12-13): picking a
+         Tick-Tock theme in the Look settings also applies the app colors it
+         asks for (Ember: dark), never at login. -->
+    <entry name="AppColors" type="Bool">
+      <label>When a Tick-Tock theme is picked, also apply the app colors it asks for</label>
+      <default>true</default>
+    </entry>
   </group>
 
   <!-- The shell settings list, "Animation speed": All effects. Standard is

@@ -41,6 +41,28 @@ private Q_SLOTS:
         QCOMPARE(general.readEntry("Name"), QStringLiteral("Tick-Tock Ember"));
     }
 
+    // Ember is a dark theme, and says so to every application that follows
+    // the system (maintainer, 2026-12-13): the KDE platform theme
+    // (QStyleHints::colorScheme), xdg-desktop-portal-kde's color-scheme and
+    // kde-gtk-config's prefer-dark all call a scheme dark when its window
+    // background is darker than its window text.
+    void emberReadsAsDark()
+    {
+        const QColor bg = background(KColorScheme::Window), fg = foreground(KColorScheme::Window);
+        QVERIFY2(qGray(bg.rgb()) < qGray(fg.rgb()), qPrintable(bg.name() + QStringLiteral(" over ") + fg.name()));
+        QVERIFY(bg.lightnessF() < 0.5);
+        QVERIFY(background(KColorScheme::View).lightnessF() < 0.5);
+        QVERIFY(background(KColorScheme::Button).lightnessF() < 0.5);
+        // The Plasma style carries the same colors.
+        QVERIFY2(QFile::exists(QStringLiteral(PLASMA_STYLE_COLORS)), PLASMA_STYLE_COLORS);
+        const KSharedConfig::Ptr style = KSharedConfig::openConfig(QStringLiteral(PLASMA_STYLE_COLORS), KConfig::SimpleConfig);
+        {
+            const QColor sbg = KColorScheme(QPalette::Active, KColorScheme::Window, style).background().color();
+            const QColor sfg = KColorScheme(QPalette::Active, KColorScheme::Window, style).foreground().color();
+            QVERIFY2(qGray(sbg.rgb()) < qGray(sfg.rgb()), qPrintable(sbg.name() + QStringLiteral(" over ") + sfg.name()));
+        }
+    }
+
     void emberTokensInTheirRoles()
     {
         // surface, label, hub, raised, accent, accentLabel (themes/ember/theme.json)

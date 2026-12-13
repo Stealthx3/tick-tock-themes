@@ -363,6 +363,42 @@ private Q_SLOTS:
         QVERIFY(!r.warnings.empty());
     }
 
+    // The appearance a theme asks of applications (maintainer, 2026-12-13):
+    // Ember's is dark, with its own color scheme. A theme says its own and
+    // never inherits Ember's; a bad one is refused (version 2).
+    void appearance()
+    {
+        const Theme &ember = defaultTheme();
+        QVERIFY(ember.appearance);
+        QVERIFY(ember.appearance->mode == AppMode::Dark);
+        QCOMPARE(ember.appearance->colorScheme, std::string("TickTockEmber"));
+        ThemeReadResult r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.a', 'name': 'A'}"));
+        QVERIFY(r.theme);
+        QVERIFY(!r.theme->appearance);
+        r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.l', 'name': 'L', 'appearance': {'mode': 'light'}}"));
+        QVERIFY(r.theme && r.theme->appearance);
+        QVERIFY(r.theme->appearance->mode == AppMode::Light);
+        QVERIFY(r.theme->appearance->colorScheme.empty());
+        r = read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("appearance"), QJsonObject{{QStringLiteral("mode"), QStringLiteral("dusk")}}); }));
+        QVERIFY(!r.theme);
+        r = read(emberWith([](QJsonObject &o) {
+            o.insert(QStringLiteral("appearance"), QJsonObject{{QStringLiteral("mode"), QStringLiteral("dark")}, {QStringLiteral("colorScheme"), QStringLiteral("../evil")}});
+        }));
+        QVERIFY(!r.theme);
+        r = read(emberWith([](QJsonObject &o) {
+            o.insert(QStringLiteral("appearance"), QJsonObject{{QStringLiteral("mode"), QStringLiteral("dark")}, {QStringLiteral("shade"), 1}});
+        }));
+        QVERIFY(r.theme && r.theme->appearance);
+        QVERIFY(!r.warnings.empty());
+        // Only appearance.mode: a "mode" anywhere else is still behavior.
+        r = read(emberWith([](QJsonObject &o) {
+            QJsonObject shape = o.value(QStringLiteral("shape")).toObject();
+            shape.insert(QStringLiteral("mode"), QStringLiteral("childRing"));
+            o.insert(QStringLiteral("shape"), shape);
+        }));
+        QVERIFY(!r.theme);
+    }
+
     void aOneKeyThemeIsEmberWithThatKey()
     {
         const ThemeReadResult r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.blue', 'name': 'Blue',"
