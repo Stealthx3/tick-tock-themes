@@ -294,6 +294,16 @@ Item {
     /// docs/looks.md, decision 17 refined, 2026-12-10): its angles include
     /// it, and a turn alone is drawn at once, never morphed.
     function turnOf(lv) { return lv ? (lv.rotation || 0) : 0; }
+    /// The rotating pull as a transform (pie engine #117, docs/looks.md
+    /// "ringTurn"): the slices in `levels` keep their own angles, and the
+    /// turned level is drawn with one Rotation about its hub, per frame,
+    /// instead of every slice's bindings re-evaluating on each move (the
+    /// first pull under Ember took 955 ms of them, 7.2 ms a move). Labels,
+    /// icons and pills turn back to stay upright; the hub does not turn.
+    readonly property bool turnsRingByTransform: true
+    /// Degrees level `i` is turned now (0 for every other level, with
+    /// transform mode off, and with an engine older than #117).
+    function turnFor(i) { return controller.ringTurnTransform === true && controller.ringTurnLevel === i ? controller.ringTurn : 0; }
     function formKey(lv) {
         // Modulo a turn: the engine keeps spanStart within 0 to 360, so less
         // the turn it may read 360 where it was 0.
@@ -564,6 +574,9 @@ Item {
             readonly property real discR0: lv && (firstLevel || look.controller.mode === PieController.NodeChain) && lv.hubless !== true ? 0 : (lv ? lv.innerRadius : 0)
             readonly property real a0: lv ? lv.spanStart : 0
             readonly property real sweep: lv ? lv.span : 360
+            /// A rotating pull's turn of this ring, drawn by `transform` below.
+            readonly property real ringTurn: ghost ? 0 : look.turnFor(levelIndex)
+            transform: Rotation { origin.x: level.cx; origin.y: level.cy; angle: level.ringTurn }
 
             /// 0 to 1: this level's opening (the pie's, a submenu's, a regrow), or
             /// its fold when it is a ghost.
@@ -1268,6 +1281,7 @@ Item {
                     Rectangle {
                         antialiasing: true
                         objectName: "badge"
+                        rotation: -level.ringTurn // upright while the ring turns
                         visible: !look.slicesContentHidden && (slice.s.badge ?? "") !== ""
                         readonly property real along: slice.s.center + Math.min(14, Math.abs(slice.s.to - slice.s.from) / 4)
                         z: 2
@@ -1293,6 +1307,7 @@ Item {
                     Rectangle {
                         antialiasing: true
                         objectName: "preview"
+                        rotation: -level.ringTurn // upright while the ring turns
                         // On-screen pixels, whatever the pie's zoom.
                         readonly property real iconSide: look.shapeSpec.previewIconSize ?? 28
                         readonly property bool wanted: !look.slicesContentHidden && slice.s.aimed === true && icon.valid && !mark.busy
@@ -1493,6 +1508,7 @@ Item {
                         ThemeIcon {
                             id: icon
                             objectName: "icon"
+                            rotation: -level.ringTurn // upright while the ring turns
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: mark.side; height: mark.side
                             name: slice.s.icon
@@ -1568,6 +1584,7 @@ Item {
                             renderType: look.textRenderType
                             id: label
                             objectName: "label"
+                            rotation: -level.ringTurn // upright while the ring turns
                             anchors.fill: parent
                             visible: !icon.valid && !mark.busy
                             horizontalAlignment: Text.AlignHCenter
@@ -1779,7 +1796,8 @@ Item {
             readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
             readonly property var aimedSlice: lv && look.controller.aimedIndex >= 0 ? lv.slices.find(s => s.index === look.controller.aimedIndex) ?? null : null
             readonly property real pointerAngle: lv ? (Math.atan2(look.controller.pointer.y - lv.y, look.controller.pointer.x - lv.x) * 180 / Math.PI + 90 + 360) % 360 : 0
-            readonly property real angle: look.handOnPointer || !aimedSlice ? pointerAngle : aimedSlice.center
+            // An aimed slice of a ring turned by a pull points where it is drawn.
+            readonly property real angle: look.handOnPointer || !aimedSlice ? pointerAngle : aimedSlice.center + look.turnFor(look.shown.length - 1)
             // A hubless fan has no hub to carry the hand: The Timepiece's widget is there.
             readonly property bool wanted: lv !== null && lv.form !== PieController.List && !look.drawnElsewhere(lv) && aimedSlice !== null && !look.closing && lv.hubless !== true
                                            && (look.handArc !== null || look.shapeSpec.aimHandWidth > 0)
