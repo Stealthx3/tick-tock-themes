@@ -167,6 +167,7 @@ const struct {
     {"weather", "weather-few-clouds"},
     {"web", "internet-web-browser globe"},
     {"widgetactions", "overflow-menu view-more-symbolic"},
+    {"more", "overflow-menu view-more-symbolic view-more-horizontal-symbolic"},
     {"widgets", "widget-alternatives"},
     {"wifi", "network-wireless"},
     {"windows", "window-duplicate preferences-system-windows"},
