@@ -150,6 +150,12 @@ UTF-8 JSON. Conventions: durations in milliseconds at the shell's **Standard** s
 
 The hub's radius, the pie's radius and every slice's sector stay the engine's. Where the looks spec draws its specimen with another hub size (Ember 0.36 of the radius, Petal 0.207), the theme follows the engine's hub; the spec's hub sizes are listed for tick-tock-pie-engine (`docs/status.md`, Interface needs).
 
+**Round a control.** Around a control in the pie's place, such as the A to Z reel, the look draws the disc's band, rim and ticks; the control draws inside the pie's radius. `Theme.controlRingOuter(radius, zoom)` (`ActiveTheme.theme.controlRingOuter`, from 2026-12-13) says how far that ring reaches from the control's centre, its hairline included, for a control of `radius` at `zoom`:
+- with a glass disc: `radius × discOuter + edgeWidth × zoom / 2`;
+- with a theme that draws no ring there (petals): `radius`.
+
+tick-tock-controls places what orbits the control (the reel's Back and More) at that reach plus its own gap. The ring takes each zoom notch's size at once, as the control does.
+
 ### `colors`: the tokens
 
 The ten version 1 tokens are required, so a theme reads the same in every component. Version 2 adds optional tokens; the renderer gives every component the fallback in brackets when a theme leaves one out.

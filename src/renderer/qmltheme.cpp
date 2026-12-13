@@ -511,6 +511,15 @@ void Theme::load()
     Q_EMIT loaded();
 }
 
+qreal Theme::controlRingOuter(qreal radius, qreal zoom) const
+{
+    if (m_shape.value(QStringLiteral("disc")).toString() != QLatin1String("glass-disc"))
+        return radius;
+    const qreal outer = m_shape.value(QStringLiteral("discOuter"), 1.0).toReal();
+    const qreal edge = m_shape.value(QStringLiteral("edgeWidth"), 0.0).toReal();
+    return radius * outer + edge * zoom / 2;
+}
+
 Theme::Status Theme::status() const
 {
     return m_status;

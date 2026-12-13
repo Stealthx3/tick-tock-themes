@@ -36,6 +36,8 @@
 #include <QQuickWindow>
 #include <QScopeGuard>
 #include <QSignalSpy>
+#include <QEventLoop>
+#include <QTimer>
 #include <QElapsedTimer>
 #include <atomic>
 #include <cmath>
@@ -878,6 +880,32 @@ private Q_SLOTS:
         QTRY_VERIFY(ring->isVisible());
         const QVariantMap lv = pie->property("levels").toList().constLast().toMap();
         QCOMPARE(ring->property("r0").toDouble(), lv.value(QStringLiteral("radius")).toDouble());
+
+        // A zoom: the ring takes each notch's size at once, as the reel
+        // tick-tock-controls draws does (the engine's radius), on screen, not
+        // eased in by the stage's zoom scale; and after the zoom settles.
+        const QPointF centre(lv.value(QStringLiteral("x")).toDouble(), lv.value(QStringLiteral("y")).toDouble());
+        const auto drawnRadius = [&] {
+            // The ring's inner edge at 3 o'clock, mapped to the look.
+            const qreal r0 = ring->property("r0").toDouble();
+            return QLineF(centre, ring->mapToItem(look, centre + QPointF(r0, 0))).length();
+        };
+        for (int i = 0; i < 3; ++i) {
+            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 1));
+            const double live = pie->property("levels").toList().constLast().toMap().value(QStringLiteral("radius")).toDouble();
+            QCOMPARE(ring->property("r0").toDouble(), live);
+            QVERIFY2(std::abs(drawnRadius() - live) < 0.5, qPrintable(QStringLiteral("notch %1: drawn %2, the reel's %3").arg(i).arg(drawnRadius()).arg(live)));
+            QTest::qWait(60);
+            QVERIFY2(std::abs(drawnRadius() - live) < 0.5, qPrintable(QStringLiteral("notch %1, easing: drawn %2, the reel's %3").arg(i).arg(drawnRadius()).arg(live)));
+        }
+        QTRY_VERIFY(!look->property("zoomSettling").toBool());
+        const double settled = pie->property("levels").toList().constLast().toMap().value(QStringLiteral("radius")).toDouble();
+        QVERIFY2(std::abs(drawnRadius() - settled) < 0.5, qPrintable(QStringLiteral("settled: drawn %1, the reel's %2").arg(drawnRadius()).arg(settled)));
+        // How far it reaches, for the reel's orbits (Theme.controlRingOuter).
+        QObject *theme = root->property("theme").value<QObject *>();
+        qreal outer = 0;
+        QVERIFY(QMetaObject::invokeMethod(theme, "controlRingOuter", Q_RETURN_ARG(qreal, outer), Q_ARG(qreal, settled), Q_ARG(qreal, pie->property("zoom").toDouble())));
+        QVERIFY(std::abs(outer - (ring->property("r1").toDouble() + 1.5 * pie->property("zoom").toDouble() / 2)) < 0.01);
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
@@ -1244,6 +1272,57 @@ private Q_SLOTS:
         QVERIFY2(std::abs(drawnAngle() - ownCenter) < 1, qPrintable(QString::number(drawnAngle())));
         QCOMPARE(sizes(), before);
         QCOMPARE(ticks(), ticksBefore);
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A zoom is drawn as a scale of the pie about its hub, and rebuilt once
+    // when it settles (maintainer, 2026-12-13: "zoom is incredibly laggy";
+    // each notch rebuilt every slice, 15 to 22 ms of QML on the Dell).
+    void aZoomIsAScaleUntilItSettles()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        const QVariantMap lv = pie->property("levels").toList().constFirst().toMap();
+        const QPointF hub(lv.value(QStringLiteral("x")).toReal(), lv.value(QStringLiteral("y")).toReal());
+        // How far slice 0's mark is drawn from the hub, on screen.
+        const auto reach = [&] {
+            auto *mark = findItem(findItem(look, QStringLiteral("slice-0-0")), QStringLiteral("mark"));
+            return QLineF(hub, mark->mapToItem(look, QPointF(mark->width() / 2, mark->height() / 2))).length();
+        };
+        const double before = reach();
+        const double zoom0 = pie->property("zoom").toDouble();
+        QSignalSpy rebuilt(look, SIGNAL(shownChanged()));
+        for (int i = 0; i < 3; ++i) {
+            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 1));
+            QTest::qWait(40);
+        }
+        const double zoom1 = pie->property("zoom").toDouble();
+        QVERIFY(zoom1 > zoom0);
+        // Under way: nothing rebuilt, the drawn zoom where it started.
+        QVERIFY(look->property("zoomSettling").toBool());
+        QCOMPARE(rebuilt.size(), 0);
+        QCOMPARE(look->property("zoom").toDouble(), zoom0);
+        // Once the ease has run, drawn at the new size by the scale alone.
+        QTRY_VERIFY(std::abs(look->property("zoomScale").toDouble() - zoom1 / zoom0) < 1e-6);
+        QCOMPARE(rebuilt.size(), 0);
+        const double scaled = reach();
+        QVERIFY2(std::abs(scaled - before * zoom1 / zoom0) < 1.5, qPrintable(QStringLiteral("%1 vs %2").arg(scaled).arg(before * zoom1 / zoom0)));
+        // Settled: rebuilt once at the new zoom, the same size on screen.
+        QTRY_VERIFY(!look->property("zoomSettling").toBool());
+        QCOMPARE(rebuilt.size(), 1);
+        QCOMPARE(look->property("zoom").toDouble(), zoom1);
+        QCOMPARE(look->property("zoomScale").toDouble(), 1.0);
+        QVERIFY2(std::abs(reach() - scaled) < 1.5, qPrintable(QStringLiteral("%1 vs %2").arg(reach()).arg(scaled)));
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
@@ -2885,12 +2964,58 @@ Item {
         QVERIFY(ok.toBool());
         look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         waitUntilSettled(look);
-        QList<double> zoomCalls, zoomFrames, aimCalls, aimFrames;
-        for (int i = 0; i < 8; ++i) {
-            const auto [call, frame] = measure([&] { QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, i % 2 ? -1 : 1)); });
-            zoomCalls << call;
-            zoomFrames << frame;
-            QTest::qWait(300); // past the zoom's own animation
+        QList<double> aimCalls, aimFrames;
+        // A wheel spun through 8 notches, 40 ms apart: each notch's own
+        // time, the longest the GUI thread was busy while it ran (a 1 ms
+        // probe timer's longest gap) and once it settled, and the slowest
+        // frame's sync and render.
+        {
+            double longest = 0;
+            qint64 last = clock.nsecsElapsed();
+            QTimer probe;
+            probe.setInterval(1);
+            connect(&probe, &QTimer::timeout, &probe, [&] {
+                const qint64 now = clock.nsecsElapsed();
+                longest = std::max(longest, (now - last) / 1e6);
+                last = now;
+            });
+            std::atomic<qint64> worstFrame{0};
+            auto watch = connect(window, &QQuickWindow::afterRendering, window, [&] {
+                const qint64 took = clock.nsecsElapsed() - syncAt.load();
+                qint64 seen = worstFrame.load();
+                while (took > seen && !worstFrame.compare_exchange_weak(seen, took)) { }
+            }, Qt::DirectConnection);
+            // Waits in the event loop, not QTest::qWait, which sleeps 10 ms at
+            // a time between events and would read as the GUI thread busy.
+            const auto spin = [](int ms) {
+                QEventLoop loop;
+                QTimer::singleShot(ms, &loop, &QEventLoop::quit);
+                loop.exec();
+            };
+            QList<double> notches;
+            for (int round = 0; round < 2; ++round) {
+                last = clock.nsecsElapsed();
+                longest = 0;
+                worstFrame = 0;
+                probe.start();
+                for (int i = 0; i < 8; ++i) {
+                    const qint64 t0 = clock.nsecsElapsed();
+                    QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, round ? -1 : 1));
+                    notches << (clock.nsecsElapsed() - t0) / 1e6;
+                    spin(40);
+                }
+                const double during = longest;
+                const double worstDuring = worstFrame.load() / 1e6;
+                longest = 0;
+                for (int i = 0; i < 300 && look->property("zoomSettling").toBool(); ++i)
+                    spin(10);
+                spin(50);
+                probe.stop();
+                qInfo("TIMING zoom, 8 notches %s: GUI thread busy at most %.1f ms while zooming, %.1f ms when it settled; slowest frame (sync+render) %.1f ms while zooming",
+                      round ? "out" : "in", during, longest, worstDuring);
+            }
+            disconnect(watch);
+            qInfo("TIMING zoom notch (the call): GUI-thread %s ms", qPrintable(stats(notches)));
         }
         for (int i = 0; i < 8; ++i) {
             const auto [call, frame] = measure([&] { QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1)); });
@@ -2898,7 +3023,6 @@ Item {
             aimFrames << frame;
             QTest::qWait(250);
         }
-        qInfo("TIMING zoom notch: GUI-thread %s ms; frame (sync+render) %s ms", qPrintable(stats(zoomCalls)), qPrintable(stats(zoomFrames)));
         qInfo("TIMING aim change: GUI-thread %s ms; frame (sync+render) %s ms", qPrintable(stats(aimCalls)), qPrintable(stats(aimFrames)));
         QMetaObject::invokeMethod(pie, "dismiss");
     }
@@ -2985,7 +3109,7 @@ private:
     static void waitUntilSettled(QQuickItem *look)
     {
         QTRY_VERIFY_WITH_TIMEOUT(look->property("hubProgress").toDouble() >= 1 && look->property("zoomScale").toDouble() == 1
-                                     && !look->property("closing").toBool(),
+                                     && !look->property("zoomSettling").toBool() && !look->property("closing").toBool(),
                                  5000);
         for (int i = 0; i < look->property("shown").toList().size(); ++i) {
             QQuickItem *level = findItem(look, QStringLiteral("level-%1").arg(i));

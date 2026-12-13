@@ -75,6 +75,13 @@ public:
     /// The shipped themes' short names.
     Q_INVOKABLE static QStringList builtIn();
 
+    /// How far the tick ring the look draws round a control (the A to Z
+    /// reel) reaches from the control's centre, its hairline included, for
+    /// a control of `radius` at `zoom`: radius × discOuter + edgeWidth × zoom
+    /// / 2 with a glass disc; `radius` for a theme that draws no ring.
+    /// tick-tock-controls places the reel's orbits (Back, More) clear of it.
+    Q_INVOKABLE qreal controlRingOuter(qreal radius, qreal zoom) const;
+
     QString source() const;
     void setSource(const QString &source);
     QString document() const;
