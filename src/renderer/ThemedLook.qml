@@ -137,7 +137,14 @@ Item {
     }
     readonly property var labelSpec: shapeSpec.labels ?? null
     readonly property var handArc: shapeSpec.handArc ?? null
-    readonly property real zoom: controller.zoom
+    /// The zoom the drawn geometry is built at. During a zoom it stays where
+    /// the zoom started: the stage scales the drawn pie about its hub to the
+    /// controller's zoom, and the geometry is rebuilt once, when the zoom
+    /// settles (zoomSettle). Rebuilding on every notch took 15 to 22 ms of
+    /// QML per notch on the Dell, and lagged at 120 Hz (maintainer,
+    /// 2026-12-13: "zoom is incredibly laggy").
+    property real drawnZoom: 1
+    readonly property real zoom: drawnZoom
 
     Theme { id: defaultTheme; source: "ember" }
 
@@ -263,9 +270,14 @@ Item {
     property bool _wasOpen: false
     property int _lastAimed: -1
     property int _lastDepth: 0
+    /// The stage's scale for a zoom under way: the controller's zoom over
+    /// drawnZoom, eased; 1 at rest.
     property real zoomScale: 1
     property real hubProgress: 1
-    property real _lastZoom: 1
+    /// The newest levels while a zoom is under way, drawn when it settles.
+    property var _pendingLevels: null
+    /// A zoom is under way: drawn scaled, not yet rebuilt.
+    readonly property bool zoomSettling: zoomSettle.running || zoomAnim.running
     property bool _selected: false
     /// The aim hand follows the pointer, or swings to a slice stepped to.
     property bool handOnPointer: true
@@ -400,7 +412,10 @@ Item {
                 folding = [];
                 _lastAimed = -1;
                 _lastDepth = 0;
-                _lastZoom = controller.zoom;
+                zoomAnim.stop();
+                zoomSettle.stop();
+                _pendingLevels = null;
+                drawnZoom = controller.zoom;
                 zoomScale = 1;
                 if (controller.swappedIn === true) {
                     // In another pie's place: the disc and hub are there.
@@ -428,11 +443,15 @@ Item {
                     folding = folding.concat(left);
                 }
             }
-            if (controller.zoom !== _lastZoom && _lastZoom > 0) {
+            // A zoom: the drawn pie scales to the controller's zoom, and the
+            // levels wait until it settles. A change of levels' number or
+            // form, or a level drawn elsewhere, does not wait.
+            const zooming = controller.zoom !== drawnZoom && drawnZoom > 0 && !levelSound && sameShape(levels, shown);
+            if (zooming) {
                 zoomAnim.stop();
-                zoomScale = _lastZoom / controller.zoom;
+                zoomAnim.to = controller.zoom / drawnZoom;
                 zoomAnim.restart();
-                _lastZoom = controller.zoom;
+                zoomSettle.restart();
             }
             const pointer = controller.pointer;
             const aimed = controller.aimedIndex;
@@ -448,10 +467,16 @@ Item {
                 feedback.tick();
             _lastAimed = aimed;
             _lastDepth = levels.length;
-            showLevels(levels);
+            if (zooming || (_pendingLevels !== null && zoomSettle.running && sameShape(levels, shown))) {
+                _pendingLevels = levels;
+            } else {
+                settleZoom(levels);
+            }
             _wasOpen = true;
         } else if (_wasOpen) {
             _wasOpen = false;
+            zoomSettle.stop();
+            _pendingLevels = null;
             formAnim.stop();
             _formFrom = null;
             if (shown.length > 0) {
@@ -461,6 +486,29 @@ Item {
                 Qt.callLater(look.startClose);
             }
         }
+    }
+    /// Whether two sets of levels differ only in size and aim: the same
+    /// number of levels, each the same form with as many slices.
+    function sameShape(a, b) {
+        if (!a || !b || a.length !== b.length)
+            return false;
+        for (let i = 0; i < a.length; ++i) {
+            if (a[i].form !== b[i].form || a[i].slices.length !== b[i].slices.length)
+                return false;
+        }
+        return true;
+    }
+    /// Draws `levels` at the controller's zoom: the one rebuild a zoom
+    /// costs, with the stage's scale back to 1 in the same step.
+    function settleZoom(levels) {
+        zoomSettle.stop();
+        _pendingLevels = null;
+        if (drawnZoom !== controller.zoom) {
+            zoomAnim.stop();
+            drawnZoom = controller.zoom;
+            zoomScale = 1;
+        }
+        showLevels(levels);
     }
     function startClose() {
         if (!closing || closeAnim.running || swapOutAnim.running)
@@ -536,6 +584,19 @@ Item {
         duration: look.ms("zoom", "zoom")
         easing.type: look.easingOf("zoom")
         easing.bezierCurve: look.curveOf("zoom")
+    }
+    // A zoom has settled once its ease has run and no notch came for a
+    // moment: then the levels are drawn at the new zoom, once.
+    Timer {
+        id: zoomSettle
+        interval: look.ms("zoom", "zoom") + 120
+        onTriggered: {
+            if (zoomAnim.running) {
+                restart();
+                return;
+            }
+            look.settleZoom(look._pendingLevels ?? Array.from(look.controller.levels, lv => Object.assign({}, lv)));
+        }
     }
 
     // One level of the pie, for the shown levels and for those folding away.
@@ -1875,10 +1936,24 @@ Item {
         // ---- the tick ring round a reel (rule 1.17; maintainer, 2026-12-04):
         // tick-tock-controls draws the reel inside the level's radius, the
         // look keeps the pie's band, rim and ticks round it ----
+        // It follows the controller's levels and zoom as they are, not the
+        // pie drawn while a zoom settles: the control round which it is drawn
+        // (ControlLayer) takes each notch's size at once, so the ring does
+        // too, and is kept out of the stage's zoom scale.
         Shape {
             id: reelRing
             objectName: "reelRing"
-            readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
+            readonly property var lv: {
+                const live = look.controller.levels;
+                return live.length > 0 ? live[live.length - 1] : (look.shown.length > 0 ? look.shown[look.shown.length - 1] : null);
+            }
+            readonly property real liveZoom: look.controller.zoom
+            transform: Scale {
+                origin.x: stage.root ? stage.root.x : 0
+                origin.y: stage.root ? stage.root.y : 0
+                xScale: 1 / look.zoomScale
+                yScale: xScale
+            }
             readonly property var ticks: look.shapeSpec.ticks ?? null
             readonly property bool wanted: lv !== null && lv.form === PieController.Reel && lv.hidden !== true && look.disc === "glass-disc"
             readonly property real cx: lv ? lv.x : 0
@@ -1899,13 +1974,13 @@ Item {
             ShapePath {
                 fillColor: "transparent"
                 strokeColor: look.colors.surfaceEdge
-                strokeWidth: look.shapeSpec.edgeWidth * look.zoom
+                strokeWidth: look.shapeSpec.edgeWidth * reelRing.liveZoom
                 PathAngleArc { centerX: reelRing.cx; centerY: reelRing.cy; radiusX: reelRing.r1; radiusY: radiusX; startAngle: 0; sweepAngle: 360; moveToStart: true }
             }
             ShapePath {
                 fillColor: "transparent"
                 strokeColor: reelRing.ticks && reelRing.ticks.band !== undefined ? look.colors.tickMinor : look.colors.tick
-                strokeWidth: (reelRing.ticks ? reelRing.ticks.width : 1) * look.zoom
+                strokeWidth: (reelRing.ticks ? reelRing.ticks.width : 1) * reelRing.liveZoom
                 capStyle: ShapePath.RoundCap
                 PathMultiline {
                     paths: {
@@ -1916,8 +1991,8 @@ Item {
                         const out = [];
                         for (let i = 0; i < t.count; ++i) {
                             const a = i * 360 / t.count;
-                            const ri = t.band !== undefined ? R + t.band.from * look.zoom : reelRing.r1 - band * 0.5;
-                            const ro = t.band !== undefined ? R + t.band.to * look.zoom : reelRing.r1 - band * 0.06;
+                            const ri = t.band !== undefined ? R + t.band.from * reelRing.liveZoom : reelRing.r1 - band * 0.5;
+                            const ro = t.band !== undefined ? R + t.band.to * reelRing.liveZoom : reelRing.r1 - band * 0.06;
                             out.push([Qt.point(look.px(reelRing.cx, ro, a), look.py(reelRing.cy, ro, a)),
                                       Qt.point(look.px(reelRing.cx, ri, a), look.py(reelRing.cy, ri, a))]);
                         }
