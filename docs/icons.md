@@ -20,6 +20,7 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-copy` | Copy |
 | `tt-moveto` | Move to… |
 | `tt-copyto` | Copy to… (placeholder, not in the artbook: `tt-moveto`'s folder with a plus) |
+| `tt-more` | More (placeholder, not in the artbook: three dots, unframed, unlike `tt-widgetactions`; the A to Z reel's More orbit, tick-tock-controls#76; its exact shape is a PLACEHOLDER pending the artbook) |
 | `tt-share` | Share |
 | `tt-delete` | Delete |
 | `tt-archive` | Archive |

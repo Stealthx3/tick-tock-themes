@@ -1783,6 +1783,7 @@ private Q_SLOTS:
         QCOMPARE(resolved("tt-performance"), QStringLiteral("power-profile-performance-symbolic"));
         QCOMPARE(resolved("tt-prevdesk"), QStringLiteral("go-previous"));
         QCOMPARE(resolved("tt-copyto"), QStringLiteral("edit-copy"));
+        QCOMPARE(resolved("tt-more"), QStringLiteral("overflow-menu"));
         root->property("active").value<QObject *>()->setProperty("themeSource", QStringLiteral("ticktock"));
     }
 
@@ -1968,6 +1969,30 @@ private Q_SLOTS:
         const QImage move = QIcon(dir + QStringLiteral("tt-moveto.svg")).pixmap(48, 48).toImage();
         QVERIFY(!copy.isNull() && !move.isNull());
         QVERIFY(copy != move);
+    }
+
+    // More (the reel's More orbit) has its own glyph: neither Widget
+    // actions' framed dots nor the context pie's; Plasma's overflow icon
+    // stands for it with the plasma source.
+    void moreIsItsOwnGlyph()
+    {
+        const QString dir = QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/");
+        const QImage more = QIcon(dir + QStringLiteral("tt-more.svg")).pixmap(48, 48).toImage();
+        const QImage actions = QIcon(dir + QStringLiteral("tt-widgetactions.svg")).pixmap(48, 48).toImage();
+        const QImage context = QIcon(dir + QStringLiteral("tt-context.svg")).pixmap(48, 48).toImage();
+        QVERIFY(!more.isNull() && !actions.isNull() && !context.isNull());
+        QVERIFY(more != actions);
+        QVERIFY(more != context);
+        // Three dots and nothing else: ink only on the middle row.
+        int ink = 0, stray = 0;
+        for (int y = 0; y < more.height(); ++y) {
+            for (int x = 0; x < more.width(); ++x) {
+                if (qAlpha(more.pixel(x, y)) > 0)
+                    ++(std::abs(y - 24) <= 4 ? ink : stray);
+            }
+        }
+        QVERIFY(ink > 0);
+        QCOMPARE(stray, 0);
     }
 
     // The Timepiece's power profiles each have a glyph of their own.

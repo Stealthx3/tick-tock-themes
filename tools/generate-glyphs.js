@@ -36,6 +36,9 @@ const placeholders = {
     prevdesk: ['Previous desktop', '<g transform="matrix(-1 0 0 1 24 0)">' + I.nextdesk + '</g>'],
     // Copy to…: the artbook's Move to… folder, with a plus for the copy in
     // place of its arrow (tick-tock-context-pies' file pie, "Copy to").
+    // More: three dots, unframed (the A to Z reel's More orbit,
+    // tick-tock-controls#76). PLACEHOLDER shape until the artbook draws one.
+    more: ['More', '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>'],
     copyto: ['Copy to…', '<path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10.5v6M9 13.5h6"/>'],
 };
 for (const [key, [label, body]] of Object.entries(placeholders)) {
