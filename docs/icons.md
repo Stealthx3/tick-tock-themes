@@ -48,6 +48,7 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-highlight` | Highlight |
 | `tt-readaloud` | Read aloud |
 | `tt-wifi` | Wi-Fi |
+| `tt-wired` | Wired network (placeholder, not in the artbook: a box linked down to three, beside `tt-wifi` and `tt-offline`; the Timepiece's network status on a wired-only machine, tick-tock-timepiece#156; its exact shape is a PLACEHOLDER pending the artbook) |
 | `tt-bluetooth` | Bluetooth |
 | `tt-torch` | Torch |
 | `tt-dnd` | Do not disturb |

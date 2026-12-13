@@ -169,6 +169,7 @@ const struct {
     {"widgetactions", "overflow-menu view-more-symbolic"},
     {"widgets", "widget-alternatives"},
     {"wifi", "network-wireless"},
+    {"wired", "network-wired network-wired-activated"},
     {"windows", "window-duplicate preferences-system-windows"},
     {"workout", "applications-healthcare face-cool"},
     {"xr", "video-display preferences-desktop-display"},

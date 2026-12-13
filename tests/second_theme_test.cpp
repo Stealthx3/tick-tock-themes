@@ -1984,6 +1984,19 @@ private Q_SLOTS:
         QVERIFY(seen[0] != seen[1] && seen[1] != seen[2] && seen[0] != seen[2]);
     }
 
+    // A wired network has its own glyph, beside Wi-Fi's and offline's (the
+    // Timepiece's status on a wired-only machine).
+    void wiredHasItsOwnGlyph()
+    {
+        const QString dir = QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/");
+        const QImage wired = QIcon(dir + QStringLiteral("tt-wired.svg")).pixmap(48, 48).toImage();
+        const QImage wifi = QIcon(dir + QStringLiteral("tt-wifi.svg")).pixmap(48, 48).toImage();
+        const QImage offline = QIcon(dir + QStringLiteral("tt-offline.svg")).pixmap(48, 48).toImage();
+        QVERIFY(!wired.isNull() && !wifi.isNull() && !offline.isNull());
+        QVERIFY(wired != wifi);
+        QVERIFY(wired != offline);
+    }
+
     // The pointer on the hub of any pie but the home pie: the hub turns
     // amber and offers Home (artbook, hub-home plate).
     void theHubOffersHome()
