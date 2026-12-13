@@ -36,6 +36,9 @@
 #include <QQuickWindow>
 #include <QScopeGuard>
 #include <QSignalSpy>
+#include <QElapsedTimer>
+#include <atomic>
+#include <cmath>
 #include <QStandardPaths>
 #include <QSGRendererInterface>
 #include <QTemporaryDir>
@@ -1163,27 +1166,82 @@ private Q_SLOTS:
         QVERIFY2(!before.contains(-1), qPrintable(QString::number(before.indexOf(-1))));
         const QList<int> ticksBefore = ticks();
 
+        const QVariantMap level0 = pie->property("levels").toList().value(0).toMap();
+        const QPointF hub(level0.value(QStringLiteral("x")).toReal(), level0.value(QStringLiteral("y")).toReal());
+        auto *deleteSlice = findItem(look, QStringLiteral("slice-0-2"));
+        QVERIFY(deleteSlice);
+        const qreal ownCenter = deleteSlice->property("s").toMap().value(QStringLiteral("center")).toReal();
+        // Where the pulled slice's mark is drawn, as an angle from the hub
+        // (clockwise from 12 o'clock).
+        const auto drawnAngle = [&] {
+            auto *mark = findItem(deleteSlice, QStringLiteral("mark"));
+            const QPointF c = mark->mapToItem(look, QPointF(mark->width() / 2, mark->height() / 2));
+            return std::fmod(std::atan2(c.x() - hub.x(), -(c.y() - hub.y())) * 180 / M_PI + 360, 360.0);
+        };
+        // Whether every label shown is upright on screen.
+        const auto upright = [&] {
+            for (int i = 0; i < 4; ++i) {
+                auto *label = findItem(findItem(look, QStringLiteral("slice-0-%1").arg(i)), QStringLiteral("label"));
+                if (label && label->isVisible()) {
+                    const QPointF l = label->mapToItem(look, QPointF(0, 0)), r = label->mapToItem(look, QPointF(label->width(), 0));
+                    if (std::abs(l.y() - r.y()) > 0.5)
+                        return false;
+                }
+            }
+            return true;
+        };
+        // Engine #117: ThemedLook declares turnsRingByTransform, so the
+        // turn is PieController.ringTurn and `levels` keeps its angles.
+        const bool byTransform = pie->property("ringTurnTransform").toBool();
+        if (pie->metaObject()->indexOfProperty("ringTurnTransform") >= 0)
+            QVERIFY(byTransform);
+
         bool turned = false;
         QVERIFY(QMetaObject::invokeMethod(pie, "setPullAngle", Q_RETURN_ARG(bool, turned), Q_ARG(int, 2), Q_ARG(qreal, 60)));
         QVERIFY(turned);
-        const qreal rotation = pie->property("levels").toList().value(0).toMap().value(QStringLiteral("rotation")).toReal();
-        QVERIFY(rotation != 0);
         QTest::qWait(30);
         QCOMPARE(look->property("formProgress").toReal(), 1.0); // no morph: the turn is drawn at once
-        auto *deleteSlice = findItem(look, QStringLiteral("slice-0-2"));
-        QVERIFY(deleteSlice);
-        QCOMPARE(deleteSlice->property("s").toMap().value(QStringLiteral("center")).toReal(), 60.0);
         QCOMPARE(sizes(), before);
-        QList<int> expected;
-        for (const int a : ticksBefore)
-            expected << ((a + qRound(rotation * 100)) % 36000 + 36000) % 36000;
-        std::sort(expected.begin(), expected.end());
-        QCOMPARE(ticks(), expected);
+        if (byTransform) {
+            const qreal turn = pie->property("ringTurn").toReal();
+            QVERIFY(turn != 0);
+            QCOMPARE(pie->property("ringTurnLevel").toInt(), 0);
+            QCOMPARE(pie->property("levels").toList().value(0).toMap().value(QStringLiteral("rotation")).toReal(), 0.0);
+            QCOMPARE(deleteSlice->property("s").toMap().value(QStringLiteral("center")).toReal(), ownCenter);
+            // Drawn where the pull points, turned by one transform.
+            QVERIFY2(std::abs(drawnAngle() - 60) < 1, qPrintable(QString::number(drawnAngle())));
+            QVERIFY(upright());
+            // The clock ticks keep their angles in the ring that turns.
+            QCOMPARE(ticks(), ticksBefore);
+            // A move under way re-emits no `levels`: nothing is rebuilt.
+            QSignalSpy changed(pie, SIGNAL(changed()));
+            QSignalSpy turnedAgain(pie, SIGNAL(ringTurnChanged()));
+            QVERIFY(QMetaObject::invokeMethod(pie, "setPullAngle", Q_RETURN_ARG(bool, turned), Q_ARG(int, 2), Q_ARG(qreal, 80)));
+            QVERIFY(turnedAgain.size() >= 1);
+            QCOMPARE(changed.size(), 0);
+            QTest::qWait(30);
+            QVERIFY2(std::abs(drawnAngle() - 80) < 1, qPrintable(QString::number(drawnAngle())));
+            QVERIFY(upright());
+            QCOMPARE(sizes(), before);
+        } else {
+            const qreal rotation = pie->property("levels").toList().value(0).toMap().value(QStringLiteral("rotation")).toReal();
+            QVERIFY(rotation != 0);
+            QCOMPARE(deleteSlice->property("s").toMap().value(QStringLiteral("center")).toReal(), 60.0);
+            QList<int> expected;
+            for (const int a : ticksBefore)
+                expected << ((a + qRound(rotation * 100)) % 36000 + 36000) % 36000;
+            std::sort(expected.begin(), expected.end());
+            QCOMPARE(ticks(), expected);
+        }
 
         QMetaObject::invokeMethod(pie, "endPull");
-        QTRY_COMPARE(pie->property("levels").toList().value(0).toMap().value(QStringLiteral("rotation")).toReal(), 0.0);
+        if (byTransform)
+            QTRY_COMPARE(pie->property("ringTurn").toReal(), 0.0);
+        else
+            QTRY_COMPARE(pie->property("levels").toList().value(0).toMap().value(QStringLiteral("rotation")).toReal(), 0.0);
         QTest::qWait(30);
         QCOMPARE(look->property("formProgress").toReal(), 1.0);
+        QVERIFY2(std::abs(drawnAngle() - ownCenter) < 1, qPrintable(QString::number(drawnAngle())));
         QCOMPARE(sizes(), before);
         QCOMPARE(ticks(), ticksBefore);
         QMetaObject::invokeMethod(pie, "dismiss");
@@ -2755,6 +2813,94 @@ Item {
         QScopedPointer<QObject> byFolder(create(QStringLiteral("petal")));
         QVERIFY(byFolder);
         QCOMPARE(byFolder->property("theme").value<QObject *>()->property("status").toInt(), 1);
+    }
+
+    // Not a check: what Ember costs, printed (TICKTOCK_THEMES_TIMING=1; run
+    // in a nested kwin_wayland --virtual with QT_QPA_PLATFORM=wayland to see
+    // OpenGL). A rotating pull of 132 moves with the ring turned by one
+    // transform (pie engine #117) and through `levels` as before; a zoom
+    // notch and an aim change: the GUI thread's time in the call, and the
+    // render thread's sync and render of the frame that follows.
+    void timings()
+    {
+        if (qEnvironmentVariableIsEmpty("TICKTOCK_THEMES_TIMING"))
+            QSKIP("set TICKTOCK_THEMES_TIMING=1 to print Ember's timings");
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QElapsedTimer clock;
+        clock.start();
+        std::atomic<qint64> syncAt{0}, renderedAt{0}, frameSync{0};
+        connect(window, &QQuickWindow::beforeSynchronizing, window, [&] { syncAt = clock.nsecsElapsed(); }, Qt::DirectConnection);
+        connect(window, &QQuickWindow::afterRendering, window, [&] {
+            renderedAt = clock.nsecsElapsed();
+            frameSync = syncAt.load();
+        }, Qt::DirectConnection);
+        // The call's own time, then the first frame synchronised after it.
+        const auto measure = [&](const std::function<void()> &change) {
+            const qint64 t0 = clock.nsecsElapsed();
+            change();
+            const double call = (clock.nsecsElapsed() - t0) / 1e6;
+            QElapsedTimer wait;
+            wait.start();
+            while (!(frameSync.load() > t0 && renderedAt.load() > frameSync.load()) && wait.elapsed() < 2000)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+            return std::pair<double, double>{call, (renderedAt.load() - frameSync.load()) / 1e6};
+        };
+        const auto stats = [](QList<double> v) {
+            std::sort(v.begin(), v.end());
+            return v.isEmpty() ? QStringLiteral("-") : QStringLiteral("median %1 max %2").arg(v.at(v.size() / 2), 0, 'f', 1).arg(v.last(), 0, 'f', 1);
+        };
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        for (const bool transform : {false, true}) {
+            QVariant ok;
+            QVERIFY(QMetaObject::invokeMethod(root.data(), "summonPull", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+            QVERIFY(ok.toBool());
+            pie->setProperty("ringTurnTransform", transform);
+            look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+            waitUntilSettled(look);
+            // The first pull: 132 moves, as tick-tock-controls measured it.
+            const int moves = 132;
+            double total = 0;
+            QList<double> frames;
+            for (int i = 0; i < moves; ++i) {
+                bool turned = false;
+                const auto [call, frame] = measure([&] {
+                    QMetaObject::invokeMethod(pie, "setPullAngle", Q_RETURN_ARG(bool, turned), Q_ARG(int, 2), Q_ARG(qreal, 60 + 180.0 * i / moves));
+                });
+                total += call;
+                frames << frame;
+            }
+            qInfo("TIMING pull (%s): %d moves, GUI-thread %.0f ms, %.2f ms a move; frames (sync+render) %s ms", transform ? "transform" : "levels", moves, total, total / moves,
+                  qPrintable(stats(frames)));
+            QMetaObject::invokeMethod(pie, "endPull");
+            QTest::qWait(400);
+            QMetaObject::invokeMethod(pie, "dismiss");
+            QTest::qWait(400);
+        }
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        QList<double> zoomCalls, zoomFrames, aimCalls, aimFrames;
+        for (int i = 0; i < 8; ++i) {
+            const auto [call, frame] = measure([&] { QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, i % 2 ? -1 : 1)); });
+            zoomCalls << call;
+            zoomFrames << frame;
+            QTest::qWait(300); // past the zoom's own animation
+        }
+        for (int i = 0; i < 8; ++i) {
+            const auto [call, frame] = measure([&] { QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1)); });
+            aimCalls << call;
+            aimFrames << frame;
+            QTest::qWait(250);
+        }
+        qInfo("TIMING zoom notch: GUI-thread %s ms; frame (sync+render) %s ms", qPrintable(stats(zoomCalls)), qPrintable(stats(zoomFrames)));
+        qInfo("TIMING aim change: GUI-thread %s ms; frame (sync+render) %s ms", qPrintable(stats(aimCalls)), qPrintable(stats(aimFrames)));
+        QMetaObject::invokeMethod(pie, "dismiss");
     }
 
     void snapshots()
