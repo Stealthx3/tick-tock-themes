@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// The active theme's feedback sounds (rule 1.18). Plays them with Qt
-// Multimedia's QSoundEffect, which measured as fast as a direct PipeWire
-// stream on Qt's PipeWire backend (docs/status.md, "Check first"). Without Qt
-// Multimedia in the build it stays silent, and in every build it reports each
+// The active theme's feedback sounds (rule 1.18). Plays them through the
+// process's sound backend when one is installed (soundbackend.h: the native
+// PipeWire stream "Tick-Tock sounds", which stays clean at the small quanta of
+// calls and screen shares), else with Qt Multimedia's QSoundEffect (latency of
+// both in docs/status.md, "Check first", and
+// docs/status/2026-12-13-sound-pipewire.md). With neither it stays silent, and
+// in every build it reports each
 // sound it plays or would play through played(), which looks use for the
 // sound's visual partner and tests use to check what sounded.
 //
@@ -27,6 +30,10 @@
 
 class QSoundEffect;
 class ThemeSettings;
+namespace ticktock::themes
+{
+class SoundBackend;
+}
 
 class FeedbackSounds : public QObject
 {
@@ -59,7 +66,8 @@ class FeedbackSounds : public QObject
     /// settings page previewing a level not yet applied sets it false and
     /// passes the unsaved product in `volume` (audit TH-16).
     Q_PROPERTY(bool followSettings READ followSettings WRITE setFollowSettings NOTIFY followSettingsChanged)
-    /// Whether this build can play audio at all (Qt Multimedia found).
+    /// Whether this build can play audio at all (a sound backend, or Qt
+    /// Multimedia).
     Q_PROPERTY(bool audioAvailable READ audioAvailable CONSTANT)
 
 public:
@@ -142,5 +150,9 @@ private:
     /// refuses): not tried again until the outputs change, so a machine with
     /// no sound card logs one warning, not one per aim.
     QSet<QString> m_failed;
+    /// The process's sound backend (null: QSoundEffect), and each event's
+    /// sound loaded into it.
+    ticktock::themes::SoundBackend *m_backend = nullptr;
+    QHash<QString, int> m_backendSounds;
     bool m_noOutput = false;
 };

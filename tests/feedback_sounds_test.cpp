@@ -103,6 +103,9 @@ private Q_SLOTS:
     {
         QVERIFY(m_config.isValid());
         qputenv("XDG_CONFIG_HOME", m_config.path().toLocal8Bit());
+        // The QSoundEffect path, whatever backend is installed here
+        // (feedback_backend_test covers the backend path).
+        qputenv("TICKTOCK_SOUND_BACKEND", "qt");
         m_engine = new QQmlEngine(this);
         m_engine->addImportPath(QStringLiteral(QML_IMPORT_DIR));
     }

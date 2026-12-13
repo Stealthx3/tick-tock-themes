@@ -3,6 +3,7 @@
 
 #include "feedbacksounds.h"
 
+#include "soundbackend.h"
 #include "soundgate.h"
 #include "themesettings.h"
 
@@ -31,6 +32,7 @@ qreal perceived(qreal level)
 FeedbackSounds::FeedbackSounds(QObject *parent)
     : QObject(parent)
     , m_settings(new ThemeSettings(this))
+    , m_backend(ticktock::themes::soundBackend())
 {
     connect(SoundGate::instance(), &SoundGate::changed, this, &FeedbackSounds::updateSilent);
     connect(this, &FeedbackSounds::mutedChanged, this, &FeedbackSounds::updateSilent);
@@ -58,7 +60,7 @@ FeedbackSounds::~FeedbackSounds() = default;
 
 bool FeedbackSounds::audioAvailable()
 {
-    return TICKTOCK_THEMES_HAVE_MULTIMEDIA;
+    return TICKTOCK_THEMES_HAVE_MULTIMEDIA || ticktock::themes::soundBackend();
 }
 
 bool FeedbackSounds::play(const QString &event, const QString &category)
@@ -98,6 +100,20 @@ bool FeedbackSounds::play(const QString &event, const QString &category)
     const qreal volume = perceived(own * qBound(0.0, m_volume, 1.0) * level) * sound.value(QStringLiteral("volume")).toReal() * duck;
     const bool silenced = isSilent();
     bool audible = false;
+    if (m_backend) {
+        // Mixed with whatever still plays: a sound never cuts itself off.
+        const int id = m_backendSounds.value(from, -1);
+        if (!silenced && volume > 0 && id >= 0 && !m_failed.contains(from)) {
+            audible = m_backend->play(id, float(volume));
+            if (!audible) {
+                qWarning("FeedbackSounds: the %s backend could not play \"%s\"; not tried again until the outputs change",
+                         qPrintable(m_backend->name()), qPrintable(from));
+                m_failed.insert(from);
+            }
+        }
+        Q_EMIT played(event, url, volume, audible);
+        return true;
+    }
 #if TICKTOCK_THEMES_HAVE_MULTIMEDIA
     if (!silenced && volume > 0 && !m_noOutput && !m_failed.contains(from)) {
         // Two voices per event: a sound played again while it still rings
@@ -130,6 +146,24 @@ void FeedbackSounds::reload()
 {
     qDeleteAll(m_effects);
     m_effects.clear();
+    m_backendSounds.clear();
+    if (m_backend) {
+        if (!m_theme)
+            return;
+        // Decoded once (the backend keeps each file), so play() only queues it.
+        const QVariantMap sounds = m_theme->sounds();
+        for (auto it = sounds.begin(); it != sounds.end(); ++it) {
+            QString error;
+            const int id = m_backend->load(it.value().toMap().value(QStringLiteral("url")).toString(), &error);
+            if (id < 0) {
+                qWarning("FeedbackSounds: %s", qPrintable(error));
+                m_failed.insert(it.key());
+            } else {
+                m_backendSounds.insert(it.key(), id);
+            }
+        }
+        return;
+    }
 #if TICKTOCK_THEMES_HAVE_MULTIMEDIA
     if (!m_theme)
         return;

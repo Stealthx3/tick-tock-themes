@@ -5,6 +5,19 @@
 # 2026-12-02: every setting in System Settings, the pies as shortcuts;
 # docs/settings-map.md). KDE Frameworks' KCMUtils and KConfig; no Plasma
 # library.
+# FeedbackSounds' native PipeWire backend (sound-pipewire/), where
+# libpipewire-0.3 is installed; without it feedback sounds play through
+# QSoundEffect.
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(PIPEWIRE QUIET IMPORTED_TARGET libpipewire-0.3)
+endif()
+if(TARGET PkgConfig::PIPEWIRE)
+    add_subdirectory(sound-pipewire)
+else()
+    message(STATUS "tick-tock-themes: libpipewire-0.3 not found; feedback sounds play through QSoundEffect")
+endif()
+
 # Optional: without KCMUtils (Debian and Ubuntu: libkf6kcmutils-dev) the
 # modules are not built, and the settings stay reachable from the pies only.
 find_package(KF6KCMUtils ${KF_MIN_VERSION} QUIET)
