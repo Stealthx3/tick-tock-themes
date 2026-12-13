@@ -65,6 +65,11 @@ class Theme : public QObject
     Q_PROPERTY(QVariantMap sounds READ sounds NOTIFY loaded)
     /// {url, volume}, or empty: the ambiance, for the Table to play.
     Q_PROPERTY(QVariantMap ambiance READ ambiance NOTIFY loaded)
+    /// The appearance it asks of applications (docs/theme-format.md,
+    /// "appearance"): `mode` ("dark" or "light") and `colorScheme` (the KDE
+    /// color scheme, Breeze's for the mode when the theme names none). Empty
+    /// when the theme asks for none.
+    Q_PROPERTY(QVariantMap appearance READ appearance NOTIFY loaded)
 
 public:
     enum Status { Null, Ready, Error };
@@ -105,6 +110,7 @@ public:
     QVariantMap animation() const;
     QVariantMap sounds() const;
     QVariantMap ambiance() const;
+    QVariantMap appearance() const;
 
 Q_SIGNALS:
     void sourceChanged();
@@ -132,5 +138,5 @@ private:
     QStringList m_warnings;
     QVariantMap m_info;
     QVariantMap m_overview;
-    QVariantMap m_shape, m_colors, m_texture, m_animation, m_sounds, m_ambiance;
+    QVariantMap m_shape, m_colors, m_texture, m_animation, m_sounds, m_ambiance, m_appearance;
 };

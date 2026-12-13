@@ -268,6 +268,7 @@ void Theme::load()
     m_animation.clear();
     m_sounds.clear();
     m_ambiance.clear();
+    m_appearance.clear();
 
     if (m_source.isEmpty() && m_document.isEmpty()) {
         Q_EMIT loaded();
@@ -507,6 +508,12 @@ void Theme::load()
                                     {QStringLiteral("loudness"), sound.loudness ? QVariant(*sound.loudness) : QVariant()}});
     if (t.sounds.ambiance)
         m_ambiance = {{QStringLiteral("url"), url(t.sounds.ambiance->file, t.sounds.ambiance->fromDefault)}, {QStringLiteral("volume"), t.sounds.ambiance->volume}};
+    if (t.appearance) {
+        const bool dark = t.appearance->mode == ticktock::themes::AppMode::Dark;
+        const QString scheme = QString::fromStdString(t.appearance->colorScheme);
+        m_appearance = {{QStringLiteral("mode"), dark ? QStringLiteral("dark") : QStringLiteral("light")},
+                        {QStringLiteral("colorScheme"), !scheme.isEmpty() ? scheme : dark ? QStringLiteral("BreezeDark") : QStringLiteral("BreezeLight")}};
+    }
     m_status = Ready;
     Q_EMIT loaded();
 }
@@ -584,6 +591,10 @@ QVariantMap Theme::animation() const
 QVariantMap Theme::sounds() const
 {
     return m_sounds;
+}
+QVariantMap Theme::appearance() const
+{
+    return m_appearance;
 }
 QVariantMap Theme::ambiance() const
 {

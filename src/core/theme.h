@@ -304,6 +304,18 @@ struct Sounds {
     std::optional<Sound> ambiance; ///< A loop; played on the Table, not by the pie.
 };
 
+/// The appearance a theme asks of applications (optional, version 2 on;
+/// maintainer, 2026-12-13): whether it is a dark or a light theme, and the
+/// KDE color scheme that says so to every application that follows the
+/// system (the portal's color-scheme, GTK's prefer-dark, Qt's colorScheme).
+/// It is applied only when the person picks the theme in Tick-Tock's Look
+/// settings, never at login (docs/theme-format.md, "appearance").
+enum class AppMode { Dark, Light };
+struct Appearance {
+    AppMode mode = AppMode::Dark;
+    std::string colorScheme; ///< A KDE color scheme's name; empty: Breeze's for the mode.
+};
+
 struct Theme {
     int formatVersion = ThemeFormatVersion; ///< The document's format version.
     // Pack metadata (artbook p. 30: name, author, version and license).
@@ -320,6 +332,7 @@ struct Theme {
     Texture texture;
     Animation animation;
     Sounds sounds;
+    std::optional<Appearance> appearance;
 };
 
 struct ThemeReadResult {

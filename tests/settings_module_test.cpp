@@ -29,7 +29,7 @@ class SettingsModuleTest : public QObject
 {
     Q_OBJECT
 
-    QTemporaryDir m_config, m_data;
+    QTemporaryDir m_config, m_data, m_state;
     std::shared_ptr<QQmlEngine> m_engine;
     KQuickConfigModule *m_module = nullptr;
 
@@ -50,6 +50,18 @@ private Q_SLOTS:
     {
         QVERIFY(m_config.isValid() && m_data.isValid());
         qputenv("XDG_CONFIG_HOME", m_config.path().toLocal8Bit());
+        // Applying a theme's app colors runs a stub here, never the real
+        // plasma-apply-colorscheme; its record goes to a private state folder.
+        QVERIFY(m_state.isValid());
+        qputenv("XDG_STATE_HOME", m_state.path().toLocal8Bit());
+        QFile stub(m_state.filePath(QStringLiteral("apply-colorscheme")));
+        QVERIFY(stub.open(QIODevice::WriteOnly));
+        stub.write(QStringLiteral("#!/bin/sh\nprintf '[General]\\nColorScheme=%s\\n' \"$1\" > '%1'\necho \"$1\" >> '%2'\n")
+                       .arg(m_config.filePath(QStringLiteral("kdeglobals")), m_state.filePath(QStringLiteral("applied.log")))
+                       .toUtf8());
+        stub.close();
+        QVERIFY(stub.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        qputenv("TICKTOCK_APPLY_COLORSCHEME", stub.fileName().toLocal8Bit());
         // Installed schemas: themes' own and a stand-in for the pie engine's.
         QVERIFY(QDir().mkpath(m_data.filePath(QStringLiteral("config.kcfg"))));
         QVERIFY(QFile::copy(QStringLiteral(THEMES_KCFG), m_data.filePath(QStringLiteral("config.kcfg/ticktock-themes.kcfg"))));
@@ -216,6 +228,51 @@ private Q_SLOTS:
             window.grabWindow().save(QString::fromLocal8Bit(dir) + QStringLiteral("/kcm-look.png"));
             page->setParentItem(nullptr);
         }
+    }
+
+    // Ember asks apps for dark colors (theme format "appearance"): the page
+    // shows the box and hands the module Ember's scheme. Applied when the
+    // person changes the theme or the box and applies, never on a load;
+    // restored on a switch to the Plasma theme.
+    void appColorsApplyOnAPick()
+    {
+        QQuickItem *page = m_module->mainUi();
+        QVERIFY(page);
+        QTRY_COMPARE(m_module->property("appColorScheme").toString(), QStringLiteral("TickTockEmber"));
+        QQuickItem *box = nullptr;
+        std::function<void(QQuickItem *)> find = [&](QQuickItem *item) {
+            if (item->inherits("QQuickCheckBox") && item->property("text").toString() == QLatin1String("Ember also sets dark colors for apps"))
+                box = item;
+            for (QQuickItem *child : item->childItems())
+                find(child);
+        };
+        find(page);
+        QVERIFY(box);
+        QVERIFY(box->property("checked").toBool());
+        const auto calls = [&] {
+            QFile log(m_state.filePath(QStringLiteral("applied.log")));
+            return log.open(QIODevice::ReadOnly) ? QString::fromUtf8(log.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts) : QStringList();
+        };
+        QObject *themes = nullptr;
+        QMetaObject::invokeMethod(m_module, "settings", Q_RETURN_ARG(QObject *, themes), Q_ARG(QString, QStringLiteral("ticktock-themes.kcfg")));
+        QVERIFY(themes);
+        m_module->load();
+        QVERIFY(calls().isEmpty()); // a load applies nothing
+        themes->setProperty("AppColors", false);
+        m_module->save();
+        QVERIFY(calls().isEmpty()); // off, and nothing applied before: nothing to do
+        themes->setProperty("AppColors", true);
+        m_module->save();
+        QCOMPARE(calls(), QStringList{QStringLiteral("TickTockEmber")});
+        m_module->save();
+        QCOMPARE(calls().size(), 1); // no change: not applied again
+        themes->setProperty("Source", 1); // the Plasma theme
+        m_module->save();
+        QCOMPARE(calls(), (QStringList{QStringLiteral("TickTockEmber"), QStringLiteral("BreezeLight")}));
+        themes->setProperty("Source", 0);
+        themes->setProperty("AppColors", false);
+        m_module->save();
+        QCOMPARE(calls().size(), 2);
     }
 };
 

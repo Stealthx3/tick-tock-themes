@@ -109,9 +109,18 @@ if(TICKTOCK_THEMES_PLASMA)
             TEST_NAME tick-tock-themes.plasma.color_scheme
             LINK_LIBRARIES KF6::ColorScheme KF6::ConfigCore Qt6::Gui Qt6::Test)
         target_compile_definitions(tick-tock-themes.plasma.color_scheme PRIVATE
-            COLOR_SCHEME="${PROJECT_BINARY_DIR}/share/color-schemes/TickTockEmber.colors")
+            COLOR_SCHEME="${PROJECT_BINARY_DIR}/share/color-schemes/TickTockEmber.colors"
+            PLASMA_STYLE_COLORS="${PROJECT_BINARY_DIR}/share/plasma/desktoptheme/org.ticktock.ember/colors")
         set_tests_properties(tick-tock-themes.plasma.color_scheme PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        # Qt's own answer under the KDE platform theme (plasma-integration),
+        # where it is installed: Ember applied in a private config.
+        add_executable(plasma_dark_test plasma_dark_test.cpp)
+        target_link_libraries(plasma_dark_test PRIVATE Qt6::Gui)
+        target_compile_definitions(plasma_dark_test PRIVATE
+            COLOR_SCHEME="${PROJECT_BINARY_DIR}/share/color-schemes/TickTockEmber.colors")
+        add_test(NAME tick-tock-themes.plasma.dark COMMAND plasma_dark_test)
+        set_tests_properties(tick-tock-themes.plasma.dark PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" SKIP_RETURN_CODE 77)
     else()
         message(STATUS "tick-tock-themes: KF6ColorScheme not found; the color scheme test is skipped")
     endif()
@@ -207,6 +216,12 @@ endif()
 if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
     find_package(KF6KCMUtils ${KF_MIN_VERSION} REQUIRED)
     find_package(KF6CoreAddons ${KF_MIN_VERSION} REQUIRED)
+    # The theme's app colors, applied on a pick and restored (Look settings).
+    ecm_add_test(app_appearance_test.cpp ${PROJECT_SOURCE_DIR}/src/host/kcms/look/appappearance.cpp
+        TEST_NAME tick-tock-themes.host.app_appearance
+        LINK_LIBRARIES KF6::ConfigCore Qt6::Test)
+    target_include_directories(tick-tock-themes.host.app_appearance PRIVATE ${PROJECT_SOURCE_DIR}/src/host/kcms/look)
+
     ecm_add_test(settings_module_test.cpp
         TEST_NAME tick-tock-themes.host.settings_module
         LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)

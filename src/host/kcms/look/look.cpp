@@ -6,8 +6,11 @@
 // itself is KDE's Global Theme module (Ember is a global theme, decision 14),
 // and the sound theme is KDE's System Sounds; this page links to both.
 
+#include "appappearance.h"
 #include "settingsmodule.h"
 
+#include <KConfig>
+#include <KConfigGroup>
 #include <KPluginFactory>
 
 namespace
@@ -27,6 +30,10 @@ QStringList otherSpeeds()
 class LookModule : public TickTockSettingsModule
 {
     Q_OBJECT
+    /// The color scheme the Tick-Tock theme on the page asks apps to use (its
+    /// theme format `appearance`), set by the page from the theme it loads;
+    /// empty when it asks for none.
+    Q_PROPERTY(QString appColorScheme MEMBER m_appColorScheme NOTIFY appColorSchemeChanged)
 public:
     LookModule(QObject *parent, const KPluginMetaData &data)
         : TickTockSettingsModule(parent,
@@ -35,6 +42,37 @@ public:
                                  otherSpeeds())
     {
     }
+
+    /// Saves, then applies or restores the theme's app colors when the
+    /// person changed the theme or the box: on a pick in settings, never at
+    /// login (appappearance.h).
+    void save() override
+    {
+        const Choice before = choice();
+        TickTockSettingsModule::save();
+        const Choice after = choice();
+        if (before != after)
+            ticktock::themes::updateAppAppearance(after.ticktock ? m_appColorScheme : QString(), after.appColors);
+    }
+
+Q_SIGNALS:
+    void appColorSchemeChanged();
+
+private:
+    struct Choice {
+        bool ticktock = true;
+        QString name;
+        bool appColors = true;
+        bool operator==(const Choice &) const = default;
+    };
+    static Choice choice()
+    {
+        const KConfig rc(QStringLiteral("ticktockrc"));
+        const KConfigGroup theme = rc.group(QStringLiteral("Theme"));
+        return {theme.readEntry("Source", QString()) != QLatin1String("plasma"), theme.readEntry("Name", QString()), theme.readEntry("AppColors", true)};
+    }
+
+    QString m_appColorScheme;
 };
 
 K_PLUGIN_CLASS_WITH_JSON(LookModule, "kcm_ticktock_look.json")
