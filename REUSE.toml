@@ -15,3 +15,10 @@ path = ["themes/**.wav", "themes/**.png", "plasma/look-and-feel/**.png", "plasma
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Tick-Tock contributors"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# README screenshots, captured from the project's own code.
+[[annotations]]
+path = ["docs/readme/**.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Tick-Tock contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"
