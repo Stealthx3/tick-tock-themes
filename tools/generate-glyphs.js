@@ -27,6 +27,11 @@ const placeholders = {
     // through, or with a dot either side.
     'bluetooth-off': ['Bluetooth off', I.bluetooth + '<path d="M4 4l16 16"/>'],
     'bluetooth-connected': ['Bluetooth connected', I.bluetooth + '<path d="M3.5 12h.01M20.5 12h.01"/>'],
+    // Wired network (Ethernet), beside the artbook's wifi and offline: a
+    // box linked down to three (the Timepiece's status on a wired-only
+    // machine, tick-tock-timepiece#156). PLACEHOLDER shape until the artbook
+    // draws one.
+    wired: ['Wired network', '<rect x="9" y="3" width="6" height="5" rx="1"/><path d="M12 8v4M5 12h14M5 12v3.5M12 12v3.5M19 12v3.5"/><rect x="2.5" y="15.5" width="5" height="5" rx="1"/><rect x="9.5" y="15.5" width="5" height="5" rx="1"/><rect x="16.5" y="15.5" width="5" height="5" rx="1"/>'],
     // The previous desktop: the artbook's next-desktop glyph, mirrored
     // (tick-tock-context-pies#98, live walk LW-59).
     // The Timepiece's power profiles (its closing list): a gauge, the needle
