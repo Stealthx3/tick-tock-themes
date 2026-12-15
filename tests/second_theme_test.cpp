@@ -219,6 +219,47 @@ const char *Scene = R"(
 )";
 } // namespace
 
+namespace
+{
+/// An icon theme with tt-apps alone while it lives (the build's icon folder
+/// has no index.theme), so slices draw an icon wherever the test runs.
+class OneIconTheme
+{
+public:
+    OneIconTheme()
+    {
+        QDir(m_dir.path()).mkpath(QStringLiteral("fit/actions"));
+        QFile::copy(QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/tt-apps.svg"), m_dir.filePath(QStringLiteral("fit/actions/tt-apps.svg")));
+        QFile index(m_dir.filePath(QStringLiteral("fit/index.theme")));
+        if (index.open(QIODevice::WriteOnly))
+            index.write("[Icon Theme]\nName=fit\nDirectories=actions\n\n[actions]\nSize=24\nType=Scalable\nMaxSize=256\n");
+        index.close();
+        QIcon::setThemeSearchPaths({m_dir.path()});
+        QIcon::setThemeName(QStringLiteral("fit"));
+    }
+    ~OneIconTheme()
+    {
+        QIcon::setThemeSearchPaths(m_paths);
+        QIcon::setThemeName(m_name);
+    }
+    Q_DISABLE_COPY_MOVE(OneIconTheme)
+
+private:
+    QTemporaryDir m_dir;
+    const QStringList m_paths = QIcon::themeSearchPaths();
+    const QString m_name = QIcon::themeName();
+};
+
+/// A menu of `count` leaves, each with that icon.
+QString iconMenu(int count)
+{
+    QStringList items;
+    for (int i = 0; i < count; ++i)
+        items << QStringLiteral(R"({"id":"s%1","label":"S%1","icon":"tt-apps","action":{"type":"t","args":{}}})").arg(i);
+    return QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"m","label":"M","items":[%1]}})").arg(items.join(QLatin1Char(',')));
+}
+} // namespace
+
 class SecondThemeTest : public QObject
 {
     Q_OBJECT
@@ -741,32 +782,15 @@ private Q_SLOTS:
         QFETCH(QString, summon);
         QFETCH(QPoint, at);
         const int count = 8;
-        // A one-icon theme of its own: the build's folder has no index.theme.
-        QTemporaryDir icons;
-        QVERIFY(QDir(icons.path()).mkpath(QStringLiteral("fit/actions")));
-        QVERIFY(QFile::copy(QStringLiteral(ICONS_DIR "/hicolor/scalable/actions/tt-apps.svg"), icons.filePath(QStringLiteral("fit/actions/tt-apps.svg"))));
-        QFile index(icons.filePath(QStringLiteral("fit/index.theme")));
-        QVERIFY(index.open(QIODevice::WriteOnly));
-        index.write("[Icon Theme]\nName=fit\nDirectories=actions\n\n[actions]\nSize=24\nType=Scalable\nMaxSize=256\n");
-        index.close();
-        const QStringList before = QIcon::themeSearchPaths();
-        const QString themeBefore = QIcon::themeName();
-        QIcon::setThemeSearchPaths({icons.path()});
-        QIcon::setThemeName(QStringLiteral("fit"));
-        auto restore = qScopeGuard([&] {
-            QIcon::setThemeSearchPaths(before);
-            QIcon::setThemeName(themeBefore);
-        });
+        OneIconTheme oneIcon;
         QScopedPointer<QObject> root(create(QStringLiteral("ember")));
         QVERIFY(root);
-        QStringList items;
-        for (int i = 0; i < count; ++i)
-            items << QStringLiteral(R"({"id":"s%1","label":"S%1","icon":"%2","action":{"type":"t","args":{}}})").arg(i).arg(QStringLiteral("tt-apps"));
-        root->setProperty("menuJson", QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"m","label":"M","items":[%1]}})").arg(items.join(QLatin1Char(','))));
+        root->setProperty("menuJson", iconMenu(count));
         auto *window = qobject_cast<QQuickWindow *>(root.data());
         QVERIFY(QTest::qWaitForWindowExposed(window));
         QObject *pie = root->property("controller").value<QObject *>();
         pie->setProperty("rememberZoom", false);
+        pie->setProperty("perceivedScale", 1.0); // whatever font is installed here
         if (at.y() < 0)
             at.setY(window->height());
         else if (at == Center && (window->width() < 2 * Center.x() || window->height() < 2 * Center.y()))
@@ -802,16 +826,20 @@ private Q_SLOTS:
         }
         if (qEnvironmentVariableIsSet("TT_ICON_SNAPSHOTS"))
             window->grabWindow().save(qEnvironmentVariable("TT_ICON_SNAPSHOTS") + QStringLiteral("/icons-%1.png").arg(summon));
-        // A preview pill for the aimed slice only where its icon is small:
-        // the corner fan's, outside the rim and on screen.
+        // A preview pill for the aimed slice only where its icon is below
+        // Ember's normal size (33.6 px): never in a full pie at zoom 1, but in
+        // a fan of eight, whose slices are too narrow for it. Outside the
+        // rim and on screen.
+        const bool small = summon != QStringLiteral("summonHover");
         const double angle = slices.at(2).toMap().value(QStringLiteral("center")).toDouble();
         QTest::mouseMove(window, toward(hub.toPoint(), angle, 0.75 * lv.value(QStringLiteral("radius")).toDouble()));
         QTRY_COMPARE(pie->property("aimedIndex").toInt(), 2);
+        QTest::qWait(300); // past the pill's fade, so "not shown" is settled
         for (int i = 0; i < count; ++i) {
             auto *preview = findItem(findItem(look, QStringLiteral("slice-0-%1").arg(i)), QStringLiteral("preview"));
             QVERIFY(preview);
-            if (summon != QStringLiteral("summonCornerFan") || i != 2) {
-                QTRY_VERIFY(!preview->isVisible());
+            if (!small || i != 2) {
+                QVERIFY2(!preview->isVisible(), qPrintable(QString::number(i)));
                 continue;
             }
             QTRY_COMPARE(preview->opacity(), 1.0);
@@ -823,39 +851,107 @@ private Q_SLOTS:
         if (qEnvironmentVariableIsSet("TT_ICON_SNAPSHOTS"))
             window->grabWindow().save(qEnvironmentVariable("TT_ICON_SNAPSHOTS") + QStringLiteral("/preview-%1.png").arg(summon));
         QMetaObject::invokeMethod(pie, "dismiss");
-        if (summon != QStringLiteral("summonCornerFan"))
+    }
+
+    // A hubless fan's name plate sits 14 px past the rim (looks spec), and
+    // leaves room for the bubble only where an icon drawn there gets one: a
+    // fan of six has normal icons, a fan of eight does not.
+    void thePlateMakesRoomOnlyForABubble_data()
+    {
+        QTest::addColumn<int>("count");
+        QTest::addColumn<bool>("room");
+        QTest::newRow("six") << 6 << false;
+        QTest::newRow("eight") << 8 << true;
+    }
+    void thePlateMakesRoomOnlyForABubble()
+    {
+        QFETCH(int, count);
+        QFETCH(bool, room);
+        OneIconTheme icons;
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        root->setProperty("menuJson", iconMenu(count));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        pie->setProperty("perceivedScale", 1.0);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHubless", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 0), Q_ARG(QVariant, 400)));
+        QVERIFY(ok.toBool());
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
             return;
-        // The preview goes by on-screen pixels, at any zoom: shown when the
-        // pie is small, never once the icon itself is 16 px.
-        int shown = 0, hidden = 0;
-        for (const double target : {0.5, 1.0, 2.0}) {
-            QVERIFY(QMetaObject::invokeMethod(root.data(), "summonCornerFan", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, at.x()), Q_ARG(QVariant, at.y())));
-            QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
-            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, -80));
-            for (int i = 0; i < 80 && pie->property("zoom").toDouble() < target - 0.01; ++i)
-                QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 1));
-            waitUntilSettled(look);
-            if (QTest::currentTestFailed())
-                return;
-            const QVariantMap now = pie->property("levels").toList().constFirst().toMap();
-            QTest::mouseMove(window, toward(hub.toPoint(), angle, 0.75 * now.value(QStringLiteral("radius")).toDouble()));
-            QTRY_COMPARE(pie->property("aimedIndex").toInt(), 2);
-            waitUntilSettled(look); // the zoom's and the aim's animations are over
-            if (QTest::currentTestFailed())
-                return;
-            auto *aimedSlice = findItem(look, QStringLiteral("slice-0-2"));
-            auto *mark = findItem(aimedSlice, QStringLiteral("mark"));
-            auto *preview = findItem(aimedSlice, QStringLiteral("preview"));
-            QVERIFY(mark && preview);
-            const double side = mark->width() * mark->scale();
-            qInfo() << "zoom" << pie->property("zoom").toDouble() << "icon" << side;
-            QCOMPARE(preview->property("wanted").toBool(), side < 16);
-            QVERIFY(preview->property("iconSide").toDouble() >= 28);
-            ++(side < 16 ? shown : hidden);
-            QMetaObject::invokeMethod(pie, "dismiss");
-        }
-        QVERIFY(shown > 0);
-        QVERIFY(hidden > 0);
+        auto *plate = findItem(look, QStringLiteral("hublessPlate"));
+        QVERIFY(plate && plate->isVisible());
+        const double rim = pie->property("levels").toList().at(0).toMap().value(QStringLiteral("radius")).toDouble() * 1.129;
+        const double gap = plate->mapRectToScene(QRectF(0, 0, plate->width(), plate->height())).left() - rim;
+        const double expected = 14 + (room ? 33.6 + 3 * 6 : 0);
+        QVERIFY2(std::abs(gap - expected) < 1.5, qPrintable(QStringLiteral("%1 past the rim, not %2").arg(gap).arg(expected)));
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // The icon bubble's bar is Ember's normal icon (maintainer, 2026-12-13:
+    // "a more liberal range"; pie engine #120), at the environment's text
+    // size: none at the normal size, though aiming draws the icon smaller;
+    // one as soon as the pie is zoomed below it. The bubble never shows the
+    // icon smaller than normal, and takes its margin from the engine.
+    void theBubbleStartsBelowTheNormalIcon_data()
+    {
+        QTest::addColumn<int>("notches");
+        QTest::addColumn<double>("perceived");
+        QTest::addColumn<bool>("shown");
+        QTest::newRow("normal") << 0 << 1.0 << false;
+        QTest::newRow("a notch smaller") << -1 << 1.0 << true;
+        QTest::newRow("much smaller") << -4 << 1.0 << true;
+        QTest::newRow("larger") << 3 << 1.0 << false;
+        QTest::newRow("larger text") << 0 << 1.5 << true;
+    }
+    void theBubbleStartsBelowTheNormalIcon()
+    {
+        QFETCH(int, notches);
+        QFETCH(double, perceived);
+        QFETCH(bool, shown);
+        OneIconTheme icons;
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        root->setProperty("menuJson", iconMenu(8));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        pie->setProperty("perceivedScale", perceived);
+        // PieView handed the engine Ember's bar.
+        QCOMPARE(pie->property("minIconSize").toDouble(), 33.6);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        if (notches != 0)
+            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, notches));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        const QVariantMap lv = pie->property("levels").toList().constFirst().toMap();
+        const QPoint hub(lv.value(QStringLiteral("x")).toInt(), lv.value(QStringLiteral("y")).toInt());
+        // From elsewhere first: a move to where the last test left the
+        // pointer is no event.
+        QTest::mouseMove(window, toward(hub, 45, 0.7 * lv.value(QStringLiteral("radius")).toDouble()));
+        QTest::mouseMove(window, toward(hub, 90, 0.75 * lv.value(QStringLiteral("radius")).toDouble()));
+        QTRY_COMPARE(pie->property("aimedIndex").toInt(), 2);
+        QTest::qWait(300);
+        auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(pie->property("aimedIndex").toInt()));
+        auto *mark = findItem(slice, QStringLiteral("mark"));
+        auto *preview = findItem(slice, QStringLiteral("preview"));
+        QVERIFY(mark && preview);
+        QVERIFY2(std::abs(mark->property("restSide").toDouble() - 33.6 * pie->property("zoom").toDouble()) < 0.01, qPrintable(QString::number(mark->property("restSide").toDouble())));
+        QCOMPARE(preview->property("wanted").toBool(), shown);
+        QCOMPARE(preview->isVisible(), shown);
+        QVERIFY(std::abs(preview->property("iconSide").toDouble() - 33.6 * perceived) < 0.01);
+        QVERIFY(std::abs(preview->width() - (33.6 * perceived + 2 * pie->property("previewMargin").toDouble())) < 0.01);
+        QCOMPARE(pie->property("previewMargin").toDouble(), 6 * perceived);
+        QMetaObject::invokeMethod(pie, "dismiss");
     }
 
     // A reel keeps Ember's tick ring round it, at its radius.

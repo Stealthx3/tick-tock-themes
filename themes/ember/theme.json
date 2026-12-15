@@ -23,6 +23,7 @@
     },
     "handArc": { "depth": 5, "spanFraction": 0.45, "maxHalfSpan": 30, "notchFrom": 1, "notchTo": 9, "notchWidth": 8 },
     "labels": { "size": 14, "icon": 2.4, "aimedIcon": 2.16, "aimedName": 0.74 },
+    "minIconSize": 33.6,
     "dimmedOpacity": 0.34,
     "shadow": { "size": 1.02, "blur": 0.08, "offsetY": 0.05 },
     "clockShadow": { "blur": 0.22, "offsetY": 0.06 },

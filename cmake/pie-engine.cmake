@@ -20,8 +20,9 @@
 # preview geometry (pull requests 61 and 63), and fans under a host widget
 # (anchorRadius, pull request 64), and what a live pie dims, for the Pies
 # preview (dimmedSlices, recordDims; pull request 111, audit LW-40), and the
-# rotating pull as a transform (ringTurn; pull request 117).
-set(TICKTOCK_PIEENGINE_PIN "67848ab2ea1bfde58ce4455df12a340c119d82b2")
+# rotating pull as a transform (ringTurn; pull request 117), and the icon
+# bubble at the environment's perceived size (pull request 120).
+set(TICKTOCK_PIEENGINE_PIN "39699a0f48f12f49a948b6ada50523b3f0aabd40")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)
