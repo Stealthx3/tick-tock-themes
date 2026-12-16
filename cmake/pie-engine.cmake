@@ -24,7 +24,7 @@
 # bubble at the environment's perceived size (pull request 120), and a pie
 # rehearsed unseen at login (rehearsal, rehearsed; pull request 121), and a
 # control's own zoom (controlZoom, controlCenter; pull request 124).
-set(TICKTOCK_PIEENGINE_PIN "3d97715e5cc2abe84f0c2d84e6527ddac792b7e8")
+set(TICKTOCK_PIEENGINE_PIN "2373a50c84782958de6d4dd293e4be54bfa52eea")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)
