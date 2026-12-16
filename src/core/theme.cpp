@@ -750,7 +750,7 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
         const QJsonObject o = r.object(root, "animation", "");
         r.checkKeys(o, "animation", {"openStyle", "open", "close", "aimFill", "aimDrain", "rimFlash", "hubLabel", "submenu", "zoom", "aimHand"},
                     {"selectFlash", "flip", "aimHandSwing", "aimHandFade", "submenuLink", "childRing", "submenuFold", "submenuRegrow", "controlSlicesOut",
-                     "controlIn", "controlBackOrbit"});
+                     "controlIn", "controlBackOrbit", "controlGather", "controlHold", "controlBecome", "controlReturn"});
         const std::string at = "animation.";
         t.animation.openStyle = r.choice<OpenStyle>(o, "openStyle", at,
                                                     {{"bloom", OpenStyle::Bloom},
@@ -780,6 +780,10 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
         t.animation.controlSlicesOut = r.optionalMotion(o, "controlSlicesOut", at);
         t.animation.controlIn = r.optionalMotion(o, "controlIn", at);
         t.animation.controlBackOrbit = r.optionalMotion(o, "controlBackOrbit", at);
+        t.animation.controlGather = r.optionalMotion(o, "controlGather", at);
+        t.animation.controlHold = r.optionalMotion(o, "controlHold", at);
+        t.animation.controlBecome = r.optionalMotion(o, "controlBecome", at);
+        t.animation.controlReturn = r.optionalMotion(o, "controlReturn", at);
     }
 
     // Sounds: optional per event; feedback and ambiance (rule 1.18).

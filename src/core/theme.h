@@ -262,6 +262,11 @@ struct Animation {
     std::optional<Motion> controlSlicesOut; ///< A control opening in the pie's place: the slices going.
     std::optional<Motion> controlIn; ///< The control blooming in (drawn by tick-tock-controls).
     std::optional<Motion> controlBackOrbit; ///< Back from a control (drawn by tick-tock-controls).
+    // The morph from a pie to a control (MorphRing.qml, MorphPiece.qml).
+    std::optional<Motion> controlGather; ///< The slices become one ring.
+    std::optional<Motion> controlHold; ///< The waiting light's way round, once.
+    std::optional<Motion> controlBecome; ///< The ring gives way to the control, no sooner than its delay after the choice.
+    std::optional<Motion> controlReturn; ///< Back: the control becomes the pie.
 };
 
 /// Feedback events (case study p. 63, "Sound: feedback and ambiance").

@@ -17,4 +17,9 @@ QString ModuleInfo::environmentThemeSource() const
     return v == QLatin1String("plasma") ? v : QStringLiteral("ticktock");
 }
 
+bool ModuleInfo::shaders() const
+{
+    return TICKTOCK_THEMES_HAVE_SHADERS;
+}
+
 #include "moc_moduleinfo.cpp"
