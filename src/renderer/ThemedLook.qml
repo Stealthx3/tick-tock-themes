@@ -427,11 +427,25 @@ Item {
         }
     }
 
+    /// The zoom the ring round a control is drawn at while the control eases
+    /// to a new one: the control's zoom as it draws itself now, set by
+    /// whoever draws the control (tick-tock-controls' layer, or the host), so
+    /// the ring and the control move as one. 0 (the default) follows the
+    /// controller: each notch's size at once.
+    property real controlRingZoom: 0
+    /// The newest level and the zoom as the controller has them (until the
+    /// closed pie is gone), read once per change in sync(). Reading `controller.levels` converts every item
+    /// of every level, over 200 in the Apps reel: nothing else here reads it.
+    /// One value, so its parts never disagree: { level, zoom }, or null.
+    property var _live: null
+
     function sync() {
         // A copy, not the property: on Qt 6.8 a list read from a property
         // stays a live reference to it, so `shown` would change with the
         // controller and a change of form would never be seen as one.
         const levels = Array.from(controller.levels, lv => Object.assign({}, lv));
+        if (levels.length > 0)
+            _live = { level: levels[levels.length - 1], zoom: controller.zoom };
         if (controller.open) {
             // One sound per change: a level that opened or went back is
             // heard as that, not also as a tick (audit TH-13).
@@ -601,15 +615,15 @@ Item {
             easing.type: look.easingOf("close")
             easing.bezierCurve: look.curveOf("close")
         }
-        onFinished: { look.closing = false; look.shown = []; look.folding = []; look.closeProgress = 1; look._selected = false; look.closeDone(); }
-        onStopped: if (look.closeProgress <= 0) { look.closing = false; look.shown = []; look.folding = []; look.closeProgress = 1; }
+        onFinished: { look.closing = false; look.shown = []; look.folding = []; look._live = null; look.closeProgress = 1; look._selected = false; look.closeDone(); }
+        onStopped: if (look.closeProgress <= 0) { look.closing = false; look.shown = []; look.folding = []; look._live = null; look.closeProgress = 1; }
     }
     NumberAnimation {
         id: swapOutAnim
         target: look; property: "swapFold"; from: 1; to: 0
         duration: look.swapMs
         easing.type: Easing.InCubic
-        onFinished: { look.closing = false; look._swapping = false; look.shown = []; look.folding = []; look.swapFold = 1; look.closeDone(); }
+        onFinished: { look.closing = false; look._swapping = false; look.shown = []; look.folding = []; look._live = null; look.swapFold = 1; look.closeDone(); }
     }
     NumberAnimation {
         id: swapInAnim
@@ -641,7 +655,8 @@ Item {
                 restart();
                 return;
             }
-            look.settleZoom(look._pendingLevels ?? Array.from(look.controller.levels, lv => Object.assign({}, lv)));
+            if (look._pendingLevels !== null)
+                look.settleZoom(look._pendingLevels);
         }
     }
 
@@ -2007,67 +2022,100 @@ Item {
         // ---- the tick ring round a reel (rule 1.17; maintainer, 2026-12-04):
         // tick-tock-controls draws the reel inside the level's radius, the
         // look keeps the pie's band, rim and ticks round it ----
-        // It follows the controller's levels and zoom as they are, not the
-        // pie drawn while a zoom settles: the control round which it is drawn
-        // (ControlLayer) takes each notch's size at once, so the ring does
-        // too, and is kept out of the stage's zoom scale.
-        Shape {
+        // It follows the control's own place, size and zoom as they are, not
+        // the pie drawn while a zoom settles, so it is kept out of the
+        // stage's zoom scale. The ring is drawn once, round its own centre at
+        // the size it appears at, and only moved and scaled from then on: a
+        // notch changes two transforms, no path and no stroke (round 30: the
+        // reel's zoom lagged while every tick was drawn again).
+        Item {
             id: reelRing
             objectName: "reelRing"
-            readonly property var lv: {
-                const live = look.controller.levels;
-                return live.length > 0 ? live[live.length - 1] : (look.shown.length > 0 ? look.shown[look.shown.length - 1] : null);
+            readonly property var lv: look._live ? look._live.level : null
+            readonly property bool wanted: lv !== null && lv.form === PieController.Reel && lv.hidden !== true && look.disc === "glass-disc"
+            /// The control's own place, size and zoom where the engine has
+            /// them (0 with no control open); else the level's, at the pie's
+            /// zoom. One value: a size is never seen with another zoom.
+            readonly property var place: {
+                const c = look.controller;
+                if ((c.controlZoom ?? 0) > 0 && (c.controlRadius ?? 0) > 0)
+                    return { x: c.controlCenter.x, y: c.controlCenter.y, radius: c.controlRadius, zoom: c.controlZoom };
+                return lv ? { x: lv.x, y: lv.y, radius: lv.radius, zoom: look._live.zoom } : { x: 0, y: 0, radius: 0, zoom: 1 };
             }
-            readonly property real liveZoom: look.controller.zoom
+            /// How large it is drawn now: the size at `controlRingZoom` while
+            /// the control eases there, else the size the engine gives.
+            readonly property real drawnRadius: look.controlRingZoom > 0 ? place.radius * look.controlRingZoom / place.zoom : place.radius
+            /// What the ring was drawn at. It changes only when a ring
+            /// appears, or one whose radius is another multiple of its zoom.
+            property real baseRadius: 0
+            property real baseZoom: 1
+            function settleBase() {
+                if (!wanted || place.radius <= 0)
+                    return;
+                if (baseRadius > 0 && Math.abs(place.radius / place.zoom * baseZoom / baseRadius - 1) < 1e-3)
+                    return;
+                baseZoom = place.zoom;
+                baseRadius = place.radius;
+            }
+            onWantedChanged: settleBase()
+            onPlaceChanged: settleBase()
+            Component.onCompleted: settleBase()
+
+            anchors.fill: parent
+            visible: wanted
+            opacity: look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress
             transform: Scale {
                 origin.x: stage.root ? stage.root.x : 0
                 origin.y: stage.root ? stage.root.y : 0
                 xScale: 1 / look.zoomScale
                 yScale: xScale
             }
-            readonly property var ticks: look.shapeSpec.ticks ?? null
-            readonly property bool wanted: lv !== null && lv.form === PieController.Reel && lv.hidden !== true && look.disc === "glass-disc"
-            readonly property real cx: lv ? lv.x : 0
-            readonly property real cy: lv ? lv.y : 0
-            readonly property real r0: lv ? lv.radius : 0
-            readonly property real r1: r0 * (look.shapeSpec.discOuter ?? 1)
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            visible: wanted
-            opacity: look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress
-            ShapePath {
-                fillColor: look.colors.surface
-                strokeColor: "transparent"
-                fillRule: ShapePath.OddEvenFill
-                PathAngleArc { centerX: reelRing.cx; centerY: reelRing.cy; radiusX: reelRing.r1; radiusY: radiusX; startAngle: 0; sweepAngle: 360; moveToStart: true }
-                PathAngleArc { centerX: reelRing.cx; centerY: reelRing.cy; radiusX: reelRing.r0; radiusY: radiusX; startAngle: 0; sweepAngle: 360; moveToStart: true }
-            }
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: look.colors.surfaceEdge
-                strokeWidth: look.shapeSpec.edgeWidth * reelRing.liveZoom
-                PathAngleArc { centerX: reelRing.cx; centerY: reelRing.cy; radiusX: reelRing.r1; radiusY: radiusX; startAngle: 0; sweepAngle: 360; moveToStart: true }
-            }
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: reelRing.ticks && reelRing.ticks.band !== undefined ? look.colors.tickMinor : look.colors.tick
-                strokeWidth: (reelRing.ticks ? reelRing.ticks.width : 1) * reelRing.liveZoom
-                capStyle: ShapePath.RoundCap
-                PathMultiline {
-                    paths: {
-                        const t = reelRing.ticks;
-                        if (!t || t.count <= 0 || !reelRing.wanted)
-                            return [];
-                        const R = reelRing.r0, band = reelRing.r1 - R;
-                        const out = [];
-                        for (let i = 0; i < t.count; ++i) {
-                            const a = i * 360 / t.count;
-                            const ri = t.band !== undefined ? R + t.band.from * reelRing.liveZoom : reelRing.r1 - band * 0.5;
-                            const ro = t.band !== undefined ? R + t.band.to * reelRing.liveZoom : reelRing.r1 - band * 0.06;
-                            out.push([Qt.point(look.px(reelRing.cx, ro, a), look.py(reelRing.cy, ro, a)),
-                                      Qt.point(look.px(reelRing.cx, ri, a), look.py(reelRing.cy, ri, a))]);
+            Shape {
+                id: reelRingShape
+                objectName: "reelRingShape"
+                readonly property var ticks: look.shapeSpec.ticks ?? null
+                readonly property real r0: reelRing.baseRadius
+                readonly property real r1: r0 * (look.shapeSpec.discOuter ?? 1)
+                readonly property real zoom: reelRing.baseZoom
+                x: reelRing.place.x
+                y: reelRing.place.y
+                transformOrigin: Item.TopLeft // the ring's centre: its paths are round (0, 0)
+                scale: r0 > 0 ? reelRing.drawnRadius / r0 : 1
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    fillColor: look.colors.surface
+                    strokeColor: "transparent"
+                    fillRule: ShapePath.OddEvenFill
+                    PathAngleArc { radiusX: reelRingShape.r1; radiusY: radiusX; startAngle: 0; sweepAngle: 360; moveToStart: true }
+                    PathAngleArc { radiusX: reelRingShape.r0; radiusY: radiusX; startAngle: 0; sweepAngle: 360; moveToStart: true }
+                }
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: look.colors.surfaceEdge
+                    strokeWidth: look.shapeSpec.edgeWidth * reelRingShape.zoom
+                    PathAngleArc { radiusX: reelRingShape.r1; radiusY: radiusX; startAngle: 0; sweepAngle: 360; moveToStart: true }
+                }
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: reelRingShape.ticks && reelRingShape.ticks.band !== undefined ? look.colors.tickMinor : look.colors.tick
+                    strokeWidth: (reelRingShape.ticks ? reelRingShape.ticks.width : 1) * reelRingShape.zoom
+                    capStyle: ShapePath.RoundCap
+                    PathMultiline {
+                        paths: {
+                            const t = reelRingShape.ticks;
+                            const R = reelRingShape.r0, outer = reelRingShape.r1;
+                            if (!t || t.count <= 0 || R <= 0)
+                                return [];
+                            const band = outer - R, z = reelRingShape.zoom;
+                            const ri = t.band !== undefined ? R + t.band.from * z : outer - band * 0.5;
+                            const ro = t.band !== undefined ? R + t.band.to * z : outer - band * 0.06;
+                            const out = [];
+                            for (let i = 0; i < t.count; ++i) {
+                                const a = i * 360 / t.count;
+                                out.push([Qt.point(look.px(0, ro, a), look.py(0, ro, a)), Qt.point(look.px(0, ri, a), look.py(0, ri, a))]);
+                            }
+                            return out;
                         }
-                        return out;
                     }
                 }
             }

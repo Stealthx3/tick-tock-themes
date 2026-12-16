@@ -40,6 +40,7 @@
 #include <QTimer>
 #include <QElapsedTimer>
 #include <atomic>
+#include <mutex>
 #include <cmath>
 #include <QStandardPaths>
 #include <QSGRendererInterface>
@@ -49,6 +50,7 @@
 #include <algorithm>
 #include <functional>
 #include <QtMath>
+#include <mutex>
 
 #include <utility>
 
@@ -975,34 +977,98 @@ private Q_SLOTS:
         QVERIFY(ring);
         QTRY_VERIFY(ring->isVisible());
         const QVariantMap lv = pie->property("levels").toList().constLast().toMap();
-        QCOMPARE(ring->property("r0").toDouble(), lv.value(QStringLiteral("radius")).toDouble());
+        QCOMPARE(ring->property("drawnRadius").toDouble(), lv.value(QStringLiteral("radius")).toDouble());
+        auto *shape = findItem(look, QStringLiteral("reelRingShape"));
+        QVERIFY(shape);
 
         // A zoom: the ring takes each notch's size at once, as the reel
         // tick-tock-controls draws does (the engine's radius), on screen, not
-        // eased in by the stage's zoom scale; and after the zoom settles.
-        const QPointF centre(lv.value(QStringLiteral("x")).toDouble(), lv.value(QStringLiteral("y")).toDouble());
+        // eased in by the stage's zoom scale; and after the zoom settles. It
+        // is moved and scaled, never drawn again (round 30: its ticks were,
+        // on every notch, and the reel's zoom lagged).
+        const auto liveRadius = [&] {
+            return pie->property("levels").toList().constLast().toMap().value(QStringLiteral("radius")).toDouble();
+        };
         const auto drawnRadius = [&] {
             // The ring's inner edge at 3 o'clock, mapped to the look.
-            const qreal r0 = ring->property("r0").toDouble();
-            return QLineF(centre, ring->mapToItem(look, centre + QPointF(r0, 0))).length();
+            const QPointF centre = shape->mapToItem(look, QPointF(0, 0));
+            return QLineF(centre, shape->mapToItem(look, QPointF(shape->property("r0").toDouble(), 0))).length();
         };
+        const double drawnAt = shape->property("r0").toDouble(), strokeAt = shape->property("zoom").toDouble();
+        QSignalSpy redrawn(shape, SIGNAL(r0Changed()));
+        QSignalSpy restroked(shape, SIGNAL(zoomChanged()));
         for (int i = 0; i < 3; ++i) {
             QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 1));
-            const double live = pie->property("levels").toList().constLast().toMap().value(QStringLiteral("radius")).toDouble();
-            QCOMPARE(ring->property("r0").toDouble(), live);
+            const double live = liveRadius();
             QVERIFY2(std::abs(drawnRadius() - live) < 0.5, qPrintable(QStringLiteral("notch %1: drawn %2, the reel's %3").arg(i).arg(drawnRadius()).arg(live)));
             QTest::qWait(60);
             QVERIFY2(std::abs(drawnRadius() - live) < 0.5, qPrintable(QStringLiteral("notch %1, easing: drawn %2, the reel's %3").arg(i).arg(drawnRadius()).arg(live)));
         }
         QTRY_VERIFY(!look->property("zoomSettling").toBool());
-        const double settled = pie->property("levels").toList().constLast().toMap().value(QStringLiteral("radius")).toDouble();
+        const double settled = liveRadius();
+        QVERIFY(settled > 1.1 * drawnAt);
         QVERIFY2(std::abs(drawnRadius() - settled) < 0.5, qPrintable(QStringLiteral("settled: drawn %1, the reel's %2").arg(drawnRadius()).arg(settled)));
+        QCOMPARE(redrawn.size() + restroked.size(), 0);
+        QCOMPARE(shape->property("r0").toDouble(), drawnAt);
+        // Its strokes and ticks keep the pie's proportions.
+        QVERIFY(std::abs(shape->scale() * strokeAt - pie->property("zoom").toDouble()) < 0.01);
+
+        // While the control eases to its zoom, whoever draws it says where it
+        // is (controlRingZoom), and the ring is there; 0 follows the engine.
+        look->setProperty("controlRingZoom", pie->property("zoom").toDouble() * 0.9);
+        QVERIFY(std::abs(drawnRadius() - settled * 0.9) < 0.01);
+        look->setProperty("controlRingZoom", 0);
+        QVERIFY(std::abs(drawnRadius() - settled) < 0.01);
+
         // How far it reaches, for the reel's orbits (Theme.controlRingOuter).
         QObject *theme = root->property("theme").value<QObject *>();
         qreal outer = 0;
         QVERIFY(QMetaObject::invokeMethod(theme, "controlRingOuter", Q_RETURN_ARG(qreal, outer), Q_ARG(qreal, settled), Q_ARG(qreal, pie->property("zoom").toDouble())));
-        QVERIFY(std::abs(outer - (ring->property("r1").toDouble() + 1.5 * pie->property("zoom").toDouble() / 2)) < 0.01);
+        QVERIFY(std::abs(outer - (shape->property("r1").toDouble() + 1.5 * strokeAt / 2) * shape->scale()) < 0.01);
+        // It goes with the pie.
         QMetaObject::invokeMethod(pie, "dismiss");
+        QTRY_VERIFY(!ring->isVisible());
+    }
+
+    // A control has its own zoom (tick-tock-pie-engine's controlZoom,
+    // controlRadius and controlCenter; controlGeometryChanged): a notch moves
+    // the ring, and nothing else in the look hears of it.
+    void aControlsOwnZoomMovesOnlyTheRing()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        QObject *pie = root->property("controller").value<QObject *>();
+        if (pie->metaObject()->indexOfProperty("controlZoom") < 0)
+            QSKIP("this pie engine has no zoom of its own for a control");
+        QStringList items;
+        for (int i = 0; i < 12; ++i)
+            items << QStringLiteral(R"({"id":"s%1","label":"S%1","action":{"type":"t","args":{}}})").arg(i);
+        root->setProperty("menuJson", QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"m","label":"M","items":[%1]}})").arg(items.join(QLatin1Char(','))));
+        QVERIFY(QTest::qWaitForWindowExposed(qobject_cast<QQuickWindow *>(root.data())));
+        pie->setProperty("controlsAvailable", true);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 640), Q_ARG(QVariant, 400)));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto *ring = findItem(look, QStringLiteral("reelRing"));
+        auto *shape = findItem(look, QStringLiteral("reelRingShape"));
+        QVERIFY(ring && shape);
+        QTRY_VERIFY(ring->isVisible());
+        QTest::qWait(400);
+        const double before = ring->property("drawnRadius").toDouble();
+        QSignalSpy changed(pie, SIGNAL(changed()));
+        QSignalSpy levels(look, SIGNAL(shownChanged()));
+        QSignalSpy redrawn(shape, SIGNAL(r0Changed()));
+        QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 2));
+        const double radius = pie->property("controlRadius").toDouble();
+        QVERIFY(radius > before);
+        QCOMPARE(ring->property("drawnRadius").toDouble(), radius);
+        const QPointF centre = pie->property("controlCenter").toPointF();
+        QVERIFY(QLineF(shape->mapToItem(look, QPointF(0, 0)), centre).length() < 0.01);
+        QCOMPARE(changed.size() + levels.size() + redrawn.size(), 0);
+        QVERIFY(!look->property("zoomSettling").toBool());
+        QMetaObject::invokeMethod(pie, "dismiss");
+        QTRY_VERIFY(!ring->isVisible());
     }
 
     // With the "plasma" source a tt- name draws the Plasma icon theme's
@@ -3398,6 +3464,115 @@ Item {
         std::sort(took.begin(), took.end());
         qInfo("TIMING settle rebuild: GUI-thread median %.1f ms, min %.1f, max %.1f (24 notches, %d slices, zoom to %.2f)", took.at(12), took.first(), took.last(),
               int(pie->property("levels").toList().value(0).toMap().value(QStringLiteral("slices")).toList().size()), pie->property("zoom").toDouble());
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // TICKTOCK_THEMES_TIMING=1: what one notch of zoom costs on a reel of 240
+    // items, as the Apps reel has. For a real window (a nested KWin); reads
+    // the same of any ThemedLook, for before and after.
+    void reelZoomTimings()
+    {
+        if (qEnvironmentVariableIsEmpty("TICKTOCK_THEMES_TIMING"))
+            QSKIP("set TICKTOCK_THEMES_TIMING=1 to print a reel notch's time");
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        QStringList items;
+        for (int i = 0; i < 240; ++i)
+            items << QStringLiteral(R"({"id":"s%1","label":"App number %1","icon":"tt-apps","description":"An app","action":{"type":"t","args":{"a":"%1"}}})").arg(i);
+        root->setProperty("menuJson", QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"m","label":"M","items":[%1]}})").arg(items.join(QLatin1Char(','))));
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("controlsAvailable", true);
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 640), Q_ARG(QVariant, 400)));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        auto *ring = findItem(look, QStringLiteral("reelRing"));
+        QVERIFY(ring);
+        QTRY_VERIFY(ring->isVisible());
+        QTest::qWait(600);
+        QElapsedTimer clock;
+        clock.start();
+        std::atomic<qint64> syncAt{0}, renderAt{0};
+        std::mutex lock;
+        QList<double> syncs, renders;
+        connect(window, &QQuickWindow::beforeSynchronizing, window, [&] { syncAt = clock.nsecsElapsed(); }, Qt::DirectConnection);
+        connect(window, &QQuickWindow::beforeRendering, window, [&] {
+            renderAt = clock.nsecsElapsed();
+            const std::lock_guard<std::mutex> guard(lock);
+            syncs << (renderAt - syncAt) / 1e6;
+        }, Qt::DirectConnection);
+        connect(window, &QQuickWindow::afterRendering, window, [&] {
+            const std::lock_guard<std::mutex> guard(lock);
+            renders << (clock.nsecsElapsed() - renderAt) / 1e6;
+        }, Qt::DirectConnection);
+        double longest = 0;
+        qint64 last = 0;
+        QTimer probe;
+        probe.setInterval(0);
+        connect(&probe, &QTimer::timeout, &probe, [&] {
+            const qint64 now = clock.nsecsElapsed();
+            longest = std::max(longest, (now - last) / 1e6);
+            last = now;
+        });
+        const auto spin = [](int ms) {
+            QEventLoop loop;
+            QTimer::singleShot(ms, &loop, &QEventLoop::quit);
+            loop.exec();
+        };
+        const auto median = [](QList<double> v) {
+            std::sort(v.begin(), v.end());
+            return v.isEmpty() ? 0.0 : v.at(v.size() / 2);
+        };
+        const auto worst = [](const QList<double> &v) {
+            return v.isEmpty() ? 0.0 : *std::max_element(v.begin(), v.end());
+        };
+        QList<double> calls, busy;
+        probe.start();
+        for (int i = 0; i < 48; ++i) {
+            last = clock.nsecsElapsed();
+            longest = 0;
+            const qint64 t0 = last;
+            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, (i / 6) % 2 ? -1 : 1));
+            calls << (clock.nsecsElapsed() - t0) / 1e6;
+            spin(40);
+            busy << longest;
+        }
+        // The same zoom as the control eases it, a step a frame, with the
+        // engine's own signal for a control: only the ring's scale is set.
+        if (look->property("controlRingZoom").isValid()) {
+            QList<double> steps;
+            const double zoom = pie->property("zoom").toDouble();
+            for (int i = 0; i < 60; ++i) {
+                const qint64 t0 = clock.nsecsElapsed();
+                look->setProperty("controlRingZoom", zoom * (1 + 0.1 * std::sin(i / 6.0)));
+                steps << (clock.nsecsElapsed() - t0) / 1e6;
+                spin(16);
+            }
+            look->setProperty("controlRingZoom", 0);
+            qInfo("TIMING ring scale alone: setting it median %.3f max %.3f ms", median(steps), worst(steps));
+        }
+        probe.stop();
+        // Of that, the engine's own share: the zoom, and making the levels.
+        QList<double> zooms, builds;
+        {
+            const QSignalBlocker quiet(pie);
+            for (int i = 0; i < 24; ++i) {
+                qint64 t0 = clock.nsecsElapsed();
+                QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, (i / 6) % 2 ? -1 : 1));
+                zooms << (clock.nsecsElapsed() - t0) / 1e6;
+                t0 = clock.nsecsElapsed();
+                pie->property("levels");
+                builds << (clock.nsecsElapsed() - t0) / 1e6;
+            }
+        }
+        qInfo("TIMING engine alone: zoomBy median %.2f ms, making levels median %.2f ms", median(zooms), median(builds));
+        const std::lock_guard<std::mutex> guard(lock);
+        qInfo("TIMING reel notch (240 items, %d notches 40 ms apart): handling it median %.2f max %.2f ms; GUI thread busy at a stretch median %.2f max %.2f ms; sync median %.2f max %.2f ms; "
+              "render median %.2f max %.2f ms; %d frames",
+              int(calls.size()), median(calls), worst(calls), median(busy), worst(busy), median(syncs), worst(syncs), median(renders), worst(renders), int(renders.size()));
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
