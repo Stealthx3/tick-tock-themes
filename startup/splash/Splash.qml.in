@@ -1,0 +1,98 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// Ember's Plasma splash (KSplash): the dial of the boot splash and the login
+// screen comes back to the middle and fills as the session starts, one step
+// per start stage. KWin fades the splash into the desktop. Configured twice:
+// for Ember, and for Ember Still, its reduced-motion version.
+//
+// ksplashqml sets `stage` and quits at 6 (the desktop is up), so 5 is the last
+// one seen; on Wayland 1 to 3 come at once.
+
+import QtQuick
+import org.kde.kirigami as Kirigami
+import "dial"
+import "dial/Geometry.js" as Geometry
+
+Rectangle {
+    id: root
+
+    property int stage
+    /// Ember Still, or Ember where the person has animations off: in Plasma
+    /// (Animation speed at instant) or in Tick-Tock (All effects disabled).
+    readonly property bool still: @TICKTOCK_STILL@ || Kirigami.Units.longDuration <= 1 || (tickTock.item !== null && tickTock.item.off)
+    readonly property real r: Geometry.radiusFor(Math.round(height * Screen.devicePixelRatio)) / Screen.devicePixelRatio
+    /// 0 where the login screen leaves the dial, 1 in the middle.
+    property real home: still ? 1 : 0
+
+    color: "black"
+
+    // Tick-Tock's own setting, where its QML is installed; else Plasma's alone.
+    Loader {
+        id: tickTock
+        source: "TickTockMotion.qml"
+    }
+
+    Item {
+        id: content
+        anchors.fill: parent
+        opacity: 0
+        EmberBackdrop {
+            anchors.fill: parent
+        }
+        EmberDial {
+            id: dial
+            objectName: "dial"
+            still: root.still
+            x: root.width / 2
+            y: root.height * (Geometry.login.centerY + (Geometry.centerY - Geometry.login.centerY) * root.home)
+            radius: root.r * (Geometry.login.scale + (1 - Geometry.login.scale) * root.home)
+        }
+        Text {
+            id: label
+            readonly property real unit: root.r / Geometry.dial.radius
+            x: (root.width - width) / 2
+            y: root.height * Geometry.centerY + Geometry.dial.label.y * unit - baselineOffset
+            text: "Plasma"
+            color: "#e9edf3"
+            font.family: "Inter"
+            font.pixelSize: Geometry.dial.label.size * unit
+            font.weight: Font.Light
+            font.letterSpacing: 2 * unit
+            opacity: root.still ? 1 : Math.max(0, 2 * root.home - 1)
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+        }
+    }
+
+    // ---- the start stages
+    /// The stage the ring has been sent to.
+    property int sent: 0
+    function follow() {
+        if (home < 1 || sent >= Math.min(stage, 6))
+            return;
+        step.stop();
+        step.from = dial.fill;
+        step.to = Math.max(dial.fill, Math.min(stage, 6) / 6);
+        step.duration = Geometry.ms.stage * (Math.min(stage, 6) - sent);
+        sent = Math.min(stage, 6);
+        creep.to = Math.min(0.98, (sent + 0.8) / 6);
+        steps.restart();
+    }
+    onStageChanged: follow()
+    onHomeChanged: if (home === 1) follow()
+    SequentialAnimation {
+        id: steps
+        NumberAnimation { id: step; target: dial; property: "fill"; easing.type: Easing.OutCubic }
+        // Until the next stage the ring goes on slowly, so a long one never
+        // looks stuck. PLACEHOLDER: the study has no wait between stages.
+        NumberAnimation { id: creep; target: dial; property: "fill"; duration: 9000; easing.type: Easing.OutQuad }
+    }
+
+    ParallelAnimation {
+        id: arrive
+        NumberAnimation { target: content; property: "opacity"; to: 1; duration: Geometry.ms.appear; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "home"; to: 1; duration: root.still ? 0 : Geometry.ms.move; easing.type: Easing.InOutCubic }
+    }
+    Component.onCompleted: arrive.start()
+}

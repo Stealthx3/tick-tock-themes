@@ -8,10 +8,11 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "Tick-Tock contributors"
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
-# The shipped themes' sounds and textures (tools/generate-theme-assets.py) and
-# the global theme's previews (tools/render-state): the project's own work.
+# The shipped themes' sounds and textures (tools/generate-theme-assets.py), the
+# global theme's previews (tools/render-state, startup_splash_test) and the startup
+# dial's pictures (tools/generate-startup-assets.js): the project's own work.
 [[annotations]]
-path = ["themes/**.wav", "themes/**.png", "plasma/look-and-feel/**.png", "plasma/look-and-feel/**.jpg"]
+path = ["themes/**.wav", "themes/**.png", "plasma/look-and-feel/**.png", "plasma/look-and-feel/**.jpg", "startup/**.png"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Tick-Tock contributors"
 SPDX-License-Identifier = "GPL-2.0-or-later"

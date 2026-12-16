@@ -142,15 +142,35 @@ foreach(_line IN LISTS TICKTOCK_EMBER_SOUND_EVENTS)
 endforeach()
 install(DIRECTORY "${_sound_theme}" DESTINATION "${KDE_INSTALL_SOUNDDIR}")
 
-# ---- The global theme, org.ticktock.ember.desktop (look-and-feel package):
-# applies the color scheme and the Plasma style together, with Breeze's
-# icons, cursors and splash, and Breeze's global theme as its fallback.
-set(_lnf_src "${CMAKE_CURRENT_SOURCE_DIR}/look-and-feel/org.ticktock.ember.desktop")
-set(_lnf "${_data}/plasma/look-and-feel/org.ticktock.ember.desktop")
-configure_file("${_lnf_src}/metadata.json" "${_lnf}/metadata.json" @ONLY)
-configure_file("${_lnf_src}/contents/defaults" "${_lnf}/contents/defaults" COPYONLY)
-# Ember's own previews (live walk LW-76: Breeze's were shown): its home pie on
-# the artbook plates' backdrop, drawn by tools/render-state.
-configure_file("${_lnf_src}/contents/previews/preview.png" "${_lnf}/contents/previews/preview.png" COPYONLY)
-configure_file("${_lnf_src}/contents/previews/fullscreenpreview.jpg" "${_lnf}/contents/previews/fullscreenpreview.jpg" COPYONLY)
-install(DIRECTORY "${_lnf}" DESTINATION "${KDE_INSTALL_DATADIR}/plasma/look-and-feel")
+# ---- The global themes (look-and-feel packages), from one source:
+#   org.ticktock.ember.desktop        Tick-Tock Ember
+#   org.ticktock.ember.still.desktop  Tick-Tock Ember Still, the accessibility
+#                                     version: the same, with reduced motion
+# Each applies the color scheme, the Plasma style and its own splash together,
+# with Breeze's icons and cursors, and Breeze's global theme as its fallback.
+# The splash (startup/) is the same in both but for TICKTOCK_STILL, the one
+# motion switch; either can also be picked alone, as the splash screen.
+set(_lnf_src "${CMAKE_CURRENT_SOURCE_DIR}/look-and-feel/ember")
+set(_startup "${PROJECT_SOURCE_DIR}/startup")
+file(GLOB _dial_files CONFIGURE_DEPENDS "${_startup}/dial/*.qml" "${_startup}/dial/*.js")
+file(GLOB _dial_images CONFIGURE_DEPENDS "${_startup}/dial/images/*")
+function(ticktock_global_theme LNF_ID LNF_NAME LNF_DESCRIPTION TICKTOCK_STILL)
+    set(_lnf "${_data}/plasma/look-and-feel/${LNF_ID}")
+    configure_file("${_lnf_src}/metadata.json.in" "${_lnf}/metadata.json" @ONLY)
+    configure_file("${_lnf_src}/contents/defaults.in" "${_lnf}/contents/defaults" @ONLY)
+    # Ember's own previews (live walk LW-76: Breeze's were shown): its home pie
+    # on the artbook plates' backdrop, drawn by tools/render-state; and its
+    # splash, half filled.
+    configure_file("${_lnf_src}/contents/previews/preview.png" "${_lnf}/contents/previews/preview.png" COPYONLY)
+    configure_file("${_lnf_src}/contents/previews/fullscreenpreview.jpg" "${_lnf}/contents/previews/fullscreenpreview.jpg" COPYONLY)
+    configure_file("${_lnf_src}/contents/previews/splash-${TICKTOCK_STILL}.png" "${_lnf}/contents/previews/splash.png" COPYONLY)
+    configure_file("${_startup}/splash/Splash.qml.in" "${_lnf}/contents/splash/Splash.qml" @ONLY)
+    configure_file("${_startup}/splash/TickTockMotion.qml" "${_lnf}/contents/splash/TickTockMotion.qml" COPYONLY)
+    file(COPY ${_dial_files} DESTINATION "${_lnf}/contents/splash/dial")
+    file(COPY ${_dial_images} DESTINATION "${_lnf}/contents/splash/dial/images")
+    install(DIRECTORY "${_lnf}" DESTINATION "${KDE_INSTALL_DATADIR}/plasma/look-and-feel")
+endfunction()
+ticktock_global_theme(org.ticktock.ember.desktop "Tick-Tock Ember"
+    "Ember, Tick-Tock's default look, across the whole desktop: smoked glass and one warm amber accent" false)
+ticktock_global_theme(org.ticktock.ember.still.desktop "Tick-Tock Ember Still"
+    "Ember with reduced motion, for accessibility: the same look, with a startup screen that fades and fills but does not move" true)

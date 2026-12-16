@@ -22,6 +22,7 @@ bool isSource(const QString &s)
 struct ThemeSettings::Private {
     QString source = QStringLiteral("ticktock");
     QString name;
+    bool animationsOff = false;
     bool themeSounds = true;
     qreal feedbackVolume = 1;
     qreal ambianceVolume = 1;
@@ -42,7 +43,7 @@ ThemeSettings::ThemeSettings(QObject *parent)
     d->config = KSharedConfig::openConfig(QStringLiteral("ticktockrc"));
     d->watcher = KConfigWatcher::create(d->config);
     connect(d->watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
-        if (group.name() == QLatin1String("Theme") || group.name() == QLatin1String("Sound"))
+        if (group.name() == QLatin1String("Theme") || group.name() == QLatin1String("Animation") || group.name() == QLatin1String("Sound"))
             reload();
     });
     // The file itself too: in one run in two of the Table's e2e, plasmashell
@@ -61,6 +62,7 @@ void ThemeSettings::reload()
 {
     QString source = QStringLiteral("ticktock");
     QString name;
+    bool animationsOff = false;
 #if TICKTOCK_THEMES_HAVE_KDE
     d->config->reparseConfiguration();
     const KConfigGroup theme(d->config, QStringLiteral("Theme"));
@@ -68,6 +70,9 @@ void ThemeSettings::reload()
     if (isSource(fromFile))
         source = fromFile;
     name = theme.readEntry("Name", QString());
+    // The schema's Enum stores the choice's name, or its index.
+    const QString speed = KConfigGroup(d->config, QStringLiteral("Animation")).readEntry("AllEffects", QString());
+    animationsOff = speed == QLatin1String("off") || speed == QLatin1String("0");
 
     const KConfigGroup sound(d->config, QStringLiteral("Sound"));
     const QString layer = sound.readEntry("ThemeSounds", QStringLiteral("theme"));
@@ -102,10 +107,11 @@ void ThemeSettings::reload()
     const QString fromEnvironment = qEnvironmentVariable("TICKTOCK_THEME_SOURCE");
     if (isSource(fromEnvironment))
         source = fromEnvironment;
-    if (source == d->source && name == d->name)
+    if (source == d->source && name == d->name && animationsOff == d->animationsOff)
         return;
     d->source = source;
     d->name = name;
+    d->animationsOff = animationsOff;
     Q_EMIT changed();
 }
 
@@ -122,6 +128,11 @@ QString ThemeSettings::source() const
 bool ThemeSettings::themeSounds() const
 {
     return d->themeSounds;
+}
+
+bool ThemeSettings::animationsOff() const
+{
+    return d->animationsOff;
 }
 
 qreal ThemeSettings::feedbackVolume() const

@@ -30,6 +30,9 @@ class ThemeSettings : public QObject
     Q_PROPERTY(QString source READ source NOTIFY changed)
     /// The Tick-Tock theme to load; empty is Ember.
     Q_PROPERTY(QString name READ name NOTIFY changed)
+    /// [Animation] AllEffects is off: every animation is disabled, so
+    /// anything that moves by itself keeps still (the startup splash).
+    Q_PROPERTY(bool animationsOff READ animationsOff NOTIFY changed)
     /// [Sound]: false when ThemeSounds is "none" (the one switch for all
     /// sound); Feedback volume; Ambiance volume (the Table's bed, 0..1,
     /// default 1); and the levels set per event (event key to 0..1).
@@ -51,6 +54,7 @@ public:
 
     QString source() const;
     QString name() const;
+    bool animationsOff() const;
     bool themeSounds() const;
     qreal feedbackVolume() const;
     qreal ambianceVolume() const;
