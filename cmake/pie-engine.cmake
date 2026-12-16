@@ -21,8 +21,9 @@
 # (anchorRadius, pull request 64), and what a live pie dims, for the Pies
 # preview (dimmedSlices, recordDims; pull request 111, audit LW-40), and the
 # rotating pull as a transform (ringTurn; pull request 117), and the icon
-# bubble at the environment's perceived size (pull request 120).
-set(TICKTOCK_PIEENGINE_PIN "39699a0f48f12f49a948b6ada50523b3f0aabd40")
+# bubble at the environment's perceived size (pull request 120), and a pie
+# rehearsed unseen at login (rehearsal, rehearsed; pull request 121).
+set(TICKTOCK_PIEENGINE_PIN "6bfa3e5910e8e0130d3c6e2ccef139fdc609bba6")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)
