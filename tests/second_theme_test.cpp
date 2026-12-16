@@ -3065,6 +3065,107 @@ Item {
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // While new levels are put in, the costly fits hold their last value and
+    // run once at the end: after a zoom settles, an aim and a closed submenu,
+    // every slice's fits are what its geometry gives now, never a held one.
+    void noFitIsLeftBehind_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::newRow("ember") << QStringLiteral("ember");
+        QTest::newRow("petal") << QStringLiteral("petal");
+    }
+    void noFitIsLeftBehind()
+    {
+        QFETCH(QString, name);
+        QScopedPointer<QObject> root(create(name));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        const auto stale = [&]() -> QString {
+            if (look->property("_building").toBool())
+                return QStringLiteral("still building");
+            const int newest = int(look->property("shown").toList().size()) - 1;
+            for (int i = 0;; ++i) {
+                auto *slice = findItem(look, QStringLiteral("slice-%1-%2").arg(newest).arg(i));
+                if (!slice)
+                    return i > 0 ? QString() : QStringLiteral("no slices");
+                auto *mark = findItem(slice, QStringLiteral("mark"));
+                QVariant side, label;
+                QMetaObject::invokeMethod(mark, "largestSquare", Q_RETURN_ARG(QVariant, side));
+                QMetaObject::invokeMethod(mark, "fitLabel", Q_RETURN_ARG(QVariant, label));
+                const QVariantMap now = label.toMap(), drawn = mark->property("fit").toMap();
+                if (side.toDouble() <= 0 || std::abs(side.toDouble() - mark->property("fitSide").toDouble()) > 1e-6)
+                    return QStringLiteral("slice %1: icon square %2, drawn %3").arg(i).arg(side.toDouble()).arg(mark->property("fitSide").toDouble());
+                for (const QString &key : {QStringLiteral("size"), QStringLiteral("lines"), QStringLiteral("width")}) {
+                    if (std::abs(now.value(key).toDouble() - drawn.value(key).toDouble()) > 1e-6)
+                        return QStringLiteral("slice %1: label %2 %3, drawn %4").arg(i).arg(key).arg(now.value(key).toDouble()).arg(drawn.value(key).toDouble());
+                }
+            }
+        };
+        waitUntilSettled(look);
+        QCOMPARE(stale(), QString());
+        auto *mark = findItem(findItem(look, QStringLiteral("slice-0-0")), QStringLiteral("mark"));
+        const double before = mark->property("fitSide").toDouble();
+        for (const int notches : {4, -7}) {
+            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, notches));
+            waitUntilSettled(look);
+            if (QTest::currentTestFailed())
+                return;
+            QCOMPARE(stale(), QString());
+            QVERIFY(std::abs(mark->property("fitSide").toDouble() - before) > 1); // it did follow the zoom
+        }
+        QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+        waitUntilSettled(look);
+        QCOMPARE(stale(), QString());
+        QMetaObject::invokeMethod(pie, "select"); // Apps: a submenu
+        waitUntilSettled(look);
+        QCOMPARE(stale(), QString());
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // Not a check: how long the one rebuild after a zoom holds the GUI
+    // thread (TICKTOCK_THEMES_TIMING=1), in a full pie of eight. Compare runs
+    // only with the CPU's clock held up (idle-priority loops on the test's
+    // cores): on an idle laptop's clock the same work reads up to 3 times longer.
+    void settleTimings()
+    {
+        if (qEnvironmentVariableIsEmpty("TICKTOCK_THEMES_TIMING"))
+            QSKIP("set TICKTOCK_THEMES_TIMING=1 to print the rebuild's time");
+        QIcon::setThemeName(QStringLiteral("breeze"));
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        QList<double> took;
+        for (int i = 0; i < 24; ++i) {
+            QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, (i / 4) % 2 ? -1 : 1));
+            QVERIFY(look->property("zoomSettling").toBool());
+            QElapsedTimer clock;
+            clock.start();
+            QMetaObject::invokeMethod(look, "settleZoom", Q_ARG(QVariant, pie->property("levels")));
+            took << clock.nsecsElapsed() / 1e6;
+            QTest::qWait(60);
+        }
+        std::sort(took.begin(), took.end());
+        qInfo("TIMING settle rebuild: GUI-thread median %.1f ms, min %.1f, max %.1f (24 notches, %d slices, zoom to %.2f)", took.at(12), took.first(), took.last(),
+              int(pie->property("levels").toList().value(0).toMap().value(QStringLiteral("slices")).toList().size()), pie->property("zoom").toDouble());
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     void snapshots()
     {
         const QByteArray dir = qgetenv("TICKTOCK_THEMES_SNAPSHOT_DIR");
