@@ -31,6 +31,14 @@ Approved by the maintainer on 2026-12-16 ("Build the morph now actually."), as t
 
 **Measured:** on the Dell's GPU only the mechanism (a shader and an animator through a 300 ms block at 120 Hz: a frame about every 8 ms, none dropped). The wired look was tested and filmed with software OpenGL, at scale 1 and 1.25; not yet on a GPU.
 
+**The real home pie** (Dell, 3440x1440 at 1.25 and 120 Hz, about 200 apps, medians of three runs, today's main against an earlier state of this branch with the reel's hidden slices gone; no shader compiler there, and no host turns the morph on yet, so this is not the morph's cost):
+
+| | main | this branch |
+|---|---|---|
+| All apps: first frame after the click | 1094 ms | 641 ms |
+| Frames dropped as it opens | 6 | 0 |
+| Back from it: longest gap between frames | 39 ms | 11 ms |
+
 **Interface needs**
 - **tick-tock-controls:** sets `controlMorph`, makes its view after one frame, calls `controlReady()` no sooner than `controlBecome`'s delay, places a `MorphPiece` in each view. The ring draws no amber from `Ready` on.
 - **tick-tock-shell:** `qt6-shadertools` (Arch), `qt6-shadertools-dev` (Debian, Ubuntu) in `ci/install-deps.sh` and `debian/control`.

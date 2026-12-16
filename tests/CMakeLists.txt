@@ -77,6 +77,16 @@ if(TICKTOCK_BUILD_RENDERER)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()
 
+# The look makes no items for a reel's items.
+if(TICKTOCK_BUILD_RENDERER)
+    add_executable(reel_items_test reel_items_test.cpp)
+    target_link_libraries(reel_items_test PRIVATE Qt6::Quick Qt6::Test)
+    target_compile_definitions(reel_items_test PRIVATE QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin")
+    add_dependencies(reel_items_test TickTockThemesQml TickTockPieEngineQml)
+    add_test(NAME tick-tock-themes.renderer.reel_items COMMAND reel_items_test)
+    set_tests_properties(tick-tock-themes.renderer.reel_items PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+endif()
+
 # FeedbackSounds and its gate (rule 1.18), and the Ambiance volume setting. On
 # a private session bus when dbus-run-session is there (the gate's D-Bus part
 # is skipped without a bus).
