@@ -40,11 +40,18 @@ Item {
     // "57%") is only described, so a screen reader is not cut off every
     // second (tick-tock-pie-engine's rule, audit PE-08).
     Accessible.description: controller.open ? (controller.hubAccessibleDescription || controller.hubDescription || "") : ""
-    Accessible.ignored: inert
+    Accessible.ignored: unheard
     /// A picture of a pie, not a pie (the Pies settings preview): nothing in
     /// it is offered to assistive technology, whose users get the slice list
     /// instead (audit TH-27: eight disabled menu items were read out).
     property bool inert: false
+    /// A rehearsal (pie engine #121): home-search draws its pie once, unseen,
+    /// at login, so that the first Meta is as quick as the rest. Drawn as
+    /// always, but not offered to assistive technology either: shown and
+    /// aimed slices are read out as well as announcements. (Qt reports
+    /// `selected` and `focused` of ignored items too, so those stay off.)
+    readonly property bool rehearsed: controller.rehearsed === true
+    readonly property bool unheard: inert || rehearsed
     readonly property string aimKey: {
         const c = controller;
         return c.open ? [c.levels.length, c.aimedIndex, c.backAimed, c.hubAimed === true, c.hubLabel].join("|") : "";
@@ -52,10 +59,16 @@ Item {
     /// The text of every announcement (for tests), and the last one.
     signal announced(string text)
     property string spokenAim: ""
-    onAimKeyChanged: {
+    /// The aim last announced; a rehearsal's never is.
+    property string _spokenKey: ""
+    onAimKeyChanged: speakAim()
+    function speakAim() {
         const c = controller;
         if (aimKey === "")
+            _spokenKey = "";
+        if (rehearsed || aimKey === _spokenKey)
             return;
+        _spokenKey = aimKey;
         const name = c.backAimed ? qsTr("Back to %1").arg(c.hubLabel) : c.hubLabel;
         const spoken = c.hubAccessibleDescription || c.hubDescription || "";
         const text = spoken ? name + ", " + spoken : name;
@@ -150,6 +163,7 @@ Item {
 
     FeedbackSounds {
         id: feedback
+        objectName: "feedback"
         category: "pies" // its ticks follow the Pies volume
         theme: look.activeTheme
         volume: look.feedbackVolume
@@ -275,6 +289,7 @@ Item {
     /// motion studies' figure; a theme has no swap motion yet).
     readonly property int swapMs: Math.round(90 * speedOf("swap"))
     property bool _wasOpen: false
+    property bool _wasRehearsed: false
     property int _lastAimed: -1
     property int _lastDepth: 0
     /// The stage's scale for a zoom under way: the controller's zoom over
@@ -421,7 +436,13 @@ Item {
             // One sound per change: a level that opened or went back is
             // heard as that, not also as a tick (audit TH-13).
             let levelSound = false;
-            if (!_wasOpen) {
+            // A real pie in place of a rehearsal still open is a fresh one:
+            // it blooms, sounds and is announced, even with the same aim.
+            const afterRehearsal = _wasOpen && _wasRehearsed && !rehearsed;
+            _wasRehearsed = rehearsed;
+            if (afterRehearsal)
+                Qt.callLater(speakAim);
+            if (!_wasOpen || afterRehearsal) {
                 levelSound = true;
                 closeAnim.stop();
                 swapOutAnim.stop();
@@ -683,7 +704,7 @@ Item {
             Accessible.role: Accessible.PopupMenu
             Accessible.name: lv ? (lv.label ?? "") : ""
             Accessible.description: lv ? (lv.accessibleDescription ?? lv.description ?? "") : ""
-            Accessible.ignored: look.inert || ghost || asNode || elsewhere
+            Accessible.ignored: look.unheard || ghost || asNode || elsewhere
             visible: lv !== null && presence > 0.001
             opacity: presence
 
@@ -1169,12 +1190,12 @@ Item {
                     }
                     // A gap (an empty slot that keeps every direction): nothing
                     // is drawn or read.
-                    Accessible.ignored: look.inert || s.gap === true
+                    Accessible.ignored: look.unheard || s.gap === true
                     visible: s.gap !== true
                     Accessible.checkable: s.flip === true
                     Accessible.checked: s.flip === true && s.checked === true
-                    Accessible.selected: s.aimed === true
-                    Accessible.focused: s.aimed === true
+                    Accessible.selected: s.aimed === true && !look.unheard
+                    Accessible.focused: s.aimed === true && !look.unheard
                     enabled: s.enabled !== false
                     // Dimmed in place (rule 2.30).
                     opacity: (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)) * (level.fromOpacity + (1 - level.fromOpacity) * p) * look.swapFold
@@ -1764,11 +1785,11 @@ Item {
                                 const said = s.accessibleDescription ?? s.description ?? "";
                                 return s.badge ? (said ? said + ", " + s.badge : s.badge) : said;
                             }
-                            Accessible.ignored: look.inert || gap
+                            Accessible.ignored: look.unheard || gap
                             Accessible.checkable: s.flip === true
                             Accessible.checked: s.flip === true && s.checked === true
-                            Accessible.selected: s.aimed === true
-                            Accessible.focused: s.aimed === true
+                            Accessible.selected: s.aimed === true && !look.unheard
+                            Accessible.focused: s.aimed === true && !look.unheard
                             enabled: s.enabled !== false
                             width: listPlate.width
                             height: level.lv ? level.lv.rowHeight : 0

@@ -3225,6 +3225,117 @@ Item {
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // A rehearsal (pie engine #121): home-search draws its pie once, unseen,
+    // at login. Nothing of it reaches a screen reader, nothing sounds, and
+    // the real pie after it is as fresh as a first one: announced once,
+    // sounding and blooming.
+    void aRehearsalIsNotHeard_data()
+    {
+        QTest::addColumn<QString>("between");
+        QTest::newRow("after its close") << QStringLiteral("closed");
+        QTest::newRow("during its close") << QStringLiteral("closing");
+        QTest::newRow("in its place, still open") << QStringLiteral("open");
+    }
+    void aRehearsalIsNotHeard()
+    {
+        QFETCH(QString, between);
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        if (pie->metaObject()->indexOfProperty("rehearsal") < 0)
+            QSKIP("the pinned pie engine has no rehearsal (tick-tock-pie-engine#121)");
+        pie->setProperty("rememberZoom", false);
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QVERIFY(look);
+        const auto summon = [&] {
+            QVariant ok;
+            return QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())) && ok.toBool();
+        };
+        // Every event a screen reader speaks on. Left out is bookkeeping, sent
+        // as items are made and unmade whether ignored or not: created,
+        // destroyed, reparented, moved, named and described.
+        static QStringList events;
+        events.clear();
+        const bool wasActive = QAccessible::isActive();
+        QAccessible::setActive(true);
+        const auto previous = QAccessible::installUpdateHandler([](QAccessibleEvent *e) {
+            static const QSet<int> bookkeeping{QAccessible::ObjectCreated, QAccessible::ObjectDestroyed, QAccessible::ParentChanged, QAccessible::LocationChanged,
+                                               QAccessible::NameChanged, QAccessible::DescriptionChanged};
+            if (!bookkeeping.contains(int(e->type())))
+                events << QStringLiteral("%1 %2").arg(int(e->type()), 0, 16).arg(e->object() ? e->object()->objectName() : QString());
+        });
+        // The menu items that can be reached from the window.
+        std::function<int(QAccessibleInterface *)> menuItems = [&](QAccessibleInterface *from) {
+            int n = from->role() == QAccessible::MenuItem;
+            for (int i = 0; i < from->childCount(); ++i) {
+                if (QAccessibleInterface *child = from->child(i))
+                    n += menuItems(child);
+            }
+            return n;
+        };
+        auto restore = qScopeGuard([&] {
+            QAccessible::installUpdateHandler(previous);
+            QAccessible::setActive(wasActive);
+        });
+        QSignalSpy announced(look, SIGNAL(announced(QString)));
+        auto *sounds = look->findChild<QObject *>(QStringLiteral("feedback"));
+        QVERIFY(sounds);
+        QSignalSpy played(sounds, SIGNAL(played(QString, QUrl, qreal, bool)));
+        const auto unmuted = [&] {
+            QStringList out;
+            for (const QList<QVariant> &p : std::as_const(played))
+                out << p.at(0).toString();
+            return out;
+        };
+
+        pie->setProperty("rehearsal", true);
+        QVERIFY(summon());
+        QVERIFY(sounds->property("muted").toBool());
+        // Aimed, zoomed and bubbled, as far as an unseen pie could be.
+        QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+        QTest::qWait(50);
+        QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, -3));
+        QTest::qWait(50);
+        QVERIFY(look->property("zoomSettling").toBool());
+        QVERIFY(pie->property("aimedIndex").toInt() >= 0);
+        QCOMPARE(menuItems(QAccessible::queryAccessibleInterface(window)), 0);
+        if (between != QLatin1String("open"))
+            QMetaObject::invokeMethod(pie, "dismiss");
+        if (between == QLatin1String("closed"))
+            QTRY_VERIFY(look->property("shown").toList().isEmpty());
+        pie->setProperty("rehearsal", false);
+        QCOMPARE(announced.size(), 0);
+        QCOMPARE(look->property("spokenAim").toString(), QString());
+        QVERIFY2(events.isEmpty(), qPrintable(events.join(QStringLiteral("; "))));
+        QTest::qWait(160); // FeedbackSounds::EventGapMs: one event's shortest gap
+
+        played.clear();
+        events.clear();
+        QVERIFY(summon());
+        QVERIFY(!sounds->property("muted").toBool());
+        QVERIFY(look->property("hubProgress").toDouble() < 1); // it blooms
+        QTRY_COMPARE(announced.size(), 1);
+        QCOMPARE(announced.at(0).at(0).toString(), look->property("spokenAim").toString());
+        QCOMPARE(unmuted().value(0), QStringLiteral("open"));
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        QCOMPARE(announced.size(), 1);
+        // And assistive technology has it: the pie's slices can be read.
+        QCOMPARE(menuItems(QAccessible::queryAccessibleInterface(window)), 8);
+        QVERIFY(events.filter(QStringLiteral("slice-0-0")).size() > 0);
+        // Nothing of the rehearsal is left in what is drawn.
+        QCOMPARE(look->property("zoom").toDouble(), pie->property("zoom").toDouble());
+        QCOMPARE(pie->property("aimedIndex").toInt(), -1);
+        for (int i = 0; auto *slice = findItem(look, QStringLiteral("slice-0-%1").arg(i)); ++i) {
+            QVERIFY(!slice->property("s").toMap().value(QStringLiteral("aimed")).toBool());
+            QVERIFY(!findItem(slice, QStringLiteral("preview"))->isVisible());
+        }
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // Not a check: how long the one rebuild after a zoom holds the GUI
     // thread (TICKTOCK_THEMES_TIMING=1), in a full pie of eight. Compare runs
     // only with the CPU's clock held up (idle-priority loops on the test's
