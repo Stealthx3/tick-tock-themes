@@ -13,10 +13,22 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QElapsedTimer>
+#include <QSignalSpy>
 #include <QTest>
 #include <QThread>
 
 #include <memory>
+
+static int s_loops = 0;
+static QtMessageHandler s_next = nullptr;
+static void countLoops(QtMsgType type, const QMessageLogContext &context, const QString &message)
+{
+    s_loops += message.contains(QLatin1String("Binding loop detected")) ? 1 : 0;
+    if (s_next) {
+        s_next(type, context, message);
+    }
+}
 
 using namespace Qt::StringLiterals;
 
@@ -66,7 +78,8 @@ class MorphLookTest : public QObject
                         { id: "wifi", label: "Wi-Fi", icon: "tt-wifi", checked: true, control: { type: "flip", binding: "wifi" } },
                         { id: "volume", label: "Volume", icon: "tt-volume", description: "56%", control: { type: "dial", binding: "v" } },
                         leaf("sun", "tt-sun"), leaf("mic", "tt-mic"),
-                        { id: "more", label: "More", icon: "tt-apps", items: [leaf("a", "tt-apps"), leaf("b", "tt-apps"), leaf("c", "tt-apps")] }] } });
+                        { id: "more", label: "More", icon: "tt-apps", items: [leaf("a", "tt-apps"), leaf("b", "tt-apps"), leaf("c", "tt-apps")] },
+                        { id: "music", label: "Music", icon: "tt-music", action: { type: "none", stays: true } }] } });
                     return fan ? pie.summonFanJson(menu, 350, 690, PieController.EdgeFan, 270, true, 30, PieController.NodeChain, true, false, "", 40, true)
                                : pie.summonJson(menu, 350, 350, PieController.NodeChain, false, false);
                 }
@@ -123,7 +136,7 @@ class MorphLookTest : public QObject
         QQuickItem *level = item("level-0");
         QVERIFY(level && level->isVisible());
         QTRY_COMPARE_WITH_TIMEOUT(level->opacity(), 1.0, 1000);
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < 6; ++i) {
             QQuickItem *slice = find(level, u"slice-0-%1"_s.arg(i));
             QVERIFY(slice);
             QQuickItem *mark = find(slice, u"mark"_s);
@@ -138,9 +151,16 @@ class MorphLookTest : public QObject
     }
 
 private Q_SLOTS:
+    void init()
+    {
+        s_loops = 0;
+        s_next = qInstallMessageHandler(countLoops);
+    }
     void cleanup()
     {
         m_window.reset();
+        qInstallMessageHandler(s_next);
+        QCOMPARE(s_loops, 0); // in any of them
     }
 
     void itGathersHoldsAndGivesWay()
@@ -319,6 +339,58 @@ private Q_SLOTS:
         QVERIFY(!morphing());
         QTest::qWait(700);
         isWhole();
+    }
+
+    /// Back from a submenu leaves the level it left folding away. With effects
+    /// off that fold is over as it starts, inside the list it is made from: a
+    /// binding loop, 30 times in one of the Timepiece's tests (2026-12-16).
+    void foldingMakesNoBindingLoop_data()
+    {
+        QTest::addColumn<double>("speed");
+        QTest::newRow("effects on") << 1.0;
+        QTest::newRow("effects off") << 0.0;
+    }
+    void foldingMakesNoBindingLoop()
+    {
+        QFETCH(double, speed);
+        load("", speed);
+        s_loops = 0;
+        for (int i = 0; i < 3; ++i) {
+            summon();
+            choose(4);
+            QTest::qWait(60);
+            call("back");
+            QTest::qWait(20);
+            choose(4); // again, while the last one may still fold
+            QTest::qWait(60);
+            call("back");
+            QTRY_VERIFY_WITH_TIMEOUT(!item("folding-1"), 3000); // and it is gone in the end
+            call("dismiss");
+            QTest::qWait(speed > 0 ? 400 : 60);
+        }
+        QCOMPARE(s_loops, 0);
+    }
+
+    /// An action that stays (tick-tock-pie-engine#127) leaves the pie open:
+    /// what the look prepared for its close is undone, and an error is said.
+    void anActionThatStays()
+    {
+        load();
+        summon();
+        choose(5);
+        QTRY_COMPARE_WITH_TIMEOUT(m_look->property("_selected").toBool(), false, 1000);
+        QVERIFY(m_pie->property("open").toBool());
+        QVERIFY(item("level-0")->isVisible());
+        QSignalSpy said(m_look, SIGNAL(announced(QString)));
+        QVERIFY(QMetaObject::invokeMethod(m_pie, "done", Q_ARG(QString, u"Elisa did not start"_s)));
+        QCOMPARE(said.count(), 1);
+        QVERIFY2(said.constFirst().constFirst().toString().contains(u"Elisa did not start"_s), qPrintable(said.constFirst().constFirst().toString()));
+        // Esc then closes without the chosen slice's flash before it.
+        QElapsedTimer clock;
+        clock.start();
+        call("dismiss");
+        QTRY_VERIFY_WITH_TIMEOUT(!m_look->property("closing").toBool(), 2000);
+        QVERIFY2(clock.elapsed() < 400, qPrintable(QString::number(clock.elapsed())));
     }
 
     /// Opening a submenu and going back are as they were: every level is made

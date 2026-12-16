@@ -14,9 +14,15 @@ Approved by the maintainer on 2026-12-16 ("Build the morph now actually."), as t
 - **Qt Shader Tools**, at build time only and optional: without them configuring warns, and `ModuleInfo.shaders` is false. With them the compiled shaders are also installed, as `share/tick-tock/shaders/*.qsb`, for a package check.
 - **Every way out leaves the pie whole:** Back in the gather, in the hold or as the control comes; input; a dismissal; another summon.
 
-**Two things found on the way**
-- **A reel made a hidden pie slice for each of its items**, shapes, icon and label, which nobody saw. It makes none now. What that saves when the Apps reel opens is being measured on the Dell.
+**Found and fixed on the way**
 - **A pie's slices were thrown away and made again when a control opened or closed over it.** They stay now; the morph moves them. A submenu still makes every level again, on opening and on Back. Keeping them there would bring back `submenuRegrow`, which is never seen today, so it is the maintainer's to decide.
+- **A binding loop on `folding`** (the Timepiece's tests, 30 times in one of them): with effects off a level left by Back was folded as it was made, and changed the list it was being made from. It leaves the list afterwards now.
+- **A folded level was never taken off that list**, effects on or off: the list gives its delegates copies, and an entry was looked for by itself. An unseen pie stayed behind at each Back until the menu closed. Entries have a number now.
+
+**An action that stays** (tick-tock-pie-engine#127)
+- The flash the look prepares for its close is undone when the pie stays open, so a later Esc closes at once.
+- `actionError` is part of what is announced; the hub shows it, since the engine puts it in the hub's line.
+- The slice stays in the accent while its action is under way (`pending`).
 
 **Tests**
 - `renderer.morph_ring`: 30 or more frames in 300 ms of a blocked GUI thread, when one frame went out first; none when it did not.

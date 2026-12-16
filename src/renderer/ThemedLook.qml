@@ -36,7 +36,8 @@ Item {
     Accessible.name: qsTr("Pie menu")
     //
     // Announced once per aim: when what is aimed changes (the level, the
-    // slice, Back or the hub). A live line that changes under it ("56%",
+    // slice, Back or the hub), or an action that stayed says why it did not
+    // work (tick-tock-pie-engine's actionError; the hub has its words). A live line that changes under it ("56%",
     // "57%") is only described, so a screen reader is not cut off every
     // second (tick-tock-pie-engine's rule, audit PE-08).
     Accessible.description: controller.open ? (controller.hubAccessibleDescription || controller.hubDescription || "") : ""
@@ -54,7 +55,7 @@ Item {
     readonly property bool unheard: inert || rehearsed
     readonly property string aimKey: {
         const c = controller;
-        return c.open ? [c.levels.length, c.aimedIndex, c.backAimed, c.hubAimed === true, c.hubLabel].join("|") : "";
+        return c.open ? [c.levels.length, c.aimedIndex, c.backAimed, c.hubAimed === true, c.hubLabel, c.actionError ?? ""].join("|") : "";
     }
     /// The text of every announcement (for tests), and the last one.
     signal announced(string text)
@@ -275,8 +276,11 @@ Item {
 
     // ---- what is drawn: the controller's levels, kept through the close ----
     property var shown: []
-    /// Levels left by Back, folding away: [{lv, index}].
+    /// Levels left by Back, folding away: [{lv, index, id}], the id to find
+    /// one again: the list gives its delegates copies, so an entry never
+    /// equals the one that is done.
     property var folding: []
+    property int _folds: 0
     property bool closing: false
     property real closeProgress: 1
     /// One pie swapping for another in place (tick-tock-pie-engine's
@@ -502,7 +506,7 @@ Item {
                     const left = [];
                     for (let i = levels.length; i < shown.length; ++i) {
                         if (!drawnElsewhere(shown[i]))
-                            left.push({ lv: shown[i], index: i });
+                            left.push({ lv: shown[i], index: i, id: ++_folds });
                     }
                     folding = folding.concat(left);
                 }
@@ -576,6 +580,10 @@ Item {
             showLevels(levels);
         });
     }
+    function keepOpen() {
+        if (controller.open)
+            _selected = false;
+    }
     function startClose() {
         if (!closing || closeAnim.running || swapOutAnim.running)
             return;
@@ -584,8 +592,8 @@ Item {
         else
             closeAnim.restart();
     }
-    function foldDone(entry) {
-        folding = folding.filter(f => f !== entry);
+    function foldDone(id) {
+        folding = folding.filter(f => f.id !== id);
     }
 
     // ---- the morph to a control (approved by the maintainer, 2026-12-16;
@@ -737,6 +745,8 @@ Item {
             if (look.has("selectFlash")) {
                 look._selected = true;
                 look.selectFlashed();
+                // An action that stays leaves the pie open: no close follows.
+                Qt.callLater(look.keepOpen);
             }
         }
         function onToggled(path, checked, binding, actionType, actionArgs) {
@@ -899,7 +909,9 @@ Item {
                     easing.type: look.easingOf("submenuFold")
                     easing.bezierCurve: look.curveOf("submenuFold")
                 }
-                ScriptAction { script: look.foldDone(level.modelData) }
+                // Not at once: with effects off the fold is over as it starts,
+                // while the list is still making this very delegate.
+                ScriptAction { script: Qt.callLater(look.foldDone, level.modelData.id) }
             }
             // Back in a chain: the parent grows back from its node.
             onAsNodeChanged: {
@@ -1350,7 +1362,9 @@ Item {
                         NumberAnimation { target: slice; property: "turn"; from: 0.5; to: 1; duration: look.ms("flip", "controls") / 2; easing.type: Easing.OutSine }
                         PropertyAction { target: slice; property: "turn"; value: 0 }
                     }
-                    property real fill: isFlip ? (shownChecked ? 1 : 0) : danger ? 0 : (s.aimed || (s.chosen && look._morph !== null && look._morph.level === level.levelIndex) ? 1 : (s.chosen ? 0.35 : 0))
+                    /// Chosen, and its action under way with the pie still open: pressed.
+                    readonly property bool pending: s.pending === true
+                    property real fill: isFlip ? (shownChecked ? 1 : 0) : danger ? 0 : (s.aimed || pending || (s.chosen && look._morph !== null && look._morph.level === level.levelIndex) ? 1 : (s.chosen ? 0.35 : 0))
                     property real flash: 0
                     /// The select flash on the chosen slice.
                     property real glow: 0
