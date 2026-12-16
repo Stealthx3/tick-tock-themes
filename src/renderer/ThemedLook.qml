@@ -226,25 +226,32 @@ Item {
         return m ? m.opacityFrom : 1;
     }
 
+    // ---- the icon bubble: the aimed slice's icon, shown larger past the rim
+    // when it is drawn small (maintainer, 2026-12-04; "a more liberal range",
+    // at the environment's scaling, 2026-12-13; pie engine #120) ----
+    /// The bar, at the reference text size: the theme's `shape.minIconSize`
+    /// (Ember's is its normal icon; 0 for never). PieView hands it to the
+    /// controller when it builds the look; a theme change does so here.
+    readonly property real minIconSize: shapeSpec.minIconSize ?? 16
+    onMinIconSizeChanged: if (minIconSize > 0 && controller && controller.minIconSize !== undefined) controller.minIconSize = minIconSize
+    /// How large things look here against that text size (1 with an engine
+    /// older than #120). On-screen sizes: none of these zoom.
+    readonly property real perceivedScale: controller.perceivedScale ?? 1
+    readonly property real bubbleBar: minIconSize * perceivedScale
+    /// The bubble's icon: never below the bar, or it would show an icon
+    /// smaller than the one it stands for.
+    readonly property real bubbleIcon: Math.max(shapeSpec.previewIconSize ?? 28, minIconSize) * perceivedScale
+    /// The margin round that icon, and the bubble's gap past the rim.
+    readonly property real bubbleMargin: controller.previewMargin ?? 6
+    /// Whether an icon this size at rest gets a bubble. Half a pixel of
+    /// rounding is not small.
+    function needsBubble(side) { return side < bubbleBar - 0.5; }
+
     // ---- geometry helpers (degrees clockwise from 12 o'clock) ----
     function rad(deg) { return (deg - 90) * Math.PI / 180; }
     function px(cx, r, deg) { return cx + r * Math.cos(rad(deg)); }
     function py(cy, r, deg) { return cy + r * Math.sin(rad(deg)); }
     /// Angular inset, in degrees, of a line `d` pixels from a radius at `r`.
-    /// Whether a level's icons are likely small enough to be previewed (the
-    /// name pill then makes room).
-    function previewsIn(lv) {
-        if (!lv || !lv.slices || lv.slices.length === 0)
-            return false;
-        const s = lv.slices[0];
-        const chord = 2 * (Math.max(lv.innerRadius, lv.anchorRadius ?? 0) + lv.radius) / 2 * Math.sin(Math.min(180, Math.abs(s.to - s.from)) * Math.PI / 360);
-        // Legibility is on-screen pixels: the threshold never zooms. An icon
-        // is also small where the theme's own size for it is.
-        const min = shapeSpec.minIconSize ?? 16;
-        const themeSide = labelSpec ? labelSpec.size * labelSpec.icon * zoom
-                                    : Math.min(40 * zoom, (lv.radius - Math.max(lv.innerRadius, lv.anchorRadius ?? 0)) * 0.55);
-        return chord < min * 1.8 || themeSide < min;
-    }
     function insetDeg(d, r) { return r > 0 ? Math.asin(Math.min(1, d / r)) * 180 / Math.PI : 0; }
 
     /// Levels this look does not draw (menu format version 2).
@@ -1047,13 +1054,25 @@ Item {
             }
 
             // ---- slices ----
+            /// Whether any icon drawn here gets a bubble when aimed (a hubless
+            /// fan's name plate then makes room for it).
+            readonly property bool bubbles: {
+                for (let i = 0; i < sliceRepeater.count; ++i) {
+                    if (sliceRepeater.itemAt(i)?.smallIcon === true)
+                        return true;
+                }
+                return false;
+            }
             Repeater {
+                id: sliceRepeater
                 model: level.isList || level.asNode ? 0 : level.sliceCount
                 delegate: Item {
                     id: slice
                     required property int index
                     readonly property var s: level.lv.slices[index]
                     readonly property var lv: level.lv
+                    /// Its icon is below the bubble's bar at rest.
+                    readonly property bool smallIcon: icon.valid && look.needsBubble(mark.restSide)
                     readonly property real p: level.sliceProgress(index)
                     readonly property bool petals: look.disc === "petals"
                     readonly property bool outlined: petals && look.outline !== null
@@ -1370,11 +1389,10 @@ Item {
                         objectName: "preview"
                         rotation: -level.ringTurn // upright while the ring turns
                         // On-screen pixels, whatever the pie's zoom.
-                        readonly property real iconSide: look.shapeSpec.previewIconSize ?? 28
-                        readonly property bool wanted: !look.slicesContentHidden && slice.s.aimed === true && icon.valid && !mark.busy
-                                                       && mark.side * mark.scale < (look.shapeSpec.minIconSize ?? 16)
-                        readonly property real at: level.discR + 6 + width / 2
-                        width: iconSide + 12
+                        readonly property real iconSide: look.bubbleIcon
+                        readonly property bool wanted: !look.slicesContentHidden && slice.s.aimed === true && slice.smallIcon && !mark.busy
+                        readonly property real at: level.discR + look.bubbleMargin + width / 2
+                        width: iconSide + 2 * look.bubbleMargin
                         height: width
                         radius: height / 2
                         z: 3
@@ -1426,6 +1444,10 @@ Item {
                                                                : Math.min(40 * look.zoom, (slice.r1 - slice.clearR) * 0.55)
                         readonly property real side: Math.min(themeSide, fitSide / (slice.petalAimed ? look.shapeSpec.aimedScale ?? 1 : 1))
                         readonly property real fitSide: largestSquare()
+                        /// The icon's size at rest: what the bubble goes by.
+                        /// Aiming draws Ember's smaller (aimedIcon), and the
+                        /// opening scales it; neither makes it a small icon.
+                        readonly property real restSide: Math.min(spec ? labelSize * spec.icon : themeSide, fitSide)
                         /// The largest upright square centred on the mark that
                         /// stays inside the slice's annular sector, padded.
                         function largestSquare() {
@@ -2179,7 +2201,7 @@ Item {
             readonly property real reach: Math.abs(ux) * width / 2 + Math.abs(uy) * height / 2
             // A level with icons small enough for a preview keeps that much
             // room clear between its rim and the name.
-            readonly property real previewRoom: look.previewsIn(lv) ? (look.shapeSpec.previewIconSize ?? 28) + 18 : 0
+            readonly property real previewRoom: levelRepeater.count > 0 && levelRepeater.itemAt(levelRepeater.count - 1)?.bubbles === true ? look.bubbleIcon + 3 * look.bubbleMargin : 0
             readonly property real distance: rim + 14 * z1 + reach + previewRoom
             objectName: "hublessPlate"
             visible: lv !== null && lv.hubless === true && lv.form !== PieController.List && !look.drawnElsewhere(lv) && look.controller.hubLabel.length > 0
