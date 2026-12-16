@@ -215,6 +215,19 @@ if(TICKTOCK_THEMES_PLASMA AND TICKTOCK_BUILD_RENDERER)
     add_dependencies(startup_splash_test TickTockThemesQml)
 endif()
 
+# The boot splash's themes, and the program that draws the system's name for
+# them, run as a package's script runs it.
+if(TARGET boot-splash-name)
+    add_executable(boot_splash_test boot_splash_test.cpp)
+    target_link_libraries(boot_splash_test PRIVATE Qt6::Gui Qt6::Test)
+    target_compile_definitions(boot_splash_test PRIVATE
+        BOOT_SPLASH_NAME="$<TARGET_FILE:boot-splash-name>"
+        PLYMOUTH_THEMES="${PROJECT_BINARY_DIR}/share/plymouth/themes")
+    add_test(NAME tick-tock-themes.plasma.boot_splash COMMAND boot_splash_test)
+    set_tests_properties(tick-tock-themes.plasma.boot_splash PROPERTIES TIMEOUT 120)
+    add_dependencies(boot_splash_test boot-splash-name)
+endif()
+
 # Themes' settings schema (src/renderer/settings/ticktock-themes.kcfg), read at
 # run time with KConfigLoader as the settings pies read every group's schema.
 # Where KDE Frameworks' KConfigGui is installed.

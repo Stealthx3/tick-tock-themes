@@ -175,3 +175,36 @@ ticktock_global_theme(org.ticktock.ember.desktop "Tick-Tock Ember"
     "Ember, Tick-Tock's default look, across the whole desktop: smoked glass and one warm amber accent" false)
 ticktock_global_theme(org.ticktock.ember.still.desktop "Tick-Tock Ember Still"
     "Ember with reduced motion, for accessibility: the same look, with a startup screen that fades and fills but does not move" true)
+
+# ---- The boot splash (Plymouth), `ember` and `ember-still`, from startup/plymouth
+# and the same numbers. Installing it selects nothing (docs/boot-splash.md). Each
+# theme has its own copy of the pictures: the initramfs takes the theme's folder.
+include("${_startup}/plymouth/numbers.cmake")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_startup}/plymouth/numbers.cmake")
+file(GLOB _boot_images CONFIGURE_DEPENDS "${_startup}/plymouth/images/*.png")
+set(TICKTOCK_PLYMOUTH_DIR "${KDE_INSTALL_FULL_DATADIR}/plymouth/themes" CACHE PATH "Where Plymouth's themes are installed")
+function(ticktock_boot_splash BOOT_ID BOOT_NAME BOOT_DESCRIPTION BOOT_STILL)
+    set(BOOT_DIR "${TICKTOCK_PLYMOUTH_DIR}/${BOOT_ID}")
+    set(_boot "${_data}/plymouth/themes/${BOOT_ID}")
+    configure_file("${_startup}/plymouth/ember.plymouth.in" "${_boot}/${BOOT_ID}.plymouth" @ONLY)
+    configure_file("${_startup}/plymouth/ember.script.in" "${_boot}/${BOOT_ID}.script" @ONLY)
+    file(COPY ${_boot_images} DESTINATION "${_boot}")
+    install(DIRECTORY "${_boot}" DESTINATION "${TICKTOCK_PLYMOUTH_DIR}")
+endfunction()
+ticktock_boot_splash(ember "Tick-Tock Ember"
+    "Ember's clock dial: its ticks fill as the system starts" 0)
+ticktock_boot_splash(ember-still "Tick-Tock Ember Still"
+    "Ember's clock dial with reduced motion, for accessibility: it fills, but nothing moves" 1)
+
+# What draws the system's name for them, run when the package is set up and when
+# the name changes (docs/boot-splash.md). Qt GUI only, without a display.
+if(TARGET Qt6::Gui)
+    set(TICKTOCK_BOOT_HELPER_DIR "${CMAKE_INSTALL_PREFIX}/libexec/tick-tock" CACHE PATH "Where boot-splash-name is installed")
+    add_executable(boot-splash-name "${_startup}/plymouth/boot-splash-name.cpp")
+    target_link_libraries(boot-splash-name PRIVATE Qt6::Gui)
+    target_compile_definitions(boot-splash-name PRIVATE
+        THEMES_DIR="${TICKTOCK_PLYMOUTH_DIR}"
+        NAME_HEIGHT=${NAME_HEIGHT} NAME_BASELINE=${NAME_BASELINE} NAME_WIDTH=${NAME_WIDTH}
+        NAME_SIZE=${NAME_SIZE} NAME_LEAST=${NAME_LEAST} NAME_SPACING=${NAME_SPACING} NAME_COLOR=${NAME_COLOR})
+    install(TARGETS boot-splash-name RUNTIME DESTINATION "${TICKTOCK_BOOT_HELPER_DIR}")
+endif()
