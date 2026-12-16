@@ -77,6 +77,7 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-shuffle` | Shuffle |
 | `tt-repeat` | Repeat (artbook edition 5.17, p. 18) |
 | `tt-repeat-one` | Repeat one (placeholder, not in the artbook: `tt-repeat` with a small 1; its exact shape is a PLACEHOLDER pending the artbook) |
+| `tt-auto` | Automatic, the music control's choice of player (placeholder, not in the artbook: an A in an open circle with an arrow, from the music control's study; its exact shape is a PLACEHOLDER pending the artbook) |
 | `tt-players` | Players (artbook edition 5.17, p. 18) |
 | `tt-seek` | Seek (artbook edition 5.17, p. 18) |
 | `tt-queue` | Queue |

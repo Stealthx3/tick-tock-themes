@@ -60,6 +60,10 @@ const placeholders = {
     // Repeat one song: the artbook's Repeat with a small 1 (the music
     // control). PLACEHOLDER until the artbook draws one.
     'repeat-one': ['Repeat one', I.repeat + '<path d="M10.8 11.2l1.5-1.2v4.5"/>'],
+    // Choose the player automatically (the music control, whose study draws
+    // it): an A in an open circle with an arrow. PLACEHOLDER until the artbook
+    // has one.
+    auto: ['Automatic', '<path d="M8 16.5 12 7l4 9.5M9.4 13.2h5.2"/><path d="M20.2 8.5A9 9 0 1 0 21 12M21 4v4.8h-4.8"/>'],
     copyto: ['Copy to…', '<path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10.5v6M9 13.5h6"/>'],
 };
 for (const [key, [label, body]] of Object.entries(placeholders)) {
