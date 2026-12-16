@@ -164,3 +164,7 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-overlayonly` | Overlay only (placeholder, not in the artbook) |
 | `tt-bluetooth-off` | Bluetooth off (placeholder, not in the artbook) |
 | `tt-bluetooth-connected` | Bluetooth connected (placeholder, not in the artbook) |
+
+# App icons
+
+Ember's line glyphs for apps are an icon theme of their own: `docs/app-icons.md`.

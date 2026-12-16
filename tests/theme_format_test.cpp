@@ -391,6 +391,24 @@ private Q_SLOTS:
         QVERIFY(!read(with(QStringLiteral("purple"))).theme);
     }
 
+    // The icon theme whose app icons Tick-Tock draws (maintainer, 2026-12-16):
+    // Ember's own, taken by no other theme, and only ever a plain name.
+    void icons()
+    {
+        const Theme ember = *read(shipped("ember")).theme;
+        QVERIFY(ember.icons);
+        QCOMPARE(ember.icons->apps, std::string("org.ticktock.ember"));
+        auto r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.i', 'name': 'I'}"));
+        QVERIFY(r.theme && !r.theme->icons);
+        r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.i', 'name': 'I', 'icons': {'apps': 'papirus'}}"));
+        QVERIFY(r.theme && r.theme->icons);
+        QCOMPARE(r.theme->icons->apps, std::string("papirus"));
+        r = read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("icons"), QJsonObject{{QStringLiteral("apps"), QStringLiteral("../evil")}}); }));
+        QVERIFY(!r.theme);
+        r = read(emberWith([](QJsonObject &o) { o.insert(QStringLiteral("icons"), QJsonObject{{QStringLiteral("apps"), QStringLiteral("x")}, {QStringLiteral("files"), QStringLiteral("y")}}); }));
+        QVERIFY(r.theme && !r.warnings.empty());
+    }
+
     // The appearance a theme asks of applications (maintainer, 2026-12-13):
     // Ember's is dark, with its own color scheme. A theme says its own and
     // never inherits Ember's; a bad one is refused (version 2).

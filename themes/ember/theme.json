@@ -116,5 +116,6 @@
     },
     "ambiance": { "file": "sounds/warm-room-tone.wav", "loudness": -42 }
   },
-  "appearance": { "mode": "dark", "colorScheme": "TickTockEmber" }
+  "appearance": { "mode": "dark", "colorScheme": "TickTockEmber" },
+  "icons": { "apps": "org.ticktock.ember" }
 }

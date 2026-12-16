@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "iconsource.h"
+#include "appicons.h"
 #include "themesettings.h"
 
 #include <QCoreApplication>
@@ -184,11 +185,18 @@ const struct {
 IconSource::IconSource(QObject *parent)
     : QObject(parent)
     , m_settings(new ThemeSettings(this))
+    , m_apps(new AppIcons(this))
 {
+    connect(m_apps, &AppIcons::changed, this, &IconSource::changed);
     connect(m_settings, &ThemeSettings::changed, this, [this] {
         setSource(m_settings->source());
+        if (m_settings->appIcons() != m_appIcons) {
+            m_appIcons = m_settings->appIcons();
+            Q_EMIT changed();
+        }
     });
     setSource(m_settings->source());
+    m_appIcons = m_settings->appIcons();
 }
 
 IconSource *IconSource::instance()
@@ -221,6 +229,21 @@ void IconSource::setSource(const QString &source)
         return;
     m_plasma = plasma;
     Q_EMIT changed();
+}
+
+void IconSource::setAppTheme(const QString &iconTheme)
+{
+    m_apps->setTheme(iconTheme);
+}
+
+QString IconSource::appGlyph(const QString &name, const QString &app) const
+{
+    return m_appIcons && !m_plasma ? m_apps->glyph(name, app) : QString();
+}
+
+QString IconSource::ownIcon(const QString &name) const
+{
+    return m_plasma ? QString() : m_apps->ownIcon(name);
 }
 
 #include "moc_iconsource.cpp"

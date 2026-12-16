@@ -70,6 +70,9 @@ class Theme : public QObject
     /// color scheme, Breeze's for the mode when the theme names none). Empty
     /// when the theme asks for none.
     Q_PROPERTY(QVariantMap appearance READ appearance NOTIFY loaded)
+    /// The icon sets it brings (docs/theme-format.md, "icons"): `apps`, an icon
+    /// theme's name. Empty when the theme has none.
+    Q_PROPERTY(QVariantMap icons READ icons NOTIFY loaded)
 
 public:
     enum Status { Null, Ready, Error };
@@ -111,6 +114,7 @@ public:
     QVariantMap sounds() const;
     QVariantMap ambiance() const;
     QVariantMap appearance() const;
+    QVariantMap icons() const;
 
 Q_SIGNALS:
     void sourceChanged();
@@ -138,5 +142,5 @@ private:
     QStringList m_warnings;
     QVariantMap m_info;
     QVariantMap m_overview;
-    QVariantMap m_shape, m_colors, m_texture, m_animation, m_sounds, m_ambiance, m_appearance;
+    QVariantMap m_shape, m_colors, m_texture, m_animation, m_sounds, m_ambiance, m_appearance, m_icons;
 };
