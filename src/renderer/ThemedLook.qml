@@ -273,6 +273,12 @@ Item {
         return lv !== null && lv !== undefined && (lv.hidden === true || lv.form === PieController.Reel || lv.form === PieController.Control);
     }
 
+    /// `lv`, or a copy with no slices when tick-tock-controls draws it. A pie
+    /// hidden under a control keeps its slices: Back brings it up again.
+    function withoutUnseen(lv) {
+        return lv !== null && (lv.form === PieController.Reel || lv.form === PieController.Control) && lv.slices.length > 0 ? Object.assign({}, lv, { slices: [] }) : lv;
+    }
+
     // ---- what is drawn: the controller's levels, kept through the close ----
     property var shown: []
     /// Levels left by Back, folding away: [{lv, index}].
@@ -675,7 +681,11 @@ Item {
             /// A level left by Back, folding away.
             readonly property bool ghost: typeof modelData === "object" && modelData !== null
             readonly property int levelIndex: ghost ? modelData.index : index
-            readonly property var lv: ghost ? modelData.lv : (look.shown[index] ?? null)
+            /// The level drawn here. Of one that tick-tock-controls draws (a
+            /// reel, a control) without its slices: nothing here shows them,
+            /// and the Apps reel's 233 cost half a second as it opened, their
+            /// hidden items most of it, every walk over them the rest.
+            readonly property var lv: ghost ? modelData.lv : look.withoutUnseen(look.shown[index] ?? null)
             readonly property bool isList: lv !== null && lv.form === PieController.List
             readonly property bool asNode: !ghost && lv !== null && !lv.newest && look.controller.mode === PieController.NodeChain
             readonly property bool firstLevel: levelIndex === 0
@@ -1945,7 +1955,7 @@ Item {
         Item {
             id: hand
             readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
-            readonly property var aimedSlice: lv && look.controller.aimedIndex >= 0 ? lv.slices.find(s => s.index === look.controller.aimedIndex) ?? null : null
+            readonly property var aimedSlice: lv && !look.drawnElsewhere(lv) && look.controller.aimedIndex >= 0 ? lv.slices.find(s => s.index === look.controller.aimedIndex) ?? null : null
             readonly property real pointerAngle: lv ? (Math.atan2(look.controller.pointer.y - lv.y, look.controller.pointer.x - lv.x) * 180 / Math.PI + 90 + 360) % 360 : 0
             // An aimed slice of a ring turned by a pull points where it is drawn.
             readonly property real angle: look.handOnPointer || !aimedSlice ? pointerAngle : aimedSlice.center + look.turnFor(look.shown.length - 1)
