@@ -12,6 +12,7 @@ target_sources(TickTockThemesQml PRIVATE
     feedbacksounds.cpp feedbacksounds.h
     soundbackend.cpp soundbackend.h
     soundgate.cpp soundgate.h
+    wavcheck.cpp wavcheck.h
     themeicon.cpp themeicon.h
     iconsource.cpp iconsource.h
     texturefill.cpp texturefill.h

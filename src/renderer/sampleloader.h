@@ -35,7 +35,8 @@ public:
     static SampleLoader *instance();
 
     /// Loads a file, unless it is being loaded already: loaded() follows in
-    /// both cases. It can come before load() returns, when Qt has the file.
+    /// both cases. It can come before load() returns, when Qt has the file or
+    /// the file is not whole (wavcheck.h): Qt is never given such a file.
     void load(const QUrl &url);
 
 Q_SIGNALS:
