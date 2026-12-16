@@ -1808,6 +1808,34 @@ private Q_SLOTS:
         }
     }
 
+    // The hand-made group's badge reads in both themes: its glyph on it
+    // (tick-tock-windows draws it in `dim`, or the surface without one), and
+    // the badge on a group's card and on the theme's glass over a white desktop.
+    void theHandBadgeReads_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::newRow("ember") << QStringLiteral("ember");
+        QTest::newRow("petal") << QStringLiteral("petal");
+    }
+    void theHandBadgeReads()
+    {
+        QFETCH(QString, name);
+        QScopedPointer<QObject> root(create(name));
+        QVERIFY(root);
+        QObject *theme = root->property("theme").value<QObject *>();
+        const QVariantMap overview = theme->property("overview").toMap();
+        const QColor surface = theme->property("colors").toMap().value(QStringLiteral("surface")).value<QColor>();
+        const QColor badge = overview.value(QStringLiteral("handBadge")).value<QColor>();
+        QVERIFY(badge.isValid() && badge.alpha() == 255);
+        const QColor glyph = overview.value(QStringLiteral("dim"), surface).value<QColor>();
+        const QColor card = overview.value(QStringLiteral("card"), surface).value<QColor>();
+        const double a = theme->property("texture").toMap().value(QStringLiteral("opacity")).toDouble();
+        const QColor glass = QColor::fromRgbF(float(surface.redF() * a + 1 - a), float(surface.greenF() * a + 1 - a), float(surface.blueF() * a + 1 - a));
+        QVERIFY2(contrast(badge, glyph) >= 4.5, qPrintable(QString::number(contrast(badge, glyph))));
+        QVERIFY2(contrast(badge, card) >= 3, qPrintable(QString::number(contrast(badge, card))));
+        QVERIFY2(contrast(badge, glass) >= 3, qPrintable(QString::number(contrast(badge, glass))));
+    }
+
     // Every shipped theme, and the Plasma source, resolves every color token
     // to a visible color: a missing token takes its fallback, never an empty
     // color (controls CT-30: Petal's pull drew black). `fill`, `fillEdge` and

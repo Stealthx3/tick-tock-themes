@@ -186,6 +186,7 @@ struct Overview {
     std::optional<Color> glow; ///< Around the aimed card.
     std::optional<Color> chip; ///< A mode chip at rest.
     std::vector<Color> badges; ///< Group badges, by group, repeating.
+    std::optional<Color> handBadge; ///< The badge of a group the person made.
     double cardRadius = 10; ///< Logical pixels.
     double glowRadius = 14;
     double dropFrameRadius = 16;

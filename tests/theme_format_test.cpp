@@ -363,6 +363,34 @@ private Q_SLOTS:
         QVERIFY(!r.warnings.empty());
     }
 
+    // The badge of a group the person made: optional, Ember's inherited in
+    // version 3, refused when it is no color (version 2).
+    void handBadge()
+    {
+        const Theme &ember = defaultTheme();
+        QVERIFY(ember.overview && ember.overview->handBadge);
+        QCOMPARE(formatColor(*ember.overview->handBadge), std::string("#c79bffff"));
+        ThemeReadResult r = read(json("{'format': 'org.ticktock.theme', 'version': 3, 'id': 'org.example.h', 'name': 'H', 'overview': {'card': '#000000'}}"));
+        QVERIFY(r.theme && r.theme->overview && r.theme->overview->handBadge);
+        QCOMPARE(formatColor(*r.theme->overview->handBadge), std::string("#c79bffff"));
+        const auto with = [](const QJsonValue &badge) {
+            return emberWith([&](QJsonObject &o) {
+                QJsonObject overview = o.value(QStringLiteral("overview")).toObject();
+                if (badge.isUndefined())
+                    overview.remove(QStringLiteral("handBadge"));
+                else
+                    overview.insert(QStringLiteral("handBadge"), badge);
+                o.insert(QStringLiteral("overview"), overview);
+            });
+        };
+        r = read(with(QStringLiteral("#123456")));
+        QVERIFY(r.theme && r.warnings.empty());
+        QCOMPARE(formatColor(*r.theme->overview->handBadge), std::string("#123456ff"));
+        r = read(with(QJsonValue(QJsonValue::Undefined)));
+        QVERIFY(r.theme && !r.theme->overview->handBadge);
+        QVERIFY(!read(with(QStringLiteral("purple"))).theme);
+    }
+
     // The appearance a theme asks of applications (maintainer, 2026-12-13):
     // Ember's is dark, with its own color scheme. A theme says its own and
     // never inherits Ember's; a bad one is refused (version 2).

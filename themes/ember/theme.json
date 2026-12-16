@@ -61,6 +61,7 @@
     "glow": "#ffb23f38",
     "chip": "#ffffff1a",
     "badges": ["#6fa8ff", "#57c7a4", "#e58a5c", "#c79bff", "#f2c14e", "#ff8a8a"],
+    "handBadge": "#c79bff",
     "cardRadius": 10,
     "glowRadius": 14,
     "dropFrameRadius": 16

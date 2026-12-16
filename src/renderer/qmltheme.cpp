@@ -408,6 +408,7 @@ void Theme::load()
         put("cardBorder", v.cardBorder);
         put("glow", v.glow);
         put("chip", v.chip);
+        put("handBadge", v.handBadge);
         QVariantList badges;
         for (const auto &b : v.badges)
             badges << toQColor(b);
