@@ -1,0 +1,93 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// The glass pie drawn as one picture while it turns into a control (the morph
+// approved 2026-12-16): the gaps between its slices close into one ring with
+// the chosen slice still in the accent, a light runs round the ticks while the
+// control is not there yet, and the ring gives way to the control. All of it
+// is uniforms of one shader, moved by animators: it keeps going while the GUI
+// thread is busy making the control, which is the point of it.
+//
+// It must be in the scene before it is needed, and started in a step that ends
+// without that work: an animator starts with the next frame both threads share.
+
+import QtQuick
+
+ShaderEffect {
+    id: ring
+
+    /// The active theme (Theme).
+    required property var theme
+    /// The pie's level as the engine gave it when the slice was chosen, its
+    /// chosen slice, and the control's level (its place and size).
+    property var from: null
+    property var slice: null
+    property var to: null
+    property real zoom: 1
+    /// Milliseconds, the person's speed included.
+    property int gatherMs: 200
+    property int becomeMs: 320
+    /// The light's way round both sides, once.
+    property int roundMs: 360
+
+    readonly property var shapeSpec: theme.shape
+    readonly property var colors: theme.colors
+    readonly property var shadowSpec: shapeSpec.shadow ?? null
+    readonly property real reach: Math.max(shapeSpec.discOuter ?? 1, shadowSpec ? shadowSpec.size + shadowSpec.blur + shadowSpec.offsetY : 0) + 0.02
+    readonly property rect area: {
+        if (!from || !to)
+            return Qt.rect(0, 0, 0, 0);
+        const r = Math.max(from.radius, to.radius) * reach;
+        const x = Math.min(from.x, to.x) - r, y = Math.min(from.y, to.y) - r;
+        const s = Math.max(Math.max(from.x, to.x) + r - x, Math.max(from.y, to.y) + r - y);
+        return Qt.rect(Math.floor(x), Math.floor(y), Math.ceil(s) + 1, Math.ceil(s) + 1);
+    }
+    x: area.x
+    y: area.y
+    width: area.width
+    height: area.width
+    visible: false
+
+    // ---- the shader's uniforms ----
+    property real gatherAt: 0
+    property real becomeAt: 0
+    property real light: 0
+    property real waiting: 0
+    readonly property real side: width
+    readonly property real px: 1 / Screen.devicePixelRatio
+    readonly property real radius: from ? from.radius : 1
+    readonly property real radiusTo: to ? to.radius : 1
+    readonly property real hubRadius: from ? Math.max(from.hubRadius, from.innerRadius) : 1
+    readonly property real hubTo: to ? to.hubRadius : 1
+    readonly property real inset: (shapeSpec.sliceInset ?? 0) * zoom
+    readonly property real outer: shapeSpec.discOuter ?? 1
+    readonly property real unit: zoom
+    readonly property real count: from ? from.slices.length : 1
+    // A full pie's first slice is centred on 12 o'clock: it starts before it.
+    readonly property real start: from && from.slices.length > 0 ? from.slices[0].from : 0
+    readonly property real span: from ? from.span : 360
+    readonly property real chosen: slice ? slice.center : 0
+    readonly property real gap: shapeSpec.sliceGap ?? 0
+    readonly property real glass: theme.texture.opacity ?? 1
+    readonly property real edge: shapeSpec.edgeWidth * zoom
+    readonly property real ticks: shapeSpec.ticks?.count ?? 60
+    readonly property vector4d band: Qt.vector4d(shapeSpec.ticks?.band?.from ?? 0, shapeSpec.ticks?.band?.to ?? 0, shapeSpec.ticks?.boundary?.from ?? 0, shapeSpec.ticks?.boundary?.to ?? 0)
+    readonly property vector4d widths: Qt.vector4d((shapeSpec.ticks?.width ?? 1) * zoom, (shapeSpec.ticks?.boundary?.width ?? 0) * zoom, Math.max(1, shapeSpec.edgeWidth) * zoom, zoom)
+    readonly property vector4d shade: shadowSpec ? Qt.vector4d(shadowSpec.size, shadowSpec.blur, shadowSpec.offsetY, 0) : Qt.vector4d(0, 0, 0, 0)
+    readonly property point middle: from ? Qt.point(from.x - x, from.y - y) : Qt.point(0, 0)
+    readonly property point middleTo: to ? Qt.point(to.x - x, to.y - y) : Qt.point(0, 0)
+    readonly property color surface: colors.surface
+    readonly property color surfaceEdge: colors.surfaceEdge
+    readonly property color fill: colors.fill
+    readonly property color fillEdge: colors.fillEdge
+    readonly property color accent: colors.accent
+    readonly property color tick: colors.tick
+    readonly property color tickMinor: colors.tickMinor
+    readonly property color hub: colors.hub
+    readonly property color hubEdge: colors.hubEdge
+    readonly property color shadow: colors.shadow ?? "transparent"
+    /// The light on the ticks: the accent, halfway to the flash.
+    readonly property color glow: Qt.alpha(Qt.tint(colors.accent, Qt.alpha(colors.flash ?? colors.accent, 0.45)), 0.95)
+
+    fragmentShader: "qrc:/ticktock-themes/shaders/morphring.frag.qsb"
+}
