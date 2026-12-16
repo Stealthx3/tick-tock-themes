@@ -58,6 +58,15 @@ private Q_SLOTS:
                 width: 600; height: 600; visible: true
                 readonly property var slices: [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ from: i * 45 - 22.5, to: i * 45 + 22.5, center: i * 45 }))
                 property alias ring: ring
+                property alias sweep: sweep
+                Rectangle { id: part; width: 600; height: 600; radius: 300 }
+                MorphSweep {
+                    id: sweep
+                    part: part
+                    center: Qt.point(300, 300); radius: 150
+                    angle: 45; halfFrom: 22.5
+                    opens: Qt.vector2d(0.05, 0.8)
+                }
                 MorphRing {
                     id: ring
                     theme: ActiveTheme.theme
@@ -119,6 +128,25 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(m_ring, "gather");
         QTest::qSleep(300);
         QVERIFY(m_rendered - before <= 1);
+    }
+
+    void aPartIsUncoveredAndThenItself()
+    {
+        auto *sweep = m_window->property("sweep").value<QQuickItem *>();
+        QVERIFY(!sweep->isVisible()); // at rest the part is drawn as it is
+        QMetaObject::invokeMethod(sweep, "cover");
+        // Where it cannot be drawn, the part stays as it is.
+        QCOMPARE(sweep->isVisible(), m_ring->property("usable").toBool());
+        QMetaObject::invokeMethod(sweep, "become");
+        oneFrame();
+        QMetaObject::invokeMethod(sweep, "settle");
+        QVERIFY(!sweep->isVisible());
+        QCOMPARE(sweep->property("becomeAt").toDouble(), 1.0);
+        QMetaObject::invokeMethod(sweep, "giveBack");
+        QCOMPARE(sweep->isVisible(), m_ring->property("usable").toBool());
+        oneFrame();
+        QCOMPARE(sweep->property("status").toInt() == 2, false); // ShaderEffect.Error
+        QMetaObject::invokeMethod(sweep, "settle");
     }
 
     void itEndsHidden()

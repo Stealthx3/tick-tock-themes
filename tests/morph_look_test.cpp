@@ -18,6 +18,7 @@
 #include <QTest>
 #include <QThread>
 
+#include <algorithm>
 #include <memory>
 
 static int s_loops = 0;
@@ -194,6 +195,49 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(!morphing(), 2000);
         QCOMPARE(item("slice-0-1"), slice);
         isWhole();
+    }
+
+    void theSlicesAreThereAsTheRingGoes()
+    {
+        // A Shape that was invisible is built as it shows, one frame late: the
+        // pie blinked as Back ended. Under the ring its slices are see-through.
+        load();
+        if (!usable()) {
+            QSKIP("no ring here");
+        }
+        summon();
+        RebuildWatch watch(m_window.get());
+        choose();
+        call("controlReady");
+        call("settleControl");
+        call("back");
+        QVERIFY(ring());
+        QTest::qWait(150); // what the way back itself puts together
+        watch.start();
+        QTRY_VERIFY_WITH_TIMEOUT(!morphing(), 2000);
+        QTest::qWait(100);
+        const QList<int> frames = watch.frames();
+        QVERIFY(frames.size() > 5);
+        // The badges, the hub's line and the aim hand come then; not eight slices.
+        QVERIFY2(*std::max_element(frames.begin(), frames.end()) < 10, qPrintable(QString::number(*std::max_element(frames.begin(), frames.end()))));
+        isWhole();
+    }
+
+    void theTickRingGoesRoundAnyControlThatAsks()
+    {
+        // A reel opened from within a control (the music control's players).
+        load();
+        summon();
+        choose();
+        call("settleControl");
+        QVERIFY(!item("reelRing")->isVisible());
+        m_look->setProperty("controlRingShown", true);
+        QVERIFY(item("reelRing")->isVisible());
+        m_look->setProperty("controlRingShown", false);
+        QVERIFY(!item("reelRing")->isVisible());
+        m_look->setProperty("controlRingShown", true);
+        call("back");
+        QVERIFY(!item("reelRing")->isVisible()); // never round a pie
     }
 
     void nothingIsBuiltWhileItMoves()

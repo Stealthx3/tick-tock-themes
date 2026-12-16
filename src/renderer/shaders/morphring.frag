@@ -42,7 +42,8 @@ layout(std140, binding = 0) uniform buf {
     float holds;     // 1 going to the control, 0 on the way back: no light
     float becomeAt;  // 0 the ring, 1 gone into the control; even steps, eased here
     float leaves;    // 1: the disc and ticks go too (a control with no tick ring round it)
-    float amber;     // 1 draws the chosen slice; 0 once the control's MorphPiece does
+    float amber;     // 1 draws the chosen slice; 0 once the control's MorphPiece does,
+                     // until that is home again: becomeAt below 0, on the way back only
     vec4 band;       // minor ticks from, to; boundary ticks from, to
     vec4 widths;     // minor, boundary tick width; hub edge width; slice edge width
     vec4 shade;      // shadow size, blur, offsetY (shares of radius); 0
@@ -155,7 +156,7 @@ void main() {
     c = over(c, fillEdge, stroke(body, widths.w) * strength * (1.0 - gather) * rest);
     // The chosen slice keeps its own sides while the others join.
     float own = in_(min(ringIn, sideways(mine - gap * 0.5 * (1.0 - gather), r)));
-    c = over(c, accent, own * amber);
+    c = over(c, accent, own * max(amber, step(becomeAt, -0.001)));
 
     // The hub.
     float hubIn = mix(hubFrom, 1.0, gather) * rest;
