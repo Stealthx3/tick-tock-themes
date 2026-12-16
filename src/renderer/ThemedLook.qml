@@ -433,6 +433,10 @@ Item {
     /// the ring and the control move as one. 0 (the default) follows the
     /// controller: each notch's size at once.
     property real controlRingZoom: 0
+    /// And where its centre is then, a point in the coordinates of
+    /// `controlCenter`: near a screen's edge a growing control also moves in.
+    /// Undefined (the default) follows the controller.
+    property var controlRingCenter: undefined
     /// The newest level and the zoom as the controller has them (until the
     /// closed pie is gone), read once per change in sync(). Reading `controller.levels` converts every item
     /// of every level, over 200 in the Apps reel: nothing else here reads it.
@@ -2034,7 +2038,7 @@ Item {
             readonly property var lv: look._live ? look._live.level : null
             readonly property bool wanted: lv !== null && lv.form === PieController.Reel && lv.hidden !== true && look.disc === "glass-disc"
             /// The control's own place, size and zoom where the engine has
-            /// them (0 with no control open); else the level's, at the pie's
+            /// them (no radius with no control open); else the level's, at the pie's
             /// zoom. One value: a size is never seen with another zoom.
             readonly property var place: {
                 const c = look.controller;
@@ -2077,8 +2081,8 @@ Item {
                 readonly property real r0: reelRing.baseRadius
                 readonly property real r1: r0 * (look.shapeSpec.discOuter ?? 1)
                 readonly property real zoom: reelRing.baseZoom
-                x: reelRing.place.x
-                y: reelRing.place.y
+                x: look.controlRingCenter?.x ?? reelRing.place.x
+                y: look.controlRingCenter?.y ?? reelRing.place.y
                 transformOrigin: Item.TopLeft // the ring's centre: its paths are round (0, 0)
                 scale: r0 > 0 ? reelRing.drawnRadius / r0 : 1
                 preferredRendererType: Shape.CurveRenderer

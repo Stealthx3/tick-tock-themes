@@ -159,7 +159,7 @@ The hub's radius, the pie's radius and every slice's sector stay the engine's. W
 
 tick-tock-controls places what orbits the control (the reel's Back and More) at that reach plus its own gap. The ring takes each zoom notch's size at once, as the control does. It follows the control's own zoom where the engine gives one (`PieController.controlCenter`, `controlRadius`, `controlZoom`), else the pie's.
 
-**While a control eases to its zoom**, whoever draws it sets `controlRingZoom` on the look (`PieView.lookItem`) to the zoom the control is drawn at right now, so the ring moves exactly with it; `0`, the default, follows the engine. The ring is drawn once and then only moved and scaled, so setting it on every frame costs next to nothing (2026-12-16).
+**While a control eases to its zoom**, whoever draws it sets `controlRingZoom` on the look (`PieView.lookItem`) to the zoom the control is drawn at right now, and `controlRingCenter` to its centre then (a point, as `controlCenter`; near a screen's edge a growing control also moves), so the ring moves exactly with it. `0` and `undefined`, the defaults, follow the engine. The ring is drawn once and then only moved and scaled, so setting it on every frame costs next to nothing (2026-12-16).
 
 ### `colors`: the tokens
 

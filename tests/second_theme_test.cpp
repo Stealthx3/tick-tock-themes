@@ -1032,13 +1032,26 @@ private Q_SLOTS:
 
     // A control has its own zoom (tick-tock-pie-engine's controlZoom,
     // controlRadius and controlCenter; controlGeometryChanged): a notch moves
-    // the ring, and nothing else in the look hears of it.
+    // the ring, and nothing else in the look hears of it. Near a screen's edge
+    // the control moves in as it grows, and the ring with it: where the engine
+    // puts it, or, while the control eases there, where its drawer says it is
+    // (controlRingZoom, controlRingCenter).
+    void aControlsOwnZoomMovesOnlyTheRing_data()
+    {
+        QTest::addColumn<QPoint>("at");
+        QTest::addColumn<bool>("moves");
+        QTest::newRow("in the middle") << QPoint(640, 400) << false;
+        QTest::newRow("near the left edge") << QPoint(190, 400) << true;
+        QTest::newRow("near a corner") << QPoint(1100, 620) << true;
+    }
     void aControlsOwnZoomMovesOnlyTheRing()
     {
+        QFETCH(QPoint, at);
+        QFETCH(bool, moves);
         QScopedPointer<QObject> root(create(QStringLiteral("ember")));
         QVERIFY(root);
         QObject *pie = root->property("controller").value<QObject *>();
-        if (pie->metaObject()->indexOfProperty("controlZoom") < 0)
+        if (!pie->property("separateControlZoom").isValid())
             QSKIP("this pie engine has no zoom of its own for a control");
         QStringList items;
         for (int i = 0; i < 12; ++i)
@@ -1046,8 +1059,10 @@ private Q_SLOTS:
         root->setProperty("menuJson", QStringLiteral(R"({"format":"org.ticktock.menu","version":2,"menu":{"id":"m","label":"M","items":[%1]}})").arg(items.join(QLatin1Char(','))));
         QVERIFY(QTest::qWaitForWindowExposed(qobject_cast<QQuickWindow *>(root.data())));
         pie->setProperty("controlsAvailable", true);
+        pie->setProperty("rememberZoom", false);
+        pie->setProperty("separateControlZoom", true);
         QVariant ok;
-        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 640), Q_ARG(QVariant, 400)));
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, at.x()), Q_ARG(QVariant, at.y())));
         QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
         auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
         auto *ring = findItem(look, QStringLiteral("reelRing"));
@@ -1055,16 +1070,39 @@ private Q_SLOTS:
         QVERIFY(ring && shape);
         QTRY_VERIFY(ring->isVisible());
         QTest::qWait(400);
-        const double before = ring->property("drawnRadius").toDouble();
+        const auto centre = [&] { return shape->mapToItem(look, QPointF(0, 0)); };
+        const auto radius = [&] { return QLineF(centre(), shape->mapToItem(look, QPointF(shape->property("r0").toDouble(), 0))).length(); };
+        const auto is = [](QPointF a, QPointF b) { return QLineF(a, b).length() < 0.01; };
+        const QPointF from = pie->property("controlCenter").toPointF();
+        const double zoomFrom = pie->property("controlZoom").toDouble(), radiusFrom = pie->property("controlRadius").toDouble();
+        QVERIFY(is(centre(), from));
+        QVERIFY(std::abs(radius() - radiusFrom) < 0.01);
+
         QSignalSpy changed(pie, SIGNAL(changed()));
         QSignalSpy levels(look, SIGNAL(shownChanged()));
         QSignalSpy redrawn(shape, SIGNAL(r0Changed()));
-        QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 2));
-        const double radius = pie->property("controlRadius").toDouble();
-        QVERIFY(radius > before);
-        QCOMPARE(ring->property("drawnRadius").toDouble(), radius);
-        const QPointF centre = pie->property("controlCenter").toPointF();
-        QVERIFY(QLineF(shape->mapToItem(look, QPointF(0, 0)), centre).length() < 0.01);
+        QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 3));
+        const QPointF to = pie->property("controlCenter").toPointF();
+        const double zoomTo = pie->property("controlZoom").toDouble(), radiusTo = pie->property("controlRadius").toDouble();
+        QVERIFY(radiusTo > radiusFrom);
+        QCOMPARE(!is(from, to), moves);
+        QVERIFY(is(centre(), to));
+        QVERIFY(std::abs(radius() - radiusTo) < 0.01);
+
+        // The control eases there: the ring is where the control is drawn.
+        for (int i = 0; i <= 10; ++i) {
+            const double t = i / 10.0;
+            const QPointF now = from + (to - from) * t;
+            look->setProperty("controlRingZoom", zoomFrom + (zoomTo - zoomFrom) * t);
+            look->setProperty("controlRingCenter", now);
+            QVERIFY(is(centre(), now));
+            QVERIFY(std::abs(radius() - (radiusFrom + (radiusTo - radiusFrom) * t)) < 0.01);
+        }
+        look->setProperty("controlRingZoom", 0);
+        look->setProperty("controlRingCenter", QVariant());
+        QVERIFY(is(centre(), to));
+        QVERIFY(std::abs(radius() - radiusTo) < 0.01);
+
         QCOMPARE(changed.size() + levels.size() + redrawn.size(), 0);
         QVERIFY(!look->property("zoomSettling").toBool());
         QMetaObject::invokeMethod(pie, "dismiss");
