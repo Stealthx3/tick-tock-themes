@@ -22,6 +22,14 @@ var dial = {
     label: { text: "Tick-Tock", y: 240, size: 40, spacing: 2 }
 };
 
+// The boot splash's name of the system, where the splash has its word: a
+// picture that startup/plymouth/boot-splash-name.cpp draws when the package is set
+// up, as high as this and with its letters on this line; a longer name is set smaller,
+// down to `least`, then cut. Below it are Plymouth's messages: a line that
+// may take two, and a second one; `end` is below them all.
+var systemName = { y: 240, size: 40, least: 24, spacing: 2, color: "#e9edf3", height: 64, baseline: 46, width: 900 };
+var messages = { y: 284, second: 326, end: 386 };
+
 // Where the dial is: in the middle, a little above half the height. And how
 // large, in device pixels, as Plymouth picks its sprites: 300 across, 600 on
 // screens 1440 high and up.

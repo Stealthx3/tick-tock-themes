@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Plymouth Theme]
+Name=@BOOT_NAME@
+Description=@BOOT_DESCRIPTION@
+ModuleName=script
+
+[script]
+ImageDir=@BOOT_DIR@
+ScriptFile=@BOOT_DIR@/@BOOT_ID@.script

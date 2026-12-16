@@ -1,0 +1,302 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// Ember for Plymouth (script plugin): one clock dial, whose 60 ticks fill amber
+// with boot progress while the hand glides after the fill. Under it the name of
+// the system, then a line for messages. After the startup study; the numbers
+// are startup/dial/Geometry.js's, put in by tools/generate-startup-assets.js.
+// REDUCED is 1 in ember-still, the reduced-motion version.
+REDUCED = @BOOT_STILL@;
+
+Window.SetBackgroundTopColor(0.055, 0.067, 0.086);
+Window.SetBackgroundBottomColor(0.055, 0.067, 0.086);
+W = Window.GetWidth();
+H = Window.GetHeight();
+SX = Window.GetX();
+SY = Window.GetY();
+U = 1;              // pixels per unit of a dial 300 across
+SUF = "";
+if (H >= 1440) {
+  U = 2;
+  SUF = "@2x";
+}
+CX = SX + Math.Int(W / 2);
+CY = SY + Math.Int(H * @CENTER_Y@);
+// A very low screen: higher up, so both lines of messages stay on it.
+if (CY + @MESSAGE_END@ * U > SY + H) CY = SY + H - @MESSAGE_END@ * U;
+
+fun wrap60(i) {
+  while (i < 0) i = i + 60;
+  while (i >= 60) i = i - 60;
+  return i;
+}
+
+// ---- sprites
+// Each is a square picture with the dial's centre in its middle.
+fun centred(name, z) {
+  image = Image(name + SUF + ".png");
+  sprite = Sprite(image);
+  if (image) sprite.SetPosition(CX - image.GetWidth() / 2, CY - image.GetHeight() / 2, z);
+  return sprite;
+}
+wall_image = Image("wallpaper-dim" + SUF + ".png");
+if (wall_image) {
+  wall = Sprite(wall_image.Scale(W, H));
+  wall.SetPosition(SX, SY, -100);
+}
+disc = centred("disc", 0);
+
+// The ticks are cut from two strips of 60 cells, lit and hot, each cell drawn
+// where its tick is: TX and TY, from the centre.
+@TICK_PLACES@
+lit_strip = Image("ticks-lit" + SUF + ".png");
+hot_strip = Image("ticks-hot" + SUF + ".png");
+for (k = 0; k < 60; k++) {
+  lit[k] = Sprite(lit_strip.Crop(k * CELL, 0, CELL, CELL));
+  hot[k] = Sprite(hot_strip.Crop(k * CELL, 0, CELL, CELL));
+  lit[k].SetPosition(CX + TX[k], CY + TY[k], 1);
+  hot[k].SetPosition(CX + TX[k], CY + TY[k], 2);
+  lit[k].SetOpacity(0);
+  hot[k].SetOpacity(0);
+  flash[k] = 0;
+}
+hand_base = Image("hand" + SUF + ".png");
+HANDX = CX - hand_base.GetWidth() / 2;
+HANDY = CY - hand_base.GetHeight() / 2;
+hand = Sprite(hand_base);
+hand.SetPosition(HANDX, HANDY, 3);
+hub_image = Image("hub" + SUF + ".png");
+lock_image = Image("lock" + SUF + ".png");
+HUBX = CX - hub_image.GetWidth() / 2;
+hub = Sprite(hub_image);
+hub.SetPosition(HUBX, CY - hub_image.GetHeight() / 2, 4);
+DISCX = CX - 150 * U;
+
+// The name of the system this is installed on, drawn when the package was set
+// up. No picture, no name: everything else is as it is.
+name_image = Image("system-name" + SUF + ".png");
+if (name_image) {
+  // Wider than a small screen: smaller, on the same line.
+  name_scale = 1;
+  if (name_image.GetWidth() > W * 0.92) {
+    name_scale = W * 0.92 / name_image.GetWidth();
+    name_image = name_image.Scale(name_image.GetWidth() * name_scale, name_image.GetHeight() * name_scale);
+  }
+  name = Sprite(name_image);
+  name.SetPosition(CX - name_image.GetWidth() / 2, CY + @NAME_Y@ * U - @NAME_BASELINE@ * U * name_scale, 5);
+  name.SetOpacity(0);
+}
+
+// ---- messages: two lines of Plymouth's own text, below the name
+label = Sprite();
+sub = Sprite();
+// The initramfs has only the system's default fonts, and without one of their
+// names the monospace one is taken.
+FAMILIES = "Inter,Noto Sans,Ubuntu Sans,Ubuntu,Cantarell,DejaVu Sans,Liberation Sans,Sans ";
+FONT = FAMILIES + 22 * U;
+SMALL = FAMILIES + 18 * U;
+// In two lines, at the space nearest the middle.
+fun broken(text) {
+  string = String(text);
+  length = string.Length();
+  middle = Math.Int(length / 2);
+  for (from = 0; from < middle; from++) {
+    at = middle - from;
+    if (string.CharAt(at) != " ") at = middle + from;
+    if (string.CharAt(at) == " ") return string.SubString(0, at) + "\n" + string.SubString(at + 1, length);
+  }
+  return text;
+}
+// Returns how high it is.
+fun place_text(sprite, text, y, font, r, g, b) {
+  image = NULL;
+  if (text != "") image = Image.Text(text, r, g, b, 1, font, "center");
+  if (!image) {
+    sprite.SetOpacity(0);
+    return 0;
+  }
+  // A long one takes two lines, and is set smaller if that is not enough.
+  if (image.GetWidth() > W * 0.92) image = Image.Text(broken(text), r, g, b, 1, font, "center");
+  if (image.GetWidth() > W * 0.92) image = image.Scale(W * 0.92, image.GetHeight() * W * 0.92 / image.GetWidth());
+  sprite.SetImage(image);
+  sprite.SetPosition(CX - image.GetWidth() / 2, CY + y, 5);
+  sprite.SetOpacity(1);
+  return image.GetHeight();
+}
+// The label first: the second line is below it, however high it is.
+label_height = 0;
+sub_height = 0;
+fun set_label(text) { global.label_height = place_text(label, text, @MESSAGE_Y@ * U, FONT, 0.91, 0.93, 0.95); }
+fun set_sub(text) { global.sub_height = place_text(sub, text, Math.Max(@MESSAGE_SECOND@ * U, @MESSAGE_Y@ * U + label_height), SMALL, 0.62, 0.65, 0.70); }
+
+// ---- state
+mode = Plymouth.GetMode();
+DIR = 1;
+if (mode == "shutdown" || mode == "reboot") DIR = -1;
+frame = 0;
+fill = 0;
+if (DIR < 0) fill = 1;
+shown = fill;          // where the hand points, 0 to 1 of a turn
+drawn = -1;            // last angle drawn, in half degrees
+crossed = 0;           // ticks the fill has passed
+password = 0;
+asked = "";            // the last prompt for one
+bullets = 0;
+shake = 0;
+hand_op = 1;
+if (REDUCED == 1) hand_op = 0;
+message = "";
+standing = "";         // what the first line says when nothing else does
+standing_sub = "";
+if (mode == "shutdown") standing = "Shutting down";
+if (mode == "reboot") standing = "Restarting";
+if (mode == "updates" || mode == "system-upgrade" || mode == "firmware-upgrade") {
+  standing = "Installing updates";
+  standing_sub = "Keep the computer on";
+}
+fun say() {
+  text = standing;
+  if (message != "") text = message;
+  set_label(text);
+  set_sub(standing_sub);
+}
+say();
+
+// ---- 50 frames a second
+fun refresh_cb() {
+  global.frame = frame + 1;
+  a = Math.Min(frame / 24, 1);                       // appear: 480 ms
+  if (DIR < 0 && frame > 24) global.fill = Math.Max(fill - 1 / 240, 0);   // shutdown drain: 4.8 s
+
+  if (REDUCED == 0 && frame >= 24 && frame < 54) {
+    // ripple once around the ticks after the appear, two ticks a frame
+    j = (frame - 24) * 2;
+    global.flash[wrap60(DIR * j)] = 1;
+    global.flash[wrap60(DIR * (j + 1))] = 1;
+  }
+  // the hand glides after the fill with a 140 ms lag; a tick flashes as the fill passes it
+  global.shown = shown + (fill - shown) * 0.13;
+  c = Math.Int(fill * 60);
+  if (REDUCED == 0 && DIR > 0 && c > crossed) {
+    for (k = crossed; k < c && k < 60; k++) global.flash[k] = 1;
+  }
+  global.crossed = c;
+  deg2 = Math.Int(shown * 720);
+  if (REDUCED == 0 && deg2 != drawn) {
+    hand.SetImage(hand_base.Rotate(deg2 * Math.Pi / 360));
+    global.drawn = deg2;
+  }
+
+  // hand fades out for the password, back in after (200 ms)
+  target_op = 1;
+  if (password == 1 || REDUCED == 1) target_op = 0;
+  if (hand_op < target_op) global.hand_op = Math.Min(hand_op + 0.1, target_op);
+  if (hand_op > target_op) global.hand_op = Math.Max(hand_op - 0.1, target_op);
+
+  dimv = 1;
+  if (password == 1) dimv = 0.35;
+  for (k = 0; k < 60; k++) {
+    f = Math.Clamp(fill * 60 - k, 0, 1);
+    e = 0;
+    if (password == 1 && k < bullets) e = 1;
+    lit[k].SetOpacity(f * dimv * a);
+    hot[k].SetOpacity(Math.Max(flash[k], e) * a);
+    global.flash[k] = Math.Max(flash[k] - 1 / 60, 0);   // landing flash fades over 1.2 s
+  }
+  hand.SetOpacity(hand_op * a);
+  disc.SetOpacity(a);
+  if (name_image) name.SetOpacity(a);
+  if (frame <= 24) {
+    if (label_height > 0) label.SetOpacity(a);
+    if (sub_height > 0) sub.SetOpacity(a);
+  }
+  hub_op = a;
+  if (REDUCED == 1 && password == 0) hub_op = a * (0.8 + 0.2 * Math.Sin(frame * Math.Pi / 100));   // breathes, 4 s
+  hub.SetOpacity(hub_op);
+
+  // a wrong passphrase shakes the disc sideways once (360 ms)
+  off = 0;
+  if (shake > 0) {
+    global.shake = shake - 1;
+    off = Math.Int(Math.Sin((18 - shake) * Math.Pi / 3) * 14 * U * shake / 18);
+  }
+  if (off != was_off) {
+    global.was_off = off;
+    disc.SetX(DISCX + off);
+    hand.SetX(HANDX + off);
+    hub.SetX(HUBX + off);
+    for (k = 0; k < 60; k++) {
+      lit[k].SetX(CX + TX[k] + off);
+      hot[k].SetX(CX + TX[k] + off);
+    }
+  }
+}
+was_off = 0;
+
+fun progress_cb(duration, progress) {
+  if (DIR > 0 && progress > fill) global.fill = Math.Min(progress, 1);
+}
+fun update_cb(progress) {
+  global.fill = progress / 100;
+  global.standing = "Installing updates " + Math.Int(progress) + "%";
+  if (password == 0) say();
+}
+fun password_cb(prompt, n) {
+  global.bullets = n;
+  if (password == 0) {
+    hub.SetImage(lock_image);
+    // Asked the same again: the last one was wrong.
+    if (REDUCED == 0 && prompt == asked) global.shake = 18;
+    global.asked = prompt;
+  }
+  global.password = 1;
+  if (prompt == "") prompt = "Password";
+  set_label(prompt);
+  set_sub(message);
+}
+// Something asked for in plain text: the prompt, and what is typed below it.
+fun question_cb(prompt, entry) {
+  set_label(prompt);
+  set_sub(entry + "_");
+}
+fun normal_cb() {
+  global.password = 0;
+  global.bullets = 0;
+  hub.SetImage(hub_image);
+  say();
+}
+fun message_cb(text) {
+  global.message = text;
+  if (password == 1) set_sub(text);
+  else say();
+}
+fun hide_message_cb(text) {
+  if (text == message) message_cb("");
+}
+fun quit_cb() {
+  // the last frame stays on screen for the login screen: full ring, hand at 12 (a full turn), hub at rest
+  if (DIR > 0) {
+    for (k = 0; k < 60; k++) {
+      lit[k].SetOpacity(1);
+      hot[k].SetOpacity(0);
+    }
+    hand.SetImage(hand_base);
+    hub.SetImage(hub_image);
+    hub.SetOpacity(1);
+    hand.SetOpacity(1 - REDUCED);
+    disc.SetOpacity(1);
+    if (name_image) name.SetOpacity(1);
+    label.SetOpacity(0);
+    sub.SetOpacity(0);
+  }
+}
+
+Plymouth.SetRefreshFunction(refresh_cb);
+Plymouth.SetBootProgressFunction(progress_cb);
+Plymouth.SetSystemUpdateFunction(update_cb);
+Plymouth.SetDisplayPasswordFunction(password_cb);
+Plymouth.SetDisplayQuestionFunction(question_cb);
+Plymouth.SetDisplayNormalFunction(normal_cb);
+Plymouth.SetDisplayMessageFunction(message_cb);
+Plymouth.SetHideMessageFunction(hide_message_cb);
+Plymouth.SetQuitFunction(quit_cb);
