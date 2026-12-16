@@ -23,6 +23,7 @@ struct ThemeSettings::Private {
     QString source = QStringLiteral("ticktock");
     QString name;
     bool animationsOff = false;
+    bool appIcons = true;
     bool themeSounds = true;
     qreal feedbackVolume = 1;
     qreal ambianceVolume = 1;
@@ -63,6 +64,7 @@ void ThemeSettings::reload()
     QString source = QStringLiteral("ticktock");
     QString name;
     bool animationsOff = false;
+    bool appIcons = true;
 #if TICKTOCK_THEMES_HAVE_KDE
     d->config->reparseConfiguration();
     const KConfigGroup theme(d->config, QStringLiteral("Theme"));
@@ -73,6 +75,7 @@ void ThemeSettings::reload()
     // The schema's Enum stores the choice's name, or its index.
     const QString speed = KConfigGroup(d->config, QStringLiteral("Animation")).readEntry("AllEffects", QString());
     animationsOff = speed == QLatin1String("off") || speed == QLatin1String("0");
+    appIcons = theme.readEntry("AppIcons", true);
 
     const KConfigGroup sound(d->config, QStringLiteral("Sound"));
     const QString layer = sound.readEntry("ThemeSounds", QStringLiteral("theme"));
@@ -107,17 +110,28 @@ void ThemeSettings::reload()
     const QString fromEnvironment = qEnvironmentVariable("TICKTOCK_THEME_SOURCE");
     if (isSource(fromEnvironment))
         source = fromEnvironment;
-    if (source == d->source && name == d->name && animationsOff == d->animationsOff)
+    if (source == d->source && name == d->name && animationsOff == d->animationsOff && appIcons == d->appIcons)
         return;
     d->source = source;
     d->name = name;
     d->animationsOff = animationsOff;
+    d->appIcons = appIcons;
     Q_EMIT changed();
 }
 
 void ThemeSettings::useIconSource(const QString &source)
 {
     IconSource::instance()->setSource(source);
+}
+
+void ThemeSettings::useAppIcons(const QString &iconTheme)
+{
+    IconSource::instance()->setAppTheme(iconTheme);
+}
+
+bool ThemeSettings::appIcons() const
+{
+    return d->appIcons;
 }
 
 QString ThemeSettings::source() const

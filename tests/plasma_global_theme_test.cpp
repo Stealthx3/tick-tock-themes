@@ -59,7 +59,7 @@ private Q_SLOTS:
         };
         QCOMPARE(entry(QStringLiteral("kdeglobals"), QStringLiteral("General"), "ColorScheme"), QStringLiteral("TickTockEmber"));
         QCOMPARE(entry(QStringLiteral("plasmarc"), QStringLiteral("Theme"), "name"), QStringLiteral("org.ticktock.ember"));
-        QCOMPARE(entry(QStringLiteral("kdeglobals"), QStringLiteral("Icons"), "Theme"), QStringLiteral("breeze-dark"));
+        QCOMPARE(entry(QStringLiteral("kdeglobals"), QStringLiteral("Icons"), "Theme"), QStringLiteral("org.ticktock.ember"));
         QCOMPARE(entry(QStringLiteral("kcminputrc"), QStringLiteral("Mouse"), "cursorTheme"), QStringLiteral("breeze_cursors"));
         QCOMPARE(entry(QStringLiteral("ksplashrc"), QStringLiteral("KSplash"), "Theme"), id);
     }

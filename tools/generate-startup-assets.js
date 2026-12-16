@@ -12,7 +12,9 @@ const root = path.join(__dirname, "..");
 const g = new Function(fs.readFileSync(path.join(root, "startup/dial/Geometry.js"), "utf8").replace(".pragma library", "") + "; return dial;")();
 const out = path.join(root, "startup/dial/images");
 fs.mkdirSync(out, { recursive: true });
+// REUSE-IgnoreStart
 const head = `<!-- SPDX-FileCopyrightText: Tick-Tock contributors -->\n<!-- SPDX-License-Identifier: GPL-2.0-or-later -->\n`;
+// REUSE-IgnoreEnd
 const f = n => +n.toFixed(1);
 
 // The study's wallpaper: the artbook plates' backdrop with a great dial.

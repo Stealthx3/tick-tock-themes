@@ -33,6 +33,9 @@ class ThemeSettings : public QObject
     /// [Animation] AllEffects is off: every animation is disabled, so
     /// anything that moves by itself keeps still (the startup splash).
     Q_PROPERTY(bool animationsOff READ animationsOff NOTIFY changed)
+    /// AppIcons: draw apps with the Tick-Tock theme's own app icons, where it
+    /// has them (the default; maintainer, 2026-12-16).
+    Q_PROPERTY(bool appIcons READ appIcons NOTIFY changed)
     /// [Sound]: false when ThemeSounds is "none" (the one switch for all
     /// sound); Feedback volume; Ambiance volume (the Table's bed, 0..1,
     /// default 1); and the levels set per event (event key to 0..1).
@@ -55,6 +58,7 @@ public:
     QString source() const;
     QString name() const;
     bool animationsOff() const;
+    bool appIcons() const;
     bool themeSounds() const;
     qreal feedbackVolume() const;
     qreal ambianceVolume() const;
@@ -66,6 +70,9 @@ public:
     Q_INVOKABLE void reload();
     /// Whose icons tt- names draw (iconsource.h): ActiveTheme's source.
     Q_INVOKABLE void useIconSource(const QString &source);
+    /// The icon theme whose app icons ThemeIcon draws (the active theme's
+    /// `icons.apps`), or empty: ActiveTheme's.
+    Q_INVOKABLE void useAppIcons(const QString &iconTheme);
 
 Q_SIGNALS:
     void changed();

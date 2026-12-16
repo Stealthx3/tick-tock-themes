@@ -75,6 +75,10 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-exit` | Exit |
 | `tt-volume` | Volume |
 | `tt-shuffle` | Shuffle |
+| `tt-repeat` | Repeat (artbook edition 5.17, p. 18) |
+| `tt-repeat-one` | Repeat one (placeholder, not in the artbook: `tt-repeat` with a small 1; its exact shape is a PLACEHOLDER pending the artbook) |
+| `tt-players` | Players (artbook edition 5.17, p. 18) |
+| `tt-seek` | Seek (artbook edition 5.17, p. 18) |
 | `tt-queue` | Queue |
 | `tt-lyrics` | Lyrics |
 | `tt-miniplayer` | Mini player |
@@ -160,3 +164,7 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-overlayonly` | Overlay only (placeholder, not in the artbook) |
 | `tt-bluetooth-off` | Bluetooth off (placeholder, not in the artbook) |
 | `tt-bluetooth-connected` | Bluetooth connected (placeholder, not in the artbook) |
+
+# App icons
+
+Ember's line glyphs for apps are an icon theme of their own: `docs/app-icons.md`.

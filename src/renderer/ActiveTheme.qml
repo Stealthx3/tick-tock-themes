@@ -34,7 +34,14 @@ QtObject {
     property string themeSource: ThemeSettings.source
     // The icons follow the source too (iconsource.h).
     onThemeSourceChanged: ThemeSettings.useIconSource(themeSource)
-    Component.onCompleted: ThemeSettings.useIconSource(themeSource)
+    // Apps in the theme's own icons, in Tick-Tock's own themes only: with the
+    // "plasma" source, apps look as Plasma's icon theme draws them.
+    readonly property string appIcons: themeSource === "plasma" ? "" : (theme.icons.apps ?? "")
+    onAppIconsChanged: ThemeSettings.useAppIcons(appIcons)
+    Component.onCompleted: {
+        ThemeSettings.useIconSource(themeSource);
+        ThemeSettings.useAppIcons(appIcons);
+    }
     /// The sources there are, in the order a settings page lists them.
     readonly property var themeSources: ["ticktock", "plasma"]
 

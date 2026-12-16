@@ -146,8 +146,9 @@ install(DIRECTORY "${_sound_theme}" DESTINATION "${KDE_INSTALL_SOUNDDIR}")
 #   org.ticktock.ember.desktop        Tick-Tock Ember
 #   org.ticktock.ember.still.desktop  Tick-Tock Ember Still, the accessibility
 #                                     version: the same, with reduced motion
-# Each applies the color scheme, the Plasma style and its own splash together,
-# with Breeze's icons and cursors, and Breeze's global theme as its fallback.
+# Each applies the color scheme, the Plasma style, the app icons and its own
+# splash together, with Breeze's cursors, and Breeze's global theme as its
+# fallback.
 # The splash (startup/) is the same in both but for TICKTOCK_STILL, the one
 # motion switch; either can also be picked alone, as the splash screen.
 set(_lnf_src "${CMAKE_CURRENT_SOURCE_DIR}/look-and-feel/ember")

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: Tick-Tock contributors -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+ <style type="text/css" id="current-color-scheme">.ColorScheme-Text { color: #e9edf3; }</style>
+ <g class="ColorScheme-Text" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="2.5" y="3.5" width="19" height="12" rx="2.5"/><g fill="currentColor" stroke="none"><path d="M10 6.8v5.4l4.5-2.7Z"/></g><line x1="4" y1="18.5" x2="20" y2="18.5"/><line x1="4" y1="21.5" x2="14" y2="21.5"/>
+ </g>
+</svg>
