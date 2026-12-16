@@ -493,12 +493,21 @@ bool isSafeThemePath(std::string_view p)
     return true;
 }
 
+/// A name of something installed (a color scheme, an icon theme), safe as a
+/// file name; or empty.
+static bool isPlainName(const std::string &name)
+{
+    return name.size() <= 64 && (name.empty() || name.front() != '.') && std::all_of(name.begin(), name.end(), [](char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+    });
+}
+
 /// The theme in a document whose format and version are already checked.
 static Theme parseBody(Reader &r, const QJsonObject &root)
 {
     r.scanForBehavior(root, "");
     r.checkKeys(root, "", {"format", "version", "id", "name", "author", "themeVersion", "license", "description", "shape", "colors", "texture", "animation", "sounds"},
-                {"overview", "appearance"});
+                {"overview", "appearance", "icons"});
 
     Theme t;
     t.formatVersion = r.version;
@@ -701,13 +710,22 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
         Appearance a;
         a.mode = r.choice<AppMode>(o, "mode", "appearance.", {{"dark", AppMode::Dark}, {"light", AppMode::Light}}, std::nullopt);
         a.colorScheme = r.text(o, "colorScheme", "appearance.", false);
-        const bool plain = std::all_of(a.colorScheme.begin(), a.colorScheme.end(), [](char c) {
-            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
-        });
-        if (!plain || a.colorScheme.size() > 64 || (!a.colorScheme.empty() && a.colorScheme.front() == '.'))
+        if (!isPlainName(a.colorScheme))
             r.error("appearance.colorScheme", "must be a color scheme's name: letters, digits, '-', '_' and '.', at most 64");
         else
             t.appearance = a;
+    }
+
+    // The icon sets it brings (optional, version 2 on).
+    if (r.version >= 2 && root.contains(QLatin1String("icons"))) {
+        const QJsonObject o = r.object(root, "icons", "");
+        r.checkKeys(o, "icons", {"apps"});
+        Icons i;
+        i.apps = r.text(o, "apps", "icons.", false);
+        if (!isPlainName(i.apps))
+            r.error("icons.apps", "must be an icon theme's name: letters, digits, '-', '_' and '.', at most 64");
+        else
+            t.icons = i;
     }
 
     // Texture.
@@ -888,11 +906,12 @@ ThemeReadResult readOverEmber(const QJsonObject &root, int version)
             return std::move(r.result);
     }
 
-    // Not inherited from Ember: its metadata, and its appearance (a theme
-    // says itself whether it is dark or light).
+    // Not inherited from Ember: its metadata, its appearance (a theme says
+    // itself whether it is dark or light) and its icons (Ember's app glyphs
+    // are Ember's; without the key, apps keep their own icons).
     QJsonObject merged = emberRoot();
     for (const QString &k : merged.keys()) {
-        if (isMetadata(k) || k == QLatin1String("appearance"))
+        if (isMetadata(k) || k == QLatin1String("appearance") || k == QLatin1String("icons"))
             merged.remove(k);
     }
     merged = overlay(merged, root);

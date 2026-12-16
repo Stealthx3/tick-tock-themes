@@ -101,6 +101,21 @@ if(TICKTOCK_BUILD_RENDERER)
     add_dependencies(feedback_backend_test TickTockThemesQml fake_sound_backend)
 endif()
 
+# Ember's app icons: the icon theme, and the icon item that draws from it.
+if(TICKTOCK_BUILD_RENDERER)
+    add_executable(app_icons_test app_icons_test.cpp)
+    target_link_libraries(app_icons_test PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+    target_compile_definitions(app_icons_test PRIVATE
+        QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
+        ICONS_DIR="${PROJECT_BINARY_DIR}/share/icons"
+        ALIASES="${PROJECT_SOURCE_DIR}/icons/ember-apps/aliases.txt"
+        THEMES_DIR="${PROJECT_SOURCE_DIR}/themes"
+        HAVE_KCONFIG=$<BOOL:${KF6Config_FOUND}>)
+    add_test(NAME tick-tock-themes.renderer.app_icons COMMAND app_icons_test)
+    set_tests_properties(tick-tock-themes.renderer.app_icons PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+    add_dependencies(app_icons_test TickTockThemesQml)
+endif()
+
 # The native PipeWire backend (host layer), where libpipewire is installed.
 if(TARGET ticktock_sound_pipewire)
     ecm_add_test(sound_pipewire_test.cpp ${PROJECT_SOURCE_DIR}/src/renderer/soundbackend.h

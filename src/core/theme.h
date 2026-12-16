@@ -322,6 +322,14 @@ struct Appearance {
     std::string colorScheme; ///< A KDE color scheme's name; empty: Breeze's for the mode.
 };
 
+/// The icon sets a theme brings (optional, version 2 on; maintainer,
+/// 2026-12-16). `apps`: the icon theme whose app icons Tick-Tock draws while
+/// this theme is the Tick-Tock theme, whatever Plasma's own icon theme is. An
+/// app that set has no icon for keeps its own.
+struct Icons {
+    std::string apps;
+};
+
 struct Theme {
     int formatVersion = ThemeFormatVersion; ///< The document's format version.
     // Pack metadata (artbook p. 30: name, author, version and license).
@@ -339,6 +347,7 @@ struct Theme {
     Animation animation;
     Sounds sounds;
     std::optional<Appearance> appearance;
+    std::optional<Icons> icons;
 };
 
 struct ThemeReadResult {

@@ -271,6 +271,7 @@ void Theme::load()
     m_sounds.clear();
     m_ambiance.clear();
     m_appearance.clear();
+    m_icons.clear();
 
     if (m_source.isEmpty() && m_document.isEmpty()) {
         Q_EMIT loaded();
@@ -522,6 +523,8 @@ void Theme::load()
         m_appearance = {{QStringLiteral("mode"), dark ? QStringLiteral("dark") : QStringLiteral("light")},
                         {QStringLiteral("colorScheme"), !scheme.isEmpty() ? scheme : dark ? QStringLiteral("BreezeDark") : QStringLiteral("BreezeLight")}};
     }
+    if (t.icons && !t.icons->apps.empty())
+        m_icons = {{QStringLiteral("apps"), QString::fromStdString(t.icons->apps)}};
     m_status = Ready;
     Q_EMIT loaded();
 }
@@ -603,6 +606,11 @@ QVariantMap Theme::sounds() const
 QVariantMap Theme::appearance() const
 {
     return m_appearance;
+}
+
+QVariantMap Theme::icons() const
+{
+    return m_icons;
 }
 QVariantMap Theme::ambiance() const
 {

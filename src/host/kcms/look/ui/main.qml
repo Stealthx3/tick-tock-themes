@@ -182,6 +182,12 @@ KCM.SimpleKCM {
                     item.module = kcm;
                 }
             }
+            // Apps drawn with the theme's own icons wherever Tick-Tock draws them.
+            Loader {
+                visible: status === Loader.Ready && item.visible
+                source: "AppIconsBox.qml"
+                onLoaded: item.settings = Qt.binding(() => root.themes)
+            }
 
             // ---- Sound ----
             Kirigami.Separator {

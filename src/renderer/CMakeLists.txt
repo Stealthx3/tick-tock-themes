@@ -15,6 +15,8 @@ target_sources(TickTockThemesQml PRIVATE
     wavcheck.cpp wavcheck.h
     themeicon.cpp themeicon.h
     iconsource.cpp iconsource.h
+    appicons.cpp appicons.h
+    defaultapps.cpp defaultapps.h
     texturefill.cpp texturefill.h
     plasmastyle.cpp plasmastyle.h
     themesettings.cpp themesettings.h
@@ -95,3 +97,27 @@ configure_file(settings/ticktock-themes.kcfg "${PROJECT_BINARY_DIR}/share/config
 file(GLOB _glyphs CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/icons/hicolor/scalable/actions/tt-*.svg")
 install(FILES ${_glyphs} DESTINATION "${KDE_INSTALL_ICONDIR}/hicolor/scalable/actions")
 file(COPY ${_glyphs} DESTINATION "${PROJECT_BINARY_DIR}/share/icons/hicolor/scalable/actions")
+
+# Ember's app icons: the icon theme org.ticktock.ember (docs/app-icons.md),
+# from icons/ember-apps, which tools/generate-app-icons.js writes. One file per
+# drawing, and a link to it for each place it has in the theme: the names an app
+# goes by (apps/scalable), and the kinds of apps (kinds), which are not part of
+# the icon theme as Plasma reads it.
+set(_apps "${PROJECT_SOURCE_DIR}/icons/ember-apps")
+set(_icon_theme "${PROJECT_BINARY_DIR}/share/icons/org.ticktock.ember")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_apps}/aliases.txt")
+file(GLOB _app_glyphs CONFIGURE_DEPENDS "${_apps}/glyphs/*.svg")
+file(REMOVE_RECURSE "${_icon_theme}")
+configure_file("${_apps}/index.theme" "${_icon_theme}/index.theme" COPYONLY)
+file(COPY ${_app_glyphs} DESTINATION "${_icon_theme}/glyphs")
+file(MAKE_DIRECTORY "${_icon_theme}/apps/scalable" "${_icon_theme}/kinds")
+file(STRINGS "${_apps}/aliases.txt" _aliases REGEX "^[^#]")
+foreach(_alias IN LISTS _aliases)
+    string(REGEX MATCH "^(.+)\t(.+)$" _ "${_alias}")
+    set(_to "glyphs/${CMAKE_MATCH_2}.svg")
+    set(_from "${CMAKE_MATCH_1}.svg")
+    string(REGEX REPLACE "[^/]+/" "../" _up "${_from}")
+    string(REGEX REPLACE "[^/]+$" "" _up "${_up}")
+    file(CREATE_LINK "${_up}${_to}" "${_icon_theme}/${_from}" SYMBOLIC)
+endforeach()
+install(DIRECTORY "${_icon_theme}" DESTINATION "${KDE_INSTALL_ICONDIR}")
