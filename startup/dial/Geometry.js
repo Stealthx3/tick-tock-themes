@@ -18,7 +18,8 @@ var dial = {
     },
     hand: { length: 93, width: 7.5, color: "#ffb23f" },
     hub: { radius: 9, color: "#ffb23f" },
-    label: { y: 240, size: 40 } // "Plasma", under the dial
+    // The word under the dial: a name, never translated (maintainer, 2026-12-16).
+    label: { text: "Tick-Tock", y: 240, size: 40, spacing: 2 }
 };
 
 // Where the dial is: in the middle, a little above half the height. And how

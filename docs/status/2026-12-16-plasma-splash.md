@@ -12,7 +12,7 @@ The second part of Ember's startup and theme components (open point 24).
 
 **For the design**
 - KSplash quits at the sixth stage, so the full ring is never seen; and a stage can last seconds. The ring goes on slowly while one lasts (PLACEHOLDER).
-- "Plasma" under the dial is set in Inter. Where Inter is not installed, the desktop's own font shows.
+- The word under the dial is "Tick-Tock" (maintainer, 2026-12-16; the study had "Plasma"), a name that is not translated. It is set in Inter; where Inter is not installed, the desktop's own font shows.
 
 **Still Breeze's:** cursors, the window decoration, the widget style, the lock screen and the logout screen: no source draws them yet. Icons: Ember's app icons are a pull request of their own.
 

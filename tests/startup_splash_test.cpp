@@ -126,6 +126,46 @@ private Q_SLOTS:
         write("");
     }
 
+    // The word under the dial: its letters, centred under it, on one line.
+    void theWordIsCentredUnderTheDial_data()
+    {
+        QTest::addColumn<QSize>("size");
+        QTest::newRow("1280x720") << QSize(1280, 720);
+        QTest::newRow("small, 800x600") << QSize(800, 600);
+    }
+    void theWordIsCentredUnderTheDial()
+    {
+        QFETCH(QSize, size);
+        for (const char *id : {"org.ticktock.ember.desktop", "org.ticktock.ember.still.desktop"}) {
+            QQuickView view;
+            QQuickItem *root = show(view, id, size);
+            QVERIFY(root);
+            QTRY_COMPARE(root->property("home").toDouble(), 1.0);
+            QTRY_VERIFY(root->childItems().constLast()->opacity() > 0.999);
+            QQuickItem *label = find(root, QStringLiteral("label")), *dial = find(root, QStringLiteral("dial"));
+            QVERIFY(label && dial);
+            QCOMPARE(label->property("text").toString(), QStringLiteral("Tick-Tock"));
+            // As drawn: the first and last column with light in them, below the dial.
+            const QImage frame = view.grabWindow();
+            const qreal dpr = frame.devicePixelRatio();
+            const QRect band(0, int(label->y() * dpr), frame.width(), int(label->height() * dpr));
+            QVERIFY(frame.rect().contains(band));
+            int left = -1, right = -1;
+            for (int x = 0; x < frame.width(); ++x) {
+                for (int y = band.top(); y <= band.bottom(); ++y) {
+                    if (qGray(frame.pixel(x, y)) > 120) {
+                        left = left < 0 ? x : left;
+                        right = x;
+                        break;
+                    }
+                }
+            }
+            QVERIFY(left > 0);
+            QVERIFY2(std::abs((left + right + 1) / 2.0 - dial->x() * dpr) <= 1.5 * dpr, qPrintable(QStringLiteral("letters %1 to %2, the dial at %3").arg(left).arg(right).arg(dial->x() * dpr)));
+            QVERIFY(label->y() > dial->y() + dial->property("radius").toDouble());
+        }
+    }
+
     // The dial is as large as Plymouth's, in device pixels: 300 across, and 600
     // from 1440 high.
     void theDialIsPlymouthsSize()

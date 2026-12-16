@@ -51,14 +51,18 @@ Rectangle {
         Text {
             id: label
             readonly property real unit: root.r / Geometry.dial.radius
-            x: (root.width - width) / 2
+            objectName: "label"
+            // Without the space after its last letter, so it is the letters
+            // that are centred.
+            x: (root.width - (width - font.letterSpacing)) / 2
             y: root.height * Geometry.centerY + Geometry.dial.label.y * unit - baselineOffset
-            text: "Plasma"
+            text: Geometry.dial.label.text
+            textFormat: Text.PlainText
             color: "#e9edf3"
             font.family: "Inter"
             font.pixelSize: Geometry.dial.label.size * unit
             font.weight: Font.Light
-            font.letterSpacing: 2 * unit
+            font.letterSpacing: Geometry.dial.label.spacing * unit
             opacity: root.still ? 1 : Math.max(0, 2 * root.home - 1)
             Accessible.role: Accessible.StaticText
             Accessible.name: text
