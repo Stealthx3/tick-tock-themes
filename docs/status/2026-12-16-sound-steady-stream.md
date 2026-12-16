@@ -40,6 +40,11 @@ newest of several equal sounds is played, not all at once.
 With a call and a screen share at 256 frames, two runs: 291 of 291 sounds whole, no
 underrun, as before the change.
 
+**What the extra second does to others** (two runs each, Ubuntu 26.04 image):
+beside a player that asks for 2048 frames the graph stays at 2048. The stream is
+off about 1.3 s after a sound. The output suspended in that second: the next sound
+is whole. The output removed in it: the sounds go on, whole, on the other one.
+
 **Measured on** the Dell (Qt 6.11.2, PipeWire 1.6.8, real-time priority for the
 sound threads). Null sinks: what a real card adds is not in these numbers.
 
