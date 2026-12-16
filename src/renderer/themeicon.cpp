@@ -7,20 +7,81 @@
 
 #include <QFile>
 #include <QGuiApplication>
-#include <QPainter>
 #include <QPalette>
 #include <QQuickWindow>
+#include <QSGImageNode>
+#include <QTimer>
 #include <QUrl>
 
-ThemeIcon::ThemeIcon(QQuickItem *parent)
-    : QQuickPaintedItem(parent)
+#include <utility>
+
+/// The icons that wait for a picture at their new size: drawn one by one on
+/// the GUI thread between its events, and shown together. On the Dell the 14
+/// of the home pie took 80 ms at the end of a zoom, all in one frame, with
+/// both threads standing still (2026-12-16).
+class IconPictures
 {
-    setAntialiasing(true);
-    // Aimed marks grow and blooms shrink the item: scaled smoothly, and
-    // from mipmaps where an icon shrinks a lot.
-    setSmooth(true);
-    setMipmap(true);
+public:
+    static IconPictures &instance()
+    {
+        static IconPictures pictures;
+        return pictures;
+    }
+    void wait(ThemeIcon *icon)
+    {
+        if (!m_icons.contains(icon))
+            m_icons.append(icon);
+        // An icon that grows or shrinks asks in every frame: not before it
+        // has stood still.
+        m_timer.start(Still);
+    }
+    void forget(ThemeIcon *icon)
+    {
+        m_icons.removeOne(icon);
+    }
+
+private:
+    static constexpr int Still = 50; // ms
+    IconPictures()
+    {
+        m_timer.setSingleShot(true);
+        QObject::connect(&m_timer, &QTimer::timeout, &m_timer, [this] {
+            step();
+        });
+    }
+    void step()
+    {
+        // One out of sight asks again when it shows.
+        m_icons.removeIf([](const ThemeIcon *icon) {
+            return !icon->isVisible();
+        });
+        for (ThemeIcon *icon : std::as_const(m_icons)) {
+            if (icon->m_next.side != icon->pixels()) {
+                icon->m_next = icon->draw();
+                m_timer.start(0); // the next one after what else is waiting
+                return;
+            }
+        }
+        const QList<ThemeIcon *> done = std::exchange(m_icons, {});
+        for (ThemeIcon *icon : done) {
+            icon->m_picture = std::exchange(icon->m_next, {});
+            icon->changed();
+        }
+    }
+    QTimer m_timer;
+    QList<ThemeIcon *> m_icons;
+};
+
+ThemeIcon::ThemeIcon(QQuickItem *parent)
+    : QQuickItem(parent)
+{
+    setFlag(ItemHasContents);
     connect(IconSource::instance(), &IconSource::changed, this, &ThemeIcon::resolve);
+}
+
+ThemeIcon::~ThemeIcon()
+{
+    IconPictures::instance().forget(this);
 }
 
 QString ThemeIcon::name() const
@@ -39,6 +100,10 @@ void ThemeIcon::setName(const QString &name)
 
 void ThemeIcon::resolve()
 {
+    IconPictures::instance().forget(this);
+    m_picture = {}; // another icon: not shown any longer
+    m_next = {};
+    polish();
     m_resolved = IconSource::instance()->resolve(m_name);
     QString file = IconSource::instance()->appGlyph(m_resolved, m_app);
     m_glyph = !file.isEmpty() && AppIcons::followsColor(file);
@@ -46,7 +111,7 @@ void ThemeIcon::resolve()
         file = IconSource::instance()->ownIcon(m_resolved);
     if (!file.isEmpty()) {
         m_icon = QIcon(file);
-        update();
+        changed();
         Q_EMIT resolvedChanged();
         return;
     }
@@ -58,7 +123,7 @@ void ThemeIcon::resolve()
     } else {
         m_icon = m_resolved.isEmpty() || !QIcon::hasThemeIcon(m_resolved) ? QIcon() : QIcon::fromTheme(m_resolved);
     }
-    update();
+    changed();
     Q_EMIT resolvedChanged();
 }
 
@@ -96,7 +161,7 @@ void ThemeIcon::setColor(const QColor &color)
     if (color == m_color)
         return;
     m_color = color;
-    update();
+    changed();
     Q_EMIT colorChanged();
 }
 
@@ -130,26 +195,118 @@ bool isMonochrome(const QImage &image)
     }
     return opaque > 0 && lightest - darkest <= 64;
 }
+
+/// The image's shape in one color. Not with QPainter: it hands even a small
+/// fill to other threads and waits for them, 1 ms an icon.
+QImage inColor(QImage image, const QColor &color)
+{
+    const QRgb c = color.rgba();
+    for (int y = 0; y < image.height(); ++y) {
+        QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+        for (int x = 0; x < image.width(); ++x) {
+            const int a = qAlpha(line[x]) * qAlpha(c) / 255;
+            line[x] = qPremultiply(qRgba(qRed(c), qGreen(c), qBlue(c), a));
+        }
+    }
+    return image;
+}
 } // namespace
 
-void ThemeIcon::paint(QPainter *painter)
+int ThemeIcon::side() const
 {
-    if (m_icon.isNull())
-        return;
-    const QRectF r = boundingRect();
-    const int side = int(qMin(r.width(), r.height()));
-    if (side <= 0)
-        return;
-    const QRect target(int(r.x() + (r.width() - side) / 2), int(r.y() + (r.height() - side) / 2), side, side);
+    return int(qMin(width(), height()));
+}
+
+int ThemeIcon::pixels() const
+{
+    return qRound(side() * (window() ? window()->effectiveDevicePixelRatio() : 1.0));
+}
+
+ThemeIcon::Picture ThemeIcon::draw() const
+{
     const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1.0;
-    QImage image = m_icon.pixmap(QSize(side, side), dpr).toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    Picture p;
+    p.side = pixels();
+    p.image = m_icon.pixmap(QSize(side(), side()), dpr).toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
     const bool file = m_resolved.startsWith(QLatin1Char('/')) || m_resolved.startsWith(QLatin1String("file:"));
-    if (m_glyph || (!file && m_color.alpha() > 0 && isMonochrome(image))) {
-        QPainter tint(&image);
-        tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        tint.fillRect(image.rect(), m_color.alpha() > 0 ? m_color : QGuiApplication::palette().color(QPalette::WindowText));
+    p.mono = m_glyph || (!file && isMonochrome(p.image));
+    return p;
+}
+
+bool ThemeIcon::hasStandIn() const
+{
+    // A speck, of an icon that starts from nothing, shows no icon. A larger
+    // one will do at any size: a pie zoomed all the way in from all the way out
+    // was drawn that much scaled until now.
+    return !m_picture.image.isNull() && (m_picture.side >= 16 || pixels() <= m_picture.side);
+}
+
+void ThemeIcon::geometryChange(const QRectF &now, const QRectF &before)
+{
+    QQuickItem::geometryChange(now, before);
+    if (now.size() != before.size()) {
+        polish();
+        update();
     }
-    painter->setRenderHint(QPainter::SmoothPixmapTransform);
-    painter->setRenderHint(QPainter::Antialiasing);
-    painter->drawImage(target, image);
+}
+
+void ThemeIcon::itemChange(ItemChange change, const ItemChangeData &data)
+{
+    QQuickItem::itemChange(change, data);
+    if (change == ItemVisibleHasChanged || change == ItemDevicePixelRatioHasChanged || change == ItemSceneChange)
+        polish();
+}
+
+// Before the frame is synchronized, so the render thread goes on meanwhile.
+void ThemeIcon::updatePolish()
+{
+    if (m_icon.isNull() || !isVisible() || side() <= 0 || m_picture.side == pixels())
+        return;
+    if (hasStandIn()) {
+        IconPictures::instance().wait(this);
+    } else {
+        m_picture = draw();
+        changed();
+    }
+}
+
+void ThemeIcon::changed()
+{
+    m_changed = true;
+    update();
+}
+
+QImage ThemeIcon::picture()
+{
+    if (m_icon.isNull() || side() <= 0)
+        return {};
+    if (m_picture.side != pixels() && !hasStandIn())
+        m_picture = draw(); // without a window, or not polished yet
+    if (m_glyph || (m_picture.mono && m_color.alpha() > 0))
+        return inColor(m_picture.image, m_color.alpha() > 0 ? m_color : QGuiApplication::palette().color(QPalette::WindowText));
+    return m_picture.image;
+}
+
+QSGNode *ThemeIcon::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
+{
+    auto *node = static_cast<QSGImageNode *>(old);
+    if (!node || m_changed) {
+        const QImage image = picture();
+        if (image.isNull()) {
+            delete node;
+            return nullptr;
+        }
+        if (!node) {
+            node = window()->createImageNode();
+            node->setOwnsTexture(true);
+            // Aimed marks grow and blooms shrink the item: scaled smoothly,
+            // and from mipmaps where an icon shrinks a lot.
+            node->setFiltering(QSGTexture::Linear);
+            node->setMipmapFiltering(QSGTexture::Linear);
+        }
+        node->setTexture(window()->createTextureFromImage(image, {QQuickWindow::TextureHasAlphaChannel, QQuickWindow::TextureHasMipmaps}));
+        m_changed = false;
+    }
+    node->setRect(QRectF(int((width() - side()) / 2), int((height() - side()) / 2), side(), side()));
+    return node;
 }
