@@ -15,6 +15,8 @@
 #include <QAudioDevice>
 #include <QMediaDevices>
 #include <QSoundEffect>
+
+#include "sampleloader.h"
 #endif
 
 namespace
@@ -48,6 +50,8 @@ FeedbackSounds::FeedbackSounds(QObject *parent)
         m_failed.clear();
         reload();
     });
+    if (!m_backend)
+        connect(SampleLoader::instance(), &SampleLoader::loaded, this, &FeedbackSounds::addVoices);
 #endif
 }
 
@@ -133,6 +137,10 @@ bool FeedbackSounds::play(const QString &event, const QString &category)
             effect->setVolume(float(volume));
             effect->play();
             audible = effect->status() != QSoundEffect::Error;
+        } else if (m_waiting.contains(from)) {
+            // Still loading: it sounds as soon as its file is decoded.
+            m_playWhenLoaded.insert(from, float(volume));
+            audible = true;
         }
     }
 #else
@@ -146,6 +154,8 @@ void FeedbackSounds::reload()
 {
     qDeleteAll(m_effects);
     m_effects.clear();
+    m_waiting.clear();
+    m_playWhenLoaded.clear();
     m_backendSounds.clear();
     if (m_backend) {
         if (!m_theme)
@@ -167,20 +177,49 @@ void FeedbackSounds::reload()
 #if TICKTOCK_THEMES_HAVE_MULTIMEDIA
     if (!m_theme)
         return;
-    // Preloaded, so play() starts at once.
+    // Preloaded, so play() starts at once. The voices come in addVoices(), once
+    // the file is decoded: asking Qt for it before can hang (sampleloader.h).
     const QVariantMap sounds = m_theme->sounds();
     for (auto it = sounds.begin(); it != sounds.end(); ++it) {
-        const QString event = it.key();
+        const QUrl url(it.value().toMap().value(QStringLiteral("url")).toString());
+        if (!url.isEmpty())
+            m_waiting.insert(it.key(), url);
+    }
+    const QSet<QUrl> files(m_waiting.cbegin(), m_waiting.cend()); // events can share one
+    for (const QUrl &file : files)
+        SampleLoader::instance()->load(file);
+#endif
+}
+
+void FeedbackSounds::addVoices(const QUrl &url, bool ok)
+{
+#if TICKTOCK_THEMES_HAVE_MULTIMEDIA
+    const QStringList events = m_waiting.keys(url);
+    for (const QString &event : events) {
+        m_waiting.remove(event);
+        const float volume = m_playWhenLoaded.take(event); // 0: not asked for yet
+        if (!ok) {
+            m_failed.insert(event);
+            continue;
+        }
+        QSoundEffect *effect = nullptr;
         for (int voice = 0; voice < Voices; ++voice) {
-            auto *effect = new QSoundEffect(this);
+            effect = new QSoundEffect(this);
             connect(effect, &QSoundEffect::statusChanged, this, [this, effect, event] {
                 if (effect->status() == QSoundEffect::Error)
                     m_failed.insert(event);
             });
-            effect->setSource(QUrl(it.value().toMap().value(QStringLiteral("url")).toString()));
+            effect->setSource(url);
             m_effects.insert(event, effect);
         }
+        if (volume > 0) {
+            effect->setVolume(volume);
+            effect->play();
+        }
     }
+#else
+    Q_UNUSED(url)
+    Q_UNUSED(ok)
 #endif
 }
 

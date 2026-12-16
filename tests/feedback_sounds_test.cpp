@@ -13,6 +13,9 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QLibraryInfo>
+#include <QLoggingCategory>
+#include <QProcess>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QScopeGuard>
@@ -20,6 +23,10 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
+#include <QTimer>
+
+#include <atomic>
 
 namespace
 {
@@ -59,6 +66,23 @@ void countWarnings(QtMsgType type, const QMessageLogContext &context, const QStr
 {
     if (type == QtWarningMsg && message.contains(QLatin1String("QSoundEffect")))
         ++soundEffectWarnings;
+    previousHandler(type, context, message);
+}
+
+// Qt 6.8 and 6.9 say "decoder ready" on their loading thread while it holds the
+// sample's lock and is about to take the cache's. Holding it there makes a
+// request for that file on the main thread hang every time, not one in many.
+// Qt 6.10 and later never say it.
+std::atomic<int> decodes = 0;
+void slowDecoder(QtMsgType type, const QMessageLogContext &context, const QString &message)
+{
+    if (qstrcmp(context.category, "qt.multimedia.samplecache") == 0) {
+        if (message.startsWith(QLatin1String("QSample: decoder ready"))) {
+            ++decodes;
+            QThread::msleep(3);
+        }
+        return;
+    }
     previousHandler(type, context, message);
 }
 } // namespace
@@ -222,6 +246,88 @@ private Q_SLOTS:
         QCOMPARE(played.size(), 3);
     }
 
+    // Nothing asks Qt for a file that is still being decoded (sampleloader.h):
+    // not the second voice, not a theme change, not a second player in the
+    // process. Before 2026-12-15 this hung in Qt 6.8; a failure here is the
+    // test's time limit.
+    void loadingNeverHangs()
+    {
+        QQmlComponent component(m_engine);
+        component.setData("import QtQuick\nimport org.ticktock.themes\nItem { id: root\n"
+                          "property Theme ember: Theme { source: \"ember\" }\n"
+                          "property Theme petal: Theme { source: \"" THEMES_DIR "/petal\" }\n"
+                          "property bool swapped: false\n"
+                          "property alias first: one\n"
+                          "FeedbackSounds { id: one; theme: root.swapped ? root.petal : root.ember }\n"
+                          "FeedbackSounds { theme: root.swapped ? root.ember : root.petal }\n"
+                          "FeedbackSounds { theme: root.petal }\n}",
+                          QUrl(QStringLiteral("file:///players.qml")));
+        decodes = 0;
+        previousHandler = qInstallMessageHandler(slowDecoder);
+        QLoggingCategory::setFilterRules(QStringLiteral("qt.multimedia.samplecache.debug=true"));
+        auto restore = qScopeGuard([] {
+            QLoggingCategory::setFilterRules(QString());
+            qInstallMessageHandler(previousHandler);
+        });
+        for (int round = 0; round < 8; ++round) {
+            QScopedPointer<QObject> players(component.create());
+            QVERIFY2(players, qPrintable(component.errorString()));
+            if (!players->property("first").value<QObject *>()->property("audioAvailable").toBool())
+                QSKIP("built without Qt Multimedia: nothing loads");
+            QCOMPARE(players->property("petal").value<QObject *>()->property("themeId").toString(), QStringLiteral("org.ticktock.petal"));
+            QTest::qWait(round * 4); // the change comes at another point of the loading each time
+            players->setProperty("swapped", true);
+            QTest::qWait(round % 3 * 10);
+            auto *first = players->property("first").value<QObject *>();
+            QMetaObject::invokeMethod(first, "play", Q_ARG(QString, QStringLiteral("open")));
+        }
+        if (QLibraryInfo::version() < QVersionNumber(6, 10))
+            QVERIFY(decodes > 0); // else the loop proved nothing
+    }
+
+    // Leaving while the sounds still load (a shell stopped right after it
+    // started) ends the process. In one of its own: main() below.
+    void leavingWhileLoadingEnds()
+    {
+        for (int ms : {0, 2, 5}) {
+            QProcess process;
+            process.setProcessChannelMode(QProcess::ForwardedChannels);
+            process.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--leave-while-loading"), QString::number(ms)});
+            const bool ended = process.waitForFinished(8000);
+            if (!ended) {
+                process.kill();
+                process.waitForFinished();
+            }
+            QVERIFY2(ended, qPrintable(QStringLiteral("still running 8 s after leaving at %1 ms").arg(ms)));
+            QCOMPARE(process.exitCode(), 0);
+        }
+    }
+
+    // A sound played while its file is still being decoded is not lost: it
+    // sounds once it is.
+    void aSoundPlayedWhileLoadingIsHeard()
+    {
+        QScopedPointer<QObject> sounds(createSounds());
+        bool ok = false;
+        QMetaObject::invokeMethod(sounds.data(), "play", Q_RETURN_ARG(bool, ok), Q_ARG(QString, QStringLiteral("open")));
+        QVERIFY(ok);
+        QSet<int> states; // QSoundEffect::Status
+        bool heard = false;
+        for (int i = 0; i < 100 && !heard; ++i) {
+            const QObjectList children = sounds->children();
+            for (const QObject *child : children) {
+                if (!child->inherits("QSoundEffect"))
+                    continue;
+                states.insert(child->property("status").toInt());
+                heard = heard || child->property("playing").toBool();
+            }
+            QTest::qWait(5);
+        }
+        if (!states.contains(2)) // Ready
+            QSKIP("no audio output to play on");
+        QVERIFY(heard);
+    }
+
     // With no usable output, an event is tried once, not on every aim
     // (context pies F-18). On a machine with sound nothing warns at all.
     void aFailedOutputIsNotRetried()
@@ -337,5 +443,32 @@ private Q_SLOTS:
     }
 };
 
-QTEST_MAIN(FeedbackSoundsTest)
+namespace
+{
+// leavingWhileLoadingEnds(): a player starts loading, and `ms` later the
+// application quits.
+int leaveWhileLoading(int argc, char **argv)
+{
+    QGuiApplication app(argc, argv);
+    QQmlEngine engine;
+    engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nimport org.ticktock.themes\nFeedbackSounds { theme: ActiveTheme.theme }", QUrl(QStringLiteral("file:///sounds.qml")));
+    QScopedPointer<QObject> sounds(component.create());
+    if (!sounds)
+        return 1;
+    QTimer::singleShot(atoi(argv[2]), &app, &QCoreApplication::quit);
+    return app.exec();
+}
+} // namespace
+
+int main(int argc, char **argv)
+{
+    if (argc == 3 && qstrcmp(argv[1], "--leave-while-loading") == 0)
+        return leaveWhileLoading(argc, argv);
+    QTEST_SET_MAIN_SOURCE_PATH
+    QGuiApplication app(argc, argv);
+    FeedbackSoundsTest test;
+    return QTest::qExec(&test, argc, argv);
+}
 #include "feedback_sounds_test.moc"

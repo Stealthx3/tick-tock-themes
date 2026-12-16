@@ -130,6 +130,8 @@ Q_SIGNALS:
 
 private:
     void reload();
+    /// The file is decoded: its events get their voices (QSoundEffect only).
+    void addVoices(const QUrl &url, bool ok);
 
     QPointer<Theme> m_theme;
     ThemeSettings *m_settings = nullptr;
@@ -145,6 +147,10 @@ private:
     static constexpr int Voices = 2;
     QMultiHash<QString, QSoundEffect *> m_effects;
     int m_nextVoice = 0;
+    /// Events whose file is still being decoded (sampleloader.h), and the
+    /// volume of those played meanwhile: they sound once it is.
+    QHash<QString, QUrl> m_waiting;
+    QHash<QString, float> m_playWhenLoaded;
     QHash<QString, QElapsedTimer> m_lastPlayed;
     /// Events whose effect failed on this output (no device, or a format it
     /// refuses): not tried again until the outputs change, so a machine with

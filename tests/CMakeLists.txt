@@ -60,6 +60,7 @@ if(TICKTOCK_BUILD_RENDERER)
     find_package(KF6Config ${KF_MIN_VERSION} QUIET)
     target_compile_definitions(feedback_sounds_test PRIVATE
         QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
+        THEMES_DIR="${PROJECT_SOURCE_DIR}/themes"
         HAVE_KCONFIG=$<BOOL:${KF6Config_FOUND}>)
     find_program(DBUS_RUN_SESSION dbus-run-session)
     if(DBUS_RUN_SESSION)
