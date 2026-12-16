@@ -318,6 +318,19 @@ Item {
     /// The fold's length: 90 ms at the "swap" speed (PLACEHOLDER base, the
     /// motion studies' figure; a theme has no swap motion yet).
     readonly property int swapMs: Math.round(90 * speedOf("swap"))
+    /// For a pie that gives way to one of another program, set by its host:
+    /// after the fold the empty disc and the hub stay, for as long as the
+    /// host leaves its surface up, so the other pie may be late without a
+    /// hole in between. The next pie here starts afresh as ever.
+    property bool swapHolds: false
+    /// For the pie that takes the place, set by its host before the summon:
+    /// when the other one has folded (milliseconds since 1970). Until then
+    /// this pie is open and takes its input, but is not seen, or it would
+    /// cover the fold on a fast machine. 0, or a time gone by: at once.
+    property real swapAt: 0
+    /// Open and not seen yet.
+    property bool _swapWaiting: false
+    property int _swapWait: 0
     property bool _wasOpen: false
     property bool _wasRehearsed: false
     property int _lastAimed: -1
@@ -520,11 +533,16 @@ Item {
                     hubBloom.stop();
                     hubProgress = 1;
                     swapFold = 0;
+                    _swapWait = Math.max(0, Math.min(1000, swapAt - Date.now()));
+                    _swapWaiting = _swapWait > 0;
                     swapInAnim.restart();
                 } else {
+                    swapInAnim.stop();
+                    _swapWaiting = false;
                     swapFold = 1;
                     hubBloom.restart();
                 }
+                swapAt = 0;
                 feedback.play("open");
             } else if (levels.length > _lastDepth) {
                 levelSound = true;
@@ -788,6 +806,7 @@ Item {
                 feedback.play("cancel");
             // PieController.Swap is undefined on an engine without it.
             look._swapping = PieController.Swap !== undefined && reason === PieController.Swap;
+            look._swapWaiting = false;
         }
     }
     Component.onCompleted: sync()
@@ -810,13 +829,27 @@ Item {
         target: look; property: "swapFold"; from: 1; to: 0
         duration: look.swapMs
         easing.type: Easing.InCubic
-        onFinished: { look.closing = false; look._swapping = false; look.shown = []; look.folding = []; look._live = null; look.swapFold = 1; look.closeDone(); }
+        onFinished: {
+            look.closing = false;
+            look._swapping = false;
+            look.folding = [];
+            if (!look.swapHolds) {
+                look.shown = [];
+                look._live = null;
+                look.swapFold = 1;
+            }
+            look.closeDone();
+        }
     }
-    NumberAnimation {
+    SequentialAnimation {
         id: swapInAnim
-        target: look; property: "swapFold"; from: 0; to: 1
-        duration: look.swapMs
-        easing.type: Easing.OutCubic
+        PauseAnimation { duration: look._swapWait }
+        PropertyAction { target: look; property: "_swapWaiting"; value: false }
+        NumberAnimation {
+            target: look; property: "swapFold"; from: 0; to: 1
+            duration: look.swapMs
+            easing.type: Easing.OutCubic
+        }
     }
     NumberAnimation {
         id: hubBloom
@@ -2221,7 +2254,9 @@ Item {
         readonly property var root: look.shown.length > 0 ? look.shown[0] : null
         readonly property real closeScale: look.toOf("close") + (1 - look.toOf("close")) * look.closeProgress
         readonly property real closeOpacity: look.opacityFromOf("close") + (1 - look.opacityFromOf("close")) * look.closeProgress
-        opacity: look.closing ? closeOpacity : 1
+        // Not 0 while it waits: Qt Quick draws nothing then, and the first
+        // frame that is seen would have everything to do.
+        opacity: look._swapWaiting ? 0.002 : look.closing ? closeOpacity : 1
         transform: Scale {
             origin.x: stage.root ? stage.root.x : 0
             origin.y: stage.root ? stage.root.y : 0

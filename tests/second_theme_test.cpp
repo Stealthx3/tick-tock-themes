@@ -17,6 +17,7 @@
 #include <QColor>
 #include <QAccessible>
 #include <QDir>
+#include <QDateTime>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFont>
@@ -1277,6 +1278,66 @@ private Q_SLOTS:
         QVERIFY(pie->property("swappedIn").toBool());
         QCOMPARE(look->property("hubProgress").toReal(), 1.0); // no bloom
         QTRY_COMPARE(look->property("swapFold").toReal(), 1.0); // the slices unfolded
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // The same between two programs (motion study "From a context pie to the
+    // home pie", 2026-12-16): the disc that gives way waits, empty, until its
+    // host takes the window away, and the pie that comes holds back until the
+    // other one has folded. It is open, and drawn, all the while.
+    void aSwapBetweenProgramsWaits()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        if (pie->metaObject()->indexOfMethod("swapOut()") < 0)
+            QSKIP("the pinned pie engine has no swapOut() (tick-tock-pie-engine#78)");
+        const auto summon = [&] {
+            QVariant ok;
+            QMetaObject::invokeMethod(root.data(), "summonContext", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y()));
+            return ok.toBool();
+        };
+        QVERIFY(summon());
+        auto *view = root->property("view").value<QQuickItem *>();
+        auto *look = view->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+
+        // The one that goes.
+        look->setProperty("swapHolds", true);
+        QSignalSpy finished(view, SIGNAL(closeFinished(int)));
+        QMetaObject::invokeMethod(pie, "swapOut");
+        QTRY_COMPARE(finished.size(), 1);
+        QTest::qWait(150);
+        auto *hub = findItem(look, QStringLiteral("hub"));
+        QVERIFY(hub && hub->isVisible()); // the empty disc is still there
+        QCOMPARE(look->property("swapFold").toReal(), 0.0);
+
+        // The one that comes, 200 ms before the other has folded.
+        QElapsedTimer clock;
+        clock.start();
+        look->setProperty("swapAt", double(QDateTime::currentMSecsSinceEpoch() + 200));
+        pie->setProperty("swapIn", true);
+        QVERIFY(summon());
+        QVERIFY(pie->property("open").toBool());
+        QVERIFY(look->property("_swapWaiting").toBool());
+        QTest::qWait(80);
+        QVERIFY(look->property("_swapWaiting").toBool());
+        QCOMPARE(look->property("swapFold").toReal(), 0.0);
+        QTRY_VERIFY(!look->property("_swapWaiting").toBool());
+        QVERIFY2(clock.elapsed() >= 190, qPrintable(QString::number(clock.elapsed())));
+        QTRY_COMPARE(look->property("swapFold").toReal(), 1.0);
+
+        // The next pie is an ordinary one: nothing of it is left.
+        QMetaObject::invokeMethod(pie, "dismiss");
+        QTRY_COMPARE(finished.size(), 2);
+        pie->setProperty("swapIn", false);
+        QVERIFY(summon());
+        QVERIFY(!look->property("_swapWaiting").toBool());
+        QCOMPARE(look->property("swapFold").toReal(), 1.0);
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
