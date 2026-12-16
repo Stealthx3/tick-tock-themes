@@ -40,6 +40,7 @@ endif()
 # Feedback sounds play through Qt Multimedia's QSoundEffect when it is there
 # (docs/status.md, "Check first"); without it the look stays silent.
 if(TICKTOCK_THEMES_SOUND AND TARGET Qt6::Multimedia)
+    target_sources(TickTockThemesQml PRIVATE sampleloader.cpp sampleloader.h)
     target_link_libraries(TickTockThemesQml PRIVATE Qt6::Multimedia)
     target_compile_definitions(TickTockThemesQml PRIVATE TICKTOCK_THEMES_HAVE_MULTIMEDIA=1)
 else()
