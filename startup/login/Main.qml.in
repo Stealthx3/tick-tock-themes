@@ -7,7 +7,7 @@
 // twice: for Ember, and for Ember Still, its reduced-motion version, which
 // fades instead.
 //
-// SDDM sets sddm, userModel, sessionModel, keyboard and primaryScreen, makes
+// SDDM sets sddm, userModel, sessionModel and keyboard, makes
 // one of these for each screen, and shows its own plain login instead when a
 // file here has an error. It closes the window at a login that succeeds.
 //
@@ -37,8 +37,22 @@ Rectangle {
     property real home: 1
     property real shown: 0
 
-    // The screen the login is on; the others only have the backdrop.
-    readonly property bool main: typeof primaryScreen === "undefined" || primaryScreen
+    // The login is on the primary screen, and wherever the keyboard's focus is,
+    // so there is always one to type into; the others only have the backdrop.
+    // SDDM's own primaryScreen never changes, though screens come and go while
+    // this is up. The first of Qt's is the primary one.
+    readonly property bool primary: {
+        const screens = Qt.application.screens;
+        return screens.length < 2 || screens[0].name === root.Screen.name;
+    }
+    readonly property bool main: primary || root.Window.active
+    onMainChanged: {
+        if (main) {
+            everMain = true;
+            Qt.callLater(column.focusInput); // the login is not visible yet
+        }
+    }
+    property bool everMain: false
 
     Loader { id: motion; source: "Motion.qml" }
     Loader { id: words; source: "Words.qml" }
@@ -433,7 +447,7 @@ Rectangle {
         Loader {
             id: keyboardPanel
             property bool shown: false
-            active: root.main && !Qt.platform.pluginName.includes("wayland")
+            active: root.everMain && !Qt.platform.pluginName.includes("wayland")
             source: "OnScreenKeyboard.qml"
             width: parent.width
             y: shown && item ? root.height - item.height : root.height
@@ -485,6 +499,9 @@ Rectangle {
     function begin() {
         if (!opened) {
             opened = true;
+            // With a window manager the last window shown has the keyboard.
+            if (primary && root.Window.window)
+                root.Window.window.requestActivate();
             appear.start();
         }
     }
@@ -519,5 +536,10 @@ Rectangle {
         }
     }
     // Keys typed while it fades in and the dial moves are not lost.
-    Component.onCompleted: if (main) column.focusInput()
+    Component.onCompleted: {
+        if (main) {
+            everMain = true;
+            column.focusInput();
+        }
+    }
 }

@@ -10,9 +10,11 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QScreen>
 #include <QSignalSpy>
 #include <QStandardItemModel>
 #include <QTemporaryDir>
+#include <QTemporaryFile>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -88,15 +90,31 @@ public:
 
 static QStringList s_warnings;
 
+// Qt Virtual Keyboard before 6.8.3 keeps its InputContext by the engine's
+// address, also when that engine is gone: a later engine in the same place gets
+// the deleted one, and crashes. So there every engine here stays for good.
+static QQmlEngine *newEngine(QObject *owner)
+{
+#if QT_VERSION < QT_VERSION_CHECK(6, 8, 3)
+    Q_UNUSED(owner)
+    static auto *const all = new QObject; // never deleted: at exit it is too late
+    return new QQmlEngine(all);
+#else
+    return new QQmlEngine(owner);
+#endif
+}
+
 struct Screen {
     Sddm sddm;
     Keyboard keyboard;
     Model people, sessions;
+    QObject owner; // of the engine, so that the view goes first
     QQuickView view;
 
     Screen(const QString &theme, QSize size, const QList<QStringList> &users = {{u"alex"_s, u"Alex"_s, u"file:///usr/share/sddm/faces/.face.icon"_s}, {u"robin"_s, QString(), QString()}, {u"sam"_s, u"Sam Example"_s, QString()}})
         : people(users)
         , sessions({{u"Plasma (Wayland)"_s}, {u"Tick-Tock"_s}})
+        , view(newEngine(&owner), nullptr)
     {
         sessions.lastIndex = 1;
         view.engine()->addImportPath(QStringLiteral(QML_IMPORT_DIR));
@@ -105,7 +123,6 @@ struct Screen {
         c->setContextProperty(u"keyboard"_s, &keyboard);
         c->setContextProperty(u"userModel"_s, &people);
         c->setContextProperty(u"sessionModel"_s, &sessions);
-        c->setContextProperty(u"primaryScreen"_s, true);
         view.setResizeMode(QQuickView::SizeRootObjectToView);
         view.resize(size);
         m_source = QUrl::fromLocalFile(QStringLiteral(SDDM_THEMES "/") + theme + u"/Main.qml"_s);
@@ -323,10 +340,36 @@ private Q_SLOTS:
 
         Screen other(u"ticktock-ember"_s, {1280, 800});
         other.sddm.can = false;
-        other.view.rootContext()->setContextProperty(u"primaryScreen"_s, false);
         QVERIFY(other.show());
-        QVERIFY(!other.item(u"login"_s)->isVisible()); // another screen: the backdrop only
         QVERIFY(!other.item(u"shutdown"_s)->isVisible());
+    }
+
+    // The login is on the primary screen, and where the keyboard's focus is:
+    // when screens come and go, there is always one to type into.
+    void theLoginFollowsTheScreens()
+    {
+        const QList<QScreen *> screens = QGuiApplication::screens();
+        QCOMPARE(screens.size(), 2);
+        Screen first(u"ticktock-ember"_s, {800, 600}), second(u"ticktock-ember"_s, {800, 600});
+        second.view.setScreen(screens[1]);
+        second.view.setPosition(screens[1]->geometry().topLeft());
+        QVERIFY(second.show());
+        // It has the focus, as after a click there.
+        QVERIFY(second.open() && second.item(u"login"_s)->isVisible());
+        QVERIFY(first.show() && first.open());
+        QVERIFY(first.item(u"login"_s)->isVisible());
+        QTRY_VERIFY(!second.item(u"login"_s)->isVisible()); // the backdrop only
+        first.type(u"one"_s);
+        QCOMPARE(first.item(u"password"_s)->property("text").toString(), u"one"_s);
+        // The first screen goes: Qt moves the other window, and it gets the focus.
+        first.view.hide();
+        second.view.setScreen(screens[0]);
+        second.view.setPosition(screens[0]->geometry().topLeft());
+        QTRY_VERIFY(second.item(u"login"_s)->isVisible());
+        second.view.requestActivate();
+        QTRY_VERIFY(second.item(u"password"_s)->hasActiveFocus());
+        second.type(u"two"_s);
+        QCOMPARE(second.item(u"password"_s)->property("text").toString(), u"two"_s);
     }
 
     void nothingOverlaps_data()
@@ -384,6 +427,20 @@ private Q_SLOTS:
     }
 };
 
-QTEST_MAIN(LoginScreenTest)
+int main(int argc, char **argv)
+{
+    // Two screens, where the platform is the offscreen one.
+    QTemporaryFile screens;
+    if (qgetenv("QT_QPA_PLATFORM") == "offscreen" && screens.open()) {
+        screens.write(R"({"synchronousWindowSystemEvents": false, "windowFrameMargins": false, "screens": [
+            {"name": "One", "x": 0, "y": 0, "width": 4000, "height": 2400, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1},
+            {"name": "Two", "x": 4000, "y": 0, "width": 4000, "height": 2400, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]})");
+        screens.flush();
+        qputenv("QT_QPA_PLATFORM", QByteArray("offscreen:configfile=" + screens.fileName().toUtf8()));
+    }
+    QGuiApplication app(argc, argv);
+    LoginScreenTest test;
+    return QTest::qExec(&test, argc, argv);
+}
 
 #include "login_screen_test.moc"
