@@ -324,7 +324,12 @@ private Q_SLOTS:
         QCOMPARE(line(QStringLiteral("chain flick 1 fast")), QStringLiteral("windows | closed"));
         QCOMPARE(line(QStringLiteral("chain flick 3 slow")), QStringLiteral("table | closed"));
         QCOMPARE(line(QStringLiteral("chain flick 7 fast")), QStringLiteral("favorites | closed"));
-        QCOMPARE(line(QStringLiteral("chain flick 6 fast")), QStringLiteral("- | open 1 levels, hub Home")); // Music is dimmed: it takes no aim and nothing runs (rule 2.30)
+        // Music is dimmed: it takes no aim and nothing runs (rule 2.30). An
+        // engine that tells of it says in the hub what was tried.
+        const QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        const bool saysWhy = root && root->property("controller").value<QObject *>()->metaObject()->indexOfSignal("sliceRefused(int)") >= 0;
+        QCOMPARE(line(QStringLiteral("chain flick 6 fast")),
+                 saysWhy ? QStringLiteral("- | open 1 levels, hub Music") : QStringLiteral("- | open 1 levels, hub Home"));
         QCOMPARE(line(QStringLiteral("chain stroke up, then Files")), QStringLiteral("apps/files | closed"));
         QCOMPARE(line(QStringLiteral("chain stroke 225, then 90, then 0")), QStringLiteral("settings/sound/output | closed"));
         QCOMPARE(line(QStringLiteral("ring stroke up, then Files")), QStringLiteral("apps/files | closed"));
