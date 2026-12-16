@@ -172,8 +172,11 @@ private Q_SLOTS:
 
     void aLongNameIsMadeToFit()
     {
-        const QString output = themes(u"long"_s);
+        int drawn = 0;
         const auto width = [&](const QByteArray &name) {
+            // Each in folders of its own: in a wide font two long names are cut
+            // to the same picture, and there would be nothing to change.
+            const QString output = themes(u"long%1"_s.arg(++drawn));
             const Result result = run({u"--os-release"_s, write(u"os"_s, "NAME=\"" + name + "\"\n"), u"--name-file"_s, m_dir.filePath(u"none"_s), u"--output"_s, output});
             return result.code == Changed ? QImage(output + u"/ember/system-name.png"_s).width() : -1;
         };
