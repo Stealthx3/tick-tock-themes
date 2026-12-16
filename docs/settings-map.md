@@ -45,6 +45,8 @@ Paths: **Home** is the home pie, **Timepiece** the Timepiece pie (named the Tray
 
 ### Animation speed
 
+Every speed offers Disabled, 0.5×, 1×, 1.5× and 2× (maintainer, 2026-12-16; the stored names are in `settings-conventions.md`). A single effect's speed also offers Same as all effects.
+
 | Setting | Owner | Reached from | Key | State |
 |---|---|---|---|---|
 | All effects | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Animation] AllEffects` | Built |

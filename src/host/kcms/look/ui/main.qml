@@ -27,9 +27,23 @@ KCM.SimpleKCM {
         "table.kcfg": i18n("the Table")
     })
 
-    /// The speed steps (shell settings list, "Animation speed").
-    readonly property var stepNames: ["off", "faster", "fast", "standard", "slow", "slower"]
-    readonly property var stepLabels: [i18n("Off"), i18n("Faster"), i18n("Fast"), i18n("Standard"), i18n("Slow"), i18n("Slower")]
+    /// The speed steps offered, by their stored names (maintainer,
+    /// 2026-12-16). The number is the speed: 2× takes half the time. `words`
+    /// says it to a screen reader. A stored "slow" is no longer offered; it
+    /// runs, and is shown, as 0.5×.
+    readonly property var speedSteps: [
+        { name: "off", text: i18nc("@item:inlistbox animation speed", "Disabled"), words: "" },
+        { name: "slower", text: root.times(0.5), words: i18nc("@info animation speed, read by a screen reader", "half speed") },
+        { name: "standard", text: root.times(1), words: i18nc("@info animation speed, read by a screen reader", "normal speed") },
+        { name: "fast", text: root.times(1.5), words: i18nc("@info animation speed, read by a screen reader", "one and a half times the speed") },
+        { name: "faster", text: root.times(2), words: i18nc("@info animation speed, read by a screen reader", "double speed") }
+    ]
+    readonly property var sameAsAll: ({ name: "", text: i18n("Same as all effects"), words: "" })
+
+    /// A speed as a number in the person's own format: "1.5×", "1,5×".
+    function times(n) {
+        return i18nc("@item:inlistbox animation speed; %1 is a number such as 1.5", "%1×", Number(n).toLocaleString(Qt.locale(), "f", n % 1 === 0 ? 0 : 1));
+    }
 
     /// Every effect with its own speed, by owner (shell settings list,
     /// "Animation speed"); a row shows when its owner's schema is installed.
@@ -94,23 +108,20 @@ KCM.SimpleKCM {
         { entry: "AmbianceVolume", label: i18n("Ambiance on the Table") }
     ]
 
-    // A per-effect speed: "Same as all effects", then the six steps. Owners
-    // store it as a string ("" is the same as all effects) or as an Enum whose
-    // first choice is "all".
-    function effectIndex(e) {
-        const s = kcm.settings(e.schema);
-        const v = s[e.entry];
-        if (kcm.choices(e.schema, e.entry).length > 0)
-            return v;
-        const i = root.stepNames.indexOf(String(v).toLowerCase());
-        return i < 0 ? 0 : i + 1;
+    // The stored name of a speed, as the step that shows it; "" is the same
+    // as all effects. Owners store it as a string ("" follows all effects) or
+    // as an Enum, whose choice "all" does.
+    function speedOf(schema, entry) {
+        const v = kcm.settings(schema)[entry];
+        const choices = kcm.choices(schema, entry);
+        const name = String(choices.length > 0 ? choices[v] : v).trim().toLowerCase();
+        if (name === "slow")
+            return "slower";
+        return root.speedSteps.some(s => s.name === name) ? name : "";
     }
-    function setEffect(e, index) {
-        const s = kcm.settings(e.schema);
-        if (kcm.choices(e.schema, e.entry).length > 0)
-            s[e.entry] = index;
-        else
-            s[e.entry] = index === 0 ? "" : root.stepNames[index - 1];
+    function setSpeed(schema, entry, name) {
+        const choices = kcm.choices(schema, entry);
+        kcm.settings(schema)[entry] = choices.length > 0 ? choices.indexOf(name === "" ? "all" : name) : name;
     }
 
     ColumnLayout {
@@ -262,23 +273,24 @@ KCM.SimpleKCM {
                 Kirigami.FormData.isSection: true
                 Kirigami.FormData.label: i18n("Animation speed")
             }
-            QQC2.ComboBox {
+            SpeedBox {
+                objectName: "AllEffects"
                 Accessible.name: i18n("All effects")
                 Kirigami.FormData.label: i18n("All effects:")
-                implicitContentWidthPolicy: QQC2.ComboBox.WidestText
-                model: root.stepLabels
-                currentIndex: root.themes.AllEffects
-                onActivated: index => root.themes.AllEffects = index
+                model: root.speedSteps
+                speed: root.speedOf("ticktock-themes.kcfg", "AllEffects")
+                onPicked: name => root.setSpeed("ticktock-themes.kcfg", "AllEffects", name)
             }
             Repeater {
                 model: root.effects.filter(e => kcm.has(e.schema, e.entry))
-                delegate: QQC2.ComboBox {
+                delegate: SpeedBox {
                     required property var modelData
-                    implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+                    objectName: modelData.entry
+                    Accessible.name: modelData.label
                     Kirigami.FormData.label: modelData.label + ":"
-                    model: [i18n("Same as all effects")].concat(root.stepLabels)
-                    currentIndex: root.effectIndex(modelData)
-                    onActivated: index => root.setEffect(modelData, index)
+                    model: [root.sameAsAll].concat(root.speedSteps)
+                    speed: root.speedOf(modelData.schema, modelData.entry)
+                    onPicked: name => root.setSpeed(modelData.schema, modelData.entry, name)
                 }
             }
             // Tiling and the desktop switch are KWin's own animations, set by
@@ -290,6 +302,26 @@ KCM.SimpleKCM {
                 icon.name: "preferences-desktop-effects"
                 onClicked: KCM.KCMLauncher.openSystemSettings("kcm_animations")
             }
+        }
+    }
+
+    // A choice of speed steps ({ name, text, words }), showing `speed`.
+    component SpeedBox: QQC2.ComboBox {
+        id: box
+        property string speed
+        signal picked(string name)
+        textRole: "text"
+        implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+        currentIndex: Math.max(0, model.findIndex(s => s.name === speed))
+        Accessible.description: model[currentIndex]?.words ?? ""
+        onActivated: index => box.picked(model[index].name)
+        delegate: QQC2.ItemDelegate {
+            required property var modelData
+            required property int index
+            width: ListView.view ? ListView.view.width : implicitWidth
+            text: modelData.text
+            highlighted: box.highlightedIndex === index
+            Accessible.name: modelData.words === "" ? modelData.text : modelData.text + ", " + modelData.words
         }
     }
 

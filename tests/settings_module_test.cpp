@@ -155,6 +155,80 @@ private Q_SLOTS:
         QVERIFY2(!rc().contains("FeedbackVolume=0.3"), rc().constData());
     }
 
+    // The speeds offered (maintainer, 2026-12-16): Disabled, 0.5x, 1x, 1.5x,
+    // 2x, stored under the names they always had; an old stored slow is 0.5x.
+    void speedsAreNumbers()
+    {
+        QQuickItem *page = m_module->mainUi();
+        QVERIFY2(page, qPrintable(m_module->errorString()));
+        QHash<QString, QQuickItem *> boxes;
+        std::function<void(QQuickItem *)> find = [&](QQuickItem *item) {
+            if (item->inherits("QQuickComboBox") && !item->objectName().isEmpty())
+                boxes.insert(item->objectName(), item);
+            for (QQuickItem *child : item->childItems())
+                find(child);
+        };
+        find(page);
+        QQuickItem *all = boxes.value(QStringLiteral("AllEffects"));
+        QQuickItem *opening = boxes.value(QStringLiteral("OpeningSpeed"));
+        QVERIFY(all && opening);
+        const auto texts = [](QQuickItem *box) {
+            QStringList out;
+            for (int i = 0; i < box->property("count").toInt(); ++i) {
+                QString text;
+                QMetaObject::invokeMethod(box, "textAt", Q_RETURN_ARG(QString, text), Q_ARG(int, i));
+                out << text;
+            }
+            return out;
+        };
+        const QLocale here;
+        const QString x = QStringLiteral("×");
+        const QStringList steps{QStringLiteral("Disabled"), here.toString(0.5, 'f', 1) + x, QStringLiteral("1×"), here.toString(1.5, 'f', 1) + x, QStringLiteral("2×")};
+        QCOMPARE(texts(all), steps);
+        QCOMPARE(texts(opening), QStringList{QStringLiteral("Same as all effects")} + steps);
+        const auto words = [](QQuickItem *box) {
+            return QQmlProperty::read(box, QStringLiteral("Accessible.description"), qmlContext(box)).toString();
+        };
+
+        // Each step is stored under its name, and read back as itself.
+        QObject *themes = settings(QStringLiteral("ticktock-themes.kcfg"));
+        QObject *pie = settings(QStringLiteral("ticktock-pie.kcfg"));
+        const QStringList names{QStringLiteral("off"), QStringLiteral("slower"), QStringLiteral("standard"), QStringLiteral("fast"), QStringLiteral("faster")};
+        const QStringList spoken{QString(), QStringLiteral("half speed"), QStringLiteral("normal speed"), QStringLiteral("one and a half times the speed"), QStringLiteral("double speed")};
+        const QStringList stored{QStringLiteral("off"), QStringLiteral("faster"), QStringLiteral("fast"), QStringLiteral("standard"), QStringLiteral("slow"), QStringLiteral("slower")};
+        for (int i = 0; i < names.size(); ++i) {
+            QMetaObject::invokeMethod(all, "activated", Q_ARG(int, i));
+            QCOMPARE(themes->property("AllEffects").toInt(), stored.indexOf(names.at(i)));
+            QCOMPARE(all->property("currentIndex").toInt(), i);
+            QCOMPARE(words(all), spoken.at(i));
+            QMetaObject::invokeMethod(opening, "activated", Q_ARG(int, i + 1));
+            QCOMPARE(pie->property("OpeningSpeed").toString(), names.at(i));
+            QCOMPARE(opening->property("currentIndex").toInt(), i + 1);
+        }
+        QMetaObject::invokeMethod(opening, "activated", Q_ARG(int, 0));
+        QCOMPARE(pie->property("OpeningSpeed").toString(), QString());
+        QCOMPARE(opening->property("currentIndex").toInt(), 0);
+
+        // An old stored slow is shown as 0.5x, and looking changes nothing.
+        themes->setProperty("AllEffects", int(stored.indexOf(QStringLiteral("slow"))));
+        pie->setProperty("OpeningSpeed", QStringLiteral("slow"));
+        QCOMPARE(all->property("currentIndex").toInt(), 1);
+        QCOMPARE(opening->property("currentIndex").toInt(), 2);
+        QCOMPARE(pie->property("OpeningSpeed").toString(), QStringLiteral("slow"));
+
+        // The person's own number format.
+        QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany));
+        QVariant german;
+        const bool asked = QMetaObject::invokeMethod(page, "times", Q_RETURN_ARG(QVariant, german), Q_ARG(QVariant, 1.5));
+        QLocale::setDefault(here);
+        QVERIFY(asked);
+        QCOMPARE(german.toString(), QStringLiteral("1,5×"));
+
+        m_module->defaults();
+        m_module->save();
+        QCOMPARE(all->property("currentIndex").toInt(), 2); // 1x
+    }
+
     void thePageLoads()
     {
         QQuickItem *page = m_module->mainUi();
