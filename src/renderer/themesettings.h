@@ -30,6 +30,9 @@ class ThemeSettings : public QObject
     Q_PROPERTY(QString source READ source NOTIFY changed)
     /// The Tick-Tock theme to load; empty is Ember.
     Q_PROPERTY(QString name READ name NOTIFY changed)
+    /// [Animation] AllEffects is off: every animation is disabled, so
+    /// anything that moves by itself keeps still (the startup splash).
+    Q_PROPERTY(bool animationsOff READ animationsOff NOTIFY changed)
     /// AppIcons: draw apps with the Tick-Tock theme's own app icons, where it
     /// has them (the default; maintainer, 2026-12-16).
     Q_PROPERTY(bool appIcons READ appIcons NOTIFY changed)
@@ -54,6 +57,7 @@ public:
 
     QString source() const;
     QString name() const;
+    bool animationsOff() const;
     bool appIcons() const;
     bool themeSounds() const;
     qreal feedbackVolume() const;

@@ -3,15 +3,16 @@ version = 1
 # Files that cannot carry an SPDX comment (Markdown, plain text, JSON) and
 # tooling copied verbatim from the project's shared standards.
 [[annotations]]
-path = ["**.md", "**.txt", "**.json", ".gitignore", "REUSE.toml", "scripts/pii-scan.mjs", "scripts/lab.sh", "scripts/phone-alerts.mjs", "scripts/progress.mjs", "docs/progress/index.html"]
+path = ["**.md", "**.txt", "**.json", "**.json.in", ".gitignore", "REUSE.toml", "scripts/pii-scan.mjs", "scripts/lab.sh", "scripts/phone-alerts.mjs", "scripts/progress.mjs", "docs/progress/index.html"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Tick-Tock contributors"
 SPDX-License-Identifier = "GPL-2.0-or-later"
 
-# The shipped themes' sounds and textures (tools/generate-theme-assets.py) and
-# the global theme's previews (tools/render-state): the project's own work.
+# The shipped themes' sounds and textures (tools/generate-theme-assets.py), the
+# global theme's previews (tools/render-state, startup_splash_test) and the startup
+# dial's pictures (tools/generate-startup-assets.js): the project's own work.
 [[annotations]]
-path = ["themes/**.wav", "themes/**.png", "plasma/look-and-feel/**.png", "plasma/look-and-feel/**.jpg"]
+path = ["themes/**.wav", "themes/**.png", "plasma/look-and-feel/**.png", "plasma/look-and-feel/**.jpg", "startup/**.png"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Tick-Tock contributors"
 SPDX-License-Identifier = "GPL-2.0-or-later"

@@ -12,8 +12,9 @@ Everything lives in `plasma/`, generated at configure time from `themes/ember/th
 | Plasma style (desktop theme) | `org.ticktock.ember` | `share/plasma/desktoptheme/` | **Built** |
 | Tick-Tock extras | `org.ticktock.ember/ticktock/` | inside the Plasma style | **Built**, read by the `plasma` source |
 | Sound theme (freedesktop) | `org.ticktock.ember` | `share/sounds/` | **Built** |
-| Global theme (look-and-feel) | `org.ticktock.ember.desktop` | `share/plasma/look-and-feel/` | **Built** |
-| Icons, cursor, splash | Breeze Dark's icons, Breeze's cursors and splash | set by the global theme | **Built** (Breeze's) |
+| Global theme (look-and-feel) | `org.ticktock.ember.desktop`, and `org.ticktock.ember.still.desktop` (reduced motion) | `share/plasma/look-and-feel/` | **Built** |
+| Splash screen | Ember's dial, in both global themes | `contents/splash` in each | **Built** |
+| Icons, cursor | Breeze Dark's icons, Breeze's cursors | set by the global theme | **Built** (Breeze's) |
 
 - **The Plasma style** carries the same colors as the color scheme (its `colors` file) and, at first, no SVGs of its own: KSvg falls back to Breeze's ("default") for every SVG a style lacks and recolors it from the style's colors. Rectangular surfaces keep Breeze's shapes until the artbook draws Ember's (Open points 24).
 - **The Tick-Tock extras** are a theme format version 3 document (`ticktock/theme.json`, with its sounds beside it) with no colors: shape metrics, motion, feedback sounds and the ambient loop, laid over Ember like every version 3 theme.
@@ -70,7 +71,7 @@ A global theme cannot choose the sound theme (no look-and-feel key for `kdegloba
 
 ## The global theme
 
-`share/plasma/look-and-feel/org.ticktock.ember.desktop/`: `metadata.json` and `contents/defaults`, nothing else, as Breeze Dark's global theme is built. Applying it (System Settings, or `plasma-apply-lookandfeel -a org.ticktock.ember.desktop`) sets:
+`share/plasma/look-and-feel/org.ticktock.ember.desktop/`: `metadata.json`, `contents/defaults`, the previews and the splash. `org.ticktock.ember.still.desktop`, **Tick-Tock Ember Still**, is the same theme with reduced motion, an accessibility version; both come from `plasma/look-and-feel/ember`, and one switch tells them apart. Applying it (System Settings, or `plasma-apply-lookandfeel -a org.ticktock.ember.desktop`) sets:
 
 | Setting | Value |
 |---|---|
@@ -79,9 +80,20 @@ A global theme cannot choose the sound theme (no look-and-feel key for `kdegloba
 | Icons | `org.ticktock.ember`: Ember's glyphs for apps, `breeze-dark` for everything else (docs/app-icons.md) |
 | Cursors | `breeze_cursors` (placeholder) |
 | Application style, window decoration | Breeze (placeholder) |
-| Splash | Breeze's (placeholder) |
+| Splash | its own: Ember's, or Ember Still's |
 
-The splash, lock screen and logout screens come from Breeze's global theme, the package structure's fallback. **Previews** (`contents/previews/preview.png` 960x540 and `fullscreenpreview.jpg` 1920x1080) are Ember's home pie on the artbook plates' backdrop, drawn by `tools/render-state --home --aim 2` (live walk LW-76: Breeze's screenshot showed before). A screenshot of a real Ember desktop replaces them once one is taken. Test: `plasma.global_theme` (KPackage loads it, its defaults name Ember's scheme and style, Breeze carries the splash). In the lab's arch-plasma image, `plasma-apply-lookandfeel --list` lists it, and applying it in a throwaway home writes the scheme into `kdeglobals` and the rest into `kdedefaults` (Plasma 6's layered defaults).
+### The splash screen
+
+Ember's dial, from the startup study ("Ember Plymouth splash"): it comes from the place the login screen leaves it at to the middle of the screen, and its ring fills as the session starts. The sources are in `startup/`: `dial/` (the dial, its numbers and its backdrop) is shared with the login screen and the boot splash.
+
+- **Stages.** KSplash counts six and quits at the sixth, when the desktop is up; KWin fades it into the desktop. A stage lights a sixth of the ring in 200 ms. On Wayland the first three come at once, so half the ring fills at the start. While a stage lasts, the ring goes on slowly toward the next one, so a long wait never looks stuck (PLACEHOLDER: the study does not say).
+- **Ember Still.** No hand, no moving dial and no glow: the dial fades in where it stays, the hub breathes, and the ring fills as in Ember.
+- **Reduced motion.** Ember's splash does the same by itself where animations are off: in Plasma (System Settings → Animations, speed at instant) or in Tick-Tock (All effects: Disabled). To choose it in any case: System Settings → Colors & Themes → Splash Screen → Tick-Tock Ember Still, or the global theme of that name for the whole set.
+- **To go back,** pick another splash screen, or another global theme, in the same place. Installing the package selects nothing.
+- A QML error in it falls back to Breeze's splash (ksplashqml does that).
+- See it without logging in: `ksplashqml --test --window org.ticktock.ember.desktop`. Tests: `plasma.startup_splash`, `plasma.global_theme`.
+
+The lock screen and logout screens come from Breeze's global theme, the package structure's fallback. **Previews** (`contents/previews/preview.png` 960x540 and `fullscreenpreview.jpg` 1920x1080) are Ember's home pie on the artbook plates' backdrop, drawn by `tools/render-state --home --aim 2` (live walk LW-76: Breeze's screenshot showed before). A screenshot of a real Ember desktop replaces them once one is taken. Test: `plasma.global_theme` (KPackage loads both, their defaults name Ember's scheme, style and their own splash, Breeze carries the logout screen). In the lab's arch-plasma image, `plasma-apply-lookandfeel --list` lists it, and applying it in a throwaway home writes the scheme into `kdeglobals` and the rest into `kdedefaults` (Plasma 6's layered defaults).
 
 ## The plasma theme source
 
