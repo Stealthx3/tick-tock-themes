@@ -59,7 +59,8 @@ inline bool insideCombo(QQuickItem *item)
 {
     int depth = 0;
     for (QQuickItem *p = item->parentItem(); p && depth < 4; p = p->parentItem(), ++depth) {
-        if (QString::fromLatin1(p->metaObject()->className()).contains(QLatin1String("ComboBox")))
+        // By type too: a page's own component on it has another class name.
+        if (p->inherits("QQuickComboBox") || QString::fromLatin1(p->metaObject()->className()).contains(QLatin1String("ComboBox")))
             return true;
     }
     return false;

@@ -38,7 +38,7 @@ private Q_SLOTS:
     void everyControlAndPageIsNamed()
     {
         const QRegularExpression control(QStringLiteral(
-            "^[ \\t]*(?:QQC2\\.)?(?:Button|ToolButton|CheckBox|RadioButton|Switch|ComboBox|Slider|TextField|TabButton|SpinBox|SliceButton|TimeField|Dial) \\{[ \\t]*$"),
+            "^[ \\t]*(?:(?:QQC2\\.)?(?:Button|ToolButton|CheckBox|RadioButton|Switch|ComboBox|Slider|TextField|TabButton|SpinBox|SliceButton|TimeField|Dial)|(?:delegate: )?SpeedBox) \\{[ \\t]*$"),
                                          QRegularExpression::MultilineOption);
         const QRegularExpression page(QStringLiteral("^(?:KCM\\.SimpleKCM|ColumnLayout) \\{[ \\t]*$"), QRegularExpression::MultilineOption);
         const QRegularExpression levelSlider(QStringLiteral("^[ \\t]*(?:delegate: )?LevelSlider \\{[ \\t]*$"), QRegularExpression::MultilineOption);

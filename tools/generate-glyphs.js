@@ -16,6 +16,19 @@ const defs = tray.slice(tray.indexOf("// Extra line icons"), tray.indexOf("const
 if (!defs.includes("I.battery"))
     throw new Error("tray-scenes.js: the status glyphs were not found");
 new Function("I", "f", defs)(I, n => n.toFixed(1));
+// The artbook's glyphs that icons.js does not have yet, from edition 5.17's
+// icon pages (section 1.2, p. 18, "Music"): the same paths, read from the PDF.
+const edition517 = {
+    repeat: ['Repeat', '<path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19M16 3l3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M8 21l-3-3 3-3"/>'],
+    players: ['Players', '<path d="M3.5 6.5h11v9h-11ZM9.5 18.5h11v-9"/>'],
+    seek: ['Seek', '<path d="M3 12h18M3 8v8M21 8v8"/><circle cx="9" cy="12" r="2.5" fill="currentColor"/>'],
+};
+for (const [key, [label, body]] of Object.entries(edition517)) {
+    if (!(key in I)) {
+        I[key] = body;
+        ICON_FOR[label] = key;
+    }
+}
 // PLACEHOLDERS: glyphs the artbook does not draw, made in its line style for
 // the Table's widget pie and the Timepiece until it does. The artbook's own win on a clash.
 const placeholders = {
@@ -44,6 +57,9 @@ const placeholders = {
     // More: three dots, unframed (the A to Z reel's More orbit,
     // tick-tock-controls#76). PLACEHOLDER shape until the artbook draws one.
     more: ['More', '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>'],
+    // Repeat one song: the artbook's Repeat with a small 1 (the music
+    // control). PLACEHOLDER until the artbook draws one.
+    'repeat-one': ['Repeat one', I.repeat + '<path d="M10.8 11.2l1.5-1.2v4.5"/>'],
     copyto: ['Copy to…', '<path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10.5v6M9 13.5h6"/>'],
 };
 for (const [key, [label, body]] of Object.entries(placeholders)) {
