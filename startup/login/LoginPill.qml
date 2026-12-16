@@ -19,7 +19,8 @@ Rectangle {
 
     readonly property var g: Geometry.login.pill
     height: g.height * unit
-    width: icon !== "" ? height : Math.max(height, Math.min(maximumWidth, caption.implicitWidth + 60 * unit))
+    implicitWidth: icon !== "" ? height : Math.max(height, caption.implicitWidth + 60 * unit)
+    width: Math.max(height, Math.min(maximumWidth, implicitWidth))
     radius: height / 2
     antialiasing: true
     color: mouse.pressed ? "#ff2a303b" : (mouse.containsMouse ? "#f01d222b" : Geometry.login.field.fill)

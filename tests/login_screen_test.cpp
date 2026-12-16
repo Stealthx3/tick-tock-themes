@@ -314,16 +314,26 @@ private Q_SLOTS:
     void nothingOverlaps_data()
     {
         QTest::addColumn<QSize>("size");
+        QTest::addColumn<bool>("longWords");
         for (const QSize size : {QSize(800, 600), QSize(1024, 768), QSize(1280, 720), QSize(1366, 768), QSize(1920, 1080), QSize(2560, 1440), QSize(3440, 1440), QSize(1080, 1920)})
-            QTest::newRow(qPrintable(u"%1x%2"_s.arg(size.width()).arg(size.height()))) << size;
+            for (const bool longWords : {false, true})
+                QTest::newRow(qPrintable(u"%1x%2%3"_s.arg(size.width()).arg(size.height()).arg(longWords ? u", long words"_s : QString()))) << size << longWords;
     }
     void nothingOverlaps()
     {
         QFETCH(QSize, size);
+        QFETCH(bool, longWords);
         Screen s(u"ticktock-ember"_s, size);
         s.sessions.item(1)->setData(u"A session with quite a long name (Wayland)"_s, Qt::UserRole + 1);
         s.keyboard.capsLock = true;
         QVERIFY(s.show() && s.open());
+        if (longWords) { // a translation, or another font
+            for (const QString &name : {u"suspend"_s, u"reboot"_s, u"shutdown"_s})
+                s.item(name)->setProperty("text", u"Quite a long translation"_s);
+            QSignalSpy frames(&s.view, &QQuickWindow::frameSwapped); // the row is laid out for one
+            s.view.update();
+            QVERIFY(frames.wait());
+        }
         QQuickItem *dial = s.item(u"dial"_s);
         QList<QRectF> parts;
         const qreal r = dial->property("radius").toDouble();

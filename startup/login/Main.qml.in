@@ -310,7 +310,17 @@ Rectangle {
             }
         }
 
-        // ---- the bottom row: the session, and the rest
+        // ---- the bottom row: the session, and the rest. Where the words are too
+        // long for the screen the session gets shorter, down to this; then the
+        // three at the end do.
+        readonly property real rowWidth: root.width - 2 * root.g.pill.side * pillUnit
+        readonly property real othersWidth: taken(layout, layout.width) + taken(onScreen, onScreen.width)
+        readonly property real powerWidth: taken(suspend, suspend.implicitWidth) + taken(reboot, reboot.implicitWidth) + taken(shutdown, shutdown.implicitWidth)
+        readonly property real powerRoom: rowWidth - othersWidth - taken(otherUser, otherUser.width) - (session.visible ? 150 * pillUnit : 0)
+        readonly property real powerMaximum: powerWidth <= powerRoom ? Infinity : powerRoom / 3 - left.spacing
+        function taken(pill, width) {
+            return pill.visible ? width + left.spacing : 0;
+        }
         Row {
             id: left
             spacing: 12 * login.pillUnit
@@ -322,7 +332,7 @@ Rectangle {
                 property int index: Math.max(0, Math.min(sessionModel.lastIndex ?? 0, sessions.count - 1))
                 unit: login.pillUnit
                 visible: sessions.count > 0
-                maximumWidth: root.width - 2 * root.g.pill.side * login.pillUnit - right.width - (layout.visible ? layout.width + left.spacing : 0) - (onScreen.visible ? onScreen.width + left.spacing : 0) - left.spacing
+                maximumWidth: login.rowWidth - login.othersWidth - right.width - left.spacing
                 text: root.word("session", "Session") + ": " + (sessions.count > 0 && sessions.objectAt(index) ? sessions.objectAt(index).label : "")
                 Accessible.role: Accessible.ButtonMenu
                 onClicked: menu.open()
@@ -359,6 +369,7 @@ Rectangle {
             x: root.width - width - left.x
             y: left.y
             LoginPill {
+                id: otherUser
                 objectName: "otherUser"
                 unit: login.pillUnit
                 visible: column.listed
@@ -367,22 +378,28 @@ Rectangle {
                 onClicked: column.typing = !column.typing
             }
             LoginPill {
+                id: suspend
                 objectName: "suspend"
                 unit: login.pillUnit
+                maximumWidth: login.powerMaximum
                 visible: sddm.canSuspend
                 text: root.word("suspend", "Suspend")
                 onClicked: sddm.suspend()
             }
             LoginPill {
+                id: reboot
                 objectName: "reboot"
                 unit: login.pillUnit
+                maximumWidth: login.powerMaximum
                 visible: sddm.canReboot
                 text: root.word("reboot", "Reboot")
                 onClicked: sddm.reboot()
             }
             LoginPill {
+                id: shutdown
                 objectName: "shutdown"
                 unit: login.pillUnit
+                maximumWidth: login.powerMaximum
                 visible: sddm.canPowerOff
                 text: root.word("shutdown", "Shutdown")
                 onClicked: sddm.powerOff()
