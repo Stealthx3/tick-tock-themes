@@ -72,7 +72,7 @@ Rectangle {
         id: systemName
         objectName: "systemName"
         readonly property bool twice: Geometry.radiusFor(root.deviceHeight) > Geometry.dial.radius
-        visible: root.main && status === Image.Ready && opacity > 0
+        visible: root.main && systemName.status === Image.Ready && opacity > 0 // `status` alone is the text below
         source: "file://@TICKTOCK_PLYMOUTH_DIR@/ember/system-name" + (twice ? "@2x" : "") + ".png"
         height: Geometry.systemName.height * root.unit
         width: implicitHeight > 0 ? height * implicitWidth / implicitHeight : 0

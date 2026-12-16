@@ -12,6 +12,7 @@
 #include <QQuickView>
 #include <QSignalSpy>
 #include <QStandardItemModel>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -199,6 +200,25 @@ private Q_SLOTS:
             QVERIFY2(sizes.size() <= 2, qPrintable(QString::number(sizes.size())));
         else
             QVERIFY2(sizes.size() > 4, qPrintable(QString::number(sizes.size())));
+    }
+
+    // The system's name is under the dial while that is in the middle.
+    void theNameLeavesWithTheDial_data() { versions(); }
+    void theNameLeavesWithTheDial()
+    {
+        QTemporaryDir dir;
+        QImage picture(316, 64, QImage::Format_ARGB32_Premultiplied);
+        picture.fill(Qt::white);
+        QVERIFY(picture.save(dir.filePath(u"name.png"_s)));
+        Screen s(theme(), {1920, 1080});
+        QVERIFY(s.show());
+        QQuickItem *name = s.item(u"systemName"_s);
+        name->setProperty("source", QUrl::fromLocalFile(dir.filePath(u"name.png"_s)));
+        QVERIFY(name->isVisible());
+        QCOMPARE(name->opacity(), 1.0);
+        QCOMPARE(s.rect(u"systemName"_s).center().x(), 960.0);
+        QVERIFY(s.open());
+        QVERIFY(!name->isVisible());
     }
 
     void loggingIn_data() { versions(); }
