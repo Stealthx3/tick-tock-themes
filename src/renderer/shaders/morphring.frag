@@ -10,6 +10,7 @@
 //
 // Angles are degrees clockwise from 12 o'clock, lengths logical pixels.
 #version 440
+#extension GL_GOOGLE_include_directive : require
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
@@ -37,6 +38,7 @@ layout(std140, binding = 0) uniform buf {
     float roundMs;   // the light's way from the chosen slice to the far side
     float holds;     // 1 going to the control, 0 on the way back: no light
     float becomeAt;  // 0 the ring, 1 gone into the control; even steps, eased here
+    float amber;     // 1 draws the chosen slice; 0 once the control's MorphPiece does
     vec4 band;       // minor ticks from, to; boundary ticks from, to
     vec4 widths;     // minor, boundary tick width; hub edge width; slice edge width
     vec4 shade;      // shadow size, blur, offsetY (shares of radius); 0
@@ -54,12 +56,10 @@ layout(std140, binding = 0) uniform buf {
     vec4 shadow;
     vec4 glow;
 };
-const float D = 57.29577951;
+#include "morph.glsl"
 // Coverage of the inside of an edge, d pixels in.
 float in_(float d) { return clamp(d / px + 0.5, 0.0, 1.0); }
 float stroke(float d, float w) { return clamp((w * 0.5 - abs(d)) / px + 0.5, 0.0, 1.0) * min(1.0, w / px); }
-float ease(float t) { return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(2.0 - 2.0 * t, 3.0) * 0.5; } // in-out cubic
-float turn(float a) { return a - 360.0 * floor((a + 180.0) / 360.0); } // to -180..180
 // The colours come premultiplied, as Qt hands them over.
 vec4 over(vec4 under, vec4 c, float a) { c *= a; return c + under * (1.0 - c.a); }
 void main() {
@@ -67,9 +67,7 @@ void main() {
     float goneAt = clamp(becomeAt, 0.0, 1.0);
     float gather = ease(gatherAt);
     float become = ease(goneAt);
-    // A fan opens to the full circle, and a pie glides to the control's place
-    // and size, over both parts of the motion.
-    float grow = ease(gatherAt * 0.45 + goneAt * 0.55);
+    float grow = growth(gatherAt, goneAt);
     vec2 p = qt_TexCoord0 * side - mix(middle, middleTo, grow);
     float r = length(p);
     float a = atan(p.x, -p.y) * D;
@@ -83,7 +81,7 @@ void main() {
     float rel = turn(a - centre);
     bool whole = sweep > 359.9;
     // Inside the fan: the distance to its nearer straight side.
-    float side_ = whole ? 1e4 : sin(min(90.0, max(-90.0, sweep * 0.5 - abs(rel))) / D) * r;
+    float side_ = whole ? 1e4 : sideways(sweep * 0.5 - abs(rel), r);
     float fan = in_(side_);
     vec4 c = vec4(0.0);
 
@@ -125,19 +123,17 @@ void main() {
     float ringIn = min(r - r0, R - r);
     float half_ = gap * 0.5 * (1.0 - gather);
     float cut = abs(db) - half_;
-    float toCut = gather < 1.0 ? sin(min(90.0, max(-90.0, cut)) / D) * r : 1e4;
+    float toCut = gather < 1.0 ? sideways(cut, r) : 1e4;
     float body = min(ringIn, min(toCut, whole ? 1e4 : side_));
     float ring = in_(body);
     float mine = step_ * 0.5 - abs(turn(a - (centre + turn(chosen - centre) * k)));
-    bool amber = mine > 0.0;
     float rest = 1.0 - become;
-    if (!amber || gather > 0.0) {
-        c = over(c, fill, (amber ? 0.0 : ring) * rest);
-        c = over(c, fillEdge, stroke(body, widths.w) * (1.0 - gather) * rest * (amber ? 0.0 : 1.0));
-    }
+    // Every slice at rest, the chosen one too, under its amber as in the look.
+    c = over(c, fill, ring * rest);
+    c = over(c, fillEdge, stroke(body, widths.w) * (1.0 - gather) * rest);
     // The chosen slice keeps its own sides while the others join.
-    float own = in_(min(ringIn, sin(min(90.0, max(-90.0, mine - gap * 0.5 * (1.0 - gather))) / D) * r));
-    c = over(c, accent, (amber ? own : 0.0) * rest);
+    float own = in_(min(ringIn, sideways(mine - gap * 0.5 * (1.0 - gather), r)));
+    c = over(c, accent, own * amber);
 
     // The hub.
     c = over(c, hub, in_(H - widths.z - r) * rest); // no fill under its edge, as Rectangle draws it

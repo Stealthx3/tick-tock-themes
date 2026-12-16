@@ -106,6 +106,8 @@ ShaderEffect {
     property real clock: 0
     property real holds: 1
     property real becomeAt: 0
+    /// 1: the ring draws the chosen slice; 0: the control's MorphPiece does.
+    property real amber: 1
     readonly property real side: width
     readonly property real px: 1 / Screen.devicePixelRatio
     readonly property real radius: from ? from.radius : 1
