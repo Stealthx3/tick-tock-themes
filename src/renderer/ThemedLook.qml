@@ -361,7 +361,23 @@ Item {
             return out;
         });
     }
-    function showLevels(levels) {
+    /// True while new levels (and, after a zoom, a new zoom) are being put
+    /// in. One change reaches a slice through a dozen properties in turn, and
+    /// each turn used to fit its icon and label again: 7 and 9 times per
+    /// slice for one settled zoom. The costly bindings hold their last value
+    /// meanwhile (`held`) and run once, when this turns false.
+    property bool _building: false
+    function build(change) {
+        const outer = _building;
+        _building = true;
+        try {
+            change();
+        } finally {
+            _building = outer;
+        }
+    }
+    function showLevels(levels) { build(() => _showLevels(levels)); }
+    function _showLevels(levels) {
         _formTarget = levels;
         if (_wasOpen && formChanges(shown, levels) && ms("zoom", "zoom") > 0) {
             const from = shown; // as drawn now, mid-swing included
@@ -510,12 +526,14 @@ Item {
     function settleZoom(levels) {
         zoomSettle.stop();
         _pendingLevels = null;
-        if (drawnZoom !== controller.zoom) {
-            zoomAnim.stop();
-            drawnZoom = controller.zoom;
-            zoomScale = 1;
-        }
-        showLevels(levels);
+        build(() => {
+            if (drawnZoom !== controller.zoom) {
+                zoomAnim.stop();
+                drawnZoom = controller.zoom;
+                zoomScale = 1;
+            }
+            showLevels(levels);
+        });
     }
     function startClose() {
         if (!closing || closeAnim.running || swapOutAnim.running)
@@ -939,6 +957,8 @@ Item {
                 readonly property var ticks: look.shapeSpec.ticks ?? null
                 readonly property bool bandTicks: ticks !== null && ticks.band !== undefined
                 objectName: "rim-" + level.levelIndex
+                /// The ticks' and lines' last paths, kept while `look._building`.
+                readonly property var held: ({ minor: [], boundary: [], lines: [] })
                 /// Version 2: the boundary ticks' angles, one per slice edge.
                 readonly property var boundaryAngles: {
                     const t = ticks;
@@ -987,7 +1007,8 @@ Item {
                     strokeWidth: (rimShape.ticks ? rimShape.ticks.width : 1) * look.zoom
                     capStyle: rimShape.bandTicks ? ShapePath.RoundCap : ShapePath.FlatCap
                     PathMultiline {
-                        paths: {
+                        paths: look._building ? rimShape.held.minor : (rimShape.held.minor = minorPaths())
+                        function minorPaths() {
                             const t = rimShape.ticks;
                             if (!t || t.count <= 0 || !level.lv || (rimShape.bandTicks && !level.outerFrame))
                                 return [];
@@ -1020,7 +1041,8 @@ Item {
                     strokeWidth: (rimShape.ticks && rimShape.ticks.boundary ? rimShape.ticks.boundary.width : 0) * look.zoom
                     capStyle: ShapePath.RoundCap
                     PathMultiline {
-                        paths: {
+                        paths: look._building ? rimShape.held.boundary : (rimShape.held.boundary = boundaryPaths())
+                        function boundaryPaths() {
                             const t = rimShape.ticks;
                             if (!t || !t.boundary || !level.lv || !level.outerFrame || level.sliceCount < 1)
                                 return [];
@@ -1037,7 +1059,8 @@ Item {
                     strokeColor: look.colors.fillEdge.a > 0 || (look.shapeSpec.sliceGap ?? 0) > 0 ? "transparent" : look.colors.surfaceEdge
                     strokeWidth: Math.max(1, look.shapeSpec.edgeWidth) * look.zoom
                     PathMultiline {
-                        paths: {
+                        paths: look._building ? rimShape.held.lines : (rimShape.held.lines = linePaths())
+                        function linePaths() {
                             if (!level.lv || level.sliceCount < 2)
                                 return [];
                             const out = [];
@@ -1451,6 +1474,8 @@ Item {
                         /// The largest upright square centred on the mark that
                         /// stays inside the slice's annular sector, padded.
                         function largestSquare() {
+                            if (look._building)
+                                return held.side;
                             const pad = 2 * look.zoom + slice.gapPx / 2;
                             // At the slice's own angle, so an icon keeps its
                             // size while a rotating pull turns the ring.
@@ -1480,7 +1505,7 @@ Item {
                                 else
                                     high = mid;
                             }
-                            return 2 * low;
+                            return held.side = 2 * low;
                         }
                         // The room the slice has round the mark, so a label never
                         // runs into its neighbours' (the Timepiece's status pie: two
@@ -1548,7 +1573,10 @@ Item {
                         // smallest size it elides.
                         readonly property real widest: Math.max(40, band * 1.1)
                         readonly property string labelText: slice.s.label
-                        readonly property var fit: fitLabel()
+                        /// The fits' last values, kept while `look._building`
+                        /// (a plain object: writing it notifies nothing).
+                        readonly property var held: ({ side: 0, label: { size: 10, lines: 1, width: 0 } })
+                        readonly property var fit: look._building ? held.label : (held.label = fitLabel())
                         readonly property int lines: fit.lines
                         readonly property real labelWidth: fit.width
                         function fitLabel() {
