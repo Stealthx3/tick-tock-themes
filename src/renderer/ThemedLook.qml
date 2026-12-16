@@ -609,9 +609,17 @@ Item {
     /// The cross-fade's length: the motion study's, at any speed, since it is
     /// what reduced motion gets.
     readonly property int crossFadeMs: 120
-    /// The slices' icons go in, come back out (over ms), or are put back at once.
+    /// The slices' icons go in, come back out (over ms, from `share` of the way
+    /// in), or are put back at once.
     signal gathering(int ms)
-    signal scattering(int wait, int ms)
+    signal scattering(int wait, int ms, real share)
+    /// From the pie's place to the control's: a pie at a screen's edge glides
+    /// there. MorphRing's centre is this times growth() (shaders/morph.glsl):
+    /// 0.3645 of it by the end of the gather, in-cubic; on Back the icons come
+    /// in at 0.757 of it and follow out-quart, which is that curve there.
+    readonly property point glide: _morph !== null ? Qt.point(_morph.to.x - _morph.from.x, _morph.to.y - _morph.from.y) : Qt.point(0, 0)
+    readonly property real glideIn: 0.3645
+    readonly property real glideBack: 0.757
     signal morphOver()
     function morphMs(key, standard) { return has(key) ? ms(key, "controls") : Math.round(standard * speedOf("controls")); }
     function controlPlace() {
@@ -648,6 +656,7 @@ Item {
             morphRing.amber = 0; // its MorphPiece has the chosen slice now
             morphRing.become();
             hubLeaves.start();
+            glideOn.start();
         } else {
             crossFade.from = holdFade;
             crossFade.to = 0;
@@ -682,10 +691,10 @@ Item {
         if (ringDrawn && early && !gone) {
             const come = Math.min(Date.now() - was.at, morphRing.gatherMs);
             morphRing.undo(come);
-            scattering(0, Math.max(1, come));
+            scattering(0, Math.max(1, come), come / morphRing.gatherMs);
         } else if (ringDrawn) {
             morphRing.giveBack();
-            scattering(morphRing.returnMs / 2, morphRing.returnMs / 2);
+            scattering(morphRing.returnMs / 2, morphRing.returnMs / 2, 1);
         } else {
             holdFade = early ? 1 : 0;
             crossFade.from = holdFade;
@@ -1277,7 +1286,9 @@ Item {
             }
             Repeater {
                 id: sliceRepeater
-                model: level.isList || level.asNode ? 0 : level.sliceCount
+                // None for a reel or a control, which tick-tock-controls draws:
+                // a reel of 240 apps made 240 slices here that nobody saw.
+                model: level.lv === null || level.isList || level.asNode || level.lv.form === PieController.Reel || level.lv.form === PieController.Control ? 0 : level.sliceCount
                 delegate: Item {
                     id: slice
                     required property int index
@@ -1317,7 +1328,8 @@ Item {
                             return fills[index % fills.length];
                         return petals ? look.colors.surface : look.colors.fill;
                     }
-                    readonly property color labelColor: fill > 0.5 || glow > 0.5 ? look.colors.accentLabel : (danger ? look.colors.dangerLabel : look.colors.label)
+                    // The chosen one's stays the accent's all through the morph: so does its slice.
+                    readonly property color labelColor: fill > 0.5 || glow > 0.5 || markMover.chosenOne ? look.colors.accentLabel : (danger ? look.colors.dangerLabel : look.colors.label)
 
                     // A flip slice shows its state; aiming only outlines it.
                     // It turns over like a card when the state changes (rule 2.12).
@@ -1338,7 +1350,7 @@ Item {
                         NumberAnimation { target: slice; property: "turn"; from: 0.5; to: 1; duration: look.ms("flip", "controls") / 2; easing.type: Easing.OutSine }
                         PropertyAction { target: slice; property: "turn"; value: 0 }
                     }
-                    property real fill: isFlip ? (shownChecked ? 1 : 0) : danger ? 0 : (s.aimed ? 1 : (s.chosen ? 0.35 : 0))
+                    property real fill: isFlip ? (shownChecked ? 1 : 0) : danger ? 0 : (s.aimed || (s.chosen && look._morph !== null && look._morph.level === level.levelIndex) ? 1 : (s.chosen ? 0.35 : 0))
                     property real flash: 0
                     /// The select flash on the chosen slice.
                     property real glow: 0
@@ -1638,13 +1650,17 @@ Item {
                             return chosenOne ? Qt.point(slice.lv.x - slice.markX, slice.lv.y - 0.3 * slice.lv.hubRadius - slice.markY)
                                              : Qt.point(look.px(slice.lv.x, r, slice.s.center) - slice.markX, look.py(slice.lv.y, r, slice.s.center) - slice.markY);
                         }
-                        function place(away) {
+                        readonly property real small: chosenOne ? 0.92 : 0.58
+                        /// Puts it `share` of the way in (0: in its place), the
+                        /// pie `glided` of the way to the control.
+                        function place(share, glided) {
                             markIn.stop();
                             markOut.stop();
-                            x = away ? inward.x : 0;
-                            y = away ? inward.y : 0;
-                            markShrink.scale = away ? (chosenOne ? 0.92 : 0.58) : 1;
-                            markShrink.opacity = away ? 0 : 1;
+                            const e = share < 0.5 ? 4 * share ** 3 : 1 - (2 - 2 * share) ** 3 / 2; // in-out cubic
+                            x = inward.x * e + look.glide.x * glided;
+                            y = inward.y * e + look.glide.y * glided;
+                            markShrink.scale = 1 + (small - 1) * e;
+                            markShrink.opacity = Math.max(0, 1 - share / 0.85);
                         }
                         Connections {
                             target: look
@@ -1652,38 +1668,47 @@ Item {
                             function onGathering(ms) {
                                 if (!level.gathered)
                                     return;
-                                markMover.place(false);
+                                markMover.place(0, 0);
                                 markIn.ms = ms;
                                 markIn.start();
                             }
-                            function onScattering(wait, ms) {
+                            function onScattering(wait, ms, share) {
                                 if (!level.gathered)
                                     return;
-                                markMover.place(true);
+                                markMover.place(share, wait > 0 ? look.glideBack : look.glideIn * share ** 3);
+                                markOut.fromX = markMover.x;
+                                markOut.fromY = markMover.y;
+                                markOut.fromScale = markShrink.scale;
+                                markOut.fromOpacity = markShrink.opacity;
                                 markOut.wait = wait;
                                 markOut.ms = ms;
                                 markOut.start();
                             }
-                            function onMorphOver() { markMover.place(false); }
+                            function onMorphOver() { markMover.place(0, 0); }
                         }
                         ParallelAnimation {
                             id: markIn
                             property int ms: 200
-                            XAnimator { target: markMover; from: 0; to: markMover.inward.x; duration: markIn.ms; easing.type: Easing.InOutCubic }
-                            YAnimator { target: markMover; from: 0; to: markMover.inward.y; duration: markIn.ms; easing.type: Easing.InOutCubic }
-                            ScaleAnimator { target: markShrink; from: 1; to: markMover.chosenOne ? 0.92 : 0.58; duration: markIn.ms; easing.type: Easing.InOutCubic }
+                            XAnimator { target: markMover; from: 0; to: markMover.inward.x + look.glide.x * look.glideIn; duration: markIn.ms; easing.type: Easing.InOutCubic }
+                            YAnimator { target: markMover; from: 0; to: markMover.inward.y + look.glide.y * look.glideIn; duration: markIn.ms; easing.type: Easing.InOutCubic }
+                            ScaleAnimator { target: markShrink; from: 1; to: markMover.small; duration: markIn.ms; easing.type: Easing.InOutCubic }
                             OpacityAnimator { target: markShrink; from: 1; to: 0; duration: markIn.ms * 0.85 }
                         }
                         SequentialAnimation {
                             id: markOut
                             property int wait: 180
                             property int ms: 180
+                            property real fromX: 0
+                            property real fromY: 0
+                            property real fromScale: 1
+                            property real fromOpacity: 0
+                            readonly property int curve: look.glide.x !== 0 || look.glide.y !== 0 ? Easing.OutQuart : Easing.InOutCubic
                             PauseAnimation { duration: markOut.wait }
                             ParallelAnimation {
-                                XAnimator { target: markMover; from: markMover.inward.x; to: 0; duration: markOut.ms; easing.type: Easing.InOutCubic }
-                                YAnimator { target: markMover; from: markMover.inward.y; to: 0; duration: markOut.ms; easing.type: Easing.InOutCubic }
-                                ScaleAnimator { target: markShrink; from: markMover.chosenOne ? 0.92 : 0.58; to: 1; duration: markOut.ms; easing.type: Easing.InOutCubic }
-                                OpacityAnimator { target: markShrink; from: 0; to: 1; duration: markOut.ms }
+                                XAnimator { target: markMover; from: markOut.fromX; to: 0; duration: markOut.ms; easing.type: markOut.curve }
+                                YAnimator { target: markMover; from: markOut.fromY; to: 0; duration: markOut.ms; easing.type: markOut.curve }
+                                ScaleAnimator { target: markShrink; from: markOut.fromScale; to: 1; duration: markOut.ms; easing.type: markOut.curve }
+                                OpacityAnimator { target: markShrink; from: markOut.fromOpacity; to: 1; duration: markOut.ms }
                             }
                         }
                         Item {
@@ -2179,12 +2204,16 @@ Item {
                     return;
                 const over = n > count ? look.shown[n - 1] : _last;
                 const control = Math.abs(n - count) === 1 && Math.min(n, count) > 0 && over !== null && (over.form === PieController.Reel || over.form === PieController.Control);
-                if (!control)
+                if (!control) {
+                    levelRepeater.model = null; // the old ones go at once, not bound to nothing meanwhile
                     clear();
+                }
                 while (count > n)
                     remove(count - 1);
                 while (count < n)
                     append({ level: count });
+                if (!control)
+                    levelRepeater.model = levelModel;
             }
             property var _last: null ///< The newest level when last followed.
         }
@@ -2409,6 +2438,63 @@ Item {
             // Blooms with the pie it belongs to.
             scale: grow
             opacity: (look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress) * look.holdFade
+            // What is in the hub goes with it when the pie glides: on the way
+            // in (glideBy), and on from there (glideOn) as the control comes.
+            Item {
+                id: hubGlide
+                Connections {
+                    target: look
+                    function onGathering(ms) {
+                        hubGlide.rest();
+                        glideBy.ms = ms;
+                        glideBy.start();
+                    }
+                    function onScattering(wait, ms, share) {
+                        hubGlide.rest();
+                        const g = wait > 0 ? look.glideBack : look.glideIn * share ** 3;
+                        hubGlide.x = look.glide.x * g;
+                        hubGlide.y = look.glide.y * g;
+                        glideHome.fromX = hubGlide.x;
+                        glideHome.fromY = hubGlide.y;
+                        glideHome.wait = wait;
+                        glideHome.ms = ms;
+                        glideHome.start();
+                    }
+                    function onMorphOver() { hubGlide.rest(); }
+                }
+                function rest() {
+                    glideBy.stop();
+                    glideOn.stop();
+                    glideHome.stop();
+                    x = y = hubGlideOn.x = hubGlideOn.y = 0;
+                }
+                ParallelAnimation {
+                    id: glideBy
+                    property int ms: 200
+                    XAnimator { target: hubGlide; from: 0; to: look.glide.x * look.glideIn; duration: glideBy.ms; easing.type: Easing.InCubic }
+                    YAnimator { target: hubGlide; from: 0; to: look.glide.y * look.glideIn; duration: glideBy.ms; easing.type: Easing.InCubic }
+                }
+                ParallelAnimation {
+                    id: glideOn // the rest of growth(), as a curve
+                    XAnimator { target: hubGlideOn; from: 0; to: look.glide.x * (1 - look.glideIn); duration: morphRing.becomeMs; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.35, 0.736, 0.45, 1, 1, 1] }
+                    YAnimator { target: hubGlideOn; from: 0; to: look.glide.y * (1 - look.glideIn); duration: morphRing.becomeMs; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.35, 0.736, 0.45, 1, 1, 1] }
+                }
+                SequentialAnimation {
+                    id: glideHome
+                    property int wait: 180
+                    property int ms: 180
+                    property real fromX: 0
+                    property real fromY: 0
+                    PauseAnimation { duration: glideHome.wait }
+                    ParallelAnimation {
+                        XAnimator { target: hubGlide; from: glideHome.fromX; to: 0; duration: glideHome.ms; easing.type: Easing.OutQuart }
+                        YAnimator { target: hubGlide; from: glideHome.fromY; to: 0; duration: glideHome.ms; easing.type: Easing.OutQuart }
+                    }
+                }
+                Item {
+                    id: hubGlideOn
+                    width: hub.width
+                    height: hub.height
             // The chosen slice's icon arrives above its name, light on the hub.
             Item {
                 id: hubMark
@@ -2436,7 +2522,8 @@ Item {
                 function place(away) {
                     hubIn.stop();
                     hubOut.stop();
-                    y = away && hubMark.has ? 0.19 * hub.lv.hubRadius : 0;
+                    x = away ? settled.x : 0;
+                    y = away ? settled.y : 0;
                     opacity = away === 2 ? 0 : 1;
                     hubSub.opacity = away ? 0 : 1;
                     hubMark.opacity = away === 1 ? 1 : 0;
@@ -2449,6 +2536,9 @@ Item {
                     const r = (Math.max(m.from.innerRadius, m.from.anchorRadius ?? 0) + look.shapeSpec.sliceInset * look.zoom + m.from.radius) / 2;
                     return Qt.point(hub.width / 2 + look.px(0, r, m.slice.center), hub.height / 2 + look.py(0, r, m.slice.center));
                 }
+                /// The name's way to its place in a whole hub, under the icon: a
+                /// fan's has it in the half that shows.
+                readonly property point settled: Qt.point(-hubText.dx, (hubMark.has ? 0.19 * hub.width / 2 : 0) - hubText.dy)
                 readonly property point inside: Qt.point(hub.width / 2, hub.height / 2 - 0.3 * (hub.width / 2))
                 Connections {
                     target: look
@@ -2457,7 +2547,7 @@ Item {
                         hubIn.ms = ms;
                         hubIn.start();
                     }
-                    function onScattering(wait, ms) {
+                    function onScattering(wait, ms, share) {
                         hubMover.place(wait > 0 ? 2 : 1);
                         hubOut.wait = wait;
                         hubOut.ms = ms;
@@ -2468,7 +2558,8 @@ Item {
                 ParallelAnimation {
                     id: hubIn
                     property int ms: 200
-                    YAnimator { target: hubMover; from: 0; to: hubMark.has ? 0.19 * hub.width / 2 : 0; duration: hubIn.ms; easing.type: Easing.InOutCubic }
+                    XAnimator { target: hubMover; from: 0; to: hubMover.settled.x; duration: hubIn.ms; easing.type: Easing.InOutCubic }
+                    YAnimator { target: hubMover; from: 0; to: hubMover.settled.y; duration: hubIn.ms; easing.type: Easing.InOutCubic }
                     XAnimator { target: hubMark; from: hubMover.outward.x; to: hubMover.inside.x; duration: hubIn.ms; easing.type: Easing.InOutCubic }
                     YAnimator { target: hubMark; from: hubMover.outward.y; to: hubMover.inside.y; duration: hubIn.ms; easing.type: Easing.InOutCubic }
                     OpacityAnimator { target: hubMark; from: 0; to: 1; duration: hubIn.ms; easing.type: Easing.InOutCubic }
@@ -2487,7 +2578,8 @@ Item {
                     PauseAnimation { duration: hubOut.wait }
                     ParallelAnimation {
                         OpacityAnimator { target: hubMover; from: hubOut.wait > 0 ? 0 : 1; to: 1; duration: hubOut.ms }
-                        YAnimator { target: hubMover; from: hubMark.has ? 0.19 * hub.width / 2 : 0; to: 0; duration: hubOut.ms; easing.type: Easing.InOutCubic }
+                        XAnimator { target: hubMover; from: hubMover.settled.x; to: 0; duration: hubOut.ms; easing.type: Easing.InOutCubic }
+                        YAnimator { target: hubMover; from: hubMover.settled.y; to: 0; duration: hubOut.ms; easing.type: Easing.InOutCubic }
                         XAnimator { target: hubMark; from: hubMover.inside.x; to: hubMover.outward.x; duration: hubOut.ms; easing.type: Easing.InOutCubic }
                         YAnimator { target: hubMark; from: hubMover.inside.y; to: hubMover.outward.y; duration: hubOut.ms; easing.type: Easing.InOutCubic }
                         OpacityAnimator { target: hubMark; from: 1; to: 0; duration: hubOut.ms; easing.type: Easing.InOutCubic }
@@ -2626,6 +2718,8 @@ Item {
                 }
             }
             }
+                }
+            }
         }
 
         // ---- a hubless fan's plate (rule 4.2; looks spec, "Overlay and the
@@ -2639,7 +2733,7 @@ Item {
                     plateGoes.duration = ms;
                     plateGoes.start();
                 }
-                function onScattering(wait, ms) { plateHolder.opacity = 0; }
+                function onScattering(wait, ms, share) { plateHolder.opacity = 0; }
                 function onMorphOver() {
                     plateGoes.stop();
                     plateComes.stop();

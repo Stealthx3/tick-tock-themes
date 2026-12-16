@@ -63,6 +63,18 @@ if(TICKTOCK_BUILD_RENDERER)
     add_test(NAME tick-tock-themes.renderer.morph_ring_software COMMAND morph_ring_test)
     set_tests_properties(tick-tock-themes.renderer.morph_ring_software PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    # The whole morph in the real look, the same two ways.
+    add_executable(morph_look_test morph_look_test.cpp rebuildwatch.h)
+    target_link_libraries(morph_look_test PRIVATE Qt6::Quick Qt6::Test)
+    target_compile_definitions(morph_look_test PRIVATE QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin" PETAL_DIR="${PROJECT_SOURCE_DIR}/themes/petal")
+    add_dependencies(morph_look_test TickTockThemesQml TickTockPieEngineQml)
+    add_test(NAME tick-tock-themes.renderer.morph_look COMMAND morph_look_test)
+    set_tests_properties(tick-tock-themes.renderer.morph_look PROPERTIES TIMEOUT 240
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=rhi;QSG_RHI_BACKEND=null;QSG_RENDER_LOOP=threaded")
+    add_test(NAME tick-tock-themes.renderer.morph_look_software COMMAND morph_look_test)
+    set_tests_properties(tick-tock-themes.renderer.morph_look_software PROPERTIES TIMEOUT 240
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()
 
 # FeedbackSounds and its gate (rule 1.18), and the Ambiance volume setting. On
