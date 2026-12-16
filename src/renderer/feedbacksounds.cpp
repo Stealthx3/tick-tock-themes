@@ -83,9 +83,11 @@ bool FeedbackSounds::play(const QString &event, const QString &category)
             return false;
         last.start();
     } else {
-        // A burst of one event sounds once (tick-tock-notifications NT-05).
+        // A burst of one event sounds once (tick-tock-notifications NT-05). A
+        // dial's steps are no burst: each is heard, at the tick's pace.
+        const int gap = event == QLatin1String("detent") ? TickIntervalMs : EventGapMs;
         QElapsedTimer &last = m_lastPlayed[event];
-        if (last.isValid() && last.elapsed() < EventGapMs)
+        if (last.isValid() && last.elapsed() < gap)
             return false;
         last.start();
     }

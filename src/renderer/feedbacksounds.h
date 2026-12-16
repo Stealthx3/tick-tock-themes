@@ -92,7 +92,8 @@ public:
     /// when the theme has none. Returns at once.
     Q_INVOKABLE bool tick(const QString &category = QString());
     static constexpr int TickIntervalMs = 28;
-    /// The shortest gap between two plays of one event (other than "tick").
+    /// The shortest gap between two plays of one event (other than "tick" and
+    /// "detent", which follow the hand step by step: TickIntervalMs).
     static constexpr int EventGapMs = 150;
 
     Theme *theme() const;
