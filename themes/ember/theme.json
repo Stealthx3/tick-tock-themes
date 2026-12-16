@@ -94,6 +94,10 @@
     "controlSlicesOut": { "duration": 180, "easing": "cubic-bezier(0.32, 0, 0.67, 0)" },
     "controlIn": { "duration": 280, "delay": 80, "easing": "cubic-bezier(0.33, 1, 0.68, 1)", "from": 0.55, "opacityFrom": 0 },
     "controlBackOrbit": { "duration": 440, "easing": "cubic-bezier(0.65, 0, 0.35, 1)" },
+    "controlGather": { "duration": 200, "easing": "in-out-cubic" },
+    "controlHold": { "duration": 360, "easing": "linear" },
+    "controlBecome": { "duration": 320, "delay": 130, "easing": "in-out-cubic" },
+    "controlReturn": { "duration": 360, "easing": "in-out-cubic" },
     "flip": { "duration": 360, "easing": "cubic-bezier(0.65, 0, 0.35, 1)" }
   },
   "sounds": {

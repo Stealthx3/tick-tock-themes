@@ -25,13 +25,17 @@ ShaderEffect {
     property var slice: null
     property var to: null
     property real zoom: 1
+    /// The look keeps a tick ring round this control (the reel): the disc and
+    /// its ticks stay to the end, for that ring to take over. Else they go.
+    property bool stays: false
     /// Milliseconds, the person's speed included. PLACEHOLDER: the motion
-    /// study's, approved as shown; a theme's own keys come with the wiring.
-    property int gatherMs: 200
+    /// study's, approved as shown; ThemedLook gives the theme's own. Real, not
+    /// int: an int property reaches a float uniform as its bits.
+    property real gatherMs: 200
     property int becomeMs: 320
     property int returnMs: 360
     /// The light's way from the chosen slice round to the far side, once.
-    property int roundMs: 360
+    property real roundMs: 360
 
     /// Whether this can be drawn here. Not on Qt Quick's software renderer,
     /// not without the compiled shader, not when the driver refuses it: the
@@ -52,6 +56,18 @@ ShaderEffect {
     function become() {
         becoming.start();
     }
+    /// Changed their mind before the control was there: back from where the
+    /// gather is, `elapsed` ms after the choice.
+    function undo(elapsed) {
+        stop();
+        holds = 0;
+        becomeAt = 0;
+        clock = Math.min(elapsed, gatherMs);
+        undoing.from = clock;
+        undoing.duration = Math.max(1, clock);
+        visible = true;
+        undoing.start();
+    }
     /// The way back, from the control to the pie.
     function giveBack() {
         stop();
@@ -66,6 +82,7 @@ ShaderEffect {
         forward.stop();
         becoming.stop();
         back.stop();
+        undoing.stop();
         visible = false;
     }
     /// The last motion has run its course (not after stop()).
@@ -75,6 +92,7 @@ ShaderEffect {
     // between, when the GUI thread may be busy. A minute is longer than any wait.
     UniformAnimator { id: forward; target: ring; uniform: "clock"; from: 0; to: 60000; duration: 60000 }
     UniformAnimator { id: becoming; target: ring; uniform: "becomeAt"; from: 0; to: 1; duration: ring.becomeMs; onFinished: { ring.stop(); ring.done(); } }
+    UniformAnimator { id: undoing; target: ring; uniform: "clock"; to: 0; onFinished: { ring.stop(); ring.done(); } }
     // The study's way back: the control folds in the first 70 % of it, the
     // ring opens into slices in the second half. The shader keeps both to 0..1.
     ParallelAnimation {
@@ -112,7 +130,25 @@ ShaderEffect {
     readonly property real px: 1 / Screen.devicePixelRatio
     readonly property real radius: from ? from.radius : 1
     readonly property real radiusTo: to ? to.radius : 1
-    readonly property real hubRadius: from ? Math.max(from.hubRadius, from.innerRadius) : 1
+    readonly property bool hubless: from !== null && from !== undefined && from.hubless === true
+    readonly property real hubRadius: !from ? 1 : hubless ? Math.max(from.innerRadius, from.anchorRadius ?? 0, from.hubRadius) : Math.max(from.hubRadius, from.innerRadius)
+    // As ThemedLook's sliceR0 and discR0.
+    readonly property real innerFrom: !from ? 1 : (from.anchorRadius ?? 0) > 0 && from.innerRadius <= 0 ? 0 : from.innerRadius + inset
+    readonly property real holeFrom: hubless ? from.innerRadius : 0
+    readonly property real hubFrom: hubless ? 0 : 1
+    readonly property real leaves: stays ? 0 : 1
+    /// Sixteen numbers as the shader's mat4, one column after another.
+    function sixteen(of) {
+        const v = [];
+        for (let i = 0; i < 16; ++i)
+            v.push(from && i < from.slices.length ? of(from.slices[i]) : 0);
+        return Qt.matrix4x4(v[0], v[4], v[8], v[12], v[1], v[5], v[9], v[13], v[2], v[6], v[10], v[14], v[3], v[7], v[11], v[15]);
+    }
+    /// More slices than that cannot be told apart.
+    readonly property int most: 16
+    readonly property matrix4x4 tones: sixteen(s => s.gap === true ? 3 : s.control === "pull" ? 2 : s.flip === true && s.checked === true ? 1 : 0)
+    readonly property matrix4x4 strengths: sixteen(s => s.enabled === false ? shapeSpec.dimmedOpacity ?? 0.35 : 1)
+    readonly property color danger: colors.danger ?? colors.fill
     readonly property real hubTo: to ? to.hubRadius : 1
     readonly property real inset: (shapeSpec.sliceInset ?? 0) * zoom
     readonly property real outer: shapeSpec.discOuter ?? 1

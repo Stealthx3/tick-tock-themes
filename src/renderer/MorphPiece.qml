@@ -46,7 +46,7 @@ ShaderEffect {
     property var from: null
     property var slice: null
     property real zoom: 1
-    property int gatherMs: 200
+    property real gatherMs: 200 // real: it is a uniform
     property int becomeMs: 320
     property int returnMs: 360
 
@@ -105,6 +105,7 @@ ShaderEffect {
     readonly property real hubRadius: from ? Math.max(from.hubRadius, from.innerRadius) : controlHubRadius
     readonly property real hubTo: controlHubRadius
     readonly property real inset: (theme.shape.sliceInset ?? 0) * zoom
+    readonly property real innerFrom: !from ? controlHubRadius + inset : (from.anchorRadius ?? 0) > 0 && from.innerRadius <= 0 ? 0 : from.innerRadius + inset
     readonly property real count: from ? from.slices.length : 1
     readonly property real start: from && from.slices.length > 0 ? from.slices[0].from : 0
     readonly property real span: from ? from.span : 360

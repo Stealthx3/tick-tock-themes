@@ -471,6 +471,8 @@ Item {
                 formAnim.stop();
                 _formFrom = null;
                 shown = []; // a fresh pie: every level blooms again
+                endMorph();
+                _control = null;
                 folding = [];
                 _lastAimed = -1;
                 _lastDepth = 0;
@@ -586,10 +588,141 @@ Item {
         folding = folding.filter(f => f !== entry);
     }
 
+    // ---- the morph to a control (approved by the maintainer, 2026-12-16;
+    // tick-tock-pie-engine docs/looks.md, "The morph to a control"): the pie
+    // gathers into one ring, holds until the control is there and gives way to
+    // it; Back plays it the other way. MorphRing draws the pie meanwhile, moved
+    // by the render thread alone, since making the control keeps the GUI
+    // thread busy; the slices' own icons slide in, moved by animators too.
+    // Where the ring cannot be drawn (petals, a hollow ring, no shaders) or
+    // effects are off, the pie waits as it is and cross-fades.
+    /// The pie in the middle of it, or null: { level, from, slice, to, ring,
+    /// at, back }: its index and level, the chosen slice, the control's place,
+    /// whether MorphRing draws it, when it started, and whether it is Back's.
+    property var _morph: null
+    /// The control open now and the pie it came from, for the way back: as _morph.
+    property var _control: null
+    readonly property bool morphing: _morph !== null
+    readonly property bool ringDrawn: _morph !== null && _morph.ring
+    /// How much of a held pie the cross-fade has left.
+    property real holdFade: 1
+    /// The cross-fade's length: the motion study's, at any speed, since it is
+    /// what reduced motion gets.
+    readonly property int crossFadeMs: 120
+    /// The slices' icons go in, come back out (over ms), or are put back at once.
+    signal gathering(int ms)
+    signal scattering(int wait, int ms)
+    signal morphOver()
+    function morphMs(key, standard) { return has(key) ? ms(key, "controls") : Math.round(standard * speedOf("controls")); }
+    function controlPlace() {
+        const c = controller;
+        return { x: c.controlCenter.x, y: c.controlCenter.y, radius: c.controlRadius, hubRadius: c.controlHubRadius };
+    }
+    function ringFits(from, slice) {
+        return speedOf("controls") > 0 && disc === "glass-disc" && morphRing.usable && slice !== undefined && from.hollow !== true
+            && (from.form === PieController.Full || from.form === PieController.EdgeFan || from.form === PieController.CornerFan)
+            && from.slices.length <= morphRing.most;
+    }
+    function startMorph() {
+        endMorph();
+        const level = shown.length - 2;
+        if (level < 0)
+            return;
+        // As it was: the engine calls the pie under a control hidden.
+        const from = Object.assign({}, shown[level], { hidden: false }), slice = from.slices.find(s => s.chosen === true);
+        _control = { level: level, from: from, slice: slice, to: controlPlace(), ring: ringFits(from, slice), at: Date.now(), back: false,
+                     stays: shown[level + 1].form === PieController.Reel };
+        holdFade = 1;
+        _morph = _control;
+        if (ringDrawn) {
+            morphRing.amber = 1;
+            morphRing.gather();
+            gathering(morphRing.gatherMs);
+        }
+    }
+    /// The control is there: give way to it.
+    function leaveMorph() {
+        if (_morph === null || _morph.back)
+            return;
+        if (ringDrawn) {
+            morphRing.amber = 0; // its MorphPiece has the chosen slice now
+            morphRing.become();
+            hubLeaves.start();
+        } else {
+            crossFade.from = holdFade;
+            crossFade.to = 0;
+            crossFade.restart();
+        }
+    }
+    /// Over, wherever it was: the pie is drawn as it is, or not at all.
+    function endMorph() {
+        if (_morph === null)
+            return;
+        crossFade.stop();
+        hubLeaves.stop();
+        morphRing.stop();
+        _morph = null;
+        morphOver();
+        holdFade = 1;
+    }
+    /// Back: the control becomes the pie again.
+    function returnToPie() {
+        const was = _control, early = _morph !== null && !_morph.back;
+        const level = shown.length - 1, from = level >= 0 ? shown[level] : null;
+        _control = null;
+        if (was === null || from === null || was.level !== level || from.slices.length !== was.from.slices.length) {
+            endMorph();
+            rebloom();
+            return;
+        }
+        const gone = early && morphRing.amber === 0;
+        endMorph();
+        const slice = from.slices.find(s => s.aimed === true) ?? from.slices.find(s => s.index === was.slice?.index);
+        _morph = { level: level, from: from, slice: slice, to: was.to, ring: was.ring && ringFits(from, slice), at: Date.now(), back: true, stays: was.stays };
+        if (ringDrawn && early && !gone) {
+            const come = Math.min(Date.now() - was.at, morphRing.gatherMs);
+            morphRing.undo(come);
+            scattering(0, Math.max(1, come));
+        } else if (ringDrawn) {
+            morphRing.giveBack();
+            scattering(morphRing.returnMs / 2, morphRing.returnMs / 2);
+        } else {
+            holdFade = early ? 1 : 0;
+            crossFade.from = holdFade;
+            crossFade.to = 1;
+            crossFade.restart();
+        }
+    }
+    NumberAnimation {
+        id: crossFade
+        target: look; property: "holdFade"; duration: look.crossFadeMs
+        onFinished: look.endMorph()
+    }
+    Connections {
+        target: look.controller
+        ignoreUnknownSignals: true // an engine before controlState: no morph
+        function onControlStateChanged() {
+            switch (look.controller.controlState) {
+            case PieController.Waiting: look.startMorph(); break;
+            case PieController.Ready: look.leaveMorph(); break;
+            case PieController.Settled: look.endMorph(); break;
+            default: // closed for good; after Back, restored() follows
+                if (!look.controller.open) {
+                    look.endMorph();
+                    look._control = null;
+                }
+            }
+        }
+        function onControlGeometryChanged() {
+            if (look._control !== null && look.controller.controlRadius > 0)
+                look._control.to = look.controlPlace(); // where the way back starts
+        }
+    }
+
     Connections {
         target: look.controller
         function onChanged() { look.sync(); }
-        function onRestored() { look.rebloom(); }
+        function onRestored() { look.returnToPie(); }
         function onActivated(path, actionType, actionArgs) {
             feedback.play("select");
             if (look.has("selectFlash")) {
@@ -677,7 +810,11 @@ Item {
             readonly property int levelIndex: ghost ? modelData.index : index
             readonly property var lv: ghost ? modelData.lv : (look.shown[index] ?? null)
             readonly property bool isList: lv !== null && lv.form === PieController.List
-            readonly property bool asNode: !ghost && lv !== null && !lv.newest && look.controller.mode === PieController.NodeChain
+            // A pie under a control is no node of the chain: it keeps its slices,
+            // for the morph and for Back.
+            readonly property bool asNode: !ghost && lv !== null && !lv.newest && lv.hidden !== true && look.controller.mode === PieController.NodeChain
+            /// MorphRing draws this level's glass now; only its icons are drawn here.
+            readonly property bool gathered: !ghost && look.ringDrawn && look._morph.level === levelIndex
             readonly property bool firstLevel: levelIndex === 0
             readonly property int sliceCount: lv ? lv.slices.length : 0
             readonly property bool elsewhere: !ghost && look.drawnElsewhere(lv)
@@ -725,7 +862,7 @@ Item {
             Accessible.description: lv ? (lv.accessibleDescription ?? lv.description ?? "") : ""
             Accessible.ignored: look.unheard || ghost || asNode || elsewhere
             visible: lv !== null && presence > 0.001
-            opacity: presence
+            opacity: presence * (!ghost && look._morph !== null && look._morph.level === levelIndex ? look.holdFade : 1)
 
             function speedKey() { return firstLevel ? "open" : "submenu"; }
             Component.onCompleted: {
@@ -791,9 +928,21 @@ Item {
             // A control in the pie's place: the slices go, and come back after.
             onElsewhereChanged: {
                 presenceAnim.stop();
+                // The morph has the pie: it stays until that is over.
+                if (elsewhere ? look.controller.controlState === PieController.Waiting : look._control !== null) {
+                    presence = 1;
+                    return;
+                }
                 presenceAnim.to = elsewhere ? 0 : 1;
                 presenceAnim.duration = look.ms("controlSlicesOut", "controls");
                 presenceAnim.start();
+            }
+            Connections {
+                target: look
+                function onMorphOver() {
+                    if (!level.ghost && !presenceAnim.running)
+                        level.presence = level.elsewhere ? 0 : 1;
+                }
             }
             NumberAnimation {
                 id: presenceAnim
@@ -917,7 +1066,7 @@ Item {
                 readonly property var spec: look.shapeSpec.shadow ?? null
                 readonly property real r: spec ? (spec.size + spec.blur) * level.radiusR : 0
                 readonly property real sy: spec ? level.cy + spec.offsetY * level.radiusR : 0
-                visible: spec !== null && look.disc === "glass-disc" && !level.isList && !level.asNode && level.outerFrame && level.sweep >= 360 && level.lv !== null
+                visible: spec !== null && look.disc === "glass-disc" && !level.isList && !level.asNode && !level.gathered && level.outerFrame && level.sweep >= 360 && level.lv !== null
                 anchors.fill: parent
                 opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress)
                 preferredRendererType: Shape.CurveRenderer
@@ -941,7 +1090,7 @@ Item {
             // ---- the glass disc behind a level's slices (Ember) ----
             Shape {
                 id: discShape
-                visible: look.disc === "glass-disc" && !level.isList && !level.asNode && level.lv !== null
+                visible: look.disc === "glass-disc" && !level.isList && !level.asNode && !level.gathered && level.lv !== null
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * look.textureSpec.opacity
@@ -1351,7 +1500,7 @@ Item {
                             readonly property int layerKind: modelData // 0 rest, 1 accent, 2 flash
                             anchors.fill: parent
                             opacity: layerKind === 0 ? 1 : layerKind === 1 ? slice.fill * (slice.s.aimed && look.activeTheme.formatVersion < 2 ? 0.92 : 1) : slice.glow
-                            visible: opacity > 0
+                            visible: opacity > 0 && !level.gathered
                             // Fill and rounding stroke overlap: blend them as one.
                             layer.enabled: slice.corner > 0 && opacity < 1
                             layer.samples: 4
@@ -1377,7 +1526,7 @@ Item {
                         readonly property var band: look.shapeSpec.flashBand ?? null
                         anchors.fill: parent
                         opacity: slice.isFlip && slice.s.aimed ? 1 : slice.flash
-                        visible: opacity > 0 && !slice.outlined
+                        visible: opacity > 0 && !slice.outlined && !level.gathered
                         preferredRendererType: Shape.CurveRenderer
                         ShapePath {
                             fillColor: flashShape.band ? look.colors.accent : "transparent"
@@ -1425,7 +1574,7 @@ Item {
                         antialiasing: true
                         objectName: "badge"
                         rotation: -level.ringTurn // upright while the ring turns
-                        visible: !look.slicesContentHidden && (slice.s.badge ?? "") !== ""
+                        visible: !look.slicesContentHidden && !level.gathered && (slice.s.badge ?? "") !== ""
                         readonly property real along: slice.s.center + Math.min(14, Math.abs(slice.s.to - slice.s.from) / 4)
                         z: 2
                         width: Math.max(height, count.implicitWidth + 8 * look.zoom)
@@ -1453,7 +1602,7 @@ Item {
                         rotation: -level.ringTurn // upright while the ring turns
                         // On-screen pixels, whatever the pie's zoom.
                         readonly property real iconSide: look.bubbleIcon
-                        readonly property bool wanted: !look.slicesContentHidden && slice.s.aimed === true && slice.smallIcon && !mark.busy
+                        readonly property bool wanted: !look.slicesContentHidden && !level.gathered && look._control === null && slice.s.aimed === true && slice.smallIcon && !mark.busy
                         readonly property real at: level.discR + look.bubbleMargin + width / 2
                         width: iconSide + 2 * look.bubbleMargin
                         height: width
@@ -1478,6 +1627,69 @@ Item {
                             color: look.colors.label
                         }
                     }
+                    // The morph slides the mark toward the hub: these two items
+                    // are moved by animators only, on the render thread.
+                    Item {
+                        id: markMover
+                        readonly property bool chosenOne: level.gathered && look._morph.slice !== undefined && look._morph.slice.index === slice.s.index
+                        /// From its place to just outside the hub, or into it.
+                        readonly property point inward: {
+                            const r = 12 * look.zoom + (slice.lv.hubRadius ?? 0);
+                            return chosenOne ? Qt.point(slice.lv.x - slice.markX, slice.lv.y - 0.3 * slice.lv.hubRadius - slice.markY)
+                                             : Qt.point(look.px(slice.lv.x, r, slice.s.center) - slice.markX, look.py(slice.lv.y, r, slice.s.center) - slice.markY);
+                        }
+                        function place(away) {
+                            markIn.stop();
+                            markOut.stop();
+                            x = away ? inward.x : 0;
+                            y = away ? inward.y : 0;
+                            markShrink.scale = away ? (chosenOne ? 0.92 : 0.58) : 1;
+                            markShrink.opacity = away ? 0 : 1;
+                        }
+                        Connections {
+                            target: look
+                            enabled: !level.ghost
+                            function onGathering(ms) {
+                                if (!level.gathered)
+                                    return;
+                                markMover.place(false);
+                                markIn.ms = ms;
+                                markIn.start();
+                            }
+                            function onScattering(wait, ms) {
+                                if (!level.gathered)
+                                    return;
+                                markMover.place(true);
+                                markOut.wait = wait;
+                                markOut.ms = ms;
+                                markOut.start();
+                            }
+                            function onMorphOver() { markMover.place(false); }
+                        }
+                        ParallelAnimation {
+                            id: markIn
+                            property int ms: 200
+                            XAnimator { target: markMover; from: 0; to: markMover.inward.x; duration: markIn.ms; easing.type: Easing.InOutCubic }
+                            YAnimator { target: markMover; from: 0; to: markMover.inward.y; duration: markIn.ms; easing.type: Easing.InOutCubic }
+                            ScaleAnimator { target: markShrink; from: 1; to: markMover.chosenOne ? 0.92 : 0.58; duration: markIn.ms; easing.type: Easing.InOutCubic }
+                            OpacityAnimator { target: markShrink; from: 1; to: 0; duration: markIn.ms * 0.85 }
+                        }
+                        SequentialAnimation {
+                            id: markOut
+                            property int wait: 180
+                            property int ms: 180
+                            PauseAnimation { duration: markOut.wait }
+                            ParallelAnimation {
+                                XAnimator { target: markMover; from: markMover.inward.x; to: 0; duration: markOut.ms; easing.type: Easing.InOutCubic }
+                                YAnimator { target: markMover; from: markMover.inward.y; to: 0; duration: markOut.ms; easing.type: Easing.InOutCubic }
+                                ScaleAnimator { target: markShrink; from: markMover.chosenOne ? 0.92 : 0.58; to: 1; duration: markOut.ms; easing.type: Easing.InOutCubic }
+                                OpacityAnimator { target: markShrink; from: 0; to: 1; duration: markOut.ms }
+                            }
+                        }
+                        Item {
+                            id: markShrink
+                            x: slice.markX
+                            y: slice.markY
                     Item {
                         id: mark
                         readonly property var spec: look.labelSpec
@@ -1651,8 +1863,8 @@ Item {
                         /// The item is still loading (decision 46): a spinner
                         /// where its icon would be.
                         readonly property bool busy: slice.s.busy === true
-                        x: slice.markX - width / 2
-                        y: slice.markY - height / 2
+                        x: -width / 2
+                        y: -height / 2
                         width: icon.valid ? side : labelWidth
                         height: icon.valid ? side : label.implicitHeight
                         scale: slice.ownScale * slice.petalGrow
@@ -1748,6 +1960,8 @@ Item {
                             text: mark.labelText
                             color: slice.labelColor
                             font.pixelSize: mark.fit.size
+                        }
+                    }
                         }
                     }
                 }
@@ -1922,6 +2136,24 @@ Item {
             }
         }
 
+        // ---- the pie on its way to a control, or back ----
+        // Under the levels: the slices' icons slide over it.
+        MorphRing {
+            id: morphRing
+            objectName: "morphRing"
+            theme: look.activeTheme
+            from: look.ringDrawn ? look._morph.from : null
+            slice: look.ringDrawn ? look._morph.slice ?? null : null
+            to: look.ringDrawn ? look._morph.to : null
+            stays: look.ringDrawn && look._morph.stays
+            zoom: look.zoom
+            gatherMs: Math.max(1, look.morphMs("controlGather", 200))
+            becomeMs: Math.max(1, look.morphMs("controlBecome", 320))
+            returnMs: Math.max(1, look.morphMs("controlReturn", 360))
+            roundMs: Math.max(1, look.morphMs("controlHold", 360))
+            onDone: look.endMorph()
+        }
+
         Repeater {
             model: look.folding
             delegate: levelDelegate
@@ -1930,22 +2162,45 @@ Item {
         // `shown`, which a binding on the model reported as a loop.
         Repeater {
             id: levelRepeater
+            model: levelModel
             delegate: levelDelegate
-            Component.onCompleted: model = look.shown.length
+            Component.onCompleted: levelModel.follow()
+        }
+        ListModel {
+            id: levelModel
+            /// One entry per shown level. A control that opens over a pie, or
+            /// closes to it, leaves the pie's own delegate alone: its slices
+            /// are what the morph moves, and making eight of them again costs
+            /// more than anything else in that step. Any other change makes
+            /// every level again, as ever: they bloom by being made.
+            function follow() {
+                const n = look.shown.length;
+                if (n === count)
+                    return;
+                const over = n > count ? look.shown[n - 1] : _last;
+                const control = Math.abs(n - count) === 1 && Math.min(n, count) > 0 && over !== null && (over.form === PieController.Reel || over.form === PieController.Control);
+                if (!control)
+                    clear();
+                while (count > n)
+                    remove(count - 1);
+                while (count < n)
+                    append({ level: count });
+            }
+            property var _last: null ///< The newest level when last followed.
         }
         Connections {
             target: look
             function onShownChanged() {
-                if (levelRepeater.model !== look.shown.length)
-                    levelRepeater.model = look.shown.length;
+                levelModel.follow();
+                levelModel._last = look.shown.length > 0 ? look.shown[look.shown.length - 1] : null;
             }
         }
 
         // ---- the aim hand ----
         Item {
             id: hand
-            readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
-            readonly property var aimedSlice: lv && look.controller.aimedIndex >= 0 ? lv.slices.find(s => s.index === look.controller.aimedIndex) ?? null : null
+            readonly property var lv: look._morph !== null ? look._morph.from : look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
+            readonly property var aimedSlice: look.morphing ? null : lv && look.controller.aimedIndex >= 0 ? lv.slices.find(s => s.index === look.controller.aimedIndex) ?? null : null
             readonly property real pointerAngle: lv ? (Math.atan2(look.controller.pointer.y - lv.y, look.controller.pointer.x - lv.x) * 180 / Math.PI + 90 + 360) % 360 : 0
             // An aimed slice of a ring turned by a pull points where it is drawn.
             readonly property real angle: look.handOnPointer || !aimedSlice ? pointerAngle : aimedSlice.center + look.turnFor(look.shown.length - 1)
@@ -1953,9 +2208,10 @@ Item {
             readonly property bool wanted: lv !== null && lv.form !== PieController.List && !look.drawnElsewhere(lv) && aimedSlice !== null && !look.closing && lv.hubless !== true
                                            && (look.handArc !== null || look.shapeSpec.aimHandWidth > 0)
             readonly property real zoom: look.zoom
-            visible: opacity > 0.001
+            visible: wanted || opacity > 0.001 // an animator writes its value only at its end
             opacity: wanted ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: look.ms("aimHandFade", "aim"); easing.type: look.easingOf("aimHandFade"); easing.bezierCurve: look.curveOf("aimHandFade") } }
+            // On the render thread: it goes while a control is being made.
+            Behavior on opacity { OpacityAnimator { duration: look.ms("aimHandFade", "aim"); easing.type: look.easingOf("aimHandFade"); easing.bezierCurve: look.curveOf("aimHandFade") } }
             x: lv ? lv.x : 0
             y: lv ? lv.y : 0
             rotation: angle
@@ -2066,7 +2322,7 @@ Item {
             Component.onCompleted: settleBase()
 
             anchors.fill: parent
-            visible: wanted
+            visible: wanted && !look.ringDrawn // MorphRing has the ring till then
             opacity: look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress
             transform: Scale {
                 origin.x: stage.root ? stage.root.x : 0
@@ -2130,7 +2386,8 @@ Item {
         Rectangle {
             antialiasing: true
             id: hub
-            readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
+            // In the morph, the pie's still: its name stays, and MorphRing draws the disc.
+            readonly property var lv: look._morph !== null ? look._morph.from : look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
             readonly property real grow: look.fromOf("open") + (1 - look.fromOf("open")) * look.hubProgress
             objectName: "hub"
             visible: lv !== null && lv.form !== PieController.List && lv.hubless !== true && !look.drawnElsewhere(lv)
@@ -2143,15 +2400,100 @@ Item {
             // (or back): the hub turns amber (artbook, hub-home plate). Its
             // texts and icon come from the engine too.
             readonly property bool offersHome: look.controller.hubAimed === true
-            color: offersHome ? look.colors.accent : (look.shapeSpec.hub === "ring" ? "transparent" : look.colors.hub)
+            color: look.ringDrawn ? "transparent" : offersHome ? look.colors.accent : (look.shapeSpec.hub === "ring" ? "transparent" : look.colors.hub)
             // Version 1 outlines the hub in the accent while a slice is aimed;
             // version 2 keeps its own edge (Ember shows the aim with the hand).
             readonly property bool accentEdge: look.activeTheme.formatVersion < 2 && look.controller.aimedIndex >= 0
-            border.color: accentEdge ? look.colors.accent : look.colors.hubEdge
+            border.color: look.ringDrawn ? "transparent" : accentEdge ? look.colors.accent : look.colors.hubEdge
             border.width: Math.max(1, look.shapeSpec.edgeWidth) * look.zoom * (accentEdge ? 1.5 : 1)
             // Blooms with the pie it belongs to.
             scale: grow
-            opacity: look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress
+            opacity: (look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress) * look.holdFade
+            // The chosen slice's icon arrives above its name, light on the hub.
+            Item {
+                id: hubMark
+                readonly property bool has: hubMarkIcon.valid && look.ringDrawn
+                x: hub.width / 2
+                y: hub.height / 2
+                opacity: 0
+                visible: look.ringDrawn
+                ThemeIcon {
+                    id: hubMarkIcon
+                    objectName: "hubMark"
+                    anchors.centerIn: parent
+                    width: hub.width * 0.22
+                    height: width
+                    // Read while it is aimed, so that it is there when chosen.
+                    name: look.ringDrawn ? look._morph.slice?.icon ?? "" : hand.aimedSlice?.icon ?? ""
+                    color: look.colors.hubLabel
+                }
+            }
+            // Moved by animators only.
+            Item {
+                id: hubMover
+                width: hub.width
+                height: hub.height
+                function place(away) {
+                    hubIn.stop();
+                    hubOut.stop();
+                    y = away && hubMark.has ? 0.19 * hub.lv.hubRadius : 0;
+                    opacity = away === 2 ? 0 : 1;
+                    hubSub.opacity = away ? 0 : 1;
+                    hubMark.opacity = away === 1 ? 1 : 0;
+                }
+                /// The chosen slice's mark, seen from the hub's middle.
+                readonly property point outward: {
+                    const m = look._morph;
+                    if (!look.ringDrawn || !m.slice)
+                        return Qt.point(hub.width / 2, hub.height / 2);
+                    const r = (Math.max(m.from.innerRadius, m.from.anchorRadius ?? 0) + look.shapeSpec.sliceInset * look.zoom + m.from.radius) / 2;
+                    return Qt.point(hub.width / 2 + look.px(0, r, m.slice.center), hub.height / 2 + look.py(0, r, m.slice.center));
+                }
+                readonly property point inside: Qt.point(hub.width / 2, hub.height / 2 - 0.3 * (hub.width / 2))
+                Connections {
+                    target: look
+                    function onGathering(ms) {
+                        hubMover.place(0);
+                        hubIn.ms = ms;
+                        hubIn.start();
+                    }
+                    function onScattering(wait, ms) {
+                        hubMover.place(wait > 0 ? 2 : 1);
+                        hubOut.wait = wait;
+                        hubOut.ms = ms;
+                        hubOut.start();
+                    }
+                    function onMorphOver() { hubMover.place(0); }
+                }
+                ParallelAnimation {
+                    id: hubIn
+                    property int ms: 200
+                    YAnimator { target: hubMover; from: 0; to: hubMark.has ? 0.19 * hub.width / 2 : 0; duration: hubIn.ms; easing.type: Easing.InOutCubic }
+                    XAnimator { target: hubMark; from: hubMover.outward.x; to: hubMover.inside.x; duration: hubIn.ms; easing.type: Easing.InOutCubic }
+                    YAnimator { target: hubMark; from: hubMover.outward.y; to: hubMover.inside.y; duration: hubIn.ms; easing.type: Easing.InOutCubic }
+                    OpacityAnimator { target: hubMark; from: 0; to: 1; duration: hubIn.ms; easing.type: Easing.InOutCubic }
+                    OpacityAnimator { target: hubSub; from: 1; to: 0; duration: hubIn.ms / 2 }
+                }
+                // The control's hub comes as this goes.
+                ParallelAnimation {
+                    id: hubLeaves
+                    OpacityAnimator { target: hubMover; from: 1; to: 0; duration: morphRing.becomeMs * 0.6; easing.type: Easing.InQuad }
+                    OpacityAnimator { target: hubMark; from: 1; to: 0; duration: morphRing.becomeMs * 0.6; easing.type: Easing.InQuad }
+                }
+                SequentialAnimation {
+                    id: hubOut
+                    property int wait: 180
+                    property int ms: 180
+                    PauseAnimation { duration: hubOut.wait }
+                    ParallelAnimation {
+                        OpacityAnimator { target: hubMover; from: hubOut.wait > 0 ? 0 : 1; to: 1; duration: hubOut.ms }
+                        YAnimator { target: hubMover; from: hubMark.has ? 0.19 * hub.width / 2 : 0; to: 0; duration: hubOut.ms; easing.type: Easing.InOutCubic }
+                        XAnimator { target: hubMark; from: hubMover.inside.x; to: hubMover.outward.x; duration: hubOut.ms; easing.type: Easing.InOutCubic }
+                        YAnimator { target: hubMark; from: hubMover.inside.y; to: hubMover.outward.y; duration: hubOut.ms; easing.type: Easing.InOutCubic }
+                        OpacityAnimator { target: hubMark; from: 1; to: 0; duration: hubOut.ms; easing.type: Easing.InOutCubic }
+                        OpacityAnimator { target: hubSub; from: 0; to: 1; duration: hubOut.ms }
+                    }
+                }
             Column {
                 id: hubText
                 objectName: "hubText"
@@ -2185,7 +2527,8 @@ Item {
                                                    : parent.width * 0.8
                 width: boxed ? Math.min(boxWidth, visibleWidth) : visibleWidth
                 property string key: look.controller.hubLabel + "\n" + look.controller.hubDescription
-                onKeyChanged: hubFade.restart()
+                // Not while a control comes: the name stays as it was.
+                onKeyChanged: if (!look.morphing && look.controller.controlState !== PieController.Waiting) hubFade.restart()
                 NumberAnimation { id: hubFade; target: hubText; property: "opacity"; from: 0.25; to: 1; duration: look.ms("hubLabel", "hubLabel"); easing.type: look.easingOf("hubLabel"); easing.bezierCurve: look.curveOf("hubLabel") }
                 // The aimed slice's icon, or the hub's own (Home, Back),
                 // above the name wherever the icon resolves (rule 1.3;
@@ -2229,7 +2572,7 @@ Item {
                     readonly property int boxLines: hubText.boxed ? Math.max(1, Math.floor(hubText.boxHeight / Math.max(1, nameMetrics.height * fit.size / full))) : 99
                     maximumLineCount: Math.min(fit.lines, boxLines)
                     elide: Text.ElideRight
-                    text: look.controller.hubLabel
+                    text: look.morphing && look._morph.slice ? look._morph.slice.label : look.controller.hubLabel
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     font.bold: true
                     font.pixelSize: fit.size
@@ -2273,7 +2616,7 @@ Item {
                     maximumLineCount: Math.max(1, Math.min(fit.lines, boxLines))
                     elide: Text.ElideRight
                     visible: text.length > 0 && boxLines >= 1
-                    text: look.controller.hubDescription
+                    text: look.morphing && look._morph.slice ? look._morph.slice.description ?? "" : look.controller.hubDescription
                     color: look.colors.labelMuted
                     font.pixelSize: fit.size
                     FontMetrics {
@@ -2282,15 +2625,36 @@ Item {
                     }
                 }
             }
+            }
         }
 
         // ---- a hubless fan's plate (rule 4.2; looks spec, "Overlay and the
         // hubless fan's plate"): the hub's text on a pill just past the rim, on
         // the fan's center line ----
+        Item {
+            id: plateHolder // faded by animators only, as a control comes
+            Connections {
+                target: look
+                function onGathering(ms) {
+                    plateGoes.duration = ms;
+                    plateGoes.start();
+                }
+                function onScattering(wait, ms) { plateHolder.opacity = 0; }
+                function onMorphOver() {
+                    plateGoes.stop();
+                    plateComes.stop();
+                    if (plateHolder.opacity < 1 && look.controller.open && !look.controller.controlActive)
+                        plateComes.start(); // back: the name once its fan is there
+                    else
+                        plateHolder.opacity = 1;
+                }
+            }
+            OpacityAnimator { id: plateGoes; target: plateHolder; from: 1; to: 0 }
+            OpacityAnimator { id: plateComes; target: plateHolder; from: 0; to: 1; duration: look.ms("hubLabel", "hubLabel") }
         Rectangle {
             antialiasing: true
             id: plate
-            readonly property var lv: look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
+            readonly property var lv: look._morph !== null ? look._morph.from : look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
             readonly property bool withSub: look.controller.hubDescription.length > 0
             readonly property real z1: look.zoom
             // The hub stays upright in a rotating pull: so does its plate.
@@ -2302,7 +2666,7 @@ Item {
             readonly property real reach: Math.abs(ux) * width / 2 + Math.abs(uy) * height / 2
             // A level with icons small enough for a preview keeps that much
             // room clear between its rim and the name.
-            readonly property real previewRoom: levelRepeater.count > 0 && levelRepeater.itemAt(levelRepeater.count - 1)?.bubbles === true ? look.bubbleIcon + 3 * look.bubbleMargin : 0
+            readonly property real previewRoom: levelRepeater.count > 0 && levelRepeater.itemAt(look._morph !== null ? look._morph.level : levelRepeater.count - 1)?.bubbles === true ? look.bubbleIcon + 3 * look.bubbleMargin : 0
             readonly property real distance: rim + 14 * z1 + reach + previewRoom
             objectName: "hublessPlate"
             visible: lv !== null && lv.hubless === true && lv.form !== PieController.List && !look.drawnElsewhere(lv) && look.controller.hubLabel.length > 0
@@ -2326,7 +2690,7 @@ Item {
                     renderType: look.textRenderType
                     objectName: "hublessPlateName"
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: look.controller.hubLabel
+                    text: look.morphing && look._morph.slice ? look._morph.slice.label : look.controller.hubLabel
                     color: look.colors.label
                     font.pixelSize: 22 * plate.z1
                     font.weight: 650
@@ -2340,6 +2704,7 @@ Item {
                     font.pixelSize: 14 * plate.z1
                 }
             }
+        }
         }
     }
 }

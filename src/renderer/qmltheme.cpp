@@ -467,6 +467,8 @@ void Theme::load()
         {"aimHandFade", &a.aimHandFade},           {"submenuLink", &a.submenuLink}, {"childRing", &a.childRing},
         {"submenuFold", &a.submenuFold},           {"submenuRegrow", &a.submenuRegrow}, {"controlSlicesOut", &a.controlSlicesOut},
         {"controlIn", &a.controlIn},               {"controlBackOrbit", &a.controlBackOrbit},
+        {"controlGather", &a.controlGather},       {"controlHold", &a.controlHold},     {"controlBecome", &a.controlBecome},
+        {"controlReturn", &a.controlReturn},
     };
     for (const auto &[key, m] : extra) {
         if (*m)

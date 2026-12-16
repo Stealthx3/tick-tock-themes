@@ -21,6 +21,7 @@ layout(std140, binding = 0) uniform buf {
     float hubRadius;
     float hubTo;
     float inset;
+    float innerFrom; // as the ring's
     float count;
     float start;
     float span;
@@ -49,7 +50,7 @@ void main() {
     float centre = start + span * 0.5;
     float angle = centre + turn(chosen - centre) * sweep / span;
     float halfSpan = sweep / count * 0.5 - gap * 0.5 * (1.0 - gather);
-    float inner = mix(hubRadius, hubTo, grow) + inset;
+    float inner = mix(innerFrom, mix(hubRadius, hubTo, grow) + inset, gather);
     float outer = mix(radius, radiusTo, grow);
 
     float way = ease(seg(goneAt, moves.x, moves.y));
