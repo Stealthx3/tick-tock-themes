@@ -20,6 +20,7 @@ const struct {
     {"archive", "archive-insert package-x-generic"},
     {"ask", "help-about dialog-question"},
     {"audio", "audio-volume-high audio-card"},
+    {"auto", "automated-tasks view-refresh"},
     {"back", "go-previous"},
     {"batlow", "battery-020 battery-low"},
     {"battery", "battery-080 battery-good battery"},

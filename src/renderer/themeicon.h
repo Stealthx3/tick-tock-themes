@@ -8,15 +8,21 @@
 // its color scheme; full-color icons (apps) keep their colors. An app the
 // active theme has an icon of its own for draws that one, in the same color
 // (Ember's app icons, docs/app-icons.md; iconsource.h).
+//
+// Finding an icon's file and drawing it takes milliseconds, so a new size does
+// not wait for it: the icon shows the picture it has, scaled, and is drawn at
+// the new size once the size has stood still for a moment. Icons that wait
+// together are drawn one by one between frames and change in the same frame.
 
 #pragma once
 
 #include <QColor>
 #include <QIcon>
-#include <QQuickPaintedItem>
+#include <QImage>
+#include <QQuickItem>
 #include <qqmlregistration.h>
 
-class ThemeIcon : public QQuickPaintedItem
+class ThemeIcon : public QQuickItem
 {
     Q_OBJECT
     QML_ELEMENT
@@ -35,6 +41,7 @@ class ThemeIcon : public QQuickPaintedItem
 
 public:
     explicit ThemeIcon(QQuickItem *parent = nullptr);
+    ~ThemeIcon() override;
 
     QString name() const;
     void setName(const QString &name);
@@ -45,7 +52,8 @@ public:
     QColor color() const;
     void setColor(const QColor &color);
 
-    void paint(QPainter *painter) override;
+    /// What it shows now, in its color; null without an icon.
+    Q_INVOKABLE QImage picture();
 
 Q_SIGNALS:
     void nameChanged();
@@ -53,13 +61,37 @@ Q_SIGNALS:
     void resolvedChanged();
     void colorChanged();
 
+protected:
+    void geometryChange(const QRectF &now, const QRectF &before) override;
+    void itemChange(ItemChange change, const ItemChangeData &data) override;
+    void updatePolish() override;
+    QSGNode *updatePaintNode(QSGNode *old, UpdatePaintNodeData *data) override;
+
 private:
+    friend class IconPictures;
+    /// The icon as its file has it, at `side` by `side` pixels.
+    struct Picture {
+        QImage image;
+        int side = 0;
+        bool mono = false; ///< Drawn in one color, `color`.
+    };
     void resolve();
+    /// The side to draw at now, in the item's units, and in pixels.
+    int side() const;
+    int pixels() const;
+    Picture draw() const;
+    /// Whether the picture there is will do until the new one is drawn.
+    bool hasStandIn() const;
+    /// Another picture, or another color for it.
+    void changed();
 
     QString m_name;
     QString m_app;
     QString m_resolved;
     bool m_glyph = false; ///< The theme's own app icon: always in one color.
     QIcon m_icon;
+    Picture m_picture;
+    Picture m_next; ///< At the new size, until those of the other icons are there.
     QColor m_color = Qt::transparent;
+    bool m_changed = true; ///< The node does not have the picture yet.
 };
