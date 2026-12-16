@@ -100,7 +100,10 @@ private:
         connect(call, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *call) {
             call->deleteLater();
             const QDBusPendingReply<QDBusVariant> reply = *call;
-            m_gate->setDoNotDisturb(!reply.isError() && reply.value().variant().toBool());
+            // Nobody there to ask: what the host set meanwhile stands. (When
+            // the service leaves, the watcher above ends Do not disturb.)
+            if (!reply.isError())
+                m_gate->setDoNotDisturb(reply.value().variant().toBool());
         });
     }
 

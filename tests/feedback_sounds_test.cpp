@@ -11,6 +11,7 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QGuiApplication>
 #include <QLibraryInfo>
@@ -121,6 +122,19 @@ class FeedbackSoundsTest : public QObject
     }
 
     static constexpr int FeedbackGapMs = 150; // FeedbackSounds::EventGapMs
+
+    // Runs leaveWhileLoading() below; false when it does not end.
+    bool leaves(const QString &theme, int ms)
+    {
+        QProcess process;
+        process.setProcessChannelMode(QProcess::ForwardedChannels);
+        process.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--leave-while-loading"), theme, QString::number(ms)});
+        if (process.waitForFinished(8000))
+            return process.exitCode() == 0;
+        process.kill();
+        process.waitForFinished();
+        return false;
+    }
 
 private Q_SLOTS:
     void initTestCase()
@@ -289,18 +303,62 @@ private Q_SLOTS:
     // started) ends the process. In one of its own: main() below.
     void leavingWhileLoadingEnds()
     {
-        for (int ms : {0, 2, 5}) {
-            QProcess process;
-            process.setProcessChannelMode(QProcess::ForwardedChannels);
-            process.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--leave-while-loading"), QString::number(ms)});
-            const bool ended = process.waitForFinished(8000);
-            if (!ended) {
-                process.kill();
-                process.waitForFinished();
-            }
-            QVERIFY2(ended, qPrintable(QStringLiteral("still running 8 s after leaving at %1 ms").arg(ms)));
-            QCOMPARE(process.exitCode(), 0);
+        for (int ms : {0, 2, 5})
+            QVERIFY2(leaves(QStringLiteral("ember"), ms), qPrintable(QStringLiteral("leaving at %1 ms").arg(ms)));
+    }
+
+    // A WAV that holds less than it says has failed, like one that cannot be
+    // read: the theme warns, its event is silent, and neither a theme change
+    // nor quitting waits for the rest of it (Qt 6.8 does, for ever).
+    void aDamagedSoundFails_data()
+    {
+        QFile whole(QStringLiteral(THEMES_DIR "/petal/sounds/muted-pluck.wav"));
+        QVERIFY(whole.open(QIODevice::ReadOnly));
+        const QByteArray wav = whole.readAll();
+        const qsizetype data = wav.indexOf("data");
+        QVERIFY(data > 0);
+        auto sized = [&](quint32 size, const QByteArray &samples) -> QByteArray {
+            QByteArray out = wav.left(data + 4);
+            out.append(reinterpret_cast<const char *>(&size), 4); // little endian, as every platform here
+            return out + samples;
+        };
+        QTest::addColumn<QByteArray>("wav");
+        QTest::newRow("half") << wav.left(wav.size() / 2);
+        QTest::newRow("in the RIFF header") << wav.left(7);
+        QTest::newRow("in the format") << wav.left(26);
+        QTest::newRow("before the sound") << wav.left(data + 5);
+        QTest::newRow("in a sample") << sized(1001, QByteArray(1002, '\0'));
+        QTest::newRow("no sound") << sized(0, {});
+        QTest::newRow("empty") << QByteArray();
+    }
+    void aDamagedSoundFails()
+    {
+        QFETCH(QByteArray, wav);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QDirIterator it(QStringLiteral(THEMES_DIR "/petal"), QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString from = it.next();
+            const QString to = dir.path() + from.mid(int(qstrlen(THEMES_DIR "/petal")));
+            QVERIFY(QDir().mkpath(QFileInfo(to).path()) && QFile::copy(from, to));
         }
+        const QString damaged = dir.path() + QStringLiteral("/sounds/muted-pluck.wav");
+        QVERIFY(QFile::remove(damaged));
+        QFile file(damaged);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(wav);
+        file.close();
+
+        QQmlComponent component(m_engine);
+        component.setData(QStringLiteral("import org.ticktock.themes\nTheme { source: \"%1\" }").arg(dir.path()).toUtf8(), QUrl(QStringLiteral("file:///damaged.qml")));
+        QScopedPointer<QObject> theme(component.create());
+        QVERIFY(theme);
+        QCOMPARE(theme->property("themeId").toString(), QStringLiteral("org.ticktock.petal"));
+        const QStringList warnings = theme->property("warnings").toStringList().filter(QStringLiteral("muted-pluck.wav"));
+        QVERIFY(!warnings.isEmpty());
+        // In a process of its own, as it could hang: it loads, then changes
+        // theme, then leaves.
+        QVERIFY(leaves(dir.path(), 100));
     }
 
     // A sound played while its file is still being decoded is not lost: it
@@ -445,26 +503,34 @@ private Q_SLOTS:
 
 namespace
 {
-// leavingWhileLoadingEnds(): a player starts loading, and `ms` later the
-// application quits.
+// A player starts loading a theme's sounds; `ms` later it changes to Ember and
+// the application quits.
 int leaveWhileLoading(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
     QQmlEngine engine;
     engine.addImportPath(QStringLiteral(QML_IMPORT_DIR));
     QQmlComponent component(&engine);
-    component.setData("import QtQuick\nimport org.ticktock.themes\nFeedbackSounds { theme: ActiveTheme.theme }", QUrl(QStringLiteral("file:///sounds.qml")));
+    component.setData(QStringLiteral("import QtQuick\nimport org.ticktock.themes\nFeedbackSounds { property bool change: false\n"
+                                     "property Theme first: Theme { source: \"%1\" }\nproperty Theme ember: Theme { source: \"ember\" }\n"
+                                     "theme: change ? ember : first }")
+                          .arg(QString::fromLocal8Bit(argv[2]))
+                          .toUtf8(),
+                      QUrl(QStringLiteral("file:///sounds.qml")));
     QScopedPointer<QObject> sounds(component.create());
     if (!sounds)
         return 1;
-    QTimer::singleShot(atoi(argv[2]), &app, &QCoreApplication::quit);
+    QTimer::singleShot(atoi(argv[3]), &app, [&] {
+        sounds->setProperty("change", true);
+        QCoreApplication::quit();
+    });
     return app.exec();
 }
 } // namespace
 
 int main(int argc, char **argv)
 {
-    if (argc == 3 && qstrcmp(argv[1], "--leave-while-loading") == 0)
+    if (argc == 4 && qstrcmp(argv[1], "--leave-while-loading") == 0)
         return leaveWhileLoading(argc, argv);
     QTEST_SET_MAIN_SOURCE_PATH
     QGuiApplication app(argc, argv);

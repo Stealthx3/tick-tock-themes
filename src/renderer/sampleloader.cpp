@@ -3,6 +3,8 @@
 
 #include "sampleloader.h"
 
+#include "wavcheck.h"
+
 #include <QCoreApplication>
 #include <QPointer>
 #include <QSoundEffect>
@@ -26,6 +28,12 @@ void SampleLoader::load(const QUrl &url)
 {
     if (m_loading.contains(url))
         return;
+    const QString problem = ticktock::themes::wavProblem(url);
+    if (!problem.isEmpty()) {
+        qWarning("FeedbackSounds: %s %s; its events stay silent", qPrintable(url.toString()), qPrintable(problem));
+        Q_EMIT loaded(url, false);
+        return;
+    }
     auto *effect = new QSoundEffect(this);
     m_loading.insert(url, effect);
     connect(effect, &QSoundEffect::statusChanged, this, [this, url, effect] {

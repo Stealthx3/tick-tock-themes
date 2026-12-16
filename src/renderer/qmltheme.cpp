@@ -3,6 +3,8 @@
 
 #include "qmltheme.h"
 
+#include "wavcheck.h"
+
 #include <theme.h>
 
 #include <QColor>
@@ -495,6 +497,9 @@ void Theme::load()
                               .arg(rate)
                               .arg(bits)
                               .arg(format == 1 ? QString() : QStringLiteral(", not PCM"));
+        const QString problem = ticktock::themes::wavProblem(QUrl(url));
+        if (!problem.isEmpty())
+            m_warnings << QStringLiteral("%1: %2 %3; it may stay silent").arg(where, url, problem);
     };
     for (const auto &[event, sound] : t.sounds.feedback) {
         if (!sound.fromDefault)
