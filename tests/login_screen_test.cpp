@@ -277,6 +277,24 @@ private Q_SLOTS:
         QCOMPARE(s.sddm.done.constLast(), u"login casey pw 0"_s);
     }
 
+    // A photo fills the ring, round: nothing of it is outside.
+    void aPhotoIsRound()
+    {
+        QTemporaryDir dir;
+        QImage photo(1200, 900, QImage::Format_RGB32);
+        photo.fill(Qt::white);
+        QVERIFY(photo.save(dir.filePath(u"photo.png"_s)));
+        Screen s(u"ticktock-ember"_s, {1920, 1080}, {{u"alex"_s, u"Alex"_s, QUrl::fromLocalFile(dir.filePath(u"photo.png"_s)).toString()}});
+        QVERIFY(s.show() && s.open());
+        const auto at = [&s](int x, int y) { return s.view.grabWindow().pixelColor(960 + x, int(s.rect(u"people"_s).top()) + 80 + y); };
+        QTRY_VERIFY(at(0, 0).lightness() > 250);
+        for (const int side : {-1, 1}) {
+            QVERIFY(at(side * 70, 0).lightness() > 250);
+            QVERIFY(at(side * 50, 50).lightness() > 250); // 71 from the middle of 75
+            QVERIFY(at(side * 62, 62).lightness() < 60); // in the picture's corner, outside the ring
+        }
+    }
+
     // Nobody to list, or more than SDDM lists: a name is typed.
     void withoutAList()
     {
