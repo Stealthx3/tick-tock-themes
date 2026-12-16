@@ -43,26 +43,46 @@ Rectangle {
         sourceSize: Qt.size(512, 512)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        // A canvas draws only what it has loaded itself.
-        onStatusChanged: if (status === Image.Ready) canvas.loadImage(source)
+        onStatusChanged: canvas.load()
     }
     Canvas {
+        // It paints in logical pixels, so it is as large as its device pixels
+        // and scaled back: its edge and the picture are sharp at every scale.
         id: canvas
+        readonly property real inset: avatar.border.width - 0.5
         visible: picture.status === Image.Ready
-        anchors.fill: parent
-        anchors.margins: avatar.border.width - 0.5
-        onWidthChanged: requestPaint()
+        x: inset
+        y: inset
+        width: Math.round((avatar.width - 2 * inset) * Screen.devicePixelRatio)
+        height: width
+        scale: (avatar.width - 2 * inset) / Math.max(1, width)
+        transformOrigin: Item.TopLeft
+        onWidthChanged: load()
         onImageLoaded: requestPaint()
+        // A canvas draws only what it has loaded itself, and resizes it roughly:
+        // so it loads the picture as large as it draws it.
+        property size pixels
+        function load() {
+            if (picture.status !== Image.Ready || width <= 0)
+                return;
+            const w = picture.implicitWidth, h = picture.implicitHeight, k = Math.max(width / w, height / h);
+            pixels = Qt.size(Math.round(w * k), Math.round(h * k));
+            unloadImage(picture.source);
+            loadImage(picture.source, pixels);
+            requestPaint();
+        }
         onPaint: {
             const c = getContext("2d");
             c.reset();
             if (!isImageLoaded(picture.source))
                 return;
+            // The circle first, then the picture only where that is: the edge is
+            // as smooth as the circle's, where clip() would leave steps.
             c.beginPath();
             c.arc(width / 2, height / 2, width / 2, 0, 2 * Math.PI);
-            c.clip();
-            const w = picture.implicitWidth, h = picture.implicitHeight, k = Math.max(width / w, height / h);
-            c.drawImage(picture.source, (width - w * k) / 2, (height - h * k) / 2, w * k, h * k);
+            c.fill();
+            c.globalCompositeOperation = "source-in";
+            c.drawImage(picture.source, Math.round((width - pixels.width) / 2), Math.round((height - pixels.height) / 2), pixels.width, pixels.height);
         }
     }
 }
