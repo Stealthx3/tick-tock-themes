@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// Ember's login screen, for SDDM with Qt 6: it opens on the boot splash's last
-// frame, drains the ring with the hand following, moves the dial up and shows
-// the login below. The Plasma splash takes the dial from there. Configured
+// Ember's login screen, for SDDM with Qt 6: it fades in from black on the boot
+// splash's last frame, drains the ring with the hand following, moves the dial
+// up and shows the login below. The Plasma splash takes the dial from there. Configured
 // twice: for Ember, and for Ember Still, its reduced-motion version, which
 // fades instead.
 //
@@ -435,6 +435,16 @@ Rectangle {
     }
     readonly property real childUnit: login.u
 
+    // Black over everything, as the screen was while SDDM started. It takes no
+    // input: what is typed under it arrives.
+    Rectangle {
+        id: cover
+        objectName: "cover"
+        anchors.fill: parent
+        color: "black"
+        visible: opacity > 0
+    }
+
     // ---- from the boot splash to the login
     function open() {
         if (still)
@@ -442,8 +452,8 @@ Rectangle {
         else
             move.start();
     }
-    // Its first frames are the boot splash's last one, and are seen: the first
-    // can take seconds to come on a slow start.
+    // Not before a frame was on the screen: the first can take seconds to come
+    // on a slow start, and the fade would be over by then.
     property bool opened: false
     Connections {
         target: root.opened ? null : root.Window.window
@@ -458,13 +468,14 @@ Rectangle {
     function begin() {
         if (!opened) {
             opened = true;
-            lastFrame.start();
+            appear.start();
         }
     }
-    Timer {
-        id: lastFrame
-        interval: 120
-        onTriggered: root.open()
+    SequentialAnimation {
+        id: appear
+        NumberAnimation { target: cover; property: "opacity"; to: 0; duration: Geometry.ms.fromBlack }
+        PauseAnimation { duration: 120 } // the boot splash's last frame, whole
+        ScriptAction { script: root.open() }
     }
     ParallelAnimation {
         id: move
@@ -490,6 +501,6 @@ Rectangle {
             NumberAnimation { target: root; property: "shown"; to: 1; duration: Geometry.ms.login }
         }
     }
-    // Keys typed while the dial moves are not lost.
+    // Keys typed while it fades in and the dial moves are not lost.
     Component.onCompleted: if (main) column.focusInput()
 }

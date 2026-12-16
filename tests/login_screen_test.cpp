@@ -160,7 +160,8 @@ private Q_SLOTS:
     void init() { s_warnings.clear(); }
     void cleanup() { QVERIFY2(s_warnings.isEmpty(), qPrintable(s_warnings.join(u'\n'))); }
 
-    // It opens as the boot splash ends: the dial in the middle, the ring full.
+    // It fades in from black as the boot splash ended: the dial in the middle,
+    // the ring full. Nothing moves before it is all there.
     void itOpensOnTheBootSplashsLastFrame_data() { versions(); }
     void itOpensOnTheBootSplashsLastFrame()
     {
@@ -175,13 +176,23 @@ private Q_SLOTS:
         QCOMPARE(dial->property("fill").toDouble(), 1.0);
         QCOMPARE(dial->property("shown").toDouble(), 1.0);
         QCOMPARE(s.item(u"login"_s)->opacity(), 0.0);
-        QSet<int> sizes;
+        QQuickItem *cover = s.item(u"cover"_s);
+        QCOMPARE(cover->size(), QSizeF(1920, 1080));
+        QSet<int> sizes, steps;
+        bool early = false;
+        connect(cover, &QQuickItem::opacityChanged, cover, [&] { steps << qRound(cover->opacity() * 100); });
+        const auto moved = [&] { early = early || cover->opacity() > 0; };
+        connect(dial, &QQuickItem::yChanged, dial, moved);
+        connect(dial, &QQuickItem::opacityChanged, dial, moved);
         connect(dial, &QQuickItem::yChanged, dial, [&] { sizes << qRound(dial->property("radius").toDouble()); });
         QVERIFY(s.open());
         QCOMPARE(dial->y(), 210.0);
         QCOMPARE(dial->property("radius").toDouble(), 70.0);
         QCOMPARE(dial->property("fill").toDouble(), 0.0);
         QCOMPARE(dial->opacity(), 1.0);
+        QVERIFY(!early);
+        QVERIFY(!cover->isVisible());
+        QVERIFY2(steps.size() > 3, qPrintable(QString::number(steps.size()))); // a fade, not a cut
         QTRY_VERIFY(dial->property("shown").toDouble() < 0.001);
         // Ember moves there; Ember Still is there.
         if (still)
@@ -195,8 +206,11 @@ private Q_SLOTS:
     {
         Screen s(theme(), {1280, 800});
         QVERIFY(s.show());
-        // Typed while the dial still moves: not lost.
-        s.type(u"secret"_s);
+        // Typed while it is still black, and while the dial moves: not lost.
+        QVERIFY(s.item(u"cover"_s)->opacity() > 0);
+        s.type(u"sec"_s);
+        QVERIFY(QTest::qWaitFor([&] { return s.item(u"dial"_s)->y() < 800 * 0.463 || s.item(u"dial"_s)->opacity() < 1; }, 4000));
+        s.type(u"ret"_s);
         QCOMPARE(s.item(u"password"_s)->property("text").toString(), u"secret"_s);
         QVERIFY(s.open());
         QTest::keyClick(&s.view, Qt::Key_Return);

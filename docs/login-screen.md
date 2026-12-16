@@ -1,6 +1,6 @@
 # The login screen (SDDM)
 
-Ember's login screen, from the startup study ("Ember Plymouth splash"). It opens on the boot splash's last frame, drains the ring with the hand following, moves the dial up and shows the login below; after it, the Plasma splash takes the dial back to the middle. Two SDDM themes, from one source with one switch, each with the name and version of the global theme it belongs to:
+Ember's login screen, from the startup study ("Ember Plymouth splash"). It fades in from black on the boot splash's last frame, drains the ring with the hand following, moves the dial up and shows the login below; after it, the Plasma splash takes the dial back to the middle. Two SDDM themes, from one source with one switch, each with the name and version of the global theme it belongs to:
 
 | Theme | Folder in `/usr/share/sddm/themes` | |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ It needs SDDM 0.21 or later, with its Qt 6 greeter.
 ## What it does
 
 - The people SDDM lists, with their pictures; the last one is chosen. Left and right choose another while the password is empty. The button with a plus takes a typed name instead; that is also what shows where SDDM lists nobody.
-- Keys typed while the dial still moves are not lost.
+- Keys typed while it still fades in, or while the dial moves, are not lost.
 - What the system answers is under the password ("Authentication failure"), and so is a warning while Caps Lock is on.
 - The session, the keyboard layout where there are several, the on-screen keyboard where Qt Virtual Keyboard is installed (`qml6-module-qtquick-virtualkeyboard`), and suspend, restart and shut down where the system allows them.
 - Everything can be reached with Tab and has a name for screen readers. The words are SDDM's own, in its translations.
@@ -35,7 +35,7 @@ The study draws one person, the password and the session; the rest is a PLACEHOL
 
 ## The way from one screen to the next
 
-The dial is at the same place and size at the end of each screen and the start of the next. Between them the screen is black for a moment, as SDDM starts its display server and then the session starts its own: about two seconds each in a virtual machine. Keeping Plymouth's last frame (`--retain-splash`) does not change that.
+The dial is at the same place and size at the end of each screen and the start of the next. Between them the screen is black for a moment, as SDDM starts its display server and then the session starts its own: about two seconds each in a virtual machine. Keeping Plymouth's last frame (`--retain-splash`) does not change that. So the login screen fades in from black, for a quarter of a second, before anything moves; the study has no such gap.
 
 SDDM closes the login screen the moment a password is right, so the study's light on the password field shows when it is sent.
 
