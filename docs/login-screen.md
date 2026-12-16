@@ -27,11 +27,13 @@ It needs SDDM 0.21 or later, with its Qt 6 greeter.
 - What the system answers is under the password ("Authentication failure"), and so is a warning while Caps Lock is on.
 - The session, the keyboard layout where there are several, the on-screen keyboard where Qt Virtual Keyboard is installed (`qml6-module-qtquick-virtualkeyboard`), and suspend, restart and shut down where the system allows them.
 - Everything can be reached with Tab and has a name for screen readers. The words are SDDM's own, in its translations.
-- Other screens show the backdrop only.
+- With several screens the login is on the primary one, and on another while that has the keyboard's focus, as after a click there (PLACEHOLDER). The others show the backdrop only. When a screen goes or comes back the login follows, so there is always one to type into.
 
 The study draws one person, the password and the session; the rest is a PLACEHOLDER until the artbook has it.
 
 **If something breaks:** where a file of the theme has an error, SDDM shows its own plain login instead. From another console, `sudo rm` the file in `/etc/sddm.conf.d` that names the theme, or change `Current=` in it, and `sudo systemctl restart sddm`.
+
+**On Debian 13** (Qt 6.8.2) the login screen can crash when the screen it is on goes away and comes back, with Qt Virtual Keyboard installed. That is a fault in Qt, gone in 6.8.3: the keyboard keeps its state by the address of a QML engine that is gone. SDDM makes an engine for each screen. Any SDDM theme with that keyboard can meet it. Starting with several screens is safe.
 
 ## The way from one screen to the next
 
