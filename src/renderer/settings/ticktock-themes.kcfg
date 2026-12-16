@@ -34,6 +34,13 @@ this schema. Installed to the kcfg folder so they can read it at run time.
       <label>When a Tick-Tock theme is picked, also apply the app colors it asks for</label>
       <default>true</default>
     </entry>
+    <!-- The theme format's "icons" (maintainer, 2026-12-16): apps drawn with
+         the theme's own icons wherever Tick-Tock draws them. Off, every app
+         shows the icon it came with. -->
+    <entry name="AppIcons" type="Bool">
+      <label>Draw apps with the Tick-Tock theme's own icons</label>
+      <default>true</default>
+    </entry>
   </group>
 
   <!-- The shell settings list, "Animation speed": All effects. Standard is

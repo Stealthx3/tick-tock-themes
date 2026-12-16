@@ -5,7 +5,9 @@
 #include "iconsource.h"
 
 #include <QFile>
+#include <QGuiApplication>
 #include <QPainter>
+#include <QPalette>
 #include <QQuickWindow>
 #include <QUrl>
 
@@ -37,6 +39,16 @@ void ThemeIcon::setName(const QString &name)
 void ThemeIcon::resolve()
 {
     m_resolved = IconSource::instance()->resolve(m_name);
+    QString file = IconSource::instance()->appGlyph(m_resolved, m_app);
+    m_glyph = !file.isEmpty();
+    if (!m_glyph)
+        file = IconSource::instance()->ownIcon(m_resolved);
+    if (!file.isEmpty()) {
+        m_icon = QIcon(file);
+        update();
+        Q_EMIT resolvedChanged();
+        return;
+    }
     // A file (a person's own icon) is drawn as it is; else a theme name.
     const bool isUrl = m_resolved.startsWith(QLatin1String("file:"));
     if (isUrl || m_resolved.startsWith(QLatin1Char('/'))) {
@@ -52,6 +64,20 @@ void ThemeIcon::resolve()
 QString ThemeIcon::resolvedName() const
 {
     return m_resolved;
+}
+
+QString ThemeIcon::app() const
+{
+    return m_app;
+}
+
+void ThemeIcon::setApp(const QString &app)
+{
+    if (app == m_app)
+        return;
+    m_app = app;
+    resolve();
+    Q_EMIT appChanged();
 }
 
 bool ThemeIcon::isValid() const
@@ -117,10 +143,10 @@ void ThemeIcon::paint(QPainter *painter)
     const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1.0;
     QImage image = m_icon.pixmap(QSize(side, side), dpr).toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
     const bool file = m_resolved.startsWith(QLatin1Char('/')) || m_resolved.startsWith(QLatin1String("file:"));
-    if (!file && m_color.alpha() > 0 && isMonochrome(image)) {
+    if (m_glyph || (!file && m_color.alpha() > 0 && isMonochrome(image))) {
         QPainter tint(&image);
         tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        tint.fillRect(image.rect(), m_color);
+        tint.fillRect(image.rect(), m_color.alpha() > 0 ? m_color : QGuiApplication::palette().color(QPalette::WindowText));
     }
     painter->setRenderHint(QPainter::SmoothPixmapTransform);
     painter->setRenderHint(QPainter::Antialiasing);

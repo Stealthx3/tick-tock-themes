@@ -79,3 +79,21 @@ configure_file(settings/ticktock-themes.kcfg "${PROJECT_BINARY_DIR}/share/config
 file(GLOB _glyphs CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/icons/hicolor/scalable/actions/tt-*.svg")
 install(FILES ${_glyphs} DESTINATION "${KDE_INSTALL_ICONDIR}/hicolor/scalable/actions")
 file(COPY ${_glyphs} DESTINATION "${PROJECT_BINARY_DIR}/share/icons/hicolor/scalable/actions")
+
+# Ember's app icons: the icon theme org.ticktock.ember (docs/icons.md, "App
+# icons"), from icons/ember-apps, which tools/generate-app-icons.js writes. One
+# drawing per glyph, and a link to it for every icon name an app goes by.
+set(_apps "${PROJECT_SOURCE_DIR}/icons/ember-apps")
+set(_icon_theme "${PROJECT_BINARY_DIR}/share/icons/org.ticktock.ember")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_apps}/aliases.txt")
+file(GLOB _app_glyphs CONFIGURE_DEPENDS "${_apps}/glyphs/*.svg")
+file(REMOVE_RECURSE "${_icon_theme}")
+configure_file("${_apps}/index.theme" "${_icon_theme}/index.theme" COPYONLY)
+file(COPY ${_app_glyphs} DESTINATION "${_icon_theme}/glyphs")
+file(MAKE_DIRECTORY "${_icon_theme}/apps/scalable")
+file(STRINGS "${_apps}/aliases.txt" _aliases REGEX "^[^#]")
+foreach(_alias IN LISTS _aliases)
+    string(REGEX MATCH "^(.+)\t(.+)$" _ "${_alias}")
+    file(CREATE_LINK "../../glyphs/${CMAKE_MATCH_2}.svg" "${_icon_theme}/apps/scalable/${CMAKE_MATCH_1}.svg" SYMBOLIC)
+endforeach()
+install(DIRECTORY "${_icon_theme}" DESTINATION "${KDE_INSTALL_ICONDIR}")

@@ -22,6 +22,7 @@ bool isSource(const QString &s)
 struct ThemeSettings::Private {
     QString source = QStringLiteral("ticktock");
     QString name;
+    bool appIcons = true;
     bool themeSounds = true;
     qreal feedbackVolume = 1;
     qreal ambianceVolume = 1;
@@ -61,6 +62,7 @@ void ThemeSettings::reload()
 {
     QString source = QStringLiteral("ticktock");
     QString name;
+    bool appIcons = true;
 #if TICKTOCK_THEMES_HAVE_KDE
     d->config->reparseConfiguration();
     const KConfigGroup theme(d->config, QStringLiteral("Theme"));
@@ -68,6 +70,7 @@ void ThemeSettings::reload()
     if (isSource(fromFile))
         source = fromFile;
     name = theme.readEntry("Name", QString());
+    appIcons = theme.readEntry("AppIcons", true);
 
     const KConfigGroup sound(d->config, QStringLiteral("Sound"));
     const QString layer = sound.readEntry("ThemeSounds", QStringLiteral("theme"));
@@ -102,16 +105,27 @@ void ThemeSettings::reload()
     const QString fromEnvironment = qEnvironmentVariable("TICKTOCK_THEME_SOURCE");
     if (isSource(fromEnvironment))
         source = fromEnvironment;
-    if (source == d->source && name == d->name)
+    if (source == d->source && name == d->name && appIcons == d->appIcons)
         return;
     d->source = source;
     d->name = name;
+    d->appIcons = appIcons;
     Q_EMIT changed();
 }
 
 void ThemeSettings::useIconSource(const QString &source)
 {
     IconSource::instance()->setSource(source);
+}
+
+void ThemeSettings::useAppIcons(const QString &iconTheme)
+{
+    IconSource::instance()->setAppTheme(iconTheme);
+}
+
+bool ThemeSettings::appIcons() const
+{
+    return d->appIcons;
 }
 
 QString ThemeSettings::source() const

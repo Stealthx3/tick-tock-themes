@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: Tick-Tock contributors -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+ <style type="text/css" id="current-color-scheme">.ColorScheme-Text { color: #e9edf3; }</style>
+ <g class="ColorScheme-Text" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M 12 2.5 A 1 1 0 0 0 11.574 2.596 L 3.074 6.596 A 1 1 0 0 0 2.943 6.691 A 1 1 0 0 0 2.803 6.793 A 1 1 0 0 0 2.68 6.959 A 1 1 0 0 0 2.596 7.074 A 1 1 0 0 0 2.588 7.105 A 1 1 0 0 0 2.533 7.328 A 1 1 0 0 0 2.506 7.473 A 1 1 0 0 0 2.5 7.5 L 2.5 16.5 A 1 1 0 0 0 3.074 17.404 L 11.574 21.404 A 1 1 0 0 0 11.596 21.408 A 1 1 0 0 0 12 21.5 A 1 1 0 0 0 12.404 21.408 A 1 1 0 0 0 12.426 21.404 L 12.553 21.346 A 6.6 6.6 0 0 1 11.9 18.5 A 6.6 6.6 0 0 1 13 14.861 L 13 12.135 L 19.5 9.076 L 19.5 11.977 A 6.6 6.6 0 0 1 21.5 12.623 L 21.5 7.5 A 1 1 0 0 0 21.5 7.498 A 1 1 0 0 0 21.5 7.496 A 1 1 0 0 0 21.434 7.148 A 1 1 0 0 0 21.422 7.121 A 1 1 0 0 0 21.404 7.074 A 1 1 0 0 0 21.32 6.959 A 1 1 0 0 0 21.197 6.793 A 1 1 0 0 0 21.057 6.691 A 1 1 0 0 0 20.926 6.596 L 12.426 2.596 A 1 1 0 0 0 12 2.5 z M 12 4.605 L 18.152 7.5 L 12 10.395 L 5.848 7.5 L 12 4.605 z M 4.5 9.076 L 11 12.135 L 11 18.924 L 4.5 15.865 L 4.5 9.076 z" fill="currentColor" stroke="none"/>
+  <g transform="translate(13.94 13.94) scale(0.38)" stroke-width="3.947"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></g>
+ </g>
+</svg>

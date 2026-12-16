@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: Tick-Tock contributors -->
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+ <style type="text/css" id="current-color-scheme">.ColorScheme-Text { color: #e9edf3; }</style>
+ <g class="ColorScheme-Text" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M 4.5 2 C 3.132 2 2 3.132 2 4.5 L 2 11.5 C 2 12.868 3.132 14 4.5 14 L 5.5 14 L 5.5 16 C 5.5 17.368 6.632 18.5 8 18.5 L 11.9 18.5 A 6.6 6.6 0 0 1 12.221 16.5 L 8 16.5 C 7.706 16.5 7.5 16.294 7.5 16 L 7.5 14 L 13.5 14 C 13.568 14 13.635 13.994 13.701 13.988 A 6.6 6.6 0 0 1 15.793 12.482 C 15.925 12.18 16 11.848 16 11.5 L 16 8.5 L 17 8.5 C 17.294 8.5 17.5 8.706 17.5 9 L 17.5 11.98 A 6.6 6.6 0 0 1 18.5 11.9 A 6.6 6.6 0 0 1 19.5 11.977 L 19.5 9 C 19.5 7.632 18.368 6.5 17 6.5 L 16 6.5 L 16 4.5 C 16 3.132 14.868 2 13.5 2 L 4.5 2 z M 4.5 4 L 13.5 4 C 13.794 4 14 4.206 14 4.5 L 14 6.5 L 8 6.5 C 6.632 6.5 5.5 7.632 5.5 9 L 5.5 12 L 4.5 12 C 4.206 12 4 11.794 4 11.5 L 4 4.5 C 4 4.206 4.206 4 4.5 4 z M 8 8.5 L 14 8.5 L 14 11.5 C 14 11.794 13.794 12 13.5 12 L 7.5 12 L 7.5 9 C 7.5 8.706 7.706 8.5 8 8.5 z" fill="currentColor" stroke="none"/>
+  <g transform="translate(13.94 13.94) scale(0.38)" stroke-width="3.947"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></g>
+ </g>
+</svg>

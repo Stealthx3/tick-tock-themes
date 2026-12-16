@@ -230,6 +230,37 @@ private Q_SLOTS:
         }
     }
 
+    // "Ember's app icons" (theme format "icons"): a box that is on by default,
+    // named after the theme, and hidden where the theme is Plasma's.
+    void theAppIconsSwitch()
+    {
+        QQuickItem *page = m_module->mainUi();
+        QVERIFY(page);
+        QObject *themes = nullptr;
+        QMetaObject::invokeMethod(m_module, "settings", Q_RETURN_ARG(QObject *, themes), Q_ARG(QString, QStringLiteral("ticktock-themes.kcfg")));
+        QVERIFY(themes);
+        QQuickItem *box = nullptr;
+        std::function<void(QQuickItem *)> find = [&](QQuickItem *item) {
+            if (item->inherits("QQuickCheckBox") && item->property("text").toString() == QLatin1String("Ember's app icons"))
+                box = item;
+            const QList<QQuickItem *> children = item->childItems();
+            for (QQuickItem *child : children)
+                find(child);
+        };
+        find(page);
+        QVERIFY(box);
+        QVERIFY(box->property("checked").toBool());
+        QMetaObject::invokeMethod(box, "toggle");
+        QMetaObject::invokeMethod(box, "toggled");
+        QCOMPARE(themes->property("AppIcons").toBool(), false);
+        themes->setProperty("AppIcons", true);
+        QTRY_VERIFY(box->property("checked").toBool());
+        const QVariant source = themes->property("Source");
+        themes->setProperty("Source", 1);
+        QVERIFY(!box->property("visible").toBool());
+        themes->setProperty("Source", source);
+    }
+
     // Ember asks apps for dark colors (theme format "appearance"): the page
     // shows the box and hands the module Ember's scheme. Applied when the
     // person changes the theme or the box and applies, never on a load;

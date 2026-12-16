@@ -160,3 +160,27 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-overlayonly` | Overlay only (placeholder, not in the artbook) |
 | `tt-bluetooth-off` | Bluetooth off (placeholder, not in the artbook) |
 | `tt-bluetooth-connected` | Bluetooth connected (placeholder, not in the artbook) |
+
+# App icons
+
+Ember's line glyphs for apps (maintainer, 2026-12-16): the icon theme **`org.ticktock.ember`**, over Breeze Dark. `docs/app-icons.md` lists every glyph and the names it answers to.
+
+**Where they show**
+- **In Tick-Tock**, whenever the Tick-Tock theme brings them (theme format, `icons.apps`), whatever Plasma's icon theme is. Every `ThemeIcon` does this by itself: pies, the reel, recall, notifications. "Ember's app icons" in System Settings → Tick-Tock → Look and Sound turns it off (`[Theme] AppIcons`), and every app shows the icon it came with.
+- **In the rest of Plasma**, where Ember's icon theme is chosen. The Ember global theme names it.
+
+**What keeps its own icon:** an app with no glyph, and every single game (launchers, stores and emulators have glyphs). Tray pictures and status icons an app sends are its own.
+
+**Color.** One color, the text color around them, as Breeze's line icons. So they turn dark on an amber slice, on a light color scheme and in a selected row. The gap behind a badge is a hole: whatever is behind the icon shows.
+
+**Names.** An app's glyph answers to its desktop file id, its `Icon=` name, and the names Debian, Flatpak and Snap give the same app.
+- A few apps borrow a name other things use (`printer`, `dialog-information`, `input-keyboard`). The theme does not claim those, or a printer in a file dialog would turn into an app. `ThemeIcon` finds such an app by its id (`app`), which also tells apart two apps with one icon name (KDE Connect and its SMS app).
+- Snaps and AppImages often name a picture by its path, which no icon theme can replace. In Tick-Tock, `ThemeIcon` finds those through the app's desktop file. Elsewhere in Plasma they keep their picture.
+
+**A new glyph set.** Replace `icons/ember-apps/app-glyphs.js` (the artbook's file, as it is) and run:
+
+```sh
+tools/generate-app-icons.sh
+```
+
+It writes the drawings, the name list and `docs/app-icons.md`, in a container with Inkscape and the Inter font. It stops if a name is claimed twice. `icons/ember-apps/names.json` holds the extra names by desktop file id, so new glyph keys need no change there; an entry whose app is not in the new set is skipped with a warning.
