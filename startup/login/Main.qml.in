@@ -1,0 +1,495 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// Ember's login screen, for SDDM with Qt 6: it opens on the boot splash's last
+// frame, drains the ring with the hand following, moves the dial up and shows
+// the login below. The Plasma splash takes the dial from there. Configured
+// twice: for Ember, and for Ember Still, its reduced-motion version, which
+// fades instead.
+//
+// SDDM sets sddm, userModel, sessionModel, keyboard and primaryScreen, makes
+// one of these for each screen, and shows its own plain login instead when a
+// file here has an error. It closes the window at a login that succeeds.
+//
+// The study draws one person, the password and the session. The rest is a
+// PLACEHOLDER: other people, typing a name, messages, layouts, the on-screen
+// keyboard, and suspend, restart and shut down.
+
+import QtQuick
+import "dial"
+import "dial/Geometry.js" as Geometry
+
+Rectangle {
+    id: root
+
+    width: 1920
+    height: 1080
+    color: "black"
+
+    readonly property var g: Geometry.login
+    /// Ember Still, or Ember where SDDM's own settings have animations off.
+    readonly property bool still: @TICKTOCK_STILL@ || (motion.item !== null && motion.item.off)
+    readonly property int deviceHeight: Math.round(height * Screen.devicePixelRatio)
+    readonly property real r: Geometry.radiusFor(deviceHeight) / Screen.devicePixelRatio
+    /// Pixels per unit of a dial 300 across.
+    readonly property real unit: r / Geometry.dial.radius
+    /// 1 in the middle, where the boot splash leaves the dial; 0 in its place here.
+    property real home: 1
+    property real shown: 0
+
+    // The screen the login is on; the others only have the backdrop.
+    readonly property bool main: typeof primaryScreen === "undefined" || primaryScreen
+
+    Loader { id: motion; source: "Motion.qml" }
+    Loader { id: words; source: "Words.qml" }
+    function word(name, english) {
+        const text = words.item ? words.item[name] : "";
+        return text ? text : english;
+    }
+
+    EmberBackdrop {
+        anchors.fill: parent
+    }
+    Item {
+        // Out of the way where the on-screen keyboard moves the login over it.
+        opacity: keyboardPanel.shown && column.y < login.dialBottom ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        EmberDial {
+            id: dial
+            objectName: "dial"
+            visible: root.main
+            still: root.still
+            fill: 1
+            x: root.width / 2
+            y: root.height * (root.g.centerY + (Geometry.centerY - root.g.centerY) * root.home)
+            radius: root.r * (root.g.scale + (1 - root.g.scale) * root.home)
+            Component.onCompleted: settle()
+        }
+    }
+    // The system's name under the boot splash's dial: the same picture, in the
+    // same place, until the dial leaves. Where there is none, nothing.
+    Image {
+        id: systemName
+        objectName: "systemName"
+        readonly property bool twice: Geometry.radiusFor(root.deviceHeight) > Geometry.dial.radius
+        visible: root.main && status === Image.Ready && opacity > 0
+        source: "file://@TICKTOCK_PLYMOUTH_DIR@/ember/system-name" + (twice ? "@2x" : "") + ".png"
+        height: Geometry.systemName.height * root.unit
+        width: implicitHeight > 0 ? height * implicitWidth / implicitHeight : 0
+        x: (root.width - width) / 2
+        y: root.height * Geometry.centerY + (Geometry.systemName.y - Geometry.systemName.baseline) * root.unit
+        opacity: root.still ? dial.opacity * root.home : Math.max(0, 2 * root.home - 1)
+    }
+
+    // ---- the login
+    Item {
+        id: login
+        objectName: "login"
+        visible: root.main
+        anchors.fill: parent
+        opacity: root.shown
+
+        readonly property real dialBottom: root.height * root.g.centerY + (root.g.scale * Geometry.dial.radius + 24) * root.unit
+        /// Pixels per unit of the bottom row, smaller where the screen is narrow.
+        readonly property real pillUnit: Math.min(root.unit, root.width / 1000)
+        readonly property real footerTop: root.height - (root.g.pill.bottom + root.g.pill.height + 10) * pillUnit
+        /// Pixels per unit of the column, smaller where the screen is low.
+        readonly property real u: Math.min(root.unit, (footerTop - dialBottom) / root.g.height, root.width / (root.g.field.width + 60))
+
+        Item {
+            id: column
+            objectName: "column"
+            width: Math.min(600 * login.u, root.width - 40 * root.unit)
+            height: root.g.height * login.u
+            x: (root.width - width) / 2
+            y: {
+                const at = Math.max(login.dialBottom, Math.min(root.height * root.g.top, login.footerTop - height));
+                return keyboardPanel.shown ? Math.min(at, keyboardPanel.y - (root.g.field.y + root.g.field.height + 60) * login.u) : at;
+            }
+
+            /// A name is typed instead of chosen: too many people to list, or none.
+            property bool typing: !listed
+            readonly property bool listed: userModel.count > 0 && (userModel.containsAllUsers ?? true) && userModel.count <= (userModel.disableAvatarsThreshold ?? 7)
+            readonly property string user: typing ? nameField.text : (people.currentItem ? people.currentItem.login : "")
+
+            function send() {
+                if (user === "" || password.busy)
+                    return;
+                message.text = "";
+                password.busy = true;
+                password.flash();
+                waiting.restart();
+                sddm.login(user, password.text, session.index);
+            }
+            function focusInput() {
+                if (typing && nameField.text === "")
+                    nameField.forceActiveFocus();
+                else
+                    password.forceActiveFocus();
+            }
+            onTypingChanged: {
+                password.text = "";
+                Qt.callLater(focusInput); // the field is not visible yet
+            }
+
+            ListView {
+                id: people
+                objectName: "people"
+                visible: !column.typing
+                width: root.width
+                x: -column.x
+                height: (root.g.avatar.size + 46) * login.u
+                orientation: ListView.Horizontal
+                interactive: count > 1
+                model: userModel
+                currentIndex: Math.max(0, Math.min(userModel.lastIndex ?? 0, count - 1))
+                highlightRangeMode: ListView.StrictlyEnforceRange
+                preferredHighlightBegin: (width - 200 * login.u) / 2
+                preferredHighlightEnd: preferredHighlightBegin + 200 * login.u
+                highlightMoveDuration: root.still ? 0 : 200
+                activeFocusOnTab: count > 1
+                Accessible.role: Accessible.List
+                Accessible.name: root.word("promptSelectUser", "Select your user")
+                Keys.onReturnPressed: password.forceActiveFocus()
+                Keys.onEnterPressed: password.forceActiveFocus()
+                Keys.onSpacePressed: password.forceActiveFocus()
+                onCurrentIndexChanged: {
+                    password.text = "";
+                    message.text = "";
+                }
+                delegate: Item {
+                    id: person
+                    required property int index
+                    required property string name
+                    required property string realName
+                    required property string icon
+                    readonly property bool current: ListView.isCurrentItem
+                    readonly property string login: name
+                    readonly property string label: realName !== "" ? realName : name
+                    width: 200 * root.childUnit
+                    height: ListView.view.height
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: label
+                    Accessible.selected: current
+                    Accessible.onPressAction: ListView.view.currentIndex = index
+
+                    Avatar {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        size: root.g.avatar.size * root.childUnit
+                        source: person.icon
+                        focused: person.current && person.ListView.view.activeFocus
+                        scale: person.current ? 1 : 0.6
+                        opacity: person.current ? 1 : 0.6
+                        Behavior on scale { enabled: !root.still; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                    }
+                    Text {
+                        visible: !person.current
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: parent.width - 12 * root.childUnit
+                        y: root.g.name.y * root.childUnit - baselineOffset
+                        text: person.label
+                        textFormat: Text.PlainText
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        color: root.g.muted
+                        font { family: "Inter"; pixelSize: Math.max(1, 22 * root.childUnit) }
+                        Accessible.ignored: true
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            person.ListView.view.currentIndex = person.index;
+                            password.forceActiveFocus();
+                        }
+                    }
+                }
+            }
+            Avatar {
+                visible: column.typing
+                anchors.horizontalCenter: parent.horizontalCenter
+                size: root.g.avatar.size * login.u
+            }
+            Text {
+                objectName: "name"
+                visible: !column.typing
+                width: people.count > 1 ? 190 * login.u : parent.width
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: root.g.name.y * login.u - baselineOffset
+                text: people.currentItem ? people.currentItem.label : ""
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Math.max(1, 20 * login.u)
+                color: root.g.text
+                font { family: "Inter"; weight: Font.Bold; pixelSize: Math.max(1, root.g.name.size * login.u) }
+                Accessible.ignored: true
+            }
+
+            LoginField {
+                id: nameField
+                objectName: "nameField"
+                visible: column.typing
+                unit: login.u
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: (root.g.field.y - 80) * login.u
+                hint: root.word("userName", "Username")
+                text: column.listed ? "" : (userModel.lastUser ?? "")
+                busy: password.busy
+                onAccepted: password.forceActiveFocus()
+            }
+            LoginField {
+                id: password
+                objectName: "password"
+                unit: login.u
+                secret: true
+                button: true
+                buttonLabel: root.word("login", "Login")
+                x: (parent.width - width) / 2 + shake
+                y: root.g.field.y * login.u
+                hint: root.word("password", "Password")
+                onAccepted: column.send()
+                property real shake: 0
+                // With nothing typed the arrows choose the person.
+                Keys.onLeftPressed: event => { if (text === "" && !column.typing) people.decrementCurrentIndex(); else event.accepted = false; }
+                Keys.onRightPressed: event => { if (text === "" && !column.typing) people.incrementCurrentIndex(); else event.accepted = false; }
+            }
+            Text {
+                id: status
+                objectName: "status"
+                width: parent.width
+                y: (root.g.field.y + root.g.field.height + 16) * login.u
+                text: message.text !== "" ? message.text : (keyboard.capsLock ? root.word("capslockWarning", "Caps Lock is on") : "")
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                color: message.text !== "" ? root.g.accent : root.g.text
+                font { family: "Inter"; pixelSize: Math.max(1, 22 * login.u) }
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+                Accessible.ignored: text === ""
+            }
+        }
+        QtObject {
+            id: message
+            property string text: ""
+        }
+        // No answer at all (the daemon is gone): the field can be used again.
+        Timer {
+            id: waiting
+            interval: 30000
+            onTriggered: password.busy = false
+        }
+        SequentialAnimation {
+            id: reject
+            readonly property real far: 14 * login.u
+            loops: 1
+            NumberAnimation { target: password; property: "shake"; to: reject.far; duration: Geometry.ms.reject / 6; easing.type: Easing.OutQuad }
+            NumberAnimation { target: password; property: "shake"; to: -0.65 * reject.far; duration: Geometry.ms.reject / 3; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: password; property: "shake"; to: 0.3 * reject.far; duration: Geometry.ms.reject / 4; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: password; property: "shake"; to: 0; duration: Geometry.ms.reject / 4; easing.type: Easing.InOutQuad }
+        }
+        Connections {
+            target: sddm
+            function onLoginFailed() {
+                waiting.stop();
+                password.busy = false;
+                password.text = "";
+                if (message.text === "")
+                    message.text = root.word("loginFailed", "Login failed");
+                if (!root.still)
+                    reject.restart();
+                if (root.main)
+                    password.forceActiveFocus();
+            }
+            function onInformationMessage(text) {
+                message.text = text;
+            }
+        }
+
+        // ---- the bottom row: the session, and the rest
+        Row {
+            id: left
+            spacing: 12 * login.pillUnit
+            x: root.g.pill.side * login.pillUnit
+            y: root.height - (root.g.pill.bottom + root.g.pill.height) * login.pillUnit
+            LoginPill {
+                id: session
+                objectName: "session"
+                property int index: Math.max(0, Math.min(sessionModel.lastIndex ?? 0, sessions.count - 1))
+                unit: login.pillUnit
+                visible: sessions.count > 0
+                maximumWidth: root.width - 2 * root.g.pill.side * login.pillUnit - right.width - (layout.visible ? layout.width + left.spacing : 0) - (onScreen.visible ? onScreen.width + left.spacing : 0) - left.spacing
+                text: root.word("session", "Session") + ": " + (sessions.count > 0 && sessions.objectAt(index) ? sessions.objectAt(index).label : "")
+                Accessible.role: Accessible.ButtonMenu
+                onClicked: menu.open()
+            }
+            LoginPill {
+                id: layout
+                objectName: "layout"
+                unit: login.pillUnit
+                visible: keyboard.enabled && keyboard.layouts.length > 1
+                readonly property var current: visible ? keyboard.layouts[keyboard.currentLayout] : null
+                text: current ? current.shortName.toUpperCase() : ""
+                label: root.word("layout", "Layout") + (current ? ": " + current.longName : "")
+                onClicked: {
+                    keyboard.currentLayout = (keyboard.currentLayout + 1) % keyboard.layouts.length;
+                    column.focusInput();
+                }
+            }
+            LoginPill {
+                id: onScreen
+                objectName: "onScreenKeyboard"
+                unit: login.pillUnit
+                visible: keyboardPanel.status === Loader.Ready
+                icon: "images/keyboard.png"
+                label: qsTr("On-screen keyboard")
+                onClicked: {
+                    keyboardPanel.shown = !keyboardPanel.shown;
+                    column.focusInput();
+                }
+            }
+        }
+        Row {
+            id: right
+            spacing: left.spacing
+            x: root.width - width - left.x
+            y: left.y
+            LoginPill {
+                objectName: "otherUser"
+                unit: login.pillUnit
+                visible: column.listed
+                icon: column.typing ? "images/people.png" : "images/person-add.png"
+                label: column.typing ? root.word("promptSelectUser", "Select your user") : root.word("promptUser", "Enter your username")
+                onClicked: column.typing = !column.typing
+            }
+            LoginPill {
+                objectName: "suspend"
+                unit: login.pillUnit
+                visible: sddm.canSuspend
+                text: root.word("suspend", "Suspend")
+                onClicked: sddm.suspend()
+            }
+            LoginPill {
+                objectName: "reboot"
+                unit: login.pillUnit
+                visible: sddm.canReboot
+                text: root.word("reboot", "Reboot")
+                onClicked: sddm.reboot()
+            }
+            LoginPill {
+                objectName: "shutdown"
+                unit: login.pillUnit
+                visible: sddm.canPowerOff
+                text: root.word("shutdown", "Shutdown")
+                onClicked: sddm.powerOff()
+            }
+        }
+        Instantiator {
+            id: sessions
+            model: sessionModel
+            QtObject {
+                required property string name
+                readonly property string label: name
+            }
+        }
+        LoginMenu {
+            id: menu
+            objectName: "menu"
+            anchors.fill: parent
+            unit: login.pillUnit
+            still: root.still
+            entries: sessions
+            current: session.index
+            anchor: Qt.point(left.x + session.x, left.y)
+            title: root.word("session", "Session")
+            onChosen: index => session.index = index
+            onClosed: column.focusInput()
+        }
+
+        // Where Qt Virtual Keyboard is installed. It is made at once, hidden:
+        // otherwise Qt opens a panel of its own at every click into a field.
+        // On Wayland the compositor has the keyboard.
+        Loader {
+            id: keyboardPanel
+            property bool shown: false
+            active: root.main && !Qt.platform.pluginName.includes("wayland")
+            source: "OnScreenKeyboard.qml"
+            width: parent.width
+            y: shown && item ? root.height - item.height : root.height
+            Behavior on y { enabled: !root.still; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Binding {
+                when: keyboardPanel.item !== null
+                target: keyboardPanel.item
+                property: "shown"
+                value: keyboardPanel.shown
+            }
+            Connections {
+                target: keyboardPanel.item
+                function onDismissed() { keyboardPanel.shown = false; }
+            }
+        }
+    }
+    readonly property real childUnit: login.u
+
+    // ---- from the boot splash to the login
+    function open() {
+        if (still)
+            fade.start();
+        else
+            move.start();
+    }
+    // Its first frames are the boot splash's last one, and are seen: the first
+    // can take seconds to come on a slow start.
+    property bool opened: false
+    Connections {
+        target: root.opened ? null : root.Window.window
+        function onFrameSwapped() { root.begin(); }
+    }
+    Timer {
+        // Whatever happens, the login comes.
+        interval: 3000
+        running: !root.opened
+        onTriggered: root.begin()
+    }
+    function begin() {
+        if (!opened) {
+            opened = true;
+            lastFrame.start();
+        }
+    }
+    Timer {
+        id: lastFrame
+        interval: 120
+        onTriggered: root.open()
+    }
+    ParallelAnimation {
+        id: move
+        NumberAnimation { target: root; property: "home"; to: 0; duration: Geometry.ms.move; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: dial; property: "fill"; from: 1; to: 0; duration: Geometry.ms.move; easing.type: Easing.InOutCubic }
+        SequentialAnimation {
+            PauseAnimation { duration: Geometry.ms.move }
+            NumberAnimation { target: root; property: "shown"; to: 1; duration: Geometry.ms.login; easing.type: Easing.OutCubic }
+        }
+    }
+    SequentialAnimation {
+        id: fade
+        NumberAnimation { target: dial; property: "opacity"; to: 0; duration: Geometry.ms.move / 2 }
+        ScriptAction {
+            script: {
+                root.home = 0;
+                dial.fill = 0;
+                dial.settle();
+            }
+        }
+        ParallelAnimation {
+            NumberAnimation { target: dial; property: "opacity"; to: 1; duration: Geometry.ms.login }
+            NumberAnimation { target: root; property: "shown"; to: 1; duration: Geometry.ms.login }
+        }
+    }
+    // Keys typed while the dial moves are not lost.
+    Component.onCompleted: if (main) column.focusInput()
+}

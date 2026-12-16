@@ -35,8 +35,18 @@ var messages = { y: 284, second: 326, end: 386 };
 // screens 1440 high and up.
 var centerY = 0.463;
 function radiusFor(deviceHeight) { return deviceHeight >= 1440 ? 300 : 150; }
-// Its place on the login screen, as parts of the height and of its radius.
-var login = { centerY: 210 / 1080, scale: 70 / 150 };
+// Its place on the login screen, as parts of the height and of its radius. What
+// is below it there has lengths for the same dial, from the top of the picture
+// down; `top` is that as a part of the height.
+var login = {
+    centerY: 210 / 1080, scale: 70 / 150,
+    top: 400 / 1080, height: 390,
+    avatar: { size: 160, edge: 5, glyph: 70, fill: "#1d222b" },
+    name: { y: 200, size: 34 },
+    field: { y: 260, width: 440, height: 68, size: 26, fill: "#ed0e1118", edge: "#1affffff" },
+    pill: { height: 54, size: 24, side: 40, bottom: 26 },
+    accent: dial.hand.color, text: "#e9edf3", muted: "#94e9edf3"
+};
 
 // The study's times, in milliseconds.
-var ms = { appear: 480, ripple: 600, handLag: 143.6, flash: 1200, move: 560, stage: 200, breath: 4000 };
+var ms = { appear: 480, ripple: 600, handLag: 143.6, flash: 1200, move: 560, stage: 200, breath: 4000, login: 400, accept: 300, reject: 360 };

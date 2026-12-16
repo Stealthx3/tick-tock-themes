@@ -3,9 +3,11 @@
 //
 // The pictures behind Ember's startup dial, from startup/dial/Geometry.js:
 //   node tools/generate-startup-assets.js      (needs rsvg-convert)
-// startup/dial/images: the wallpaper, and the glow of a hot tick.
+// startup/dial/images: the wallpaper, dimmed, at 1x and 2x, and the glow of a
+// hot tick.
 // startup/plymouth: the boot splash's sprites, at 1x and 2x, and numbers.cmake,
 // what its script takes from Geometry.js.
+// startup/login/images: the login screen's icons, from startup/login/icons.
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
@@ -14,9 +16,6 @@ const root = path.join(__dirname, "..");
 const g = new Function(fs.readFileSync(path.join(root, "startup/dial/Geometry.js"), "utf8").replace(".pragma library", "") + "; return { ...dial, centerY, systemName, messages };")();
 const out = path.join(root, "startup/dial/images");
 fs.mkdirSync(out, { recursive: true });
-// REUSE-IgnoreStart
-const head = `<!-- SPDX-FileCopyrightText: Tick-Tock contributors -->\n<!-- SPDX-License-Identifier: GPL-2.0-or-later -->\n`;
-// REUSE-IgnoreEnd
 const f = n => +n.toFixed(1);
 
 // The study's wallpaper: the artbook plates' backdrop with a great dial.
@@ -25,7 +24,9 @@ for (let k = 0; k < 120; ++k) {
     const big = k % 10 === 0, a = k * 3 * Math.PI / 180, r = big ? 600 : 625;
     lines += `<path d="M${f(1700 + r * Math.sin(a))} ${f(380 - r * Math.cos(a))}L${f(1700 + 650 * Math.sin(a))} ${f(380 - 650 * Math.cos(a))}" stroke-width="${big ? 3 : 1.5}"/>`;
 }
-fs.writeFileSync(path.join(out, "wallpaper.svg"), head + `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16303a"/><stop offset=".55" stop-color="#1c2533"/><stop offset="1" stop-color="#2b2230"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-opacity=".08" stroke-linecap="round">${lines}</g></svg>\n`);
+const wallpaper = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16303a"/><stop offset=".55" stop-color="#1c2533"/><stop offset="1" stop-color="#2b2230"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-opacity=".08" stroke-linecap="round">${lines}</g><rect width="1920" height="1080" fill="#080a0e" fill-opacity=".55"/></svg>`;
+for (const u of [1, 2])
+    execFileSync("rsvg-convert", ["-z", String(u), "-o", path.join(out, `wallpaper-dim${u === 2 ? "@2x" : ""}.png`)], { input: wallpaper });
 
 // The glow, at 4 pixels a unit: twice the 2x dial.
 for (const kind of ["minor", "major"]) {
@@ -77,8 +78,6 @@ for (const u of [1, 2]) {
     png("ticks-lit" + suffix + ".png", 60 * CELL * u, CELL * u, lit);
     png("ticks-hot" + suffix + ".png", 60 * CELL * u, CELL * u, hot);
     places += `if (U == ${u}) {\n  CELL = ${CELL * u};\n${tx.map((x, k) => `  TX[${k}] = ${x}; TY[${k}] = ${ty[k]};`).join("\n")}\n}\n`;
-    const wallpaper = fs.readFileSync(path.join(out, "wallpaper.svg"), "utf8").replace("</svg>", '<rect width="1920" height="1080" fill="#080a0e" fill-opacity=".55"/></svg>');
-    execFileSync("rsvg-convert", ["-z", String(u), "-o", path.join(images, "wallpaper-dim" + suffix + ".png")], { input: wallpaper });
 }
 // REUSE-IgnoreStart
 fs.writeFileSync(path.join(boot, "numbers.cmake"), `# SPDX-FileCopyrightText: Tick-Tock contributors
@@ -100,3 +99,9 @@ set(TICK_PLACES [[
 ${places}]])
 `);
 // REUSE-IgnoreEnd
+
+// ---- the login screen: PNGs, as SDDM runs without Qt's SVG plugin
+const login = path.join(root, "startup/login");
+fs.mkdirSync(path.join(login, "images"), { recursive: true });
+for (const file of fs.readdirSync(path.join(login, "icons")))
+    execFileSync("rsvg-convert", ["-w", "160", "-h", "160", "-o", path.join(login, "images", file.replace(".svg", ".png")), path.join(login, "icons", file)]);
