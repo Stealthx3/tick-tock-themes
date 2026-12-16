@@ -92,13 +92,13 @@ static QStringList s_warnings;
 
 // Qt Virtual Keyboard before 6.8.3 keeps its InputContext by the engine's
 // address, also when that engine is gone: a later engine in the same place gets
-// the deleted one, and crashes. So there every engine here stays.
+// the deleted one, and crashes. So there every engine here stays for good.
 static QQmlEngine *newEngine(QObject *owner)
 {
 #if QT_VERSION < QT_VERSION_CHECK(6, 8, 3)
     Q_UNUSED(owner)
-    static QObject all;
-    return new QQmlEngine(&all);
+    static auto *const all = new QObject; // never deleted: at exit it is too late
+    return new QQmlEngine(all);
 #else
     return new QQmlEngine(owner);
 #endif
