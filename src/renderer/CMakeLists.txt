@@ -24,7 +24,7 @@ target_sources(TickTockThemesQml PRIVATE
 # ActiveTheme is the one active theme for every host (a singleton); ThemePalette
 # is SystemPalette in the active theme's colors.
 set_source_files_properties(ActiveTheme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-ecm_target_qml_sources(TickTockThemesQml SOURCES ThemedLook.qml ActiveTheme.qml ThemePalette.qml)
+ecm_target_qml_sources(TickTockThemesQml SOURCES ThemedLook.qml ActiveTheme.qml ThemePalette.qml MorphRing.qml)
 # Qt D-Bus: SoundGate follows Do not disturb and MPRIS players (rule 1.18).
 target_link_libraries(TickTockThemesQml PRIVATE Qt6::Qml Qt6::Quick Qt6::DBus TickTock::ThemesCore)
 
@@ -63,6 +63,18 @@ qt6_add_resources(TickTockThemesQml ticktock_shipped_themes
     BASE "${PROJECT_SOURCE_DIR}/themes"
     FILES ${_theme_files}
 )
+
+# The morph from a pie to a control (MorphRing.qml): qrc:/ticktock-themes/shaders/.
+# ModuleInfo.shaders says whether they are there.
+if(TARGET Qt6::ShaderTools)
+    qt6_add_shaders(TickTockThemesQml ticktock_themes_shaders
+        PREFIX "/ticktock-themes"
+        FILES shaders/morphring.frag
+    )
+    target_compile_definitions(TickTockThemesQml PRIVATE TICKTOCK_THEMES_HAVE_SHADERS=1)
+else()
+    target_compile_definitions(TickTockThemesQml PRIVATE TICKTOCK_THEMES_HAVE_SHADERS=0)
+endif()
 
 ecm_finalize_qml_module(TickTockThemesQml DESTINATION ${KDE_INSTALL_QMLDIR})
 

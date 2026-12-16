@@ -50,6 +50,21 @@ if(TICKTOCK_BUILD_RENDERER)
     add_dependencies(tick-tock-themes.renderer.second_theme TickTockThemesQml TickTockPieEngineQml)
 endif()
 
+# The morph's ring, on Qt's null graphics backend with a real render thread (no
+# GPU), and once more on the software renderer, where it must say it can't draw.
+if(TICKTOCK_BUILD_RENDERER)
+    add_executable(morph_ring_test morph_ring_test.cpp)
+    target_link_libraries(morph_ring_test PRIVATE Qt6::Quick Qt6::Test)
+    target_compile_definitions(morph_ring_test PRIVATE QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin")
+    add_dependencies(morph_ring_test TickTockThemesQml TickTockPieEngineQml)
+    add_test(NAME tick-tock-themes.renderer.morph_ring COMMAND morph_ring_test)
+    set_tests_properties(tick-tock-themes.renderer.morph_ring PROPERTIES TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=rhi;QSG_RHI_BACKEND=null;QSG_RENDER_LOOP=threaded")
+    add_test(NAME tick-tock-themes.renderer.morph_ring_software COMMAND morph_ring_test)
+    set_tests_properties(tick-tock-themes.renderer.morph_ring_software PROPERTIES TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+endif()
+
 # FeedbackSounds and its gate (rule 1.18), and the Ambiance volume setting. On
 # a private session bus when dbus-run-session is there (the gate's D-Bus part
 # is skipped without a bus).

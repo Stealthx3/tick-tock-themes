@@ -64,6 +64,15 @@ if(TICKTOCK_BUILD_RENDERER)
             message(STATUS "tick-tock-themes: Qt Multimedia not found; building without feedback sounds")
         endif()
     endif()
+    # Qt Shader Tools compile the morph's shaders, at build time only. Its own
+    # package for the same reason as Multimedia; without it the morph from a
+    # pie to a control is a cross-fade.
+    find_package(Qt6ShaderTools ${QT_MIN_VERSION} QUIET)
+    set_package_properties(Qt6ShaderTools PROPERTIES TYPE OPTIONAL
+        PURPOSE "The morph from a pie to a control (a cross-fade without it)")
+    if(NOT TARGET Qt6::ShaderTools)
+        message(STATUS "tick-tock-themes: Qt Shader Tools not found; the morph to a control will be a cross-fade")
+    endif()
     # The "plasma" theme source reads the active Plasma style with these
     # frameworks (not Plasma); without them it follows the application palette.
     find_package(KF6Config ${KF_MIN_VERSION} QUIET)

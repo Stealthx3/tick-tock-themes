@@ -12,6 +12,7 @@
 // without that work: an animator starts with the next frame both threads share.
 
 import QtQuick
+import org.ticktock.themes
 
 ShaderEffect {
     id: ring
@@ -24,11 +25,64 @@ ShaderEffect {
     property var slice: null
     property var to: null
     property real zoom: 1
-    /// Milliseconds, the person's speed included.
+    /// Milliseconds, the person's speed included. PLACEHOLDER: the motion
+    /// study's, approved as shown; a theme's own keys come with the wiring.
     property int gatherMs: 200
     property int becomeMs: 320
-    /// The light's way round both sides, once.
+    property int returnMs: 360
+    /// The light's way from the chosen slice round to the far side, once.
     property int roundMs: 360
+
+    /// Whether this can be drawn here. Not on Qt Quick's software renderer,
+    /// not without the compiled shader, not when the driver refuses it: the
+    /// morph is then a cross-fade.
+    readonly property bool usable: ModuleInfo.shaders && GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Unknown
+        && status !== ShaderEffect.Error
+
+    /// The slice was chosen: gather, then hold for as long as it takes.
+    function gather() {
+        stop();
+        holds = 1;
+        becomeAt = 0;
+        clock = 0;
+        visible = true;
+        forward.start();
+    }
+    /// The control is there: give way to it.
+    function become() {
+        becoming.start();
+    }
+    /// The way back, from the control to the pie.
+    function giveBack() {
+        stop();
+        holds = 0;
+        clock = 2 * gatherMs;
+        becomeAt = 1;
+        visible = true;
+        back.start();
+    }
+    /// Over at once, wherever it was.
+    function stop() {
+        forward.stop();
+        becoming.stop();
+        back.stop();
+        visible = false;
+    }
+    /// The last motion has run its course (not after stop()).
+    signal done
+
+    // One clock for the gather and the hold, so nothing has to be started in
+    // between, when the GUI thread may be busy. A minute is longer than any wait.
+    UniformAnimator { id: forward; target: ring; uniform: "clock"; from: 0; to: 60000; duration: 60000 }
+    UniformAnimator { id: becoming; target: ring; uniform: "becomeAt"; from: 0; to: 1; duration: ring.becomeMs; onFinished: { ring.stop(); ring.done(); } }
+    // The study's way back: the control folds in the first 70 % of it, the
+    // ring opens into slices in the second half. The shader keeps both to 0..1.
+    ParallelAnimation {
+        id: back
+        UniformAnimator { target: ring; uniform: "becomeAt"; from: 1; to: -0.3 / 0.7; duration: ring.returnMs }
+        UniformAnimator { target: ring; uniform: "clock"; from: 2 * ring.gatherMs; to: 0; duration: ring.returnMs }
+        onFinished: { ring.stop(); ring.done(); }
+    }
 
     readonly property var shapeSpec: theme.shape
     readonly property var colors: theme.colors
@@ -49,10 +103,9 @@ ShaderEffect {
     visible: false
 
     // ---- the shader's uniforms ----
-    property real gatherAt: 0
+    property real clock: 0
+    property real holds: 1
     property real becomeAt: 0
-    property real light: 0
-    property real waiting: 0
     readonly property real side: width
     readonly property real px: 1 / Screen.devicePixelRatio
     readonly property real radius: from ? from.radius : 1
@@ -89,5 +142,5 @@ ShaderEffect {
     /// The light on the ticks: the accent, halfway to the flash.
     readonly property color glow: Qt.alpha(Qt.tint(colors.accent, Qt.alpha(colors.flash ?? colors.accent, 0.45)), 0.95)
 
-    fragmentShader: "qrc:/ticktock-themes/shaders/morphring.frag.qsb"
+    fragmentShader: ModuleInfo.shaders ? "qrc:/ticktock-themes/shaders/morphring.frag.qsb" : ""
 }

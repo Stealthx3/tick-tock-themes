@@ -32,10 +32,11 @@ layout(std140, binding = 0) uniform buf {
     float glass;     // the disc's opacity
     float edge;      // the rim's width
     float ticks;     // minor ticks round the clock
-    float gatherAt;  // 0 the pie, 1 one ring; even steps in time, eased here
-    float becomeAt;  // 0 the ring, 1 gone into the control; the same
-    float light;     // the waiting light's way from the chosen slice, degrees
-    float waiting;   // how strongly it shows
+    float clock;     // ms since the choice: the gather, then the light, run on it
+    float gatherMs;
+    float roundMs;   // the light's way from the chosen slice to the far side
+    float holds;     // 1 going to the control, 0 on the way back: no light
+    float becomeAt;  // 0 the ring, 1 gone into the control; even steps, eased here
     vec4 band;       // minor ticks from, to; boundary ticks from, to
     vec4 widths;     // minor, boundary tick width; hub edge width; slice edge width
     vec4 shade;      // shadow size, blur, offsetY (shares of radius); 0
@@ -62,11 +63,13 @@ float turn(float a) { return a - 360.0 * floor((a + 180.0) / 360.0); } // to -18
 // The colours come premultiplied, as Qt hands them over.
 vec4 over(vec4 under, vec4 c, float a) { c *= a; return c + under * (1.0 - c.a); }
 void main() {
+    float gatherAt = clamp(clock / gatherMs, 0.0, 1.0);
+    float goneAt = clamp(becomeAt, 0.0, 1.0);
     float gather = ease(gatherAt);
-    float become = ease(becomeAt);
+    float become = ease(goneAt);
     // A fan opens to the full circle, and a pie glides to the control's place
     // and size, over both parts of the motion.
-    float grow = ease(gatherAt * 0.45 + becomeAt * 0.55);
+    float grow = ease(gatherAt * 0.45 + goneAt * 0.55);
     vec2 p = qt_TexCoord0 * side - mix(middle, middleTo, grow);
     float r = length(p);
     float a = atan(p.x, -p.y) * D;
@@ -108,6 +111,9 @@ void main() {
     float mw = stroke(sin(dm / D) * r, widths.x) * in_(r - R - band.x * unit + widths.x * 0.5) * in_(R + band.y * unit - r + widths.x * 0.5);
     float beside = abs(turn(minor - bound)) < tstep * 0.5 - 0.001 && bounds ? gather : 1.0;
     float inFan = whole ? 1.0 : step(abs(turn(minor - centre)), sweep * 0.5 + 0.001);
+    // The light: both ways round from the chosen slice, once the gather is over.
+    float light = clock / roundMs * 180.0;
+    float waiting = holds * clamp((clock - gatherMs) / 60.0, 0.0, 1.0) * max(0.0, 1.0 - goneAt * 4.0);
     float way = abs(turn(minor - chosen));
     float lit = max(0.0, 1.0 - mod(light - way, 180.0) / 46.0) * waiting * inFan;
     c = over(c, mix(tickMinor, glow, lit), mw * max(beside, lit) * inFan);
