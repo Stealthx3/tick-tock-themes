@@ -280,6 +280,16 @@ All three call a scheme dark when its window background is darker than its windo
 
 Applications with their own explicit setting are left alone: Tick-Tock provides the signal and never forces an application's theme.
 
+### `icons`: the icon sets a theme brings (optional, version 2 on)
+
+```json
+"icons": { "apps": "org.ticktock.ember" }
+```
+
+`apps` names an installed icon theme (letters, digits, `-`, `_`, `.`; at most 64). While this is the Tick-Tock theme, Tick-Tock draws apps with that theme's app icons, whatever Plasma's own icon theme is (maintainer, 2026-12-16): `apps/scalable/<name>` for an app, and `kinds/<kind>` for the person's default app of a kind. docs/app-icons.md, has the rules.
+
+Ember: `org.ticktock.ember`. A theme without the key changes no icon. Like `appearance`, it is never taken from Ember in version 3. The `plasma` source never uses it. The person can turn it off ("Ember's app icons", `[Theme] AppIcons`).
+
 ## Reading rules and versions
 
 - `format` must be `"org.ticktock.theme"`; `version` must be a whole number from 1. A **newer version is refused whole**, never half read: a version 1 reader refuses a version 2 document.
@@ -331,7 +341,7 @@ PieView {
 - `ThemedLook.backdropBlur` is the blur the host should apply behind the pie, in logical pixels.
 - `ThemedLook` is the look: it follows tick-tock-pie-engine's look contract. Name the `Theme` something other than `theme` in the enclosing scope (`theme: theme` binds the property to itself).
 - `FeedbackSounds` (`ThemedLook.sounds`) plays the feedback sounds and reports each one through `played()`, also when muted or built without Qt Multimedia.
-- `ThemeIcon` draws a freedesktop icon, tinting monochrome icons with a theme color; `TextureFill` paints a theme texture.
+- `ThemeIcon` draws a freedesktop icon, tinting monochrome icons with a theme color, and an app with the theme's own icon where it has one (`icons.apps`; `app` is the desktop file id, where you know it); `TextureFill` paints a theme texture.
 - `Theme.ambiance` is `{url, volume}` for the Table to loop.
 - A theme loaded from a folder or installed reloads when its `theme.json` changes on disk (`loaded()` again), so an author sees an edit at once.
 
@@ -340,6 +350,7 @@ PieView {
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-11-29 | First version (milestone M6). |
+| 3, addition | 2026-12-16 | `icons` (`apps`): the icon theme whose app icons Tick-Tock draws with this theme (read from version 2 documents on; not taken from Ember in version 3). `ThemeIcon.app` and `ThemeSettings.appIcons` in the renderer. An optional key: older readers warn and ignore it. |
 | 3, addition | 2026-12-15 | `overview.handBadge`, the badge color of a group the person made (read from version 2 documents on). An optional key: older readers warn and ignore it. |
 | 2, clarified | 2026-12-15 | `shape.minIconSize` is compared with the icon at rest, at the environment's text size, and the pill's icon is never below it (pie engine #120). Ember sets it to its normal icon, 33.6. |
 | 3, addition | 2026-12-13 | `appearance` (`mode`, `colorScheme`): whether the theme is dark or light for applications, applied only on a pick in the Look settings (read from version 2 documents on; not taken from Ember in version 3). `Theme.controlRingOuter(radius, zoom)` in the renderer. An optional key: older readers warn and ignore it. |

@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Ember's app icons (docs/app-icons.md). Everything else, and every
+# app without a glyph, comes from Breeze and from the apps themselves.
+[Icon Theme]
+Name=Tick-Tock Ember
+Comment=Ember's line icons for apps, over Breeze Dark
+Inherits=breeze-dark,breeze,hicolor
+Example=systemsettings
+FollowsColorScheme=true
+Directories=apps/scalable
+
+[apps/scalable]
+Context=Applications
+Type=Scalable
+Size=48
+MinSize=8
+MaxSize=512
