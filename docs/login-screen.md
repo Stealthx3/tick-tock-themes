@@ -1,0 +1,50 @@
+# The login screen (SDDM)
+
+Ember's login screen, from the startup study ("Ember Plymouth splash"). It fades in from black on the boot splash's last frame, drains the ring with the hand following, moves the dial up and shows the login below; after it, the Plasma splash takes the dial back to the middle. Two SDDM themes, from one source with one switch, each with the name and version of the global theme it belongs to:
+
+| Theme | Folder in `/usr/share/sddm/themes` | |
+| --- | --- | --- |
+| Tick-Tock Ember | `ticktock-ember` | The dial moves to its place |
+| Tick-Tock Ember Still | `ticktock-ember-still` | Reduced motion, for accessibility: it fades, nothing moves |
+
+Ember also keeps still by itself where SDDM's own settings have animations off: in Login Screen, "Apply Plasma Settings" copies Plasma's animation speed there.
+
+## Choose it, and go back
+
+Installing the package only puts the files in place, and a global theme can't choose a login screen: Plasma has no way for it. So it is one step of its own:
+
+- **System Settings → Login Screen (SDDM)**, pick Tick-Tock Ember, Apply. It asks for an administrator's password.
+- To go back, pick Breeze (or any other) in the same place.
+
+It needs SDDM 0.21 or later, with its Qt 6 greeter.
+
+**Not with Plasma's newer login manager.** plasma-login-manager, which some distributions use instead of SDDM, has no themes: only its wallpaper can be changed. Ember's login screen can't run there.
+
+## What it does
+
+- The people SDDM lists, with their pictures; the last one is chosen. Left and right choose another while the password is empty. The button with a plus takes a typed name instead; that is also what shows where SDDM lists nobody.
+- Keys typed while it still fades in, or while the dial moves, are not lost.
+- What the system answers is under the password ("Authentication failure"), and so is a warning while Caps Lock is on.
+- The session, the keyboard layout where there are several, the on-screen keyboard where Qt Virtual Keyboard is installed (`qml6-module-qtquick-virtualkeyboard`), and suspend, restart and shut down where the system allows them.
+- Everything can be reached with Tab and has a name for screen readers. The words are SDDM's own, in its translations.
+- Other screens show the backdrop only.
+
+The study draws one person, the password and the session; the rest is a PLACEHOLDER until the artbook has it.
+
+**If something breaks:** where a file of the theme has an error, SDDM shows its own plain login instead. From another console, `sudo rm` the file in `/etc/sddm.conf.d` that names the theme, or change `Current=` in it, and `sudo systemctl restart sddm`.
+
+## The way from one screen to the next
+
+The dial is at the same place and size at the end of each screen and the start of the next. Between them the screen is black for a moment, as SDDM starts its display server and then the session starts its own: about two seconds each in a virtual machine. Keeping Plymouth's last frame (`--retain-splash`) does not change that. So the login screen fades in from black, for a quarter of a second, before anything moves; the study has no such gap.
+
+SDDM closes the login screen the moment a password is right, so the study's light on the password field shows when it is sent.
+
+## Where it comes from
+
+`startup/login`, with the dial, its numbers and its backdrop from `startup/dial`. Everything is QML and PNG, because SDDM does not depend on Qt's SVG plugin: after a change to an icon in `startup/login/icons`, run `node tools/generate-startup-assets.js`.
+
+Test: `plasma.login_screen`, with stand-ins for SDDM. To see it without logging out:
+
+```sh
+sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/ticktock-ember
+```

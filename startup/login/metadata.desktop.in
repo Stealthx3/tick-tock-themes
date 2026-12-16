@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+[SddmGreeterTheme]
+Name=@LOGIN_NAME@
+Description=@LOGIN_DESCRIPTION@
+Author=Tick-Tock contributors
+License=GPL-2.0-or-later
+Type=sddm-theme
+Version=@PROJECT_VERSION@
+Website=https://github.com/Stealthx3/tick-tock-themes
+Screenshot=preview.png
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=@LOGIN_ID@
+Theme-API=2.0
+QtVersion=6

@@ -1,0 +1,371 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+// Ember's login screen (SDDM), both versions, as installed, with stand-ins for
+// what SDDM gives a theme. People here are made up. SDDM's own greeter is not
+// run (docs/login-screen.md says how to).
+
+#include <QElapsedTimer>
+#include <QQmlContext>
+#include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickView>
+#include <QSignalSpy>
+#include <QStandardItemModel>
+#include <QTemporaryDir>
+#include <QTest>
+
+using namespace Qt::StringLiterals;
+
+class Sddm : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool canPowerOff MEMBER can CONSTANT)
+    Q_PROPERTY(bool canReboot MEMBER can CONSTANT)
+    Q_PROPERTY(bool canSuspend MEMBER can CONSTANT)
+public:
+    bool can = true;
+    QStringList done;
+    Q_INVOKABLE void login(const QString &user, const QString &password, int session) { done << u"login %1 %2 %3"_s.arg(user, password).arg(session); }
+    Q_INVOKABLE void powerOff() { done << u"powerOff"_s; }
+    Q_INVOKABLE void reboot() { done << u"reboot"_s; }
+    Q_INVOKABLE void suspend() { done << u"suspend"_s; }
+Q_SIGNALS:
+    void loginFailed();
+    void loginSucceeded();
+    void informationMessage(const QString &message);
+};
+
+class Layout : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QString shortName MEMBER shortName CONSTANT)
+    Q_PROPERTY(QString longName MEMBER longName CONSTANT)
+public:
+    Layout(const QString &s, const QString &l, QObject *parent) : QObject(parent), shortName(s), longName(l) { }
+    QString shortName, longName;
+};
+
+class Keyboard : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool enabled MEMBER enabled CONSTANT)
+    Q_PROPERTY(bool capsLock MEMBER capsLock NOTIFY changed)
+    Q_PROPERTY(int currentLayout MEMBER currentLayout NOTIFY changed)
+    Q_PROPERTY(QList<QObject *> layouts MEMBER layouts CONSTANT)
+public:
+    bool enabled = true, capsLock = false;
+    int currentLayout = 0;
+    QList<QObject *> layouts{new Layout(u"us"_s, u"English (US)"_s, this), new Layout(u"de"_s, u"German"_s, this)};
+Q_SIGNALS:
+    void changed();
+};
+
+class Model : public QStandardItemModel
+{
+    Q_OBJECT
+    Q_PROPERTY(int count READ count CONSTANT)
+    Q_PROPERTY(int lastIndex MEMBER lastIndex CONSTANT)
+    Q_PROPERTY(QString lastUser MEMBER lastUser CONSTANT)
+    Q_PROPERTY(int disableAvatarsThreshold MEMBER threshold CONSTANT)
+    Q_PROPERTY(bool containsAllUsers MEMBER all CONSTANT)
+public:
+    int lastIndex = 0, threshold = 7;
+    bool all = true;
+    QString lastUser;
+    int count() const { return rowCount(); }
+    Model(const QList<QStringList> &rows)
+    {
+        setItemRoleNames({{Qt::UserRole + 1, "name"}, {Qt::UserRole + 2, "realName"}, {Qt::UserRole + 3, "icon"}});
+        for (const QStringList &row : rows) {
+            auto *item = new QStandardItem;
+            for (int i = 0; i < row.size(); ++i)
+                item->setData(row[i], Qt::UserRole + 1 + i);
+            appendRow(item);
+        }
+    }
+};
+
+static QStringList s_warnings;
+
+struct Screen {
+    Sddm sddm;
+    Keyboard keyboard;
+    Model people, sessions;
+    QQuickView view;
+
+    Screen(const QString &theme, QSize size, const QList<QStringList> &users = {{u"alex"_s, u"Alex"_s, u"file:///usr/share/sddm/faces/.face.icon"_s}, {u"robin"_s, QString(), QString()}, {u"sam"_s, u"Sam Example"_s, QString()}})
+        : people(users)
+        , sessions({{u"Plasma (Wayland)"_s}, {u"Tick-Tock"_s}})
+    {
+        sessions.lastIndex = 1;
+        view.engine()->addImportPath(QStringLiteral(QML_IMPORT_DIR));
+        QQmlContext *c = view.rootContext();
+        c->setContextProperty(u"sddm"_s, &sddm);
+        c->setContextProperty(u"keyboard"_s, &keyboard);
+        c->setContextProperty(u"userModel"_s, &people);
+        c->setContextProperty(u"sessionModel"_s, &sessions);
+        c->setContextProperty(u"primaryScreen"_s, true);
+        view.setResizeMode(QQuickView::SizeRootObjectToView);
+        view.resize(size);
+        m_source = QUrl::fromLocalFile(QStringLiteral(SDDM_THEMES "/") + theme + u"/Main.qml"_s);
+    }
+    bool show()
+    {
+        view.setSource(m_source);
+        view.show();
+        view.requestActivate();
+        return view.status() == QQuickView::Ready && QTest::qWaitForWindowActive(&view);
+    }
+    QQuickItem *item(const QString &name) const { return view.rootObject()->findChild<QQuickItem *>(name); }
+    QRectF rect(const QString &name) const
+    {
+        QQuickItem *i = item(name);
+        return i->mapRectToScene(QRectF(0, 0, i->width(), i->height()));
+    }
+    bool open() const { return QTest::qWaitFor([this] { return item(u"login"_s)->opacity() == 1; }, 4000); }
+    void click(const QString &name) { QTest::mouseClick(&view, Qt::LeftButton, {}, rect(name).center().toPoint()); }
+    void type(const QString &text)
+    {
+        for (const QChar c : text)
+            QTest::keyClick(&view, c.toLatin1());
+    }
+
+private:
+    QUrl m_source;
+};
+
+class LoginScreenTest : public QObject
+{
+    Q_OBJECT
+
+    static void versions()
+    {
+        QTest::addColumn<bool>("still");
+        QTest::newRow("ticktock-ember") << false;
+        QTest::newRow("ticktock-ember-still") << true;
+    }
+    static QString theme() { return QString::fromLatin1(QTest::currentDataTag()); }
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &, const QString &text) {
+            // What the test's own machine lacks is not the theme's fault.
+            if (type >= QtWarningMsg && text.contains("ticktock-ember"_L1) && !text.contains("is not installed"_L1) && !text.contains("system-name"_L1) && !text.contains("Words.qml"_L1)
+                && !text.contains("Motion.qml"_L1) && !text.contains("OnScreenKeyboard.qml"_L1))
+                s_warnings << text;
+            fprintf(stderr, "%s\n", qPrintable(text));
+        });
+    }
+    void init() { s_warnings.clear(); }
+    void cleanup() { QVERIFY2(s_warnings.isEmpty(), qPrintable(s_warnings.join(u'\n'))); }
+
+    // It fades in from black as the boot splash ended: the dial in the middle,
+    // the ring full. Nothing moves before it is all there.
+    void itOpensOnTheBootSplashsLastFrame_data() { versions(); }
+    void itOpensOnTheBootSplashsLastFrame()
+    {
+        QFETCH(bool, still);
+        Screen s(theme(), {1920, 1080});
+        QVERIFY(s.show());
+        QQuickItem *dial = s.item(u"dial"_s);
+        QCOMPARE(dial->property("still").toBool(), still);
+        QCOMPARE(dial->x(), 960.0);
+        QCOMPARE(dial->y(), 1080 * 0.463);
+        QCOMPARE(dial->property("radius").toDouble(), 150.0);
+        QCOMPARE(dial->property("fill").toDouble(), 1.0);
+        QCOMPARE(dial->property("shown").toDouble(), 1.0);
+        QCOMPARE(s.item(u"login"_s)->opacity(), 0.0);
+        QQuickItem *cover = s.item(u"cover"_s);
+        QCOMPARE(cover->size(), QSizeF(1920, 1080));
+        QSet<int> sizes, steps;
+        bool early = false;
+        connect(cover, &QQuickItem::opacityChanged, cover, [&] { steps << qRound(cover->opacity() * 100); });
+        const auto moved = [&] { early = early || cover->opacity() > 0; };
+        connect(dial, &QQuickItem::yChanged, dial, moved);
+        connect(dial, &QQuickItem::opacityChanged, dial, moved);
+        connect(dial, &QQuickItem::yChanged, dial, [&] { sizes << qRound(dial->property("radius").toDouble()); });
+        QVERIFY(s.open());
+        QCOMPARE(dial->y(), 210.0);
+        QCOMPARE(dial->property("radius").toDouble(), 70.0);
+        QCOMPARE(dial->property("fill").toDouble(), 0.0);
+        QCOMPARE(dial->opacity(), 1.0);
+        QVERIFY(!early);
+        QVERIFY(!cover->isVisible());
+        QVERIFY2(steps.size() > 3, qPrintable(QString::number(steps.size()))); // a fade, not a cut
+        QTRY_VERIFY(dial->property("shown").toDouble() < 0.001);
+        // Ember moves there; Ember Still is there.
+        if (still)
+            QVERIFY2(sizes.size() <= 2, qPrintable(QString::number(sizes.size())));
+        else
+            QVERIFY2(sizes.size() > 4, qPrintable(QString::number(sizes.size())));
+    }
+
+    // The system's name is under the dial while that is in the middle.
+    void theNameLeavesWithTheDial_data() { versions(); }
+    void theNameLeavesWithTheDial()
+    {
+        QTemporaryDir dir;
+        QImage picture(316, 64, QImage::Format_ARGB32_Premultiplied);
+        picture.fill(Qt::white);
+        QVERIFY(picture.save(dir.filePath(u"name.png"_s)));
+        Screen s(theme(), {1920, 1080});
+        QVERIFY(s.show());
+        QQuickItem *name = s.item(u"systemName"_s);
+        name->setProperty("source", QUrl::fromLocalFile(dir.filePath(u"name.png"_s)));
+        QVERIFY(name->isVisible());
+        QCOMPARE(name->opacity(), 1.0);
+        QCOMPARE(s.rect(u"systemName"_s).center().x(), 960.0);
+        QVERIFY(s.open());
+        QVERIFY(!name->isVisible());
+    }
+
+    void loggingIn_data() { versions(); }
+    void loggingIn()
+    {
+        Screen s(theme(), {1280, 800});
+        QVERIFY(s.show());
+        // Typed while it is still black, and while the dial moves: not lost.
+        QVERIFY(s.item(u"cover"_s)->opacity() > 0);
+        s.type(u"sec"_s);
+        QVERIFY(QTest::qWaitFor([&] { return s.item(u"dial"_s)->y() < 800 * 0.463 || s.item(u"dial"_s)->opacity() < 1; }, 4000));
+        s.type(u"ret"_s);
+        QCOMPARE(s.item(u"password"_s)->property("text").toString(), u"secret"_s);
+        QVERIFY(s.open());
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        QCOMPARE(s.sddm.done, QStringList{u"login alex secret 1"_s}); // once
+        Q_EMIT s.sddm.loginFailed();
+        QVERIFY(!s.item(u"status"_s)->property("text").toString().isEmpty());
+        QCOMPARE(s.item(u"password"_s)->property("text").toString(), QString());
+        s.type(u"better"_s);
+        QTest::qWait(450); // the shake ends where it began
+        QCOMPARE(s.item(u"password"_s)->property("shake").toDouble(), 0.0);
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        QCOMPARE(s.sddm.done.constLast(), u"login alex better 1"_s);
+        QCOMPARE(s.item(u"status"_s)->property("text").toString(), QString());
+        Q_EMIT s.sddm.informationMessage(u"<b>Plain</b>"_s);
+        QCOMPARE(s.item(u"status"_s)->property("text").toString(), u"<b>Plain</b>"_s);
+    }
+
+    void choosing()
+    {
+        Screen s(u"ticktock-ember"_s, {1280, 800});
+        QVERIFY(s.show() && s.open());
+        QTest::keyClick(&s.view, Qt::Key_Right);
+        QCOMPARE(s.item(u"name"_s)->property("text").toString(), u"robin"_s); // no full name
+        QTest::keyClick(&s.view, Qt::Key_Right);
+        QCOMPARE(s.item(u"name"_s)->property("text").toString(), u"Sam Example"_s);
+        s.click(u"session"_s);
+        QVERIFY(s.item(u"menu"_s)->isVisible());
+        QTest::keyClick(&s.view, Qt::Key_Up);
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        QVERIFY(!s.item(u"menu"_s)->isVisible());
+        s.type(u"pw"_s); // the password has the focus again
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        QCOMPARE(s.sddm.done, QStringList{u"login sam pw 0"_s});
+        Q_EMIT s.sddm.loginFailed();
+        s.click(u"layout"_s);
+        QCOMPARE(s.keyboard.currentLayout, 1);
+        s.click(u"otherUser"_s);
+        QTRY_VERIFY(s.item(u"nameField"_s)->hasActiveFocus());
+        s.type(u"casey"_s);
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        s.type(u"pw"_s);
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        QCOMPARE(s.sddm.done.constLast(), u"login casey pw 0"_s);
+    }
+
+    // Nobody to list, or more than SDDM lists: a name is typed.
+    void withoutAList()
+    {
+        Screen s(u"ticktock-ember"_s, {1280, 800}, {});
+        s.people.lastUser = u"casey"_s;
+        QVERIFY(s.show() && s.open());
+        QVERIFY(!s.item(u"otherUser"_s)->isVisible());
+        QVERIFY(s.item(u"password"_s)->hasActiveFocus()); // the last name is there
+        s.type(u"pw"_s);
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        QCOMPARE(s.sddm.done, QStringList{u"login casey pw 1"_s});
+
+        Screen many(u"ticktock-ember"_s, {1280, 800});
+        many.people.all = false;
+        QVERIFY(many.show());
+        QVERIFY(many.item(u"nameField"_s)->isVisible());
+    }
+
+    void power()
+    {
+        Screen s(u"ticktock-ember"_s, {1280, 800});
+        QVERIFY(s.show() && s.open());
+        for (const QString &name : {u"suspend"_s, u"reboot"_s, u"shutdown"_s})
+            s.click(name);
+        QCOMPARE(s.sddm.done, (QStringList{u"suspend"_s, u"reboot"_s, u"powerOff"_s}));
+
+        Screen other(u"ticktock-ember"_s, {1280, 800});
+        other.sddm.can = false;
+        other.view.rootContext()->setContextProperty(u"primaryScreen"_s, false);
+        QVERIFY(other.show());
+        QVERIFY(!other.item(u"login"_s)->isVisible()); // another screen: the backdrop only
+        QVERIFY(!other.item(u"shutdown"_s)->isVisible());
+    }
+
+    void nothingOverlaps_data()
+    {
+        QTest::addColumn<QSize>("size");
+        QTest::addColumn<bool>("longWords");
+        for (const QSize size : {QSize(800, 600), QSize(1024, 768), QSize(1280, 720), QSize(1366, 768), QSize(1920, 1080), QSize(2560, 1440), QSize(3440, 1440), QSize(1080, 1920)})
+            for (const bool longWords : {false, true})
+                QTest::newRow(qPrintable(u"%1x%2%3"_s.arg(size.width()).arg(size.height()).arg(longWords ? u", long words"_s : QString()))) << size << longWords;
+    }
+    void nothingOverlaps()
+    {
+        QFETCH(QSize, size);
+        QFETCH(bool, longWords);
+        Screen s(u"ticktock-ember"_s, size);
+        s.sessions.item(1)->setData(u"A session with quite a long name (Wayland)"_s, Qt::UserRole + 1);
+        s.keyboard.capsLock = true;
+        QVERIFY(s.show() && s.open());
+        if (longWords) { // a translation, or another font
+            for (const QString &name : {u"suspend"_s, u"reboot"_s, u"shutdown"_s})
+                s.item(name)->setProperty("text", u"Quite a long translation"_s);
+            QSignalSpy frames(&s.view, &QQuickWindow::frameSwapped); // the row is laid out for one
+            s.view.update();
+            QVERIFY(frames.wait());
+        }
+        QQuickItem *dial = s.item(u"dial"_s);
+        QList<QRectF> parts;
+        const qreal r = dial->property("radius").toDouble();
+        parts << QRectF(dial->x() - r, dial->y() - r, 2 * r, 2 * r) << s.rect(u"people"_s).adjusted(1, 1, -1, 0) << s.rect(u"password"_s) << s.rect(u"status"_s);
+        for (const QString &name : {u"session"_s, u"layout"_s, u"otherUser"_s, u"suspend"_s, u"reboot"_s, u"shutdown"_s})
+            parts << s.rect(name);
+        const QRectF screen(QPointF(), size);
+        for (int i = 0; i < parts.size(); ++i) {
+            QVERIFY2(screen.contains(parts[i]), qPrintable(u"part %1 is outside"_s.arg(i)));
+            for (int j = 0; j < i; ++j)
+                QVERIFY2(!parts[i].intersects(parts[j]), qPrintable(u"parts %1 and %2"_s.arg(j).arg(i)));
+        }
+    }
+
+    // Pictures for the docs and the theme's preview; kept where the variable says.
+    void keyFrames_data() { versions(); }
+    void keyFrames()
+    {
+        const QString dir = qEnvironmentVariable("TICKTOCK_THEMES_SNAPSHOT_DIR");
+        if (dir.isEmpty())
+            QSKIP("TICKTOCK_THEMES_SNAPSHOT_DIR is not set");
+        Screen s(theme(), {1920, 1080}, {{u"alex"_s, u"Alex"_s, QString()}});
+        QVERIFY(s.show());
+        QElapsedTimer clock;
+        clock.start();
+        for (const int at : {0, 250, 400, 550, 700, 850, 1000, 1500}) {
+            QTest::qWait(qMax<qint64>(1, at - clock.elapsed()));
+            s.view.grabWindow().save(dir + u"/%1-login-%2.png"_s.arg(theme()).arg(at, 4, 10, QLatin1Char('0')));
+        }
+    }
+};
+
+QTEST_MAIN(LoginScreenTest)
+
+#include "login_screen_test.moc"

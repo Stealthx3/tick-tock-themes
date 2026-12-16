@@ -181,7 +181,7 @@ ticktock_global_theme(org.ticktock.ember.still.desktop "Tick-Tock Ember Still"
 # theme has its own copy of the pictures: the initramfs takes the theme's folder.
 include("${_startup}/plymouth/numbers.cmake")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_startup}/plymouth/numbers.cmake")
-file(GLOB _boot_images CONFIGURE_DEPENDS "${_startup}/plymouth/images/*.png")
+file(GLOB _boot_images CONFIGURE_DEPENDS "${_startup}/plymouth/images/*.png" "${_startup}/dial/images/wallpaper-dim*.png")
 set(TICKTOCK_PLYMOUTH_DIR "${KDE_INSTALL_FULL_DATADIR}/plymouth/themes" CACHE PATH "Where Plymouth's themes are installed")
 function(ticktock_boot_splash BOOT_ID BOOT_NAME BOOT_DESCRIPTION BOOT_STILL)
     set(BOOT_DIR "${TICKTOCK_PLYMOUTH_DIR}/${BOOT_ID}")
@@ -208,3 +208,27 @@ if(TARGET Qt6::Gui)
         NAME_SIZE=${NAME_SIZE} NAME_LEAST=${NAME_LEAST} NAME_SPACING=${NAME_SPACING} NAME_COLOR=${NAME_COLOR})
     install(TARGETS boot-splash-name RUNTIME DESTINATION "${TICKTOCK_BOOT_HELPER_DIR}")
 endif()
+
+# ---- The login screen (SDDM with Qt 6), `ticktock-ember` and
+# `ticktock-ember-still`, from startup/login and the same dial: each named as
+# the global theme it belongs to, with its version. Installing it selects
+# nothing (docs/login-screen.md). A theme's folder is all SDDM reads, so each has
+# its own copy.
+file(GLOB _login_files CONFIGURE_DEPENDS "${_startup}/login/*.qml" "${_startup}/login/theme.conf")
+file(GLOB _login_images CONFIGURE_DEPENDS "${_startup}/login/images/*")
+set(TICKTOCK_SDDM_DIR "${KDE_INSTALL_FULL_DATADIR}/sddm/themes" CACHE PATH "Where SDDM's themes are installed")
+function(ticktock_login_screen LOGIN_ID LOGIN_NAME LOGIN_DESCRIPTION TICKTOCK_STILL)
+    set(_login "${_data}/sddm/themes/${LOGIN_ID}")
+    configure_file("${_startup}/login/metadata.desktop.in" "${_login}/metadata.desktop" @ONLY)
+    configure_file("${_startup}/login/Main.qml.in" "${_login}/Main.qml" @ONLY)
+    configure_file("${_startup}/login/preview-${TICKTOCK_STILL}.png" "${_login}/preview.png" COPYONLY)
+    file(COPY ${_login_files} DESTINATION "${_login}")
+    file(COPY ${_login_images} DESTINATION "${_login}/images")
+    file(COPY ${_dial_files} DESTINATION "${_login}/dial")
+    file(COPY ${_dial_images} DESTINATION "${_login}/dial/images")
+    install(DIRECTORY "${_login}" DESTINATION "${TICKTOCK_SDDM_DIR}")
+endfunction()
+ticktock_login_screen(ticktock-ember "Tick-Tock Ember"
+    "Ember's clock dial: it comes from the boot splash and goes on to the desktop" false)
+ticktock_login_screen(ticktock-ember-still "Tick-Tock Ember Still"
+    "Ember's login screen with reduced motion, for accessibility: it fades, nothing moves" true)
