@@ -27,7 +27,8 @@ jobs:
         # animation speed on (engine pull request 36); kcolorscheme with
         # kconfig: the plasma theme source reads the Plasma style.
         # qt6-svg: the icon test renders Ember's SVG icons.
-        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja extra-cmake-modules qt6-base qt6-declarative qt6-multimedia kconfig ki18n kcolorscheme qt6-svg
+        # qt6-shadertools: the morph's shaders (optional in the build, compiled here).
+        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja extra-cmake-modules qt6-base qt6-declarative qt6-multimedia qt6-shadertools kconfig ki18n kcolorscheme qt6-svg
       - name: Check that no Plasma package is installed
         run: |
           for p in kwin plasma-workspace libplasma plasma-desktop layer-shell-qt; do

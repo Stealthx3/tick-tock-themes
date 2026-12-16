@@ -19,9 +19,12 @@ class ModuleInfo : public QObject
     /// The ThemeSource setting's starting value until the shell's settings
     /// set it: TICKTOCK_THEME_SOURCE when it names a source, else "ticktock".
     Q_PROPERTY(QString environmentThemeSource READ environmentThemeSource CONSTANT)
+    /// The morph's shaders were compiled in (Qt Shader Tools at build time).
+    Q_PROPERTY(bool shaders READ shaders CONSTANT)
 
 public:
     using QObject::QObject;
     QString coreVersion() const;
     QString environmentThemeSource() const;
+    bool shaders() const;
 };

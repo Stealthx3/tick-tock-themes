@@ -159,7 +159,7 @@ The hub's radius, the pie's radius and every slice's sector stay the engine's. W
 
 tick-tock-controls places what orbits the control (the reel's Back and More) at that reach plus its own gap. The ring takes each zoom notch's size at once, as the control does. It follows the control's own zoom where the engine gives one (`PieController.controlCenter`, `controlRadius`, `controlZoom`), else the pie's.
 
-**While a control eases to its zoom**, whoever draws it sets `controlRingZoom` on the look (`PieView.lookItem`) to the zoom the control is drawn at right now, and `controlRingCenter` to its centre then (a point, as `controlCenter`; near a screen's edge a growing control also moves), so the ring moves exactly with it. `0` and `undefined`, the defaults, follow the engine. The ring is drawn once and then only moved and scaled, so setting it on every frame costs next to nothing (2026-12-16).
+**While a control eases to its zoom**, whoever draws it sets `controlRingZoom` on the look (`PieView.lookItem`) to the zoom the control is drawn at right now, and `controlRingCenter` to its centre then (a point, as `controlCenter`; near a screen's edge a growing control also moves), so the ring moves exactly with it. `0` and `undefined`, the defaults, follow the engine. The ring is drawn once and then only moved and scaled, so setting it on every frame costs next to nothing (2026-12-16). `controlRingShown` puts the ring round a control that is no reel: for a reel opened from within one, the music control's players.
 
 ### `colors`: the tokens
 
@@ -233,7 +233,13 @@ Version 2 adds these effects, each optional; an effect a theme leaves out happen
 | `submenuFold` | Back: the level left folding away. |
 | `submenuRegrow` | Back in a chain: the parent growing back from its node, after its `delay`. |
 | `controlSlicesOut` | A control opening in the pie's place: the slices going (and coming back after it). |
-| `controlIn`, `controlBackOrbit` | The control blooming in after its `delay`, and the way back from it. Drawn by tick-tock-controls, which reads them from the theme. |
+| `controlIn`, `controlBackOrbit` | The control blooming in after its `delay`, and the way back from it, for a look that does not morph. tick-tock-controls eases the music control's pills in `controlIn`'s time. |
+| `controlGather` | The morph from a pie to a control (2026-12-16): the slices become one ring. |
+| `controlHold` | The light that runs round the ticks while the control is not there yet: its way from the chosen slice to the far side, once. |
+| `controlBecome` | The ring gives way to the control, no sooner than its `delay` after the choice. |
+| `controlReturn` | Back: the control becomes the pie again, in one go. |
+
+In the morph's four, `duration` and `delay` count; their movement is the design's own (in-out cubic), played by a shader. Where it cannot be drawn (petals, a hollow ring, no shaders) or effects are off, the pie waits as it is and cross-fades in 120 ms.
 
 Each effect is `{ "duration": 0 to 2000, "easing": ..., "from": 0 to 1 }`, with `easing` one of `linear`, `in-quad`, `out-quad`, `in-out-quad`, `in-cubic`, `out-cubic` (default), `in-out-cubic`, `out-back`, and in version 2 also `"cubic-bezier(x1, y1, x2, y2)"` as in CSS (x from 0 to 1, y from -2 to 3, so an overshoot can be written). In version 1, `from` is only on `open`, `close` and `submenu`: where the scale starts, or for `close` where it ends. Version 2 adds, on any effect: `to` (`close`: the scale it ends at, wins over `from`), `opacityFrom` (the opacity at the start, or for `close` at the end; 0 by default on `open`, `close` and `submenu`, 1 elsewhere), `delay` (0 to 2000 ms), `stagger` and `each` (one slice after another, clockwise from 12 o'clock: milliseconds between starts, 0 to 500, and each slice's own duration) and `fromDistance` (slices start this many pixels from the hub's center). **Speed settings scale durations** (shell settings list, "Animation speed": Off 0, Faster 0.5, Fast 0.75, Standard 1, Slow 1.5, Slower 2, per effect over an All effects master); Off makes every effect instant, which covers reduced motion. **No timing ever delays input**: the engine has chosen before anything animates.
 
@@ -350,6 +356,7 @@ PieView {
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-11-29 | First version (milestone M6). |
+| 3, addition | 2026-12-16 | The motions `animation.controlGather`, `controlHold`, `controlBecome` and `controlReturn`, the morph from a pie to a control (read from version 2 documents on; from Ember where missing in version 3). Optional keys: older readers warn and ignore them. |
 | 3, addition | 2026-12-16 | `icons` (`apps`): the icon theme whose app icons Tick-Tock draws with this theme (read from version 2 documents on; not taken from Ember in version 3). `ThemeIcon.app` and `ThemeSettings.appIcons` in the renderer. An optional key: older readers warn and ignore it. |
 | 3, addition | 2026-12-15 | `overview.handBadge`, the badge color of a group the person made (read from version 2 documents on). An optional key: older readers warn and ignore it. |
 | 2, clarified | 2026-12-15 | `shape.minIconSize` is compared with the icon at rest, at the environment's text size, and the pill's icon is never below it (pie engine #120). Ember sets it to its normal icon, 33.6. |
