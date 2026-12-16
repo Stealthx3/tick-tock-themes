@@ -17,7 +17,6 @@
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
-#include <QQuickPaintedItem>
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSettings>
@@ -81,7 +80,7 @@ private:
         QQmlComponent component(m_engine);
         component.setData("import org.ticktock.themes\nThemeIcon { width: 48; height: 48; color: \"#00ff00\" }", QUrl(QStringLiteral("file:///icon.qml")));
         QScopedPointer<QObject> object(component.create());
-        auto *item = qobject_cast<QQuickPaintedItem *>(object.data());
+        auto *item = qobject_cast<QQuickItem *>(object.data());
         if (!item) {
             qWarning() << component.errors();
             return {};
@@ -90,10 +89,8 @@ private:
         item->setProperty("name", name);
         if (!item->property("valid").toBool())
             return {};
-        QImage image(48, 48, QImage::Format_ARGB32_Premultiplied);
-        image.fill(Qt::transparent);
-        QPainter painter(&image);
-        item->paint(&painter);
+        QImage image;
+        QMetaObject::invokeMethod(item, "picture", Q_RETURN_ARG(QImage, image));
         return image;
     }
     enum Kind { None, Glyph, Own };

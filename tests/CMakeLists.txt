@@ -77,6 +77,16 @@ if(TICKTOCK_BUILD_RENDERER)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()
 
+# When an icon is drawn again at a new size, and what it shows until then.
+if(TICKTOCK_BUILD_RENDERER)
+    add_executable(icon_pictures_test icon_pictures_test.cpp)
+    target_link_libraries(icon_pictures_test PRIVATE Qt6::Quick Qt6::Test)
+    target_compile_definitions(icon_pictures_test PRIVATE QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin")
+    add_dependencies(icon_pictures_test TickTockThemesQml)
+    add_test(NAME tick-tock-themes.renderer.icon_pictures COMMAND icon_pictures_test)
+    set_tests_properties(tick-tock-themes.renderer.icon_pictures PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 # The look makes no items for a reel's items.
 if(TICKTOCK_BUILD_RENDERER)
     add_executable(reel_items_test reel_items_test.cpp)
