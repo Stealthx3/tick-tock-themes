@@ -77,5 +77,8 @@ void main() {
         d = min(min(r - mix(inner, to.z, u), mix(outer, to.w, u) - r), sideways(mix(halfSpan, to.y, u) - abs(turn(a - at)), r));
     }
     float strength = mix(1.0, fades.z, seg(goneAt, fades.x, fades.y));
+    // Home again: the ring has it from here on, under the slice's own icon. A
+    // little later than there, so that no frame is without it.
+    strength *= step(-0.05, becomeAt);
     fragColor = accent * clamp(d / px + 0.5, 0.0, 1.0) * strength * qt_Opacity;
 }

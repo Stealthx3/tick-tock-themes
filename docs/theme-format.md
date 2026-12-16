@@ -159,7 +159,7 @@ The hub's radius, the pie's radius and every slice's sector stay the engine's. W
 
 tick-tock-controls places what orbits the control (the reel's Back and More) at that reach plus its own gap. The ring takes each zoom notch's size at once, as the control does. It follows the control's own zoom where the engine gives one (`PieController.controlCenter`, `controlRadius`, `controlZoom`), else the pie's.
 
-**While a control eases to its zoom**, whoever draws it sets `controlRingZoom` on the look (`PieView.lookItem`) to the zoom the control is drawn at right now, and `controlRingCenter` to its centre then (a point, as `controlCenter`; near a screen's edge a growing control also moves), so the ring moves exactly with it. `0` and `undefined`, the defaults, follow the engine. The ring is drawn once and then only moved and scaled, so setting it on every frame costs next to nothing (2026-12-16).
+**While a control eases to its zoom**, whoever draws it sets `controlRingZoom` on the look (`PieView.lookItem`) to the zoom the control is drawn at right now, and `controlRingCenter` to its centre then (a point, as `controlCenter`; near a screen's edge a growing control also moves), so the ring moves exactly with it. `0` and `undefined`, the defaults, follow the engine. The ring is drawn once and then only moved and scaled, so setting it on every frame costs next to nothing (2026-12-16). `controlRingShown` puts the ring round a control that is no reel: for a reel opened from within one, the music control's players.
 
 ### `colors`: the tokens
 
@@ -233,7 +233,7 @@ Version 2 adds these effects, each optional; an effect a theme leaves out happen
 | `submenuFold` | Back: the level left folding away. |
 | `submenuRegrow` | Back in a chain: the parent growing back from its node, after its `delay`. |
 | `controlSlicesOut` | A control opening in the pie's place: the slices going (and coming back after it). |
-| `controlIn`, `controlBackOrbit` | The control blooming in after its `delay`, and the way back from it. Drawn by tick-tock-controls, which reads them from the theme. |
+| `controlIn`, `controlBackOrbit` | The control blooming in after its `delay`, and the way back from it, for a look that does not morph. tick-tock-controls eases the music control's pills in `controlIn`'s time. |
 | `controlGather` | The morph from a pie to a control (2026-12-16): the slices become one ring. |
 | `controlHold` | The light that runs round the ticks while the control is not there yet: its way from the chosen slice to the far side, once. |
 | `controlBecome` | The ring gives way to the control, no sooner than its `delay` after the choice. |

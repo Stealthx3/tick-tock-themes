@@ -447,6 +447,10 @@ Item {
     /// `controlCenter`: near a screen's edge a growing control also moves in.
     /// Undefined (the default) follows the controller.
     property var controlRingCenter: undefined
+    /// The tick ring goes round the control that is open, whatever its kind:
+    /// set by whoever draws it, for a reel opened from within another control
+    /// (the music control's players). A reel in the pie's place has it anyway.
+    property bool controlRingShown: false
     /// The newest level and the zoom as the controller has them (until the
     /// closed pie is gone), read once per change in sync(). Reading `controller.levels` converts every item
     /// of every level, over 200 in the Apps reel: nothing else here reads it.
@@ -1533,8 +1537,12 @@ Item {
                             required property int modelData
                             readonly property int layerKind: modelData // 0 rest, 1 accent, 2 flash
                             anchors.fill: parent
-                            opacity: layerKind === 0 ? 1 : layerKind === 1 ? slice.fill * (slice.s.aimed && look.activeTheme.formatVersion < 2 ? 0.92 : 1) : slice.glow
-                            visible: opacity > 0 && !level.gathered
+                            readonly property real strength: layerKind === 0 ? 1 : layerKind === 1 ? slice.fill * (slice.s.aimed && look.activeTheme.formatVersion < 2 ? 0.92 : 1) : slice.glow
+                            // Under MorphRing it is see-through, not invisible: a
+                            // Shape that was is built again as it shows, a frame
+                            // late, and the pie would blink as the ring goes.
+                            opacity: level.gathered ? 0 : strength
+                            visible: strength > 0
                             // Fill and rounding stroke overlap: blend them as one.
                             layer.enabled: slice.corner > 0 && opacity < 1
                             layer.samples: 4
@@ -2343,7 +2351,8 @@ Item {
             id: reelRing
             objectName: "reelRing"
             readonly property var lv: look._live ? look._live.level : null
-            readonly property bool wanted: lv !== null && lv.form === PieController.Reel && lv.hidden !== true && look.disc === "glass-disc"
+            readonly property bool wanted: lv !== null && lv.hidden !== true && look.disc === "glass-disc"
+                && (lv.form === PieController.Reel || (look.controlRingShown && lv.form === PieController.Control))
             /// The control's own place, size and zoom where the engine has
             /// them (no radius with no control open); else the level's, at the pie's
             /// zoom. One value: a size is never seen with another zoom.

@@ -89,7 +89,7 @@ ShaderEffect {
 
     // Both places in it, whole: the pie may be at a screen edge.
     readonly property point pieCenter: from ? Qt.point(from.x, from.y) : center
-    readonly property real reach: Math.max(controlRadius, from ? from.radius : 0) + 2
+    readonly property real reach: Math.max(controlRadius, rest.w, from ? from.radius : 0) + 2
     x: Math.floor(Math.min(center.x, pieCenter.x) - reach)
     y: Math.floor(Math.min(center.y, pieCenter.y) - reach)
     width: Math.ceil(Math.max(Math.abs(center.x - pieCenter.x), Math.abs(center.y - pieCenter.y)) + 2 * reach) + 1
