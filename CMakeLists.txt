@@ -71,7 +71,8 @@ if(TICKTOCK_BUILD_RENDERER)
     set_package_properties(Qt6ShaderTools PROPERTIES TYPE OPTIONAL
         PURPOSE "The morph from a pie to a control (a cross-fade without it)")
     if(NOT TARGET Qt6::ShaderTools)
-        message(STATUS "tick-tock-themes: Qt Shader Tools not found; the morph to a control will be a cross-fade")
+        message(WARNING "tick-tock-themes: built WITHOUT the morph from a pie to a control: Qt Shader Tools were not found "
+            "(qt6-shadertools on Arch, qt6-shadertools-dev on Debian and Ubuntu). It will be a plain cross-fade.")
     endif()
     # The "plasma" theme source reads the active Plasma style with these
     # frameworks (not Plasma); without them it follows the application palette.

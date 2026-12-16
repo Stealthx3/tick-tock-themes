@@ -72,6 +72,10 @@ if(TARGET Qt6::ShaderTools)
         FILES shaders/morphring.frag shaders/morphpiece.frag
     )
     target_compile_definitions(TickTockThemesQml PRIVATE TICKTOCK_THEMES_HAVE_SHADERS=1)
+    # The same compiled shaders as files: they are there exactly when the module
+    # has them, so a package check can ask for share/tick-tock/shaders/morphring.frag.qsb.
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/.qsb/shaders/morphring.frag.qsb" "${CMAKE_CURRENT_BINARY_DIR}/.qsb/shaders/morphpiece.frag.qsb"
+        DESTINATION ${KDE_INSTALL_DATADIR}/tick-tock/shaders)
 else()
     target_compile_definitions(TickTockThemesQml PRIVATE TICKTOCK_THEMES_HAVE_SHADERS=0)
 endif()
