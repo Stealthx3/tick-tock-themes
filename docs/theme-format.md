@@ -66,9 +66,12 @@ Versions 1 and 2 keep their rules: their documents must be complete, and a malfo
 | `glow` | around the aimed card | accent 22% |
 | `chip` | a mode chip at rest | white 10% |
 | `badges` | 1 to 32 group badge colors, repeating | six |
+| `handBadge` | the badge of a group the person made; a glyph in `dim` (`colors.surface` without one) is drawn on it | #c79bff (PLACEHOLDER) |
 | `cardRadius`, `glowRadius`, `dropFrameRadius` | logical pixels, 0 to 64 | 10, 14, 16 |
 
-Ember's values were measured on the `wov` plates by tick-tock-windows (maintainer decision 2026-12-04; not in the looks spec). In QML: `ActiveTheme.theme.overview`, empty when the theme has none. In the `plasma` source it is Ember's (or the Plasma style's extras'): a component there should keep Plasma's colors.
+`handBadge` (2026-12-15, for tick-tock-windows) is optional: a component keeps a color of its own where a theme has none, and always in the `plasma` source. It is never the only sign of such a group: the badge has its own glyph, two windows one on the other. Ember's is the approved overview mockup's purple, Petal's a deeper violet that reads on its light surface (#8b5a9e); both are PLACEHOLDERS until the artbook draws the badge. Ember's fourth `badges` color is the same purple, from the plates, so there the glyph alone tells the two apart. A theme's `handBadge` should have at least 4.5:1 against the glyph and 3:1 against `card`.
+
+Ember's other values were measured on the `wov` plates by tick-tock-windows (maintainer decision 2026-12-04; not in the looks spec). In QML: `ActiveTheme.theme.overview`, empty when the theme has none. In the `plasma` source it is Ember's (or the Plasma style's extras'): a component there should keep Plasma's colors.
 
 ## Theme sources: Tick-Tock, Plasma, and later IceTheme
 
@@ -335,6 +338,7 @@ PieView {
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-11-29 | First version (milestone M6). |
+| 3, addition | 2026-12-15 | `overview.handBadge`, the badge color of a group the person made (read from version 2 documents on). An optional key: older readers warn and ignore it. |
 | 2, clarified | 2026-12-15 | `shape.minIconSize` is compared with the icon at rest, at the environment's text size, and the pill's icon is never below it (pie engine #120). Ember sets it to its normal icon, 33.6. |
 | 3, addition | 2026-12-13 | `appearance` (`mode`, `colorScheme`): whether the theme is dark or light for applications, applied only on a pick in the Look settings (read from version 2 documents on; not taken from Ember in version 3). `Theme.controlRingOuter(radius, zoom)` in the renderer. An optional key: older readers warn and ignore it. |
 | 3, addition | 2026-11-30 | The color token `raised` (read from version 2 documents on). An optional key, so older readers warn and ignore it and draw the fallback; no version change (reading rules: unknown keys warn). |

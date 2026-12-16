@@ -61,5 +61,6 @@
       "notificationArrive": { "file": "sounds/two-plucks.wav", "loudness": -20 }
     },
     "ambiance": { "file": "sounds/breeze-through-leaves.wav", "loudness": -42 }
-  }
+  },
+  "overview": { "handBadge": "#8b5a9e" }
 }

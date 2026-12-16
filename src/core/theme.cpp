@@ -665,7 +665,7 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
     // The window overview's look (optional, version 2 on).
     if (r.version >= 2 && root.contains(QLatin1String("overview"))) {
         const QJsonObject o = r.object(root, "overview", "");
-        r.checkKeys(o, "overview", {"dim", "card", "cardBar", "cardBorder", "glow", "chip", "badges", "cardRadius", "glowRadius", "dropFrameRadius"});
+        r.checkKeys(o, "overview", {"dim", "card", "cardBar", "cardBorder", "glow", "chip", "badges", "handBadge", "cardRadius", "glowRadius", "dropFrameRadius"});
         const std::string at = "overview.";
         Overview v;
         v.dim = r.optionalColor(o, "dim", at);
@@ -674,6 +674,7 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
         v.cardBorder = r.optionalColor(o, "cardBorder", at);
         v.glow = r.optionalColor(o, "glow", at);
         v.chip = r.optionalColor(o, "chip", at);
+        v.handBadge = r.optionalColor(o, "handBadge", at);
         if (o.contains(QLatin1String("badges"))) {
             const QJsonValue list = o.value(QLatin1String("badges"));
             const QJsonArray a = list.toArray();
