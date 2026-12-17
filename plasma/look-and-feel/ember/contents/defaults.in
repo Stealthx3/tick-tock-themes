@@ -18,7 +18,7 @@
 # fixed-width font stays Plasma's.
 
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=TickTockEmber
 
 [kdeglobals][General]
 ColorScheme=TickTockEmber

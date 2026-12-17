@@ -80,3 +80,28 @@ jobs:
           find /tmp/install -path '*/themes/TickTockEmber/gtk-4.0/gtk-dark.css' | grep .
           find /tmp/install -path '*/themes/TickTockEmber/libadwaita/ember.css' | grep .
           find /tmp/install -path '*/kf6/kded/ticktockgtk.so' | grep .
+
+  qt-style:
+    name: Ember's Qt style (Arch Linux)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install toolchain, frameworks and Breeze
+        # breeze: Breeze's Qt style, the base TickTockEmber finds at run time
+        # (no build dependency on it); kcolorscheme and kconfig: the colors;
+        # qqc2-desktop-style and kirigami: Qt Quick Controls drawn through the
+        # style.
+        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja extra-cmake-modules qt6-base qt6-declarative kconfig ki18n kcolorscheme breeze qqc2-desktop-style kirigami
+      - uses: actions/checkout@v4
+      - name: Configure
+        # The host layer for the style alone: Breeze brings KCMUtils, and the
+        # System Settings modules need the renderer, so they are left out.
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DTICKTOCK_BUILD_RENDERER=OFF -DTICKTOCK_THEMES_GTK=OFF -DTICKTOCK_THEMES_QT_STYLE=ON -DCMAKE_DISABLE_FIND_PACKAGE_KF6KCMUtils=ON
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -R 'tick-tock-themes[.]host[.]qt_style' --no-tests=error
+      - name: Install
+        run: |
+          DESTDIR=/tmp/install cmake --install build
+          find /tmp/install -path '*/qt6/plugins/styles/ticktockember.so' | grep .
