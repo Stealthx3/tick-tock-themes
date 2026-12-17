@@ -61,7 +61,12 @@ QtObject {
     readonly property color shadow: colors.shadow.a > 0 ? colors.shadow : "#000000"
     readonly property color toolTipBase: colors.hub
     readonly property color toolTipText: colors.hubLabel
-    readonly property color link: colors.link
+    // Text links on the theme's surfaces (a notification's body): the
+    // accent, solid, as the Plasma color scheme's link text. Ember's is
+    // 10.5:1 on its surface; `colors.link`, the chain's link stroke (the
+    // accent at 60 %), was 4.4:1 there and fainter over a light desktop.
+    // A link is told from plain text by its underline, not by its color.
+    readonly property color link: colors.accent
     /// Not a SystemPalette color: a raised surface over the surface, such as
     /// the Timepiece's core pill (the theme's `raised` token, solid).
     readonly property color raised: solid(colors.raised)
