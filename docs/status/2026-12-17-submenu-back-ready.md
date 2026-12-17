@@ -8,13 +8,18 @@ Round 33, decided by the maintainer: going back from a submenu to its parent pie
 
 - **Levels are only added or removed at the end.** The level repeater's model follows `shown` this way, so a level's delegate lasts as long as the level. A submenu leaves its parent's delegate alone, and so does a control. A fresh pie still starts from none, because `shown` is emptied first, so all of its levels bloom.
 - **A node keeps its slices.** They stay hidden while the level is a node and are left out for screen readers. `bubbles` ignores them.
-- **Back plays the design's timing.** The submenu folds (Ember's `submenuFold`, 300 ms). The parent stays on screen from the first frame and regrows from its node (`submenuRegrow`: 200 ms delay, then 280 ms from 0.55, at full opacity). These are the looks spec's `effects.submenuBloom` values: back `foldMs` 300, `parentRegrowDelayMs` 200, `parentRegrowMs` 280. They were already in the theme, but the rebuild meant they never ran in a chain.
+- **Back plays the design's timing, out of the node.** The submenu folds (Ember's `submenuFold`, 300 ms). The parent regrows with `submenuRegrow`: a 200 ms delay, then 280 ms. These are the looks spec's `effects.submenuBloom` values: back `foldMs` 300, `parentRegrowDelayMs` 200, `parentRegrowMs` 280. They were already in the theme, but the rebuild meant they never ran in a chain.
+- **The maintainer's follow-up on the PR, 2026-12-17:** "Use this animation but have it come out of a node, not just a shrinked pie".
+  - Through the delay the parent is still drawn as its node: the small circle with its icon or letter, its name and its dots. The hub and the aim hand wait.
+  - Then the pie blooms out of the node over 280 ms. It starts at the node's size (`nodeRadius / radius`) instead of Ember's 0.55, and the hub and the hand grow with it.
+  - `regrowing`, `waitingToRegrow`, `fromNode` and `shownAsNode` carry this. Back from a control (`restored()`) is unchanged.
 - **The same applies in child-ring mode.** The parent ring is no longer made again when a submenu opens or closes.
 
 - **Tests:** `renderer.second_theme` `backFindsTheParentReady` (Ember, node chain):
   - It opens Apps and checks that the parent's level and a slice are the same objects, with the slice hidden.
-  - On Back it checks that they are still the same objects, visible from the first frame with `submenuRegrow`, the delay at 200 ms and the regrow at 280 ms at Standard speed.
-  - It checks that the regrow takes at least that long.
+  - On Back it checks that they are still the same objects, with `submenuRegrow`, the delay at 200 ms and the regrow at 280 ms at Standard speed.
+  - Through the delay it checks for the node, with no slices and no hub. It checks that the pie starts at the node's size, then that the node gives way to the slices and the hub.
+  - It checks that the regrow takes at least as long as delay and regrow together.
   - It fails on main because the submenu makes the parent's level again. It passes with this change.
   - The full suite passes, 28 of 28 (Plasma-free build, Ubuntu image). `second_theme` also passes on Qt 6.8 (Debian image).
 - **Pictures:** with the integration session. They show frames of the way back before and after the change (`TICKTOCK_THEMES_SNAPSHOT_DIR`).

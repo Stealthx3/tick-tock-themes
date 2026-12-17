@@ -556,10 +556,12 @@ private Q_SLOTS:
     // Back in a chain to the parent pie (round 33, the maintainer, 2026-12-17:
     // keep the first pie ready). The parent's level and its slices are the
     // ones it had as a node, kept hidden meanwhile, not made again on Back:
-    // so it never re-runs its opening from nothing. It regrows from its node
-    // with the design's back timing (looks spec, effects.submenuBloom:
-    // parentRegrowDelayMs 200, parentRegrowMs 280; Ember's submenuRegrow),
-    // seen all along, while the submenu folds (foldMs 300).
+    // so it never re-runs its opening from nothing. It regrows with the
+    // design's back timing (looks spec, effects.submenuBloom:
+    // parentRegrowDelayMs 200, parentRegrowMs 280; Ember's submenuRegrow)
+    // while the submenu folds (foldMs 300), and out of its node (the
+    // maintainer, 2026-12-17): through the delay it is still drawn as its
+    // node, not as a shrunk pie, and then the pie grows from the node's size.
     // TICKTOCK_THEMES_SNAPSHOT_DIR=<dir> also saves frames of the way back.
     void backFindsTheParentReady()
     {
@@ -604,7 +606,7 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "back");
         QCOMPARE(pie->property("levels").toList().size(), 1);
         if (!snapshots.isEmpty()) {
-            for (const int at : {100, 300}) {
+            for (const int at : {100, 300, 400}) {
                 QTest::qWait(int(std::max<qint64>(0, at - clock.elapsed())));
                 window->grabWindow().save(snapshots + QStringLiteral("/back-%1ms.png").arg(at));
             }
@@ -617,11 +619,29 @@ private Q_SLOTS:
         QCOMPARE(parent->property("motionKey").toString(), QStringLiteral("submenuRegrow"));
         QVERIFY(parent->isVisible());
         QCOMPARE(parent->property("fromOpacity").toDouble(), 1.0);
+        // Out of its node: from the node's size, and its node until then.
+        const QVariantMap lv = pie->property("levels").toList().constFirst().toMap();
+        const double nodeScale = lv.value(QStringLiteral("nodeRadius")).toDouble() / lv.value(QStringLiteral("radius")).toDouble();
+        QVERIFY(nodeScale > 0 && nodeScale < 0.5);
+        QVERIFY(qAbs(parent->property("fromScale").toDouble() - nodeScale) < 1e-6);
+        auto *node = findItem(look, QStringLiteral("node-0"));
+        auto *hub = findItem(look, QStringLiteral("hub"));
+        QVERIFY(node && hub);
+        if (parent->property("waitingToRegrow").toBool()) { // a slow machine may be past the delay
+            QVERIFY2(node->isVisible(), "no node through the regrow's delay");
+            QVERIFY2(!slice->isVisible(), "a shrunk pie through the regrow's delay");
+            QVERIFY(!hub->isVisible());
+        }
+        // Then it blooms out of the node.
+        QTRY_VERIFY_WITH_TIMEOUT(parent->property("progress").toDouble() > 0, 3000);
+        QVERIFY(!node->isVisible());
         QVERIFY(slice->isVisible());
-        // It grows back after the delay, over the regrow.
+        QVERIFY(hub->isVisible());
         QTRY_COMPARE_WITH_TIMEOUT(parent->property("progress").toDouble(), 1.0, 3000);
         const qint64 took = clock.elapsed();
         QVERIFY2(took >= (delay.toInt() + grow.toInt()) * 9 / 10, qPrintable(QStringLiteral("grew back in %1 ms").arg(took)));
+        QCOMPARE(parent->property("growScale").toDouble(), 1.0);
+        QCOMPARE(hub->scale(), 1.0);
         if (!snapshots.isEmpty())
             window->grabWindow().save(snapshots + QStringLiteral("/back-settled.png"));
         QMetaObject::invokeMethod(pie, "dismiss");

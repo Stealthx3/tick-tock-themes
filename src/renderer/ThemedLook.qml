@@ -358,6 +358,9 @@ Item {
     /// A control in the pie's place closed back to the pie: the newest level
     /// blooms again (tick-tock-pie-engine docs/looks.md, `restored()`).
     signal rebloom()
+    /// The level growing back out of its node after Back in a chain, or
+    /// null: the hub and the aim hand wait and grow with it.
+    property Item regrowing: null
 
     // ---- a change of form: a level's form, span and slice angles change
     // while it is open (a zoom step near an edge turns a pie into a fan, and
@@ -933,7 +936,15 @@ Item {
             property real progress: ghost ? 1 : 0
             /// The motion this level opens (or folds) with.
             property string motionKey: ghost ? "submenuFold" : (firstLevel ? "open" : (look.controller.mode === PieController.ChildRing && look.has("childRing") ? "childRing" : "submenu"))
-            readonly property real fromScale: look.fromOf(motionKey)
+            readonly property real fromScale: fromNode ? nodeScale : look.fromOf(motionKey)
+            /// Back in a chain (the maintainer, 2026-12-17): the pie comes out
+            /// of its node, from the node's size, not from a shrunk pie.
+            property bool fromNode: false
+            readonly property real nodeScale: lv && lv.radius > 0 ? Math.min(1, (lv.nodeRadius ?? 0) / lv.radius) : 0
+            /// Back in a chain, during the regrow's delay: still drawn as its node.
+            property bool waitingToRegrow: false
+            /// Drawn as a node: one, or one about to grow back out.
+            readonly property bool shownAsNode: asNode || waitingToRegrow
             readonly property real fromOpacity: look.opacityFromOf(motionKey)
             readonly property real growScale: fromScale + (1 - fromScale) * progress
             /// 1 while the level is here; a level replaced by a control leaves.
@@ -982,22 +993,37 @@ Item {
                 ScriptAction { script: Qt.callLater(look.foldDone, level.modelData.id) }
             }
             // Back in a chain: the parent grows back from its node.
+            // It stays its node through the delay, then blooms out of it.
             onAsNodeChanged: {
-                if (!asNode && !ghost && look.has("submenuRegrow")) {
+                if (asNode) {
+                    // Into a submenu again before it had grown back.
+                    regrowAnim.stop();
+                    waitingToRegrow = false;
+                    fromNode = false;
+                    progress = 1;
+                    if (look.regrowing === level)
+                        look.regrowing = null;
+                } else if (!ghost && look.has("submenuRegrow")) {
                     motionKey = "submenuRegrow";
+                    fromNode = true;
                     progress = 0;
+                    waitingToRegrow = true;
+                    look.regrowing = level;
                     regrowAnim.restart();
                 }
             }
+            Component.onDestruction: if (look.regrowing === level) look.regrowing = null
             SequentialAnimation {
                 id: regrowAnim
                 PauseAnimation { duration: look.delayOf("submenuRegrow", "submenu") }
+                ScriptAction { script: level.waitingToRegrow = false }
                 NumberAnimation {
                     target: level; property: "progress"; to: 1
                     duration: look.ms("submenuRegrow", "submenu")
                     easing.type: look.easingOf("submenuRegrow")
                     easing.bezierCurve: look.curveOf("submenuRegrow")
                 }
+                ScriptAction { script: if (look.regrowing === level) look.regrowing = null }
             }
             // Back from a control in the pie's place: the newest level grows
             // back as the parent does after Back in a chain (looks spec,
@@ -1009,6 +1035,8 @@ Item {
                         return;
                     presenceAnim.stop();
                     level.presence = 1;
+                    level.fromNode = false;
+                    level.waitingToRegrow = false;
                     level.motionKey = "submenuRegrow";
                     level.progress = 0;
                     regrowAnim.restart();
@@ -1070,7 +1098,7 @@ Item {
             // ---- a parent node of a chain (artbook p. 19) ----
             Rectangle {
                 antialiasing: true
-                visible: level.asNode && !level.isList
+                visible: level.shownAsNode && !level.isList
                 x: level.cx - width / 2
                 y: level.cy - height / 2
                 width: level.lv ? level.lv.nodeRadius * 2 : 0
@@ -1159,7 +1187,7 @@ Item {
                 readonly property var spec: look.shapeSpec.shadow ?? null
                 readonly property real r: spec ? (spec.size + spec.blur) * level.radiusR : 0
                 readonly property real sy: spec ? level.cy + spec.offsetY * level.radiusR : 0
-                visible: spec !== null && look.disc === "glass-disc" && !level.isList && !level.asNode && !level.gathered && level.outerFrame && level.sweep >= 360 && level.lv !== null
+                visible: spec !== null && look.disc === "glass-disc" && !level.isList && !level.shownAsNode && !level.gathered && level.outerFrame && level.sweep >= 360 && level.lv !== null
                 anchors.fill: parent
                 opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress)
                 preferredRendererType: Shape.CurveRenderer
@@ -1183,7 +1211,7 @@ Item {
             // ---- the glass disc behind a level's slices (Ember) ----
             Shape {
                 id: discShape
-                visible: look.disc === "glass-disc" && !level.isList && !level.asNode && !level.gathered && level.lv !== null
+                visible: look.disc === "glass-disc" && !level.isList && !level.shownAsNode && !level.gathered && level.lv !== null
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * look.textureSpec.opacity
@@ -1362,7 +1390,7 @@ Item {
             /// Whether any icon drawn here gets a bubble when aimed (a hubless
             /// fan's name plate then makes room for it).
             readonly property bool bubbles: {
-                if (asNode)
+                if (shownAsNode)
                     return false;
                 for (let i = 0; i < sliceRepeater.count; ++i) {
                     if (sliceRepeater.itemAt(i)?.smallIcon === true)
@@ -1461,7 +1489,7 @@ Item {
                     // A gap (an empty slot that keeps every direction): nothing
                     // is drawn or read.
                     Accessible.ignored: look.unheard || s.gap === true || level.asNode
-                    visible: s.gap !== true && !level.asNode
+                    visible: s.gap !== true && !level.shownAsNode
                     Accessible.checkable: s.flip === true
                     Accessible.checked: s.flip === true && s.checked === true
                     Accessible.selected: s.aimed === true && !look.unheard
@@ -2154,7 +2182,7 @@ Item {
             // between rows showed the window behind as dashes.)
             Item {
                 id: listPlate
-                visible: level.isList && !level.asNode
+                visible: level.isList && !level.shownAsNode
                 objectName: "listPlate-" + level.levelIndex
                 x: level.cx
                 y: level.cy
@@ -2575,6 +2603,7 @@ Item {
             // A hubless fan has no hub to carry the hand: The Timepiece's widget is there.
             readonly property bool wanted: lv !== null && lv.form !== PieController.List && !look.drawnElsewhere(lv) && aimedSlice !== null && !look.closing && lv.hubless !== true
                                            && (look.handArc !== null || look.shapeSpec.aimHandWidth > 0)
+                                           && !(look.regrowing?.waitingToRegrow === true)
             readonly property real zoom: look.zoom
             visible: wanted || opacity > 0.001 // an animator writes its value only at its end
             opacity: wanted ? 1 : 0
@@ -2582,6 +2611,8 @@ Item {
             Behavior on opacity { OpacityAnimator { duration: look.ms("aimHandFade", "aim"); easing.type: look.easingOf("aimHandFade"); easing.bezierCurve: look.curveOf("aimHandFade") } }
             x: lv ? lv.x : 0
             y: lv ? lv.y : 0
+            // Grows with a pie coming back out of its node.
+            scale: look.regrowing ? look.regrowing.growScale : 1
             rotation: angle
             // Following the pointer: a short lag; stepping by keys: a swing.
             Behavior on rotation {
@@ -2759,7 +2790,10 @@ Item {
             readonly property var lv: look._morph !== null ? look._morph.from : look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
             readonly property real grow: look.fromOf("open") + (1 - look.fromOf("open")) * look.hubProgress
             objectName: "hub"
+            // A pie coming back out of its node: its node stands for the hub
+            // through the delay, then the hub grows with the pie.
             visible: lv !== null && lv.form !== PieController.List && lv.hubless !== true && !look.drawnElsewhere(lv)
+                     && !(look.regrowing?.waitingToRegrow === true)
             x: lv ? lv.x - width / 2 : 0
             y: lv ? lv.y - height / 2 : 0
             width: lv ? lv.hubRadius * 2 : 0
@@ -2776,7 +2810,7 @@ Item {
             border.color: look.ringDrawn ? "transparent" : accentEdge ? look.colors.accent : look.colors.hubEdge
             border.width: Math.max(1, look.shapeSpec.edgeWidth) * look.zoom * (accentEdge ? 1.5 : 1)
             // Blooms with the pie it belongs to.
-            scale: grow
+            scale: grow * (look.regrowing ? look.regrowing.growScale : 1)
             opacity: (look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress) * look.holdFade
             // What is in the hub goes with it when the pie glides: on the way
             // in (glideBy), and on from there (glideOn) as the control comes.
