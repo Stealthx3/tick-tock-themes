@@ -1242,6 +1242,49 @@ private Q_SLOTS:
         QCOMPARE(palette->property("hairline").value<QColor>(), QColor::fromRgba(0x1affffff)); // Ember's surfaceEdge
     }
 
+    // Text links on the theme's pills (a notification's body) are readable:
+    // WCAG AA, 4.5:1, against the surface, opaque and at the glass's opacity
+    // over a black and a white desktop. The link is solid. It is told from
+    // the plain text by its underline (tick-tock-notifications' e2e `links`),
+    // not by its color: Ember's accent is 1.5:1 against its label.
+    void linksAreReadableOnThePill()
+    {
+        QQmlComponent component(&m_engine);
+        component.setData("import QtQml\nimport org.ticktock.themes\n"
+                          "ThemePalette { readonly property real glass: ActiveTheme.theme.texture.opacity ?? 1 }",
+                          QUrl(QStringLiteral("file:///links.qml")));
+        QScopedPointer<QObject> palette(component.create());
+        QVERIFY2(palette, qPrintable(component.errorString()));
+        const QColor link = palette->property("link").value<QColor>();
+        const QColor window = palette->property("window").value<QColor>();
+        QCOMPARE(link, QColor(QStringLiteral("#ffb23f"))); // Ember's accent
+        QCOMPARE(link.alpha(), 255);
+        auto lin = [](double v) {
+            return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+        };
+        auto luminance = [&lin](const QColor &c) {
+            return 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF());
+        };
+        auto contrast = [&luminance](const QColor &a, const QColor &b) {
+            const double la = luminance(a), lb = luminance(b);
+            return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+        };
+        auto over = [](const QColor &top, double alpha, const QColor &under) {
+            return QColor::fromRgbF(top.redF() * alpha + under.redF() * (1 - alpha), top.greenF() * alpha + under.greenF() * (1 - alpha),
+                                    top.blueF() * alpha + under.blueF() * (1 - alpha));
+        };
+        const double glass = palette->property("glass").toDouble();
+        QCOMPARE(glass, 0.93); // Ember's
+        for (const double alpha : {1.0, glass}) {
+            for (const QColor &desktop : {QColor(Qt::black), QColor(Qt::white)}) {
+                const QColor pill = over(window, alpha, desktop);
+                const double ratio = contrast(link, pill);
+                QVERIFY2(ratio >= 4.5, qPrintable(QStringLiteral("link %1 on the pill %2 (%3 over %4): %5:1")
+                                                      .arg(link.name(), pill.name()).arg(alpha).arg(desktop.name()).arg(ratio, 0, 'f', 2)));
+            }
+        }
+    }
+
     // One pie swapping for another in place (audit F-04; engine CloseReason
     // Swap and swappedIn): the leaving pie keeps its disc and hub while its
     // slices fold into the hub in about 90 ms, and the pie that takes its
