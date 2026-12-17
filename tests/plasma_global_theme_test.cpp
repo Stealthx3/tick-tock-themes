@@ -67,8 +67,9 @@ private Q_SLOTS:
         QCOMPARE(entry(QStringLiteral("ksplashrc"), QStringLiteral("KSplash"), "Theme"), id);
     }
 
-    // Inter, the artbook's typeface (p. 41), at Plasma's sizes: 10 pt, and
-    // 8 pt for the smallest readable text. The fixed-width font stays Plasma's.
+    // Inter, the artbook's typeface (p. 41), at the plates' size and Medium
+    // (the maintainer, 2026-12-17): 11.5 pt, and 9 pt for the smallest
+    // readable text. The fixed-width font stays Plasma's.
     void defaultsSetInter_data() { packages(); }
     void defaultsSetInter()
     {
@@ -76,13 +77,13 @@ private Q_SLOTS:
         const KConfigGroup globals(&config, QStringLiteral("kdeglobals"));
         // QFont::toString(): family, point size, pixel size, style hint, weight, ...
         const QString general = QStringLiteral("General"), wm = QStringLiteral("WM");
-        for (const auto &[group, key, size] : {std::tuple{general, "font", 10}, {general, "menuFont", 10}, {general, "toolBarFont", 10},
-                                               {general, "smallestReadableFont", 8}, {wm, "activeFont", 10}}) {
+        for (const auto &[group, key, size] : {std::tuple{general, "font", 11.5}, {general, "menuFont", 11.5}, {general, "toolBarFont", 11.5},
+                                               {general, "smallestReadableFont", 9.0}, {wm, "activeFont", 11.5}}) {
             const QStringList f = globals.group(group).readEntry(key).split(QLatin1Char(','));
             QVERIFY2(f.size() >= 16, key);
             QCOMPARE(f.at(0), QStringLiteral("Inter"));
-            QCOMPARE(f.at(1).toInt(), size);
-            QCOMPARE(f.at(4).toInt(), 400); // regular, as Plasma's own
+            QCOMPARE(f.at(1).toDouble(), size);
+            QCOMPARE(f.at(4).toInt(), 500); // Medium
         }
         QVERIFY(!globals.group(general).hasKey("fixed"));
         // Plasma 6.6 and 6.7 look for this key under [General] before they apply a
