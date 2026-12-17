@@ -48,8 +48,10 @@ GLogWriterOutput logWriter(GLogLevelFlags level, const GLogField *fields, gsize 
         for (gsize i = 0; i < count; ++i) {
             if (std::string(fields[i].key) == "MESSAGE") {
                 const std::string message(static_cast<const char *>(fields[i].value));
-                // Not about the theme: Xvfb has no GPU.
-                if (message.find("DRI") != std::string::npos || message.find("GL") != std::string::npos)
+                // Not about the theme: Xvfb has no GPU, and GDK 4.24 notes a
+                // frame clock hiccup when the test's windows come and go fast.
+                if (message.find("DRI") != std::string::npos || message.find("GL") != std::string::npos
+                    || message.find("gdk_frame_timings") != std::string::npos)
                     return G_LOG_WRITER_HANDLED;
                 ++g_problems;
                 std::fprintf(stderr, "FAIL GTK said: %s\n", message.c_str());
