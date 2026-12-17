@@ -11,11 +11,11 @@
 #include <QObject>
 #include <QUrl>
 
-class FakeSoundBackend : public QObject, public ticktock::themes::SoundBackend
+class FakeSoundBackend : public QObject, public ticktock::themes::SoundBackend, public ticktock::themes::SoundLoops
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID TickTockSoundBackend_iid)
-    Q_INTERFACES(ticktock::themes::SoundBackend)
+    Q_INTERFACES(ticktock::themes::SoundBackend ticktock::themes::SoundLoops)
     Q_PROPERTY(QStringList calls READ calls)
 
 public:
@@ -47,6 +47,22 @@ public:
     {
         m_calls << QStringLiteral("stop");
     }
+    int startLoop(int sound) override
+    {
+        if (sound < 0 || sound >= m_files.size())
+            return -1;
+        m_calls << QStringLiteral("loop %1 %2").arg(m_loops).arg(QFileInfo(m_files.value(sound)).fileName());
+        return m_loops++;
+    }
+    bool setLoopVolume(int loop, float volume) override
+    {
+        m_calls << QStringLiteral("loop %1 volume %2").arg(loop).arg(double(volume), 0, 'f', 3);
+        return true;
+    }
+    void stopLoop(int loop) override
+    {
+        m_calls << QStringLiteral("loop %1 stop").arg(loop);
+    }
     QStringList calls() const
     {
         return m_calls;
@@ -55,6 +71,7 @@ public:
 private:
     QStringList m_files;
     QStringList m_calls;
+    int m_loops = 0;
 };
 
 #include "fake_sound_backend.moc"

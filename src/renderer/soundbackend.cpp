@@ -12,11 +12,18 @@ Q_LOGGING_CATEGORY(lcSoundBackend, "ticktock.themes.sound")
 namespace ticktock::themes
 {
 
-SoundBackend *soundBackend()
+namespace
 {
-    static SoundBackend *const backend = []() -> SoundBackend * {
+struct Found {
+    SoundBackend *backend = nullptr;
+    QObject *instance = nullptr;
+};
+
+const Found &found()
+{
+    static const Found once = []() -> Found {
         if (qgetenv("TICKTOCK_SOUND_BACKEND") == "qt")
-            return nullptr;
+            return {};
         QStringList candidates;
         const QString named = qEnvironmentVariable("TICKTOCK_SOUND_PLUGIN");
         if (!named.isEmpty())
@@ -26,19 +33,31 @@ SoundBackend *soundBackend()
             candidates << dir + QStringLiteral("/ticktock/ticktock_sound_pipewire");
         for (const QString &candidate : std::as_const(candidates)) {
             QPluginLoader loader(candidate);
-            auto *found = qobject_cast<SoundBackend *>(loader.instance());
-            if (!found)
+            QObject *instance = loader.instance();
+            auto *backend = qobject_cast<SoundBackend *>(instance);
+            if (!backend)
                 continue;
-            if (!found->isAvailable()) {
-                qCInfo(lcSoundBackend) << "sound backend" << found->name() << "has no server; feedback sounds play through Qt Multimedia";
-                return nullptr;
+            if (!backend->isAvailable()) {
+                qCInfo(lcSoundBackend) << "sound backend" << backend->name() << "has no server; feedback sounds play through Qt Multimedia";
+                return {};
             }
-            qCInfo(lcSoundBackend) << "feedback sounds play through" << found->name();
-            return found;
+            qCInfo(lcSoundBackend) << "feedback sounds play through" << backend->name();
+            return {backend, instance};
         }
-        return nullptr;
+        return {};
     }();
-    return backend;
+    return once;
+}
+} // namespace
+
+SoundBackend *soundBackend()
+{
+    return found().backend;
+}
+
+SoundLoops *soundLoops()
+{
+    return qobject_cast<SoundLoops *>(found().instance);
 }
 
 } // namespace ticktock::themes

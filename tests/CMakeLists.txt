@@ -137,6 +137,7 @@ if(TICKTOCK_BUILD_RENDERER)
     target_link_libraries(feedback_backend_test PRIVATE Qt6::Gui Qt6::Qml Qt6::Test)
     target_compile_definitions(feedback_backend_test PRIVATE
         QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
+        THEMES_DIR="${PROJECT_SOURCE_DIR}/themes"
         FAKE_PLUGIN="$<TARGET_FILE:fake_sound_backend>")
     add_test(NAME tick-tock-themes.renderer.feedback_backend COMMAND feedback_backend_test)
     set_tests_properties(tick-tock-themes.renderer.feedback_backend PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
