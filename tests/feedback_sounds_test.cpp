@@ -12,6 +12,7 @@
 #include <QDBusMessage>
 #include <QDir>
 #include <QDirIterator>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
 #include <QLibraryInfo>
@@ -258,6 +259,28 @@ private Q_SLOTS:
         QTest::qWait(FeedbackGapMs + 10);
         QMetaObject::invokeMethod(sounds.data(), "play", Q_ARG(QString, QStringLiteral("notificationArrive")));
         QCOMPARE(played.size(), 3);
+    }
+
+    // A dial turned quickly: each step sounds, not one in four (the wheel over
+    // the Timepiece's volume, 2026-12-16). Steps that come all at once are one.
+    void aDialsStepsAllSound()
+    {
+        QScopedPointer<QObject> sounds(createSounds());
+        QSignalSpy played(sounds.data(), SIGNAL(played(QString, QUrl, qreal, bool)));
+        const auto step = [&] {
+            QMetaObject::invokeMethod(sounds.data(), "play", Q_ARG(QString, QStringLiteral("detent")));
+        };
+        for (int i = 0; i < 6; ++i) {
+            step();
+            QTest::qWait(50); // never less than that, however slow the machine
+        }
+        QCOMPARE(played.size(), 6);
+        QElapsedTimer burst;
+        burst.start();
+        for (int i = 0; i < 5; ++i)
+            step();
+        if (burst.elapsed() < 28) // FeedbackSounds::TickIntervalMs; else the machine was too slow to call it one
+            QCOMPARE(played.size(), 7);
     }
 
     // Nothing asks Qt for a file that is still being decoded (sampleloader.h):
