@@ -12,12 +12,15 @@
 //   read when the service appears and followed after that, as the Table does.
 // - Playing media is any MPRIS player (org.mpris.MediaPlayer2.*) whose
 //   PlaybackStatus is Playing.
-// - Fullscreen is set by a host that can see windows (Plasma's TasksModel, as
-//   the Table does): the renderer layer cannot. Without one it stays false.
+// - Fullscreen follows the Timepiece (org.ticktock.Timepiece, property
+//   Presence on /Timepiece, announced with PropertiesChanged): "behind" is a
+//   fullscreen app on top on its screen (rule 4.20), where the shell is
+//   silent except for an incoming call (FeedbackSounds.overFullscreen;
+//   maintainer, 2026-12-17). Without a Timepiece it stays false, unless a
+//   host that can see windows sets it.
 //
 // Every property can also be set, which tests and hosts with a better source
-// use; the session bus overrides doNotDisturb and mediaPlaying again when it
-// reports a change. Without Qt D-Bus in the build only the setters work.
+// use; the session bus overrides them again when it reports a change. Without Qt D-Bus in the build only the setters work.
 
 #pragma once
 
@@ -35,7 +38,7 @@ class SoundGate : public QObject
     QML_ELEMENT
     QML_SINGLETON
 
-    /// A fullscreen app is in front on this output (set by the host).
+    /// A fullscreen app is in front (followed from the Timepiece).
     Q_PROPERTY(bool fullscreen READ fullscreen WRITE setFullscreen NOTIFY changed)
     /// Do not disturb is on (followed from tick-tock-notifications).
     Q_PROPERTY(bool doNotDisturb READ doNotDisturb WRITE setDoNotDisturb NOTIFY changed)

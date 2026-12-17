@@ -54,7 +54,12 @@ class FeedbackSounds : public QObject
     /// Follows SoundGate (default true). A host that applies rule 1.18 itself,
     /// or plays a sound that must break through (a call), sets it false.
     Q_PROPERTY(bool gated READ isGated WRITE setGated NOTIFY gatedChanged)
-    /// True while it plays nothing: muted, or gated and the gate is silent.
+    /// Plays over a fullscreen app, where every other sound stops: an
+    /// incoming call (rule 1.18, maintainer 2026-12-17). Do not disturb and
+    /// ducking under media still apply. Default false.
+    Q_PROPERTY(bool overFullscreen READ overFullscreen WRITE setOverFullscreen NOTIFY overFullscreenChanged)
+    /// True while it plays nothing: muted, or gated and the gate is silent
+    /// (behind a fullscreen app only when not overFullscreen).
     Q_PROPERTY(bool silent READ isSilent NOTIFY silentChanged)
     /// Which volume in Look and Sound this player's sounds follow: "pies",
     /// "controls", "notifications" or "timepiece". Empty (the default): by
@@ -90,8 +95,15 @@ public:
     /// crossing, a dial's detent, a reel's step (event "tick"). At most one
     /// per TickIntervalMs in the process; false when dropped for that, or
     /// when the theme has none. Returns at once.
+    /// Ticks that come quickly are a little quieter, so a fast spin does not
+    /// drown the chime that follows it (maintainer, 2026-12-17): from
+    /// QuietFromMs since the last tick, QuietPerHalvingDb softer each time
+    /// that pause halves, about 3.6 dB at the fastest (TickIntervalMs). A
+    /// slow tick is as loud as before.
     Q_INVOKABLE bool tick(const QString &category = QString());
     static constexpr int TickIntervalMs = 28;
+    static constexpr int QuietFromMs = 150;
+    static constexpr double QuietPerHalvingDb = 1.5;
     /// The shortest gap between two plays of one event (other than "tick" and
     /// "detent", which follow the hand step by step: TickIntervalMs).
     static constexpr int EventGapMs = 150;
@@ -113,6 +125,8 @@ public:
     QString categoryOf(const QString &event, const QString &category = QString()) const;
     bool isGated() const;
     void setGated(bool gated);
+    bool overFullscreen() const;
+    void setOverFullscreen(bool on);
     static bool audioAvailable();
 
 Q_SIGNALS:
@@ -121,6 +135,7 @@ Q_SIGNALS:
     void levelsChanged();
     void mutedChanged();
     void gatedChanged();
+    void overFullscreenChanged();
     void silentChanged();
     void categoryChanged();
     void followSettingsChanged();
@@ -140,6 +155,7 @@ private:
     QVariantMap m_levels;
     bool m_muted = false;
     bool m_gated = true;
+    bool m_overFullscreen = false;
     bool m_silent = false;
     QString m_category;
     bool m_followSettings = true;

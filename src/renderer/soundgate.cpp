@@ -22,9 +22,12 @@ const QString MprisPrefix = QStringLiteral("org.mpris.MediaPlayer2.");
 const QString MprisPath = QStringLiteral("/org/mpris/MediaPlayer2");
 const QString MprisPlayer = QStringLiteral("org.mpris.MediaPlayer2.Player");
 const QString Properties = QStringLiteral("org.freedesktop.DBus.Properties");
+const QString TimepieceService = QStringLiteral("org.ticktock.Timepiece");
+const QString TimepiecePath = QStringLiteral("/Timepiece");
 } // namespace
 
-// Follows the session bus for the gate: Do not disturb and MPRIS players.
+// Follows the session bus for the gate: Do not disturb, MPRIS players and the
+// Timepiece behind a fullscreen app.
 class SoundGateBus : public QObject
 {
     Q_OBJECT
@@ -46,6 +49,18 @@ public:
         m_bus.connect(NotificationsService, NotificationsPath, NotificationsService, QStringLiteral("DoNotDisturbChanged"), this,
                       SLOT(onDoNotDisturbChanged(bool)));
         readDoNotDisturb();
+
+        // Fullscreen: the Timepiece's Presence, read when it appears and
+        // followed after that; gone, nothing is behind a fullscreen app.
+        auto *timepiece = new QDBusServiceWatcher(TimepieceService, m_bus,
+                                                  QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
+        connect(timepiece, &QDBusServiceWatcher::serviceRegistered, this, &SoundGateBus::readPresence);
+        connect(timepiece, &QDBusServiceWatcher::serviceUnregistered, this, [this] {
+            m_gate->setFullscreen(false);
+        });
+        m_bus.connect(TimepieceService, TimepiecePath, Properties, QStringLiteral("PropertiesChanged"), this,
+                      SLOT(onTimepieceChanged(QDBusMessage)));
+        readPresence();
 
         // MPRIS: every player's PlaybackStatus, keyed by its unique bus name
         // (signals come from that name, not the well-known one).
@@ -69,6 +84,16 @@ private Q_SLOTS:
     void onDoNotDisturbChanged(bool on)
     {
         m_gate->setDoNotDisturb(on);
+    }
+
+    void onTimepieceChanged(const QDBusMessage &message)
+    {
+        const QList<QVariant> args = message.arguments();
+        if (args.size() < 2 || args.at(0).toString() != TimepieceService)
+            return;
+        const QVariantMap changed = qdbus_cast<QVariantMap>(args.at(1));
+        if (changed.contains(QStringLiteral("Presence")))
+            m_gate->setFullscreen(changed.value(QStringLiteral("Presence")).toString() == QLatin1String("behind"));
     }
 
     void onPropertiesChanged(const QDBusMessage &message)
@@ -104,6 +129,19 @@ private:
             // the service leaves, the watcher above ends Do not disturb.)
             if (!reply.isError())
                 m_gate->setDoNotDisturb(reply.value().variant().toBool());
+        });
+    }
+
+    void readPresence()
+    {
+        QDBusMessage get = QDBusMessage::createMethodCall(TimepieceService, TimepiecePath, Properties, QStringLiteral("Get"));
+        get << TimepieceService << QStringLiteral("Presence");
+        auto *call = new QDBusPendingCallWatcher(m_bus.asyncCall(get), this);
+        connect(call, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *call) {
+            call->deleteLater();
+            const QDBusPendingReply<QDBusVariant> reply = *call;
+            if (!reply.isError())
+                m_gate->setFullscreen(reply.value().variant().toString() == QLatin1String("behind"));
         });
     }
 
