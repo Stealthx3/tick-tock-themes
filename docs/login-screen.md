@@ -37,7 +37,7 @@ The study draws one person, the password and the session; the rest is a PLACEHOL
 
 ## The way from one screen to the next
 
-The dial is at the same place and size at the end of each screen and the start of the next. Between them the screen is black for a moment, as SDDM starts its display server and then the session starts its own: about two seconds each in a virtual machine. Keeping Plymouth's last frame (`--retain-splash`) does not change that. So the login screen fades in from black, for a quarter of a second, before anything moves; the study has no such gap.
+The dial is at the same place and size at the end of each screen and the start of the next. Between them the screen is black for a moment, as SDDM starts its display server and then the session starts its own: about two seconds each in a virtual machine. Keeping Plymouth's last frame (`--retain-splash`) does not change that. So the login screen fades in from black, for a quarter of a second, before anything moves; the study has no such gap. The Plasma splash after it fades in the same way (Ember Still's is there at once).
 
 SDDM closes the login screen the moment a password is right, so the study's light on the password field shows when it is sent.
 

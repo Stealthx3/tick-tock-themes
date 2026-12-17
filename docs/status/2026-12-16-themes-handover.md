@@ -15,7 +15,7 @@ Installing puts files in place and selects nothing: not the boot splash, the log
 ## Open, for the design (PLACEHOLDER in the code)
 - **Boot splash:** where the name and messages are and how large; a question's look; "Keep the computer on".
 - **Login screen:** everything but one person, the password and the session; the fade from black (240 ms).
-- **Plasma splash:** how the ring goes on while a stage lasts. After a login the screen is black for about two seconds before it, and it has no fade of its own for that.
+- **Plasma splash:** how the ring goes on while a stage lasts; the fade from black after a login (240 ms, as the login screen's; `2026-12-17-splash-fade-in.md`).
 - **Icons the artbook has not drawn:** listed in `docs/icons.md`.
 - **Not drawn at all, so Breeze's:** cursors, window decoration, widget style, lock screen, logout screen.
 - **Older questions:** "Open points" in `docs/status.md`, by number.

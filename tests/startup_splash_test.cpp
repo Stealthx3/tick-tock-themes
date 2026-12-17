@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // Ember's Plasma splash (startup/), as ksplashqml drives it: the root's
-// `stage` goes from 1 to 5, and the process quits at 6. Ember, and Ember Still,
-// its reduced-motion version.
+// `stage` goes from 1 to 5, and the process quits at 6. Ember, which fades in
+// from black, and Ember Still, its reduced-motion version, which does not.
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -39,16 +39,82 @@ class StartupSplashTest : public QObject
         }
         return nullptr;
     }
-    QQuickItem *show(QQuickView &view, const char *id, const QSize &size = {1280, 720})
+    static QQuickItem *load(QQuickView &view, const char *id, const QSize &size = {1280, 720})
     {
         view.engine()->addImportPath(QStringLiteral(QML_IMPORT_DIR));
         view.setResizeMode(QQuickView::SizeRootObjectToView);
         view.resize(size);
         view.setSource(QUrl::fromLocalFile(QStringLiteral(PACKAGES "/") + QLatin1String(id) + QStringLiteral("/contents/splash/Splash.qml")));
-        if (view.status() != QQuickView::Ready)
+        return view.status() == QQuickView::Ready ? view.rootObject() : nullptr;
+    }
+    QQuickItem *show(QQuickView &view, const char *id, const QSize &size = {1280, 720})
+    {
+        if (!load(view, id, size))
             return nullptr;
         view.show();
         return QTest::qWaitForWindowExposed(&view) ? view.rootObject() : nullptr;
+    }
+    // The mean grey of the frame's top left corner: only the backdrop is there.
+    static double corner(const QImage &frame)
+    {
+        const QRect area(0, 0, frame.width() / 8, frame.height() / 8);
+        double sum = 0;
+        for (int y = area.top(); y <= area.bottom(); ++y) {
+            for (int x = area.left(); x <= area.right(); ++x)
+                sum += qGray(frame.pixel(x, y));
+        }
+        return sum / (area.width() * area.height());
+    }
+    static int brightest(const QImage &frame)
+    {
+        int most = 0;
+        for (int y = 0; y < frame.height(); ++y) {
+            for (int x = 0; x < frame.width(); ++x)
+                most = std::max(most, qGray(frame.pixel(x, y)));
+        }
+        return most;
+    }
+    // How the splash comes onto the screen: the cover's opacity from the first
+    // frame on, in milliseconds after it.
+    struct Opening {
+        double atFirstFrame = -1;
+        QList<QPair<qint64, double>> steps;
+        bool movedEarly = false;
+        qint64 over = -1;
+    };
+    static bool open(QQuickView &view, Opening &o)
+    {
+        QQuickItem *root = view.rootObject();
+        QQuickItem *cover = find(root, QStringLiteral("cover")), *dial = find(root, QStringLiteral("dial"));
+        if (!cover || !dial)
+            return false;
+        QElapsedTimer clock;
+        QObject::connect(
+            &view,
+            &QQuickWindow::frameSwapped,
+            cover,
+            [&o, &clock, cover] {
+                if (!clock.isValid()) {
+                    clock.start();
+                    o.atFirstFrame = cover->opacity();
+                }
+            },
+            Qt::DirectConnection);
+        QObject::connect(cover, &QQuickItem::opacityChanged, cover, [&o, &clock, cover] {
+            o.steps << qMakePair(clock.isValid() ? clock.elapsed() : -1, cover->opacity());
+            if (cover->opacity() == 0)
+                o.over = clock.elapsed();
+        });
+        QObject::connect(dial, &QQuickItem::yChanged, dial, [&o, cover] { o.movedEarly = o.movedEarly || cover->opacity() > 0; });
+        view.show();
+        if (!QTest::qWaitForWindowExposed(&view))
+            return false;
+        // The fade, and the move after it, are over.
+        const bool done = QTest::qWaitFor([&] { return !cover->isVisible() && root->property("home").toDouble() == 1.0; }, 5000);
+        QObject::disconnect(&view, nullptr, cover, nullptr);
+        QObject::disconnect(cover, nullptr, cover, nullptr);
+        QObject::disconnect(dial, nullptr, dial, nullptr);
+        return done;
     }
 
 private Q_SLOTS:
@@ -95,7 +161,83 @@ private Q_SLOTS:
         QVERIFY(dial->property("fill").toDouble() > before && dial->property("fill").toDouble() < 0.99);
     }
 
-    // Ember Still: the dial is in its place from the first frame, and fades.
+    // After the black between the login and the session, Ember fades in from
+    // black as the login screen did: its first frame is black, and in the
+    // login screen's 240 ms, on its straight line, the splash is all there.
+    // Only then does the dial move.
+    void emberFadesInFromBlack()
+    {
+        QQuickView still;
+        QVERIFY(show(still, "org.ticktock.ember.still.desktop"));
+        const double backdrop = corner(still.grabWindow());
+        QVERIFY2(backdrop > 4, qPrintable(QString::number(backdrop)));
+
+        QQuickView view;
+        QQuickItem *root = load(view, "org.ticktock.ember.desktop");
+        QVERIFY(root);
+        QVERIFY(!root->property("still").toBool());
+        QQuickItem *cover = find(root, QStringLiteral("cover"));
+        QVERIFY(cover);
+        QCOMPARE(cover->size(), QSizeF(1280, 720));
+        QCOMPARE(cover->opacity(), 1.0);
+        QVERIFY(cover->isVisible());
+        root->setProperty("stage", 3); // at once, as on Wayland
+        // The first frame, drawn before the window is on the screen.
+        const QImage first = view.grabWindow();
+        QVERIFY(!first.isNull());
+        QVERIFY2(brightest(first) <= 2, qPrintable(QString::number(brightest(first))));
+        // A slow start: the window is on the screen well after the splash was
+        // made. The fade waits for it.
+        QTest::qWait(500);
+        QCOMPARE(cover->opacity(), 1.0);
+
+        Opening o;
+        QVERIFY(open(view, o));
+        QCOMPARE(o.atFirstFrame, 1.0); // nothing faded before a frame was there
+        QVERIFY(!o.movedEarly);
+        QVERIFY2(o.steps.size() > 3, qPrintable(QString::number(o.steps.size()))); // a fade, not a cut
+        // As long as the login screen's fade: 240 ms, more only where the
+        // machine is slow.
+        qInfo("the fade: %d steps, over %lld ms after the first frame", int(o.steps.size()), o.over);
+        QVERIFY2(o.over >= 200 && o.over < 2000, qPrintable(QString::number(o.over)));
+        // And its curve, a straight line: each step where 240 ms from the first
+        // step's say it is.
+        const auto [t0, o0] = o.steps.constFirst();
+        for (const auto &[t, opacity] : std::as_const(o.steps)) {
+            if (opacity <= 0)
+                continue;
+            const double line = o0 - (t - t0) / 240.0;
+            QVERIFY2(std::abs(opacity - line) < 0.15, qPrintable(QStringLiteral("%1 at %2 ms, the line says %3").arg(opacity).arg(t - t0).arg(line)));
+        }
+        // At its end, the splash in full: as bright as Ember Still's.
+        QCOMPARE(cover->opacity(), 0.0);
+        QVERIFY(std::abs(corner(view.grabWindow()) - backdrop) < 1);
+        // And it went on to its stages.
+        QTRY_VERIFY(find(root, QStringLiteral("dial"))->property("fill").toDouble() >= 0.5);
+    }
+
+    // Ember Still is there at once: no fade from black.
+    void stillIsThereAtOnce()
+    {
+        QQuickView view;
+        QQuickItem *root = load(view, "org.ticktock.ember.still.desktop");
+        QVERIFY(root);
+        QQuickItem *cover = find(root, QStringLiteral("cover"));
+        QVERIFY(cover);
+        QVERIFY(!cover->isVisible());
+        const QImage first = view.grabWindow();
+        QVERIFY(!first.isNull());
+        const double backdrop = corner(first);
+        QVERIFY2(backdrop > 4, qPrintable(QString::number(backdrop)));
+        Opening o;
+        QVERIFY(open(view, o));
+        QCOMPARE(o.atFirstFrame, 0.0);
+        QVERIFY(o.steps.isEmpty());
+        QVERIFY(!cover->isVisible());
+        QVERIFY(std::abs(corner(view.grabWindow()) - backdrop) < 1);
+    }
+
+    // Ember Still: the dial is in its place from the first frame.
     void stillDoesNotMove()
     {
         QQuickView view;
@@ -141,7 +283,7 @@ private Q_SLOTS:
             QQuickItem *root = show(view, id, size);
             QVERIFY(root);
             QTRY_COMPARE(root->property("home").toDouble(), 1.0);
-            QTRY_VERIFY(root->childItems().constLast()->opacity() > 0.999);
+            QTRY_VERIFY(!find(root, QStringLiteral("cover"))->isVisible());
             QQuickItem *label = find(root, QStringLiteral("label")), *dial = find(root, QStringLiteral("dial"));
             QVERIFY(label && dial);
             QCOMPARE(label->property("text").toString(), QStringLiteral("Tick-Tock"));
@@ -196,19 +338,37 @@ private Q_SLOTS:
         const struct { const char *id, *name; } themes[] = {{"org.ticktock.ember.desktop", "ember"}, {"org.ticktock.ember.still.desktop", "ember-still"}};
         for (const auto &t : themes) {
             QQuickView view;
-            QElapsedTimer clock;
-            QQuickItem *root = show(view, t.id, QSize(1920, 1080));
+            QQuickItem *root = load(view, t.id, QSize(1920, 1080));
             QVERIFY(root);
-            clock.start();
+            QQuickItem *cover = find(root, QStringLiteral("cover"));
+            QVERIFY(cover);
             root->setProperty("stage", 3);
-            for (const int at : {200, 400, 700, 900, 1200, 1800, 2300, 3200}) {
-                if (at == 1800)
+            const auto save = [&](const QString &name) {
+                return view.grabWindow().save(QStringLiteral("%1/%2-%3.png").arg(QString::fromLocal8Bit(dir), QLatin1String(t.name), name));
+            };
+            QVERIFY(save(QStringLiteral("first")));
+            view.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&view));
+            // The fade from black, by how far it is (a grab is slow enough here
+            // to hold the animation up, so not by the clock).
+            for (const double left : {0.75, 0.5, 0.25}) {
+                if (!cover->isVisible())
+                    break;
+                QTRY_VERIFY(cover->opacity() <= left);
+                QVERIFY(save(QStringLiteral("fade-%1").arg(qRound(100 * (1 - cover->opacity())), 3, 10, QLatin1Char('0'))));
+            }
+            QTRY_VERIFY(!cover->isVisible());
+            // Then the move and the stages, in milliseconds after the fade.
+            QElapsedTimer clock;
+            clock.start();
+            for (const int at : {0, 300, 600, 1200, 1700, 2600}) {
+                if (at == 1200)
                     root->setProperty("stage", 4);
-                if (at == 2300)
+                if (at == 1700)
                     root->setProperty("stage", 5);
                 while (clock.elapsed() < at)
                     QTest::qWait(1);
-                QVERIFY(view.grabWindow().save(QStringLiteral("%1/%2-%3.png").arg(QString::fromLocal8Bit(dir), QLatin1String(t.name)).arg(at, 4, 10, QLatin1Char('0'))));
+                QVERIFY(save(QStringLiteral("after-%1").arg(at, 4, 10, QLatin1Char('0'))));
             }
         }
     }

@@ -51,5 +51,6 @@ var login = {
 // The study's times, in milliseconds.
 var ms = { appear: 480, ripple: 600, handLag: 143.6, flash: 1200, move: 560, stage: 200, breath: 4000, login: 400, accept: 300, reject: 360,
     // Not in the study: the login screen fades in from black (maintainer,
-    // 2026-12-16). How long is a PLACEHOLDER.
+    // 2026-12-16), and the Plasma splash the same way (2026-12-17), linearly.
+    // How long is a PLACEHOLDER.
     fromBlack: 240 };
