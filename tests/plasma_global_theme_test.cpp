@@ -13,6 +13,8 @@
 #include <KPackage/PackageLoader>
 #include <QTest>
 
+#include <tuple>
+
 class PlasmaGlobalThemeTest : public QObject
 {
     Q_OBJECT
@@ -62,6 +64,29 @@ private Q_SLOTS:
         QCOMPARE(entry(QStringLiteral("kdeglobals"), QStringLiteral("Icons"), "Theme"), QStringLiteral("org.ticktock.ember"));
         QCOMPARE(entry(QStringLiteral("kcminputrc"), QStringLiteral("Mouse"), "cursorTheme"), QStringLiteral("breeze_cursors"));
         QCOMPARE(entry(QStringLiteral("ksplashrc"), QStringLiteral("KSplash"), "Theme"), id);
+    }
+
+    // Inter, the artbook's typeface (p. 41), at Plasma's sizes: 10 pt, and
+    // 8 pt for the smallest readable text. The fixed-width font stays Plasma's.
+    void defaultsSetInter_data() { packages(); }
+    void defaultsSetInter()
+    {
+        KConfig config(package().filePath("defaults"), KConfig::SimpleConfig);
+        const KConfigGroup globals(&config, QStringLiteral("kdeglobals"));
+        // QFont::toString(): family, point size, pixel size, style hint, weight, ...
+        const QString general = QStringLiteral("General"), wm = QStringLiteral("WM");
+        for (const auto &[group, key, size] : {std::tuple{general, "font", 10}, {general, "menuFont", 10}, {general, "toolBarFont", 10},
+                                               {general, "smallestReadableFont", 8}, {wm, "activeFont", 10}}) {
+            const QStringList f = globals.group(group).readEntry(key).split(QLatin1Char(','));
+            QVERIFY2(f.size() >= 16, key);
+            QCOMPARE(f.at(0), QStringLiteral("Inter"));
+            QCOMPARE(f.at(1).toInt(), size);
+            QCOMPARE(f.at(4).toInt(), 400); // regular, as Plasma's own
+        }
+        QVERIFY(!globals.group(general).hasKey("fixed"));
+        // Plasma 6.6 and 6.7 look for this key under [General] before they apply a
+        // global theme's fonts at all.
+        QCOMPARE(globals.group(general).readEntry("activeFont"), globals.group(wm).readEntry("activeFont"));
     }
 
     // Its own previews and splash, not Breeze's (live walk LW-76: System

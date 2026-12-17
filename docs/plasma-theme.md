@@ -82,6 +82,18 @@ A global theme cannot choose the sound theme (no look-and-feel key for `kdegloba
 | Cursors | `breeze_cursors` (placeholder) |
 | Application style, window decoration | Breeze (placeholder) |
 | Splash | its own: Ember's, or Ember Still's |
+| Fonts | Inter 10 pt (general, menu, toolbar, window title), Inter 8 pt (small); the fixed-width font stays Plasma's |
+
+### Fonts
+
+The maintainer chose (2026-12-17): Inter, the artbook's typeface (p. 41), for apps too. The global themes set it at Plasma's own sizes and weight (Inter at 10 pt matches Noto Sans at 10 pt within a few percent; the plates draw their text near 11.5 pt), for Qt apps and, through kde-gtk-config, GTK apps. `fonts-inter` is a Recommends of the package; without it, fontconfig picks a sans-serif.
+
+- **Plasma keeps them as defaults** (`~/.config/kdedefaults/kdeglobals`), so a font the person picks afterwards in System Settings wins. Applying a global theme with fonts drops the person's own fonts: that is Plasma's.
+- **Leaving Ember** for a global theme without fonts (Breeze's) would leave Inter in the defaults. The GTK theme follower (`gtk/follower/emberfonts.h`, in the same kded module) takes out every default that is still exactly Ember's, so Plasma's own fonts come back; a font the person picked stays.
+- **Telling GTK.** Plasma sends no notice when it writes a global theme's fonts for someone with no font of their own, so kde-gtk-config would keep GTK on the old font. The follower sends kdeglobals' change notice for the font keys once Plasma has finished, and again when it takes them away, with Plasma's "refresh fonts" signal for Qt apps.
+- **Plasma 6.6 and 6.7** apply a global theme's fonts only if `[kdeglobals][General]` has an `activeFont` key (their check reads the wrong groups; 6.8 fixed it). The defaults carry that key; the window title font applied is `[WM]`'s.
+
+Tests: `plasma.global_theme` `defaultsSetInter` (both themes: Inter, sizes, regular, no fixed-width font, the 6.6 key), `gtk.ember_fonts` (Ember keeps its fonts; leaving it takes them out; the person's font and another theme's fonts stay). Checked in a container with Plasma 6.6.7, kde-gtk-config 6.6.4 and the real kded: Qt's and GTK's fonts after Breeze Dark, Ember, Breeze Dark, Ember Still with a font of the person's own, and Breeze.
 
 ### The splash screen
 

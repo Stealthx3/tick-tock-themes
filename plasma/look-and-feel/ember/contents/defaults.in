@@ -9,12 +9,30 @@
 # Every screen this package does not carry (lock screen, logout) comes
 # from Breeze's global theme, its fallback, as for Breeze Dark. The sound
 # theme cannot be set here: the session sets kdeglobals [Sounds] Theme.
+#
+# Fonts: Inter, the artbook's typeface (p. 41), for Qt apps and, through
+# kde-gtk-config, GTK apps; at Plasma's own sizes (Inter at 10 pt matches Noto
+# Sans at 10 pt within a few percent). Plasma keeps them as defaults
+# (kdedefaults), so a font the person picks afterwards wins; leaving Ember
+# takes them away again (the GTK theme follower, docs/plasma-theme.md). The
+# fixed-width font stays Plasma's.
 
 [kdeglobals][KDE]
 widgetStyle=Breeze
 
 [kdeglobals][General]
 ColorScheme=TickTockEmber
+font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+# Not a setting of its own: Plasma 6.6 and 6.7 look for the window title font
+# here, not in [WM], before they apply a global theme's fonts at all
+# (KLookAndFeelManager). The value applied is [WM]'s.
+activeFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+
+[kdeglobals][WM]
+activeFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [kdeglobals][Icons]
 Theme=org.ticktock.ember

@@ -3,8 +3,10 @@
 //
 // The kded module that runs the GTK theme follower (gtkthemefollower.h) in
 // every Plasma session, Tick-Tock's or not: at start, when kdeglobals' color
-// scheme changes, and when kde-gtk-config's service appears.
+// scheme changes, and when kde-gtk-config's service appears. It also takes
+// Ember's fonts away when another global theme is chosen (emberfonts.h).
 
+#include "emberfonts.h"
 #include "gtkthemefollower.h"
 
 #include <KConfigWatcher>
@@ -13,6 +15,7 @@
 #include <KSharedConfig>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
+#include <QDBusMetaType>
 #include <QDBusMessage>
 #include <QDBusReply>
 #include <QDBusServiceWatcher>
@@ -69,13 +72,51 @@ public:
         connect(m_globals.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group, const QByteArrayList &names) {
             if (group.name() == QLatin1String("General") && names.contains(QByteArrayLiteral("ColorScheme")))
                 sync();
+            if (group.name() == QLatin1String("KDE") && names.contains(QByteArrayLiteral("LookAndFeelPackage")))
+                syncFonts();
         });
         connect(&m_service, &QDBusServiceWatcher::serviceRegistered, this, &TickTockGtkModule::sync);
         // After the other modules of this phase, kde-gtk-config's among them.
         QTimer::singleShot(0, this, &TickTockGtkModule::sync);
+        QTimer::singleShot(0, this, &TickTockGtkModule::syncFonts);
     }
 
 private:
+    // Leaving Ember: its fonts out of the defaults. Choosing it: Plasma writes
+    // its fonts as defaults but tells nobody when the person had no font of
+    // their own (it reverts a key that is not there), so kde-gtk-config never
+    // passes Inter to GTK. Either way, the news goes to whoever follows
+    // kdeglobals and to Qt apps, as Plasma's global theme page sends it; for
+    // a choice, once Plasma has finished writing.
+    void syncFonts()
+    {
+        const QHash<QString, QStringList> removed = m_fonts.sync();
+        if (!removed.isEmpty()) {
+            qCInfo(TICKTOCK_GTK) << "Ember is no longer the global theme: its fonts are taken out of the defaults" << removed;
+            announceFonts(removed);
+        } else if (ticktock::themes::EmberFonts::emberChosen()) {
+            QTimer::singleShot(1000, this, [this] {
+                if (ticktock::themes::EmberFonts::emberChosen())
+                    announceFonts(ticktock::themes::EmberFonts::fontKeys());
+            });
+        }
+    }
+
+    void announceFonts(const QHash<QString, QStringList> &keys)
+    {
+        using Changes = QHash<QString, QByteArrayList>;
+        qDBusRegisterMetaType<Changes>();
+        Changes changes;
+        for (auto it = keys.cbegin(); it != keys.cend(); ++it)
+            for (const QString &key : it.value())
+                changes[it.key()] << key.toUtf8();
+        QDBusMessage changed = QDBusMessage::createSignal(QStringLiteral("/kdeglobals"), QStringLiteral("org.kde.kconfig.notify"), QStringLiteral("ConfigChanged"));
+        changed.setArguments({QVariant::fromValue(changes)});
+        QDBusConnection::sessionBus().send(changed);
+        QDBusConnection::sessionBus().send(
+            QDBusMessage::createSignal(QStringLiteral("/KDEPlatformTheme"), QStringLiteral("org.kde.KDEPlatformTheme"), QStringLiteral("refreshFonts")));
+    }
+
     void sync()
     {
         using ticktock::themes::GtkFollowChange;
@@ -96,6 +137,7 @@ private:
 
     DBusGtkConfig m_client;
     ticktock::themes::GtkThemeFollower m_follower;
+    ticktock::themes::EmberFonts m_fonts;
     KConfigWatcher::Ptr m_globals;
     QDBusServiceWatcher m_service;
 };
