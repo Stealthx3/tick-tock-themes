@@ -2155,7 +2155,9 @@ Item {
                 x: level.cx
                 y: level.cy
                 width: level.isList ? (level.lv.width ?? 0) : 0
-                height: level.isList ? (level.lv.rowHeight ?? 0) * level.sliceCount : 0
+                // The whole plate: header, rows and separator rows (the pie
+                // engine's `height`; an engine before it has rows only).
+                height: !level.isList ? 0 : (level.lv.height ?? (level.lv.rowHeight ?? 0) * level.sliceCount)
                 /// The disc's glass: how much of the plate covers what is behind.
                 readonly property real glass: look.textureSpec.opacity ?? 1
                 opacity: level.progress * glass
@@ -2163,83 +2165,278 @@ Item {
                 // and not to each of its overlapping parts.
                 layer.enabled: opacity < 1
                 transform: Scale { yScale: 0.92 + 0.08 * level.progress }
-                readonly property real radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 0
+                /// The themed list's sizes (rule 2.42) are plate p. 60's
+                /// (artbook ed. 5.17, its generator's `menuList`), at the pie's
+                /// zoom: a rounded plate, the aimed row inset with rounded
+                /// corners, a mark (check box, radio dot or icon) left of the
+                /// label, the shortcut and the chevron on the right.
+                readonly property real z1: look.zoom
+                readonly property real radius: look.disc === "petals" ? look.shapeSpec.cornerRadius * 0.4 : 16 * z1
+                readonly property real headerHeight: level.isList ? (level.lv.headerHeight ?? 0) : 0
                 Rectangle {
                     anchors.fill: parent
                     radius: listPlate.radius
                     color: Qt.alpha(look.colors.surface, 1)
                 }
-                Column {
+                // The header names the target (rule 2.42): the level's name,
+                // its line below, and a rule of ticks as on the clock's rim.
+                Item {
+                    id: listHeader
+                    objectName: "listHeader"
+                    visible: listPlate.headerHeight > 0
+                    width: listPlate.width
+                    height: listPlate.headerHeight
+                    readonly property real k: height / 58 // the plate's header is 58 high
+                    readonly property string line: level.lv ? (level.lv.description ?? "") : ""
+                    Text {
+                        objectName: "listHeaderTitle"
+                        renderType: look.textRenderType
+                        visible: !look.slicesContentHidden
+                        x: 12 * listPlate.z1
+                        width: parent.width - 24 * listPlate.z1
+                        y: (listHeader.line.length > 0 ? 20 : 26) * listHeader.k - height / 2
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: level.lv ? (level.lv.label ?? "") : ""
+                        color: look.colors.hubLabel ?? look.colors.label
+                        font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * 1.1 * look.zoom)
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        objectName: "listHeaderLine"
+                        renderType: look.textRenderType
+                        visible: !look.slicesContentHidden && listHeader.line.length > 0
+                        x: 12 * listPlate.z1
+                        width: parent.width - 24 * listPlate.z1
+                        y: 38 * listHeader.k - height / 2
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: listHeader.line
+                        color: look.colors.labelMuted ?? look.colors.label
+                        font.pixelSize: Math.max(9, (look.labelSpec ? look.labelSpec.size : 13) * 0.85 * look.zoom)
+                    }
+                    // 25 ticks from side to side, every sixth long (the hours).
                     Repeater {
-                        model: level.isList ? level.sliceCount : 0
+                        model: listHeader.visible ? 25 : 0
                         delegate: Rectangle {
-                            id: row
                             required property int index
-                            // A pie that becomes a list keeps its level: for a
-                            // moment a row may outlive the slice it showed.
-                            readonly property var s: level.lv && index < level.lv.slices.length ? level.lv.slices[index] : ({ label: "", enabled: true, gap: true })
-                            readonly property bool gap: s.gap === true
-                            objectName: "row-" + level.levelIndex + "-" + index
-                            Accessible.role: Accessible.MenuItem
-                            Accessible.name: s.label ?? ""
-                            // As a pie slice's: a badge the list does not draw is still read.
-                            Accessible.description: {
-                                const said = s.accessibleDescription ?? s.description ?? "";
-                                return s.badge ? (said ? said + ", " + s.badge : s.badge) : said;
-                            }
-                            Accessible.ignored: look.unheard || gap
-                            Accessible.checkable: s.flip === true
-                            Accessible.checked: s.flip === true && s.checked === true
-                            Accessible.selected: s.aimed === true && !look.unheard
-                            Accessible.focused: s.aimed === true && !look.unheard
-                            enabled: s.enabled !== false
+                            readonly property bool major: index % 6 === 0
+                            objectName: "headerTick"
+                            width: major ? 2 : 1
+                            height: (major ? 9 : 4) * listHeader.k
+                            x: Math.round(16 * listPlate.z1 + index * (listPlate.width - 32 * listPlate.z1) / 24 - width / 2)
+                            y: listHeader.height - 2 * listHeader.k - height
+                            color: major ? look.colors.tick : look.colors.tickMinor
+                        }
+                    }
+                }
+                Repeater {
+                    model: level.isList ? level.sliceCount : 0
+                    delegate: Rectangle {
+                        id: row
+                        required property int index
+                        // A pie that becomes a list keeps its level: for a
+                        // moment a row may outlive the slice it showed.
+                        readonly property var s: level.lv && index < level.lv.slices.length ? level.lv.slices[index] : ({ label: "", enabled: true, gap: true })
+                        readonly property bool gap: s.gap === true
+                        readonly property real rowH: level.lv ? level.lv.rowHeight : 0
+                        /// The row's top on the plate (the engine's `rowY`).
+                        readonly property real rowTop: s.rowY ?? index * rowH
+                        /// The separator row above this one (rule 2.42), when
+                        /// the engine left room for it.
+                        readonly property real separatorRoom: {
+                            if (index === 0 || s.separator !== true || !level.lv)
+                                return 0;
+                            const before = level.lv.slices[index - 1];
+                            return before && before.rowY !== undefined ? rowTop - before.rowY - rowH : 0;
+                        }
+                        readonly property bool pull: s.control === "pull"
+                        readonly property color ink: pull ? (look.colors.dangerLabel ?? look.colors.label) : s.aimed ? look.colors.accentLabel : look.colors.label
+                        objectName: "row-" + level.levelIndex + "-" + index
+                        Accessible.role: Accessible.MenuItem
+                        Accessible.name: s.label ?? ""
+                        // As a pie slice's: a badge the list does not draw is still read.
+                        Accessible.description: {
+                            const said = s.accessibleDescription ?? s.description ?? "";
+                            return s.badge ? (said ? said + ", " + s.badge : s.badge) : said;
+                        }
+                        Accessible.ignored: look.unheard || gap
+                        Accessible.checkable: s.flip === true || s.radio === true
+                        Accessible.checked: (s.flip === true || s.radio === true) && s.checked === true
+                        Accessible.selected: s.aimed === true && !look.unheard
+                        Accessible.focused: s.aimed === true && !look.unheard
+                        enabled: s.enabled !== false
+                        // The aimed row is inset in the plate, with rounded
+                        // corners; every row keeps that box, so its parts sit
+                        // in the same place aimed or not.
+                        readonly property real inset: 6 * listPlate.z1
+                        x: inset
+                        y: rowTop + 2 * listPlate.z1
+                        width: listPlate.width - 2 * inset
+                        height: Math.max(0, rowH - 4 * listPlate.z1)
+                        radius: look.disc === "petals" ? listPlate.radius : 8 * listPlate.z1
+                        // Only the tint: the plate is behind. A pull's tint
+                        // is opaque (a tint of the surface), the accent too.
+                        color: gap ? "transparent"
+                            : pull ? Qt.tint(look.colors.surface, Qt.alpha(look.colors.danger ?? look.colors.fill, s.aimed ? 0.35 : 0.1))
+                            : s.aimed ? look.colors.accent : "transparent"
+                        // A separator: a row of ticks above this one, the
+                        // section's name at its right in the accent.
+                        Item {
+                            id: separatorRow
+                            objectName: "rowSeparator"
+                            visible: row.separatorRoom > 0 && !row.gap
+                            x: -row.inset
+                            y: -2 * listPlate.z1 - row.separatorRoom
                             width: listPlate.width
-                            height: level.lv ? level.lv.rowHeight : 0
-                            radius: listPlate.radius
-                            // Only the tint: the plate is behind. A pull's tint
-                            // is opaque (a tint of the surface), the accent too.
-                            color: gap ? "transparent"
-                                : s.control === "pull" ? Qt.tint(look.colors.surface, Qt.alpha(look.colors.danger ?? look.colors.fill, s.aimed ? 0.35 : 0.1))
-                                : s.aimed ? look.colors.accent : "transparent"
-                            // The separator between two rows, on the plate.
-                            Rectangle {
-                                objectName: "rowSeparator"
-                                visible: row.index > 0 && !row.gap && !!level.lv && level.lv.slices[row.index - 1]?.gap !== true
-                                width: parent.width
-                                height: 1
-                                color: look.colors.surfaceEdge
-                            }
+                            height: row.separatorRoom
+                            readonly property string name: (row.s.section ?? "").toUpperCase()
                             Text {
-                                id: rowLabel
+                                id: sectionName
+                                objectName: "rowSection"
                                 renderType: look.textRenderType
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                // Clear of the submenu chevron.
-                                anchors.rightMargin: row.s.submenu ? 10 + rowChevron.implicitWidth + 6 : 10
-                                verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                                visible: !look.slicesContentHidden && !row.gap
-                                objectName: "rowLabel"
-                                text: row.s.label
-                                // A disabled row keeps the plate: only its text dims.
-                                opacity: row.s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)
-                                color: row.s.control === "pull" ? (look.colors.dangerLabel ?? look.colors.label) : row.s.aimed ? look.colors.accentLabel : look.colors.label
-                                font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * look.zoom)
-                            }
-                            // A submenu's chevron at the row's right edge, as the
-                            // themed list's plate draws it (artbook ed. 5.17 p. 60).
-                            Text {
-                                id: rowChevron
-                                objectName: "rowChevron"
-                                renderType: look.textRenderType
+                                visible: separatorRow.name.length > 0 && !look.slicesContentHidden
                                 anchors.right: parent.right
-                                anchors.rightMargin: 10
+                                anchors.rightMargin: 16 * listPlate.z1
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: rowLabel.visible && !!row.s.submenu
-                                text: "›"
-                                opacity: rowLabel.opacity
-                                color: rowLabel.color
-                                font.pixelSize: rowLabel.font.pixelSize
+                                text: separatorRow.name
+                                color: look.colors.accent
+                                font.pixelSize: Math.max(8, 11 * listPlate.z1)
+                                font.weight: Font.Bold
+                                font.letterSpacing: 1.5 * listPlate.z1
+                            }
+                            // 30 ticks from side to side, every fifth long,
+                            // clear of the section's name.
+                            Repeater {
+                                model: separatorRow.visible ? 30 : 0
+                                delegate: Rectangle {
+                                    required property int index
+                                    readonly property bool major: index % 5 === 0
+                                    readonly property real at: 20 * listPlate.z1 + index * (listPlate.width - 40 * listPlate.z1) / 29
+                                    objectName: "separatorTick"
+                                    visible: !sectionName.visible || at < sectionName.x - 6 * listPlate.z1
+                                    width: Math.max(1, 1.5 * listPlate.z1)
+                                    height: (major ? 6 : 3) * listPlate.z1
+                                    x: Math.round(at - width / 2)
+                                    y: (separatorRow.height - height) / 2
+                                    color: major ? look.colors.tick : look.colors.tickMinor
+                                }
+                            }
+                        }
+                        // What the row's text dims with: a disabled row keeps
+                        // the plate, only its parts dim.
+                        readonly property real ownOpacity: s.enabled !== false ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)
+                        readonly property bool shown: !look.slicesContentHidden && !gap
+                        /// Where the mark (check box, radio dot or icon) is
+                        /// centred, and where the label starts.
+                        readonly property real markX: 22 * listPlate.z1 - inset
+                        // A check box: a flip row (rule 2.26).
+                        Rectangle {
+                            objectName: "rowCheck"
+                            visible: row.shown && row.s.flip === true
+                            readonly property bool on: row.s.checked === true
+                            width: 14 * listPlate.z1; height: width
+                            x: row.markX - width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            radius: 3 * listPlate.z1
+                            opacity: row.ownOpacity
+                            color: on ? (row.s.aimed ? look.colors.accentLabel : look.colors.accent) : "transparent"
+                            border.width: 2 * listPlate.z1
+                            border.color: row.s.aimed ? look.colors.accentLabel : on ? look.colors.accent : Qt.alpha(look.colors.label, 0.6)
+                            Shape {
+                                anchors.fill: parent
+                                visible: parent.on
+                                preferredRendererType: Shape.CurveRenderer
+                                ShapePath {
+                                    strokeColor: row.s.aimed ? look.colors.accent : look.colors.accentLabel
+                                    strokeWidth: 2.2 * listPlate.z1
+                                    fillColor: "transparent"
+                                    capStyle: ShapePath.RoundCap
+                                    joinStyle: ShapePath.RoundJoin
+                                    startX: 3 * listPlate.z1; startY: 7 * listPlate.z1
+                                    PathLine { x: 6 * listPlate.z1; y: 10 * listPlate.z1 }
+                                    PathLine { x: 11 * listPlate.z1; y: 4 * listPlate.z1 }
+                                }
+                            }
+                        }
+                        // A radio dot: a radio option of its own (rule 2.27
+                        // in a list), filled for the current choice.
+                        Rectangle {
+                            objectName: "rowRadio"
+                            visible: row.shown && row.s.radio === true && row.s.flip !== true
+                            readonly property bool on: row.s.checked === true
+                            width: 12 * listPlate.z1; height: width
+                            x: row.markX - width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            radius: width / 2
+                            opacity: row.ownOpacity
+                            color: on ? (row.s.aimed ? look.colors.accentLabel : look.colors.accent) : "transparent"
+                            border.width: 2 * listPlate.z1
+                            border.color: row.s.aimed ? look.colors.accentLabel : on ? look.colors.accent : Qt.alpha(look.colors.label, 0.6)
+                        }
+                        // Otherwise the item's icon, as the pie's slice shows it.
+                        ThemeIcon {
+                            id: rowIcon
+                            objectName: "rowIcon"
+                            visible: row.shown && row.s.flip !== true && row.s.radio !== true && valid && row.s.busy !== true
+                            width: 18 * listPlate.z1; height: width
+                            x: row.markX - width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: row.s.icon ?? ""
+                            app: row.s.appId ?? ""
+                            color: row.ink
+                            opacity: row.ownOpacity
+                        }
+                        Text {
+                            id: rowLabel
+                            renderType: look.textRenderType
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: 44 * listPlate.z1 - row.inset
+                            // Clear of the shortcut and the submenu's chevron.
+                            width: Math.max(0, (rowShortcut.visible ? rowShortcut.x - 8 * listPlate.z1 : rowChevron.visible ? rowChevron.x - 6 * listPlate.z1 : row.width - 10 * listPlate.z1) - x)
+                            elide: Text.ElideRight
+                            visible: row.shown
+                            objectName: "rowLabel"
+                            text: row.s.label
+                            // A disabled row keeps the plate: only its text dims.
+                            opacity: row.ownOpacity
+                            color: row.ink
+                            font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * look.zoom)
+                            font.weight: row.s.aimed ? Font.DemiBold : Font.Normal
+                        }
+                        // The shortcut on the right, quieter than the label.
+                        Text {
+                            id: rowShortcut
+                            objectName: "rowShortcut"
+                            renderType: look.textRenderType
+                            visible: row.shown && (row.s.shortcut ?? "").length > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: (rowChevron.visible ? rowChevron.x - 8 * listPlate.z1 : row.width - 10 * listPlate.z1) - implicitWidth
+                            text: row.s.shortcut ?? ""
+                            opacity: row.ownOpacity
+                            color: row.s.aimed ? row.ink : (look.colors.labelMuted ?? look.colors.label)
+                            font.pixelSize: Math.max(9, (look.labelSpec ? look.labelSpec.size : 13) * 0.87 * look.zoom)
+                        }
+                        // A submenu's chevron at the row's right edge, as the
+                        // themed list's plate draws it (artbook ed. 5.17 p. 60).
+                        Shape {
+                            id: rowChevron
+                            objectName: "rowChevron"
+                            visible: rowLabel.visible && !!row.s.submenu
+                            width: 6 * listPlate.z1; height: 12 * listPlate.z1
+                            x: row.width - 10 * listPlate.z1 - width
+                            anchors.verticalCenter: parent.verticalCenter
+                            opacity: row.ownOpacity
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                strokeColor: row.ink
+                                strokeWidth: 2 * listPlate.z1
+                                fillColor: "transparent"
+                                capStyle: ShapePath.RoundCap
+                                joinStyle: ShapePath.RoundJoin
+                                startX: 1 * listPlate.z1; startY: 1 * listPlate.z1
+                                PathLine { x: 5 * listPlate.z1; y: 6 * listPlate.z1 }
+                                PathLine { x: 1 * listPlate.z1; y: 11 * listPlate.z1 }
                             }
                         }
                     }
