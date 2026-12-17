@@ -1362,6 +1362,8 @@ Item {
             /// Whether any icon drawn here gets a bubble when aimed (a hubless
             /// fan's name plate then makes room for it).
             readonly property bool bubbles: {
+                if (asNode)
+                    return false;
                 for (let i = 0; i < sliceRepeater.count; ++i) {
                     if (sliceRepeater.itemAt(i)?.smallIcon === true)
                         return true;
@@ -1370,7 +1372,9 @@ Item {
             }
             Repeater {
                 id: sliceRepeater
-                model: level.isList || level.asNode ? 0 : level.sliceCount
+                // Kept while the level is a node, hidden: Back finds them
+                // ready, with nothing to make again (round 33).
+                model: level.isList ? 0 : level.sliceCount
                 delegate: Item {
                     id: slice
                     required property int index
@@ -1456,8 +1460,8 @@ Item {
                     }
                     // A gap (an empty slot that keeps every direction): nothing
                     // is drawn or read.
-                    Accessible.ignored: look.unheard || s.gap === true
-                    visible: s.gap !== true
+                    Accessible.ignored: look.unheard || s.gap === true || level.asNode
+                    visible: s.gap !== true && !level.asNode
                     Accessible.checkable: s.flip === true
                     Accessible.checked: s.flip === true && s.checked === true
                     Accessible.selected: s.aimed === true && !look.unheard
@@ -2536,36 +2540,28 @@ Item {
         }
         ListModel {
             id: levelModel
-            /// One entry per shown level. A control that opens over a pie, or
-            /// closes to it, leaves the pie's own delegate alone: its slices
-            /// are what the morph moves, and making eight of them again costs
-            /// more than anything else in that step. Any other change makes
-            /// every level again, as ever: they bloom by being made.
+            /// One entry per shown level, added and removed at the end only,
+            /// so a level's delegate lives as long as the level: a new level
+            /// blooms by being made, and the pies before it stay as they are.
+            /// A control that opens over a pie, or closes to it, leaves the
+            /// pie's own delegate alone: its slices are what the morph moves.
+            /// A submenu leaves its parent's alone too, slices and all, and
+            /// Back finds it ready: it regrows from its node with the design's
+            /// timing (submenuRegrow) instead of being made again and running
+            /// its opening from nothing (round 33, the maintainer, 2026-12-17:
+            /// keep the first pie ready). A fresh pie starts from none
+            /// (`shown` is emptied first), so all of its levels bloom.
             function follow() {
                 const n = look.shown.length;
-                if (n === count)
-                    return;
-                const over = n > count ? look.shown[n - 1] : _last;
-                const control = Math.abs(n - count) === 1 && Math.min(n, count) > 0 && over !== null && (over.form === PieController.Reel || over.form === PieController.Control);
-                if (!control) {
-                    levelRepeater.model = null; // the old ones go at once, not bound to nothing meanwhile
-                    clear();
-                }
                 while (count > n)
                     remove(count - 1);
                 while (count < n)
                     append({ level: count });
-                if (!control)
-                    levelRepeater.model = levelModel;
             }
-            property var _last: null ///< The newest level when last followed.
         }
         Connections {
             target: look
-            function onShownChanged() {
-                levelModel.follow();
-                levelModel._last = look.shown.length > 0 ? look.shown[look.shown.length - 1] : null;
-            }
+            function onShownChanged() { levelModel.follow() }
         }
 
         // ---- the aim hand ----
