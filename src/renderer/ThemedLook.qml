@@ -70,12 +70,32 @@ Item {
         if (rehearsed || aimKey === _spokenKey)
             return;
         _spokenKey = aimKey;
+        const refusedBefore = _refusedKey !== "";
+        _refusedKey = "";
+        // Why a slice cannot be used has been read out; that the hub now
+        // reads the pie's name again is nothing new.
+        if (refusedBefore && c.open && c.aimedIndex < 0 && !c.backAimed && c.hubAimed !== true && !((c.refusedIndex ?? -1) >= 0) && !c.actionError)
+            return;
         const name = c.backAimed ? qsTr("Back to %1").arg(c.hubLabel) : c.hubLabel;
         const spoken = c.hubAccessibleDescription || c.hubDescription || "";
         const text = spoken ? name + ", " + spoken : name;
         spokenAim = text;
         Accessible.announce(text);
         announced(text);
+    }
+
+    /// A dimmed slice was chosen (PieController.sliceRefused): its rim
+    /// flashes once in the label's colour; the accent would say "chosen".
+    signal refusedFlashed(int index)
+    /// aimKey as it was read out for a refusal; empty otherwise.
+    property string _refusedKey: ""
+    function showRefused(index) {
+        if (_refusedKey === aimKey && !rehearsed && aimKey !== "") { // tried again: heard again
+            Accessible.announce(spokenAim);
+            announced(spokenAim);
+        }
+        _refusedKey = aimKey;
+        refusedFlashed(index);
     }
 
     required property PieController controller
@@ -727,7 +747,8 @@ Item {
     }
     Connections {
         target: look.controller
-        ignoreUnknownSignals: true // an engine before controlState: no morph
+        ignoreUnknownSignals: true // an engine before controlState: no morph; before sliceRefused: no sign
+        function onSliceRefused(index) { look.showRefused(index); }
         function onControlStateChanged() {
             switch (look.controller.controlState) {
             case PieController.Waiting: look.startMorph(); break;
@@ -1378,6 +1399,8 @@ Item {
                     readonly property bool pending: s.pending === true
                     property real fill: isFlip ? (shownChecked ? 1 : 0) : danger ? 0 : (s.aimed || pending || (s.chosen && look._morph !== null && look._morph.level === level.levelIndex) ? 1 : (s.chosen ? 0.35 : 0))
                     property real flash: 0
+                    /// The sign that this dimmed slice was chosen in vain.
+                    property real refusal: 0
                     /// The select flash on the chosen slice.
                     property real glow: 0
                     readonly property bool petalAimed: outlined && s.aimed && !isFlip
@@ -1426,8 +1449,19 @@ Item {
                         PropertyAction { target: slice; property: "flash"; value: 1 }
                         NumberAnimation { target: slice; property: "flash"; to: 0; duration: look.ms("rimFlash", "aim"); easing.type: look.easingOf("rimFlash"); easing.bezierCurve: look.curveOf("rimFlash") }
                     }
+                    // With effects off the sign stands as long, without a fade.
+                    SequentialAnimation {
+                        id: refusalAnim
+                        PropertyAction { target: slice; property: "refusal"; value: 1 }
+                        PauseAnimation { duration: look.ms("rimFlash", "aim") > 0 ? 0 : look.anim.rimFlash?.duration ?? 320 }
+                        NumberAnimation { target: slice; property: "refusal"; to: 0; duration: look.ms("rimFlash", "aim"); easing.type: look.easingOf("rimFlash"); easing.bezierCurve: look.curveOf("rimFlash") }
+                    }
                     Connections {
                         target: look
+                        function onRefusedFlashed(index) {
+                            if (slice.s.index === index && !level.ghost && level.lv && level.lv.newest)
+                                refusalAnim.restart();
+                        }
                         function onSelectFlashed() {
                             if (slice.s.aimed && level.lv && level.lv.newest)
                                 glowAnim.restart();
@@ -1585,6 +1619,45 @@ Item {
                                 centerX: slice.lv.x; centerY: slice.lv.y
                                 radiusX: flashShape.band ? slice.r1 + flashShape.band.from * look.zoom : slice.r1 + 3 * look.zoom; radiusY: radiusX
                                 startAngle: slice.ai1 - 90; sweepAngle: flashShape.band ? slice.ai0 - slice.ai1 : 0; moveToStart: !flashShape.band
+                            }
+                        }
+                    }
+                    // The refusal's flash: where the rim flash is, or round the
+                    // petal. Beside the slice, not in it: a dimmed slice is
+                    // drawn at a third of its strength. Made only when needed.
+                    Loader {
+                        parent: slice.parent
+                        anchors.fill: parent
+                        z: 1
+                        active: slice.refusal > 0 && !level.gathered
+                        sourceComponent: Shape {
+                            id: refusalShape
+                            objectName: "refusal-" + level.levelIndex + "-" + slice.index
+                            readonly property var band: slice.outlined ? null : look.shapeSpec.flashBand ?? null
+                            readonly property real k: slice.outlined ? slice.kOutline * slice.ownScale : 1
+                            opacity: 0.8 * slice.refusal * look.swapFold // the study's strength
+                            preferredRendererType: Shape.CurveRenderer
+                            transform: [
+                                Scale { xScale: refusalShape.k; yScale: refusalShape.k },
+                                Rotation { angle: slice.outlined ? slice.s.center : 0 },
+                                Translate { x: slice.outlined ? slice.markX : 0; y: slice.outlined ? slice.markY : 0 }
+                            ]
+                            ShapePath {
+                                fillColor: refusalShape.band ? look.colors.label : "transparent"
+                                strokeColor: refusalShape.band ? "transparent" : look.colors.label
+                                strokeWidth: refusalShape.k > 0 ? 3 * look.zoom / refusalShape.k : 0
+                                capStyle: ShapePath.RoundCap
+                                PathSvg { path: refusalShape.path }
+                            }
+                            readonly property string path: {
+                                if (slice.outlined)
+                                    return look.outline ? look.outline.path : "";
+                                const z = look.zoom, cx = slice.lv.x, cy = slice.lv.y, b = refusalShape.band;
+                                const outer = slice.r1 + (b ? b.to : 3) * z, inner = slice.r1 + (b ? b.from : 3) * z;
+                                const large = Math.abs(slice.ai1 - slice.ai0) > 180 ? 1 : 0;
+                                const at = (r, a) => look.px(cx, r, a) + " " + look.py(cy, r, a);
+                                const arc = "M " + at(outer, slice.ai0) + " A " + outer + " " + outer + " 0 " + large + " 1 " + at(outer, slice.ai1);
+                                return b ? arc + " L " + at(inner, slice.ai1) + " A " + inner + " " + inner + " 0 " + large + " 0 " + at(inner, slice.ai0) + " Z" : arc;
                             }
                         }
                     }

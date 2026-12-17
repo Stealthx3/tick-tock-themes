@@ -97,6 +97,16 @@ if(TICKTOCK_BUILD_RENDERER)
     set_tests_properties(tick-tock-themes.renderer.reel_items PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
 endif()
 
+# A dimmed slice that is chosen says why.
+if(TICKTOCK_BUILD_RENDERER)
+    add_executable(refused_look_test refused_look_test.cpp)
+    target_link_libraries(refused_look_test PRIVATE Qt6::Quick Qt6::Test)
+    target_compile_definitions(refused_look_test PRIVATE QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin")
+    add_dependencies(refused_look_test TickTockThemesQml TickTockPieEngineQml)
+    add_test(NAME tick-tock-themes.renderer.refused_look COMMAND refused_look_test)
+    set_tests_properties(tick-tock-themes.renderer.refused_look PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+endif()
+
 # FeedbackSounds and its gate (rule 1.18), and the Ambiance volume setting. On
 # a private session bus when dbus-run-session is there (the gate's D-Bus part
 # is skipped without a bus).
