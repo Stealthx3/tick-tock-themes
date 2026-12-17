@@ -23,3 +23,13 @@ path = ["docs/readme/**.png"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Tick-Tock contributors"
 SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# Breeze GTK (gtk/breeze-gtk/): an unchanged copy of the src/ folder of KDE's
+# breeze-gtk at the release in gtk/breeze-gtk-version.txt, under its own
+# license. Its GTK 2 part comes from BreezyGTK. Ember's additions are in
+# gtk/ember/ (GPL-2.0-or-later); tools/update-breeze-gtk.sh renews the copy.
+[[annotations]]
+path = ["gtk/breeze-gtk/**"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2015 The KDE development team", "BreezyGTK contributors"]
+SPDX-License-Identifier = "LGPL-2.1-or-later"

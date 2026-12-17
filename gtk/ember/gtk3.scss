@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// GTK 3: Breeze GTK's sheet, built with TickTockEmber's colors
+// (_global.scss from render_assets.py), then the colors kde-gtk-config hands
+// Breeze GTK for the same scheme (_ember-colors.scss, from gtk-colors.cpp), so
+// the theme is what KDE shows without kde-gtk-config's colors.css. Nothing of
+// Breeze's shapes changes: KDE apps under Ember use the Breeze widget style
+// too (docs/gtk-theme.md).
+
+@import "../breeze-gtk/gtk3/gtk";
+@import "ember-colors";

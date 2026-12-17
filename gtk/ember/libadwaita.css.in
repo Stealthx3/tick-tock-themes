@@ -1,0 +1,98 @@
+/* SPDX-FileCopyrightText: Tick-Tock contributors
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Ember's colors for libadwaita apps (docs/gtk-theme.md). libadwaita ignores
+ * the GTK theme: the one way to color it is the user's
+ * ~/.config/gtk-4.0/gtk.css, where Tick-Tock's GTK theme follower imports a
+ * copy of this file while TickTockEmber is the color scheme.
+ *
+ * Generated from TickTockEmber.colors by gtk/CMakeLists.txt. Each libadwaita
+ * color takes the color scheme role kde-gtk-config gives it for Breeze
+ * (Plasma 6.9's "colorize Adwaita"), so Qt and GTK apps agree; the shades are
+ * libadwaita's own. Both forms are set: the named colors (libadwaita 1.2 on)
+ * and the CSS variables (libadwaita 1.6 on).
+ */
+
+@define-color window_bg_color @WINDOW_BG@;
+@define-color window_fg_color @WINDOW_FG@;
+@define-color view_bg_color @VIEW_BG@;
+@define-color view_fg_color @VIEW_FG@;
+@define-color headerbar_bg_color @HEADER_BG@;
+@define-color headerbar_fg_color @HEADER_FG@;
+@define-color headerbar_backdrop_color @HEADER_BACKDROP@;
+@define-color headerbar_border_color @BORDERS@;
+@define-color sidebar_bg_color @VIEW_BG@;
+@define-color sidebar_fg_color @WINDOW_FG@;
+@define-color sidebar_backdrop_color @VIEW_BG@;
+@define-color secondary_sidebar_bg_color @VIEW_BG@;
+@define-color secondary_sidebar_fg_color @WINDOW_FG@;
+@define-color secondary_sidebar_backdrop_color @VIEW_BG@;
+@define-color card_bg_color @VIEW_BG@;
+@define-color card_fg_color @WINDOW_FG@;
+@define-color thumbnail_bg_color @VIEW_BG@;
+@define-color thumbnail_fg_color @WINDOW_FG@;
+@define-color dialog_bg_color @VIEW_BG@;
+@define-color dialog_fg_color @WINDOW_FG@;
+@define-color popover_bg_color @VIEW_BG@;
+@define-color popover_fg_color @WINDOW_FG@;
+@define-color accent_bg_color @ACCENT@;
+@define-color accent_color @ACCENT@;
+@define-color accent_fg_color @ACCENT_FG@;
+@define-color destructive_bg_color @NEGATIVE@;
+@define-color destructive_color @NEGATIVE@;
+@define-color destructive_fg_color @ACCENT_FG@;
+@define-color error_bg_color @NEGATIVE@;
+@define-color error_color @NEGATIVE@;
+@define-color error_fg_color @ACCENT_FG@;
+@define-color warning_bg_color @NEUTRAL@;
+@define-color warning_color @NEUTRAL@;
+@define-color warning_fg_color @ACCENT_FG@;
+@define-color success_bg_color @POSITIVE@;
+@define-color success_color @POSITIVE@;
+@define-color success_fg_color @ACCENT_FG@;
+@define-color scrollbar_outline_color @WINDOW_BG@;
+
+:root {
+  --window-bg-color: @WINDOW_BG@;
+  --window-fg-color: @WINDOW_FG@;
+  --view-bg-color: @VIEW_BG@;
+  --view-fg-color: @VIEW_FG@;
+  --headerbar-bg-color: @HEADER_BG@;
+  --headerbar-fg-color: @HEADER_FG@;
+  --headerbar-backdrop-color: @HEADER_BACKDROP@;
+  --headerbar-border-color: @BORDERS@;
+  --sidebar-bg-color: @VIEW_BG@;
+  --sidebar-fg-color: @WINDOW_FG@;
+  --sidebar-backdrop-color: @VIEW_BG@;
+  --secondary-sidebar-bg-color: @VIEW_BG@;
+  --secondary-sidebar-fg-color: @WINDOW_FG@;
+  --secondary-sidebar-backdrop-color: @VIEW_BG@;
+  --card-bg-color: @VIEW_BG@;
+  --card-fg-color: @WINDOW_FG@;
+  --thumbnail-bg-color: @VIEW_BG@;
+  --thumbnail-fg-color: @WINDOW_FG@;
+  --dialog-bg-color: @VIEW_BG@;
+  --dialog-fg-color: @WINDOW_FG@;
+  --popover-bg-color: @VIEW_BG@;
+  --popover-fg-color: @WINDOW_FG@;
+  --accent-bg-color: @ACCENT@;
+  --accent-color: @ACCENT@;
+  --accent-fg-color: @ACCENT_FG@;
+  --destructive-bg-color: @NEGATIVE@;
+  --destructive-color: @NEGATIVE@;
+  --destructive-fg-color: @ACCENT_FG@;
+  --error-bg-color: @NEGATIVE@;
+  --error-color: @NEGATIVE@;
+  --error-fg-color: @ACCENT_FG@;
+  --warning-bg-color: @NEUTRAL@;
+  --warning-color: @NEUTRAL@;
+  --warning-fg-color: @ACCENT_FG@;
+  --success-bg-color: @POSITIVE@;
+  --success-color: @POSITIVE@;
+  --success-fg-color: @ACCENT_FG@;
+  --scrollbar-outline-color: @WINDOW_BG@;
+  --active-toggle-bg-color: @SELECTION_BG@;
+  --active-toggle-fg-color: @SELECTION_FG@;
+  --overview-bg-color: @VIEW_BG@;
+  --overview-fg-color: @WINDOW_FG@;
+}

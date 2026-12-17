@@ -15,6 +15,7 @@ Everything lives in `plasma/`, generated at configure time from `themes/ember/th
 | Global theme (look-and-feel) | `org.ticktock.ember.desktop`, and `org.ticktock.ember.still.desktop` (reduced motion) | `share/plasma/look-and-feel/` | **Built** |
 | Splash screen | Ember's dial, in both global themes | `contents/splash` in each | **Built** |
 | Icons, cursor | Breeze Dark's icons, Breeze's cursors | set by the global theme | **Built** (Breeze's) |
+| GTK theme, libadwaita colors | `TickTockEmber` | `share/themes/TickTockEmber/`, selected by the `ticktockgtk` kded module while TickTockEmber is the color scheme | **Built** (docs/gtk-theme.md) |
 
 - **The Plasma style** carries the same colors as the color scheme (its `colors` file) and, at first, no SVGs of its own: KSvg falls back to Breeze's ("default") for every SVG a style lacks and recolors it from the style's colors. Rectangular surfaces keep Breeze's shapes until the artbook draws Ember's (Open points 24).
 - **The Tick-Tock extras** are a theme format version 3 document (`ticktock/theme.json`, with its sounds beside it) with no colors: shape metrics, motion, feedback sounds and the ambient loop, laid over Ember like every version 3 theme.

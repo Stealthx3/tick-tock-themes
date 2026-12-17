@@ -419,3 +419,64 @@ if(TICKTOCK_BUILD_HOST)
     target_compile_definitions(tick-tock-themes.host.accessible_source PRIVATE
         KCMS_DIR="${PROJECT_SOURCE_DIR}/src/host/kcms")
 endif()
+
+# Ember for GTK apps (gtk/, docs/gtk-theme.md). Where GTK's development files
+# are installed, its sheets parse in GTK 3 and GTK 4 with no warning (GTK_DEBUG
+# =css shows deprecations), the theme chosen by name gives the color scheme's
+# colors, and libadwaita draws with them. They need a display: xvfb-run where
+# it is installed, else the session's, else they skip. A private config and
+# data home keep the developer's own GTK settings out.
+if(TARGET ticktock_gtk_theme)
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(GTK3 QUIET IMPORTED_TARGET gtk+-3.0)
+        pkg_check_modules(GTK4 QUIET IMPORTED_TARGET gtk4)
+        pkg_check_modules(LIBADWAITA QUIET IMPORTED_TARGET libadwaita-1)
+    endif()
+    find_program(XVFB_RUN xvfb-run)
+    set(_gtk_run "")
+    if(XVFB_RUN)
+        set(_gtk_run "${XVFB_RUN}" -a)
+    endif()
+    set(_gtk_theme "${PROJECT_BINARY_DIR}/share/themes/TickTockEmber")
+    set(_gtk_scheme "${PROJECT_BINARY_DIR}/share/color-schemes/TickTockEmber.colors")
+    set(_gtk_env
+        "GTK_DEBUG=css" "GDK_BACKEND=x11" "GSK_RENDERER=cairo" "NO_AT_BRIDGE=1" "GTK_A11Y=none" "ADW_DISABLE_PORTAL=1"
+        "XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/gtk-home/config"
+        "XDG_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/gtk-home/data"
+        "XDG_DATA_DIRS=${PROJECT_BINARY_DIR}/share:/usr/local/share:/usr/share")
+    foreach(_gtk 3 4)
+        if(TARGET PkgConfig::GTK${_gtk})
+            add_executable(gtk${_gtk}_theme_test gtk_theme_test.cpp)
+            target_link_libraries(gtk${_gtk}_theme_test PRIVATE PkgConfig::GTK${_gtk})
+            add_dependencies(gtk${_gtk}_theme_test ticktock_gtk_theme)
+            add_test(NAME tick-tock-themes.gtk.gtk${_gtk}_theme
+                COMMAND ${_gtk_run} $<TARGET_FILE:gtk${_gtk}_theme_test> TickTockEmber "${_gtk_scheme}"
+                    "${_gtk_theme}/gtk-${_gtk}.0/gtk.css" "${_gtk_theme}/gtk-${_gtk}.0/gtk-dark.css")
+            set_tests_properties(tick-tock-themes.gtk.gtk${_gtk}_theme PROPERTIES
+                ENVIRONMENT "${_gtk_env}" SKIP_RETURN_CODE 77 TIMEOUT 60)
+        else()
+            message(STATUS "tick-tock-themes: GTK ${_gtk}'s development files not found; its theme test is skipped")
+        endif()
+    endforeach()
+    if(TARGET PkgConfig::LIBADWAITA)
+        add_executable(gtk_libadwaita_test gtk_libadwaita_test.cpp)
+        target_link_libraries(gtk_libadwaita_test PRIVATE PkgConfig::LIBADWAITA)
+        add_test(NAME tick-tock-themes.gtk.libadwaita
+            COMMAND ${_gtk_run} $<TARGET_FILE:gtk_libadwaita_test> "${_gtk_theme}/libadwaita/colors.css" "${_gtk_scheme}")
+        set_tests_properties(tick-tock-themes.gtk.libadwaita PROPERTIES
+            ENVIRONMENT "${_gtk_env}" SKIP_RETURN_CODE 77 TIMEOUT 60)
+    else()
+        message(STATUS "tick-tock-themes: libadwaita's development files not found; its test is skipped")
+    endif()
+endif()
+
+# The follower: choosing Ember applies the GTK theme and libadwaita's colors,
+# choosing Breeze removes them.
+if(TARGET TickTockGtkFollower)
+    ecm_add_test(gtk_follower_test.cpp
+        TEST_NAME tick-tock-themes.gtk.follower
+        LINK_LIBRARIES TickTockGtkFollower KF6::ConfigCore Qt6::Test)
+    target_compile_definitions(tick-tock-themes.gtk.follower PRIVATE
+        LIBADWAITA_COLORS="${PROJECT_BINARY_DIR}/share/themes/TickTockEmber/libadwaita/colors.css")
+endif()

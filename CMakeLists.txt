@@ -37,6 +37,10 @@ option(TICKTOCK_BUILD_RENDERER "Build the renderer layer (QML module on Qt Quick
 option(TICKTOCK_BUILD_HOST "Build the Plasma host layer where a component has one" ON)
 option(TICKTOCK_THEMES_SOUND "Play feedback sounds with Qt Multimedia when it is installed" ON)
 option(TICKTOCK_THEMES_PLASMA "Install Ember as a Plasma theme (color scheme and the packages in plasma/)" ON)
+# Ember for GTK apps (gtk/): needs sassc and Python's cairo module to build.
+# AUTO builds it where they are installed; ON requires them (packages).
+set(TICKTOCK_THEMES_GTK "AUTO" CACHE STRING "Build Ember's GTK theme and its follower: AUTO, ON or OFF")
+set_property(CACHE TICKTOCK_THEMES_GTK PROPERTY STRINGS AUTO ON OFF)
 
 ecm_setup_version(PROJECT
     VARIABLE_PREFIX TICKTOCK_THEMES
@@ -94,6 +98,13 @@ endif()
 # (docs/plasma-theme.md).
 if(TICKTOCK_THEMES_PLASMA)
     add_subdirectory(plasma)
+endif()
+
+# Ember for GTK apps, from the color scheme above (docs/gtk-theme.md).
+if(TICKTOCK_THEMES_PLASMA AND NOT TICKTOCK_THEMES_GTK STREQUAL "OFF")
+    add_subdirectory(gtk)
+elseif(TICKTOCK_THEMES_GTK STREQUAL "ON")
+    message(FATAL_ERROR "TICKTOCK_THEMES_GTK=ON needs TICKTOCK_THEMES_PLASMA (the color scheme it is built from)")
 endif()
 
 if(BUILD_TESTING)
