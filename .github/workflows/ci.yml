@@ -55,3 +55,28 @@ jobs:
           cmake -S tests/consumer -B build-consumer -G Ninja -DCMAKE_PREFIX_PATH=/opt/ticktock
           cmake --build build-consumer
           ./build-consumer/consumer
+
+  gtk:
+    name: Ember for GTK apps (Arch Linux)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install toolchain, frameworks and GTK
+        # sassc and python-cairo build the theme as Breeze GTK builds;
+        # kcolorscheme gives it the colors kde-gtk-config would; kdbusaddons and
+        # kcoreaddons build the follower (a kded module). gtk3, gtk4, libadwaita
+        # and xorg-server-xvfb run the tests. No Plasma package.
+        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja extra-cmake-modules qt6-base qt6-declarative kconfig ki18n kcolorscheme kcoreaddons kdbusaddons sassc python-cairo gtk3 gtk4 libadwaita xorg-server-xvfb xorg-xauth
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DTICKTOCK_BUILD_HOST=OFF -DTICKTOCK_BUILD_RENDERER=OFF -DTICKTOCK_THEMES_GTK=ON
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -R 'tick-tock-themes[.]gtk[.]' --no-tests=error
+      - name: Install
+        run: |
+          DESTDIR=/tmp/install cmake --install build
+          find /tmp/install -path '*/themes/TickTockEmber/gtk-4.0/gtk-dark.css' | grep .
+          find /tmp/install -path '*/themes/TickTockEmber/libadwaita/ember.css' | grep .
+          find /tmp/install -path '*/kf6/kded/ticktockgtk.so' | grep .

@@ -1,0 +1,410 @@
+// SPDX-FileCopyrightText: Tick-Tock contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// Ember's own controls, where the artbook (edition 5.17) draws them, laid over
+// Breeze GTK (docs/gtk-theme.md, "Ember's controls"). Everything the artbook
+// does not draw stays Breeze's. $gtk is 3 or 4 (set by the entry file).
+//
+//   p. 60   the classic list: menu plate, aimed row, check boxes, radio dots,
+//           tick-row separators, shortcuts
+//   p. 55   flip switches; p. 100, 104 switches in lists and settings
+//   p. 104  Tray settings: dropdowns and fields (corner radius), chips,
+//           round day toggles
+//   p. 63   the search field: amber caret and search glyph
+//   p. 91   the Timepiece button: amber rim on hover and focus, warm dark press
+//   p. 41   Alert: destructive actions in dangerLabel on its own tint
+
+$libadwaita: false !default;
+
+$amber: gtk("@theme_button_decoration_focus");
+$ink: gtk("@theme_selected_fg_color");
+$label: gtk("@theme_fg_color");
+$surface: gtk("@theme_bg_color");
+$danger: gtk("@error_color");
+// The list's unchecked outline, rgba(233, 237, 243, 0.6), and its hairline.
+$outline: gtkalpha(gtk("@theme_fg_color"), 0.6);
+$hairline: gtkalpha(gtk("@theme_fg_color"), 0.14);
+// The Timepiece button pressed: amber laid faintly over the glass (#2A2418).
+$pressed: gtkmix(gtk("@theme_bg_color"), gtk("@theme_button_decoration_focus"), 0.12);
+
+// ---- Check boxes and radio dots (p. 60): an outline when off; on, a solid
+// amber box with a dark tick, a solid amber dot. 14 px boxes, 2 px lines,
+// 3 px corners; dots 14 px across.
+check,
+radio {
+	min-width: 12px;
+	min-height: 12px;
+	border: 2px solid $outline;
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
+	@if not $libadwaita {
+		-gtk-icon-source: none;
+	}
+	-gtk-icon-palette: fg $ink;
+	color: $ink;
+
+	&:hover {
+		border-color: $amber;
+	}
+
+	&:checked,
+	&:indeterminate,
+	&:checked:backdrop,
+	&:indeterminate:backdrop {
+		border-color: $amber;
+		background-color: $amber;
+	}
+
+	&:disabled {
+		border-color: gtkalpha(gtk("@theme_fg_color"), 0.25);
+	}
+
+	@if $gtk == 4 {
+		padding: 0;
+		-gtk-icon-size: 12px;
+	}
+
+	&:checked:disabled,
+	&:indeterminate:disabled {
+		border-color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.4);
+		background-color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.4);
+	}
+}
+
+// The marks, dark on amber (amber on dark in an aimed menu row).
+// For libadwaita (a copy in ~/.config, where the theme's pictures are out of
+// reach) the glyphs stay libadwaita's, in the same color.
+@mixin ember-marks($c) {
+	@if $libadwaita {
+		check:checked,
+		check:indeterminate,
+		radio:indeterminate {
+			color: $c;
+		}
+	} @else {
+		check:checked {
+			-gtk-icon-source: -gtk-recolor(url("../assets/checkmark-symbolic.svg"), fg $c);
+		}
+		check:indeterminate,
+		radio:indeterminate {
+			-gtk-icon-source: -gtk-recolor(url("../assets/dash-symbolic.svg"), fg $c);
+		}
+	}
+}
+
+check {
+	border-radius: 3px;
+}
+@include ember-marks($ink);
+
+radio {
+	min-width: 10px;
+	min-height: 10px;
+	border-radius: 50%;
+	@if $gtk == 4 {
+		-gtk-icon-size: 10px;
+	}
+
+	&:checked {
+		-gtk-icon-source: none;
+	}
+}
+
+// ---- Switches (p. 55, 100, 104): a pill track, white 18 % with a light
+// knob when off, amber with a dark knob when on. 26 px high.
+switch {
+	min-height: 26px;
+	padding: 0;
+	margin: 2px;
+	border: none;
+	border-radius: 13px;
+	background-color: gtkalpha(gtk("@theme_fg_color"), 0.18);
+	background-image: none;
+	box-shadow: none;
+	color: transparent;
+
+	&:checked {
+		background-color: $amber;
+		background-image: none;
+	}
+
+	&:focus {
+		box-shadow: 0 0 0 1px $amber;
+	}
+
+	slider,
+	&:hover slider,
+	&:focus slider {
+		min-width: 20px;
+		min-height: 20px;
+		margin: 3px;
+		border: none;
+		border-radius: 50%;
+		background-color: $label;
+		background-image: none;
+		box-shadow: none;
+	}
+
+	&:checked slider,
+	&:checked:hover slider,
+	&:checked:focus slider {
+		background-color: $ink;
+	}
+
+	&:disabled {
+		background-color: gtkalpha(gtk("@theme_fg_color"), 0.08);
+
+		slider {
+			background-color: gtkalpha(gtk("@theme_fg_color"), 0.35);
+		}
+	}
+
+	&:checked:disabled {
+		background-color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.4);
+
+		slider {
+			background-color: gtkalpha(gtk("@theme_selected_fg_color"), 0.6);
+		}
+	}
+
+	@if $gtk == 4 {
+		image {
+			color: transparent;
+		}
+	}
+}
+
+// ---- Buttons. Pressed (p. 91): the warm dark of the Timepiece button pressed,
+// with its amber rim. Toggled (p. 104's chips): an amber outline and text on
+// an amber tint; round toggles (p. 104's weekdays) solid amber.
+button,
+button.flat {
+	&:active,
+	&:active:hover {
+		border-color: $amber;
+		background-color: $pressed;
+		background-image: none;
+		box-shadow: none;
+	}
+
+	&:checked,
+	&:checked:hover,
+	&:checked:backdrop {
+		border-color: $amber;
+		background-color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.15);
+		background-image: none;
+		color: $amber;
+		box-shadow: none;
+	}
+
+	&.circular:checked,
+	&.circular:checked:hover {
+		background-color: $amber;
+		color: $ink;
+	}
+
+	&:checked:disabled {
+		border-color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.4);
+		color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.5);
+	}
+
+	// p. 32: the main action in the accent, its label dark and bold.
+	&.suggested-action,
+	&.suggested-action:hover,
+	&.suggested-action:backdrop {
+		border-color: $amber;
+		background-color: $amber;
+		background-image: none;
+		color: $ink;
+		font-weight: bold;
+	}
+	&.suggested-action:active {
+		background-color: shade(gtk("@theme_button_decoration_focus"), 0.85);
+	}
+
+	// p. 41: destructive slices, dangerLabel on its own faint tint.
+	&.destructive-action,
+	&.destructive-action:hover,
+	&.destructive-action:backdrop {
+		border-color: gtkalpha(gtk("@error_color"), 0.6);
+		background-color: gtkalpha(gtk("@error_color"), 0.12);
+		background-image: none;
+		color: $danger;
+	}
+	&.destructive-action:hover {
+		border-color: $danger;
+	}
+}
+
+// ---- The search field (p. 63): the caret and the search glyph in amber.
+entry {
+	caret-color: $amber;
+}
+entry.search image:first-child,
+entry.search image.left {
+	color: $amber;
+}
+
+// ---- Menus (p. 60, the classic list): one plate, rounded 16 with a
+// hairline; rows 30 high inset 6 px; the aimed row solid amber, rounded 8,
+// its label dark and semi-bold, its shortcut dark, its check box and radio
+// dot dark; separators a row of ticks, every fifth long.
+@mixin ember-plate() {
+	padding: 6px 0;
+	background-color: $surface;
+	background-image: none;
+	border: 1px solid $hairline;
+	border-radius: 16px;
+}
+
+@mixin ember-row() {
+	min-height: 30px;
+	padding: 0 10px;
+	margin: 2px 6px;
+	border: none;
+	border-radius: 8px;
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
+}
+
+@mixin ember-aimed() {
+	border: none;
+	border-radius: 8px;
+	background-color: $amber;
+	background-image: none;
+	color: $ink;
+	font-weight: 600;
+
+	accelerator,
+	arrow {
+		color: $ink;
+	}
+
+	check,
+	radio {
+		border-color: $ink;
+	}
+
+	check:checked,
+	check:indeterminate,
+	radio:checked,
+	radio:indeterminate {
+		border-color: $ink;
+		background-color: $ink;
+		-gtk-icon-palette: fg $amber;
+		color: $amber;
+	}
+
+	@include ember-marks($amber);
+}
+
+@mixin ember-ticks() {
+	min-height: 13px;
+	margin: 0 14px;
+	border: none;
+	background-color: transparent;
+	background-image: repeating-linear-gradient(to right,
+			gtkalpha(gtk("@theme_fg_color"), 0.4) 0px, gtkalpha(gtk("@theme_fg_color"), 0.4) 1.5px,
+			transparent 1.5px, transparent 50px),
+		repeating-linear-gradient(to right,
+			gtkalpha(gtk("@theme_fg_color"), 0.15) 0px, gtkalpha(gtk("@theme_fg_color"), 0.15) 1.5px,
+			transparent 1.5px, transparent 10px);
+	background-size: 100% 6px, 100% 3px;
+	background-position: left center, left center;
+	background-repeat: no-repeat, no-repeat;
+}
+
+@if $gtk == 3 {
+	menu,
+	.menu,
+	.context-menu {
+		@include ember-plate();
+
+		menuitem {
+			@include ember-row();
+
+			&:hover,
+			&:hover:backdrop {
+				@include ember-aimed();
+			}
+
+			&:disabled {
+				color: gtkalpha(gtk("@theme_fg_color"), 0.38);
+			}
+		}
+
+		separator {
+			@include ember-ticks();
+		}
+	}
+
+	// Popovers carry the same plate (p. 100's lists are such panels).
+	popover.background {
+		border-color: $hairline;
+		border-radius: 16px;
+		background-color: $surface;
+
+		&.menu modelbutton,
+		modelbutton.flat {
+			@include ember-row();
+
+			&:hover {
+				@include ember-aimed();
+			}
+		}
+
+		separator {
+			@include ember-ticks();
+		}
+	}
+} @else {
+	popover,
+	popover.background {
+		> contents {
+			border-color: $hairline;
+			border-radius: 16px;
+			background-color: $surface;
+		}
+	}
+
+	popover.menu {
+		> contents {
+			padding: 6px 0;
+		}
+
+		modelbutton {
+			@include ember-row();
+
+			&:hover,
+			&:selected,
+			&:hover:backdrop {
+				@include ember-aimed();
+			}
+
+			&:disabled {
+				color: gtkalpha(gtk("@theme_fg_color"), 0.38);
+			}
+		}
+
+		separator {
+			@include ember-ticks();
+		}
+	}
+}
+
+@if $gtk == 4 and not $libadwaita {
+	// Not Ember's: Breeze GTK's overlay scroll bar sliders, their negative
+	// margins one pixel smaller each side, so GTK 4.22 measures no negative
+	// size ("reported min width -2") in every scrolled view, popover menus
+	// included.
+	:not(webkitwebview) scrollbar.vertical slider {
+		margin-left: -8px;
+		margin-right: -8px;
+	}
+	:not(webkitwebview) scrollbar.horizontal slider {
+		margin-top: -8px;
+		margin-bottom: -8px;
+	}
+}
