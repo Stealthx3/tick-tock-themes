@@ -420,6 +420,26 @@ if(TICKTOCK_BUILD_HOST)
         KCMS_DIR="${PROJECT_SOURCE_DIR}/src/host/kcms")
 endif()
 
+# TickTockEmber, Ember's Qt widget style (src/host/style/, docs/qt-style.md):
+# its controls rendered offscreen with the color scheme, over Breeze where it
+# is installed (else Fusion), and Qt Quick Controls drawn through it where
+# qqc2-desktop-style is installed (skipped without it). A private config home
+# whose kdeglobals is the color scheme keeps the developer's own out.
+if(TARGET TickTockEmberStyle AND TICKTOCK_THEMES_PLASMA)
+    find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Widgets Qml Quick)
+    find_package(KF6ColorScheme ${KF_MIN_VERSION} REQUIRED)
+    find_package(KF6Config ${KF_MIN_VERSION} REQUIRED)
+    set(_qt_style_scheme "${PROJECT_BINARY_DIR}/share/color-schemes/TickTockEmber.colors")
+    configure_file("${_qt_style_scheme}" "${CMAKE_CURRENT_BINARY_DIR}/qt-style-home/config/kdeglobals" COPYONLY)
+    ecm_add_test(qt_style_test.cpp
+        TEST_NAME tick-tock-themes.host.qt_style
+        LINK_LIBRARIES TickTockEmberStyle KF6::ColorScheme KF6::ConfigCore Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.qt_style PRIVATE SCHEME="${_qt_style_scheme}")
+    add_dependencies(tick-tock-themes.host.qt_style ticktockember)
+    set_tests_properties(tick-tock-themes.host.qt_style PROPERTIES TIMEOUT 120 ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_QUICK_CONTROLS_STYLE=org.kde.desktop;QT_PLUGIN_PATH=${PROJECT_BINARY_DIR}/plugins;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/qt-style-home/config;XDG_DATA_DIRS=${PROJECT_BINARY_DIR}/share:/usr/local/share:/usr/share")
+endif()
+
 # Ember for GTK apps (gtk/, docs/gtk-theme.md). Where GTK's development files
 # are installed, its sheets parse in GTK 3 and GTK 4 with no warning (GTK_DEBUG
 # =css shows deprecations), the theme chosen by name gives the color scheme's

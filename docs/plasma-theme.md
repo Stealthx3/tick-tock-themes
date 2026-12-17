@@ -80,7 +80,8 @@ A global theme cannot choose the sound theme (no look-and-feel key for `kdegloba
 | Plasma style | `org.ticktock.ember` |
 | Icons | `org.ticktock.ember`: Ember's glyphs for apps, `breeze-dark` for everything else (docs/app-icons.md) |
 | Cursors | `breeze_cursors` (placeholder) |
-| Application style, window decoration | Breeze (placeholder) |
+| Application style | `TickTockEmber`: Breeze with Ember's controls (docs/qt-style.md) |
+| Window decoration | Breeze (placeholder) |
 | Splash | its own: Ember's, or Ember Still's |
 
 ### The splash screen

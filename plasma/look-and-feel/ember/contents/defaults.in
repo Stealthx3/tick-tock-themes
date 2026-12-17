@@ -11,7 +11,7 @@
 # theme cannot be set here: the session sets kdeglobals [Sounds] Theme.
 
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=TickTockEmber
 
 [kdeglobals][General]
 ColorScheme=TickTockEmber

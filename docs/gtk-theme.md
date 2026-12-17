@@ -6,7 +6,7 @@ The maintainer asked (2026-12-17): GTK apps need to fit Tick-Tock's theme. Every
 
 With Ember chosen, kde-gtk-config (Plasma's GTK settings service) keeps the GTK theme Breeze and writes the color scheme's colors into `~/.config/gtk-3.0/colors.css` and `gtk-4.0/colors.css`, which Breeze GTK reads at run time. So:
 
-- **GTK 3 and plain GTK 4 apps** already looked like KDE apps under Ember: Breeze's widgets in Ember's colors, as Qt apps are (the Ember global theme keeps Breeze as the application style).
+- **GTK 3 and plain GTK 4 apps** already looked like KDE apps under Ember: Breeze's widgets in Ember's colors, as Qt apps were then (the Ember global theme kept Breeze as the application style; it now chooses TickTockEmber, docs/qt-style.md).
 - **libadwaita apps** (most GNOME apps) ignore GTK themes and colors.css. They stayed Adwaita's dark gray, with the accent the portal reports snapped to the nearest of libadwaita's nine accents (yellow, #c88800, for Ember's amber).
 - **Without kde-gtk-config's colors.css** (apps run as another user, or anywhere it is not read) Breeze GTK falls back to the colors it was built with: Breeze's blue.
 
@@ -54,7 +54,7 @@ Still Breeze's, as the artbook draws no such control (only their corners follow 
 Not applied:
 - **Inter.** The artbook sets its type in Inter (p. 41), but the font is the person's System Settings choice, which kde-gtk-config passes to GTK and Qt alike. Setting it in the GTK theme would override that choice for GTK only. The place for it is the Ember global theme's fonts, for both toolkits.
 - **The list's header and amber section names** (p. 60): GTK's menus have neither.
-- **Qt apps** keep Breeze's widget style, so their controls differ from GTK's until they get the same treatment.
+- **Qt apps** get the same controls from the Qt style TickTockEmber (docs/qt-style.md), which the Ember global themes choose.
 
 ### libadwaita
 
