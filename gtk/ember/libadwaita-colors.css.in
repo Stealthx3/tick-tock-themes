@@ -1,8 +1,9 @@
 /* SPDX-FileCopyrightText: Tick-Tock contributors
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Ember's colors for libadwaita apps (docs/gtk-theme.md). libadwaita ignores
- * the GTK theme: the one way to color it is the user's
+ * Ember for libadwaita apps (docs/gtk-theme.md): its colors, then Ember's
+ * controls (ember/_controls.scss, as in the GTK theme). libadwaita ignores
+ * the GTK theme: the one way to reach it is the user's
  * ~/.config/gtk-4.0/gtk.css, where Tick-Tock's GTK theme follower imports a
  * copy of this file while TickTockEmber is the color scheme.
  *

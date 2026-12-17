@@ -78,5 +78,5 @@ jobs:
         run: |
           DESTDIR=/tmp/install cmake --install build
           find /tmp/install -path '*/themes/TickTockEmber/gtk-4.0/gtk-dark.css' | grep .
-          find /tmp/install -path '*/themes/TickTockEmber/libadwaita/colors.css' | grep .
+          find /tmp/install -path '*/themes/TickTockEmber/libadwaita/ember.css' | grep .
           find /tmp/install -path '*/kf6/kded/ticktockgtk.so' | grep .

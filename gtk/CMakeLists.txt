@@ -86,8 +86,9 @@ _ember_color(POSITIVE View_ForegroundPositive)
 # default frame contrast.
 _ember_mix(BORDERS "${WINDOW_BG}" "${WINDOW_FG}" 20)
 
-# libadwaita's colors, copied into ~/.config/gtk-4.0 by the follower.
-configure_file("${_ember}/libadwaita.css.in" "${_theme}/libadwaita/colors.css" @ONLY)
+# libadwaita's colors; its controls are added below, and the follower copies
+# the result into ~/.config/gtk-4.0.
+configure_file("${_ember}/libadwaita-colors.css.in" "${_work}/libadwaita-colors.css" @ONLY)
 
 # ---- Building it, as Breeze GTK's build_theme.sh does: render_assets.py reads
 # the color scheme and writes the color variables (_global.scss), the pictures
@@ -135,24 +136,64 @@ add_custom_command(OUTPUT "${_work}/scss/_ember-colors.scss"
     COMMENT "The colors kde-gtk-config gives Breeze GTK for TickTockEmber"
     VERBATIM)
 
+# The sheets' entry files: Breeze GTK's own (gtkN/gtk.scss), with Ember's
+# corner radius set after Breeze's functions (8 px, the artbook's dropdowns and
+# list rows: Breeze's corners all use it), then the colors kde-gtk-config would
+# add (_ember-colors.scss) and Ember's controls (ember/_controls.scss). Read
+# from Breeze's file, so a Breeze update that adds a widget is followed.
+foreach(_v 3 4)
+    file(READ "${_breeze}/gtk${_v}/gtk.scss" _entry)
+    foreach(_anchor "@import \"../functions\";" "@import \"../colors\";" "@import \"widgets/")
+        string(FIND "${_entry}" "${_anchor}" _at)
+        if(_at EQUAL -1)
+            message(FATAL_ERROR "breeze-gtk/gtk${_v}/gtk.scss no longer has ${_anchor}: update gtk/CMakeLists.txt")
+        endif()
+    endforeach()
+    string(REPLACE "@import \"../functions\";"
+        "@import \"${_breeze}/functions\";\n$r: 8px; // Ember's control corner (docs/gtk-theme.md)\n$gtk: ${_v};" _entry "${_entry}")
+    string(REPLACE "@import \"../colors\";" "@import \"${_breeze}/colors\";" _entry "${_entry}")
+    string(REPLACE "@import \"widgets/" "@import \"${_breeze}/gtk${_v}/widgets/" _entry "${_entry}")
+    string(REPLACE "@import \"applications/" "@import \"${_breeze}/gtk${_v}/applications/" _entry "${_entry}")
+    string(APPEND _entry "\n// Ember\n@import \"ember-colors\";\n@import \"${_ember}/controls\";\n")
+    set(_old "")
+    if(EXISTS "${_work}/scss/gtk${_v}.scss")
+        file(READ "${_work}/scss/gtk${_v}.scss" _old)
+    endif()
+    if(NOT _old STREQUAL _entry)
+        file(WRITE "${_work}/scss/gtk${_v}.scss" "${_entry}")
+    endif()
+endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_breeze}/gtk3/gtk.scss" "${_breeze}/gtk4/gtk.scss")
+# libadwaita's controls: the same layer, alone (user CSS outranks libadwaita's
+# sheet and the theme's alike, so it reads the same in both).
+file(WRITE "${_work}/scss/libadwaita.scss.new"
+    "@import \"global\";\n@import \"${_breeze}/functions\";\n$gtk: 4;\n$libadwaita: true;\n@import \"ember-colors\";\n@import \"${_ember}/controls\";\n")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+    "${_work}/scss/libadwaita.scss.new" "${_work}/scss/libadwaita.scss")
+
 file(GLOB_RECURSE _sources CONFIGURE_DEPENDS "${_breeze}/*" "${_ember}/*.scss")
 set(_outputs
     "${_theme}/gtk-2.0/gtkrc"
     "${_theme}/gtk-3.0/gtk.css" "${_theme}/gtk-3.0/gtk-dark.css"
-    "${_theme}/gtk-4.0/gtk.css" "${_theme}/gtk-4.0/gtk-dark.css")
+    "${_theme}/gtk-4.0/gtk.css" "${_theme}/gtk-4.0/gtk-dark.css"
+    "${_theme}/libadwaita/ember.css")
 add_custom_command(OUTPUT ${_outputs}
-    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_theme}/assets" "${_theme}/gtk-2.0" "${_theme}/gtk-3.0" "${_theme}/gtk-4.0"
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_theme}/assets" "${_theme}/gtk-2.0" "${_theme}/gtk-3.0" "${_theme}/gtk-4.0" "${_theme}/libadwaita"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${_theme}/gtk-2.0" "${_theme}/gtk-3.0" "${_theme}/gtk-4.0"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${_breeze}/gtk2" "${_theme}/gtk-2.0"
     COMMAND "${Python3_EXECUTABLE}" "${_breeze}/render_assets.py" -c "${_scheme}" -b "${_scheme}"
         -a "${_theme}/assets" -g "${_theme}/gtk-2.0" -G "${_work}/scss"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${_breeze}/assets" "${_theme}/assets"
-    COMMAND "${SASSC_EXECUTABLE}" -I "${_work}/scss" "${_ember}/gtk3.scss" "${_theme}/gtk-3.0/gtk.css"
-    COMMAND "${SASSC_EXECUTABLE}" -I "${_work}/scss" "${_ember}/gtk4.scss" "${_work}/gtk4.css"
+    COMMAND "${SASSC_EXECUTABLE}" -I "${_work}/scss" "${_work}/scss/gtk3.scss" "${_theme}/gtk-3.0/gtk.css"
+    COMMAND "${SASSC_EXECUTABLE}" -I "${_work}/scss" "${_work}/scss/gtk4.scss" "${_work}/gtk4.css"
     COMMAND "${Python3_EXECUTABLE}" "${_ember}/modernize-gtk4.py" "${_work}/gtk4.css" "${_theme}/gtk-4.0/gtk.css"
+    COMMAND "${SASSC_EXECUTABLE}" -I "${_work}/scss" "${_work}/scss/libadwaita.scss" "${_work}/libadwaita-controls.css"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${_theme}/libadwaita"
+    COMMAND "${Python3_EXECUTABLE}" "${_ember}/modernize-gtk4.py" --drop-defines --prepend "${_work}/libadwaita-colors.css"
+        "${_work}/libadwaita-controls.css" "${_theme}/libadwaita/ember.css"
     COMMAND "${CMAKE_COMMAND}" -E copy "${_theme}/gtk-3.0/gtk.css" "${_theme}/gtk-3.0/gtk-dark.css"
     COMMAND "${CMAKE_COMMAND}" -E copy "${_theme}/gtk-4.0/gtk.css" "${_theme}/gtk-4.0/gtk-dark.css"
-    DEPENDS ${_sources} "${_scheme}" "${_work}/scss/_ember-colors.scss" "${_ember}/modernize-gtk4.py"
+    DEPENDS ${_sources} "${_scheme}" "${_work}/scss/_ember-colors.scss" "${_work}/scss/gtk3.scss" "${_work}/scss/gtk4.scss" "${_work}/scss/libadwaita.scss" "${_work}/libadwaita-colors.css" "${_ember}/modernize-gtk4.py"
     COMMENT "Building the GTK theme ${TICKTOCK_GTK_THEME} from Breeze GTK and TickTockEmber.colors"
     VERBATIM)
 add_custom_target(ticktock_gtk_theme ALL DEPENDS ${_outputs})

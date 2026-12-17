@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// Ember's colors for libadwaita apps (themes/TickTockEmber/libadwaita/colors.css),
+// Ember's colors for libadwaita apps (themes/TickTockEmber/libadwaita/ember.css),
 // loaded as the follower loads them: from the user's gtk.css, over
 // libadwaita's own sheet, in dark. The sheet parses with no error or warning,
 // and what libadwaita draws takes the color scheme's colors: a window's
-// background, a view's, and a suggested button's accent.
+// background, a view's, and a suggested button's accent; and Ember's
+// controls (artbook p. 60, 104): a chosen radio a solid amber dot, a switch
+// on amber with a dark knob.
 // Usage: gtk_libadwaita_test <colors.css> <TickTockEmber.colors>
 // It needs a display (run under xvfb-run); without one it skips (77).
 
@@ -44,8 +46,15 @@ std::map<std::string, std::string> readScheme(const char *path)
     return values;
 }
 
-// The middle pixel of what `widget` draws, as "r,g,b".
+// A pixel of what `widget` draws, as "r,g,b": the middle one by default.
+std::string pixelAt(GtkWidget *widget, int x, int y);
+
 std::string middlePixel(GtkWidget *widget)
+{
+    return pixelAt(widget, -1, -1);
+}
+
+std::string pixelAt(GtkWidget *widget, int px, int py)
 {
     const int width = gtk_widget_get_width(widget), height = gtk_widget_get_height(widget);
     GdkPaintable *paintable = gtk_widget_paintable_new(widget);
@@ -63,7 +72,8 @@ std::string middlePixel(GtkWidget *widget)
         gsize stride = 0;
         GBytes *bytes = gdk_texture_downloader_download_bytes(downloader, &stride);
         const auto *data = static_cast<const guint8 *>(g_bytes_get_data(bytes, nullptr));
-        const guint8 *pixel = data + (height / 2) * stride + (width / 2) * 4;
+        const int x = px < 0 ? width / 2 : px, y = py < 0 ? height / 2 : py;
+        const guint8 *pixel = data + gsize(y) * stride + gsize(x) * 4;
         rgb = std::to_string(pixel[0]) + "," + std::to_string(pixel[1]) + "," + std::to_string(pixel[2]);
         g_bytes_unref(bytes);
         gdk_texture_downloader_free(downloader);
@@ -114,6 +124,18 @@ int main(int argc, char **argv)
     gtk_box_append(GTK_BOX(column), background);
     gtk_box_append(GTK_BOX(column), view);
     gtk_box_append(GTK_BOX(column), button);
+    GtkWidget *other = gtk_check_button_new();
+    GtkWidget *radio = gtk_check_button_new();
+    gtk_check_button_set_group(GTK_CHECK_BUTTON(radio), GTK_CHECK_BUTTON(other));
+    gtk_check_button_set_active(GTK_CHECK_BUTTON(radio), TRUE);
+    gtk_widget_set_halign(radio, GTK_ALIGN_START);
+    gtk_widget_set_focusable(radio, FALSE);
+    GtkWidget *toggle = gtk_switch_new();
+    gtk_switch_set_active(GTK_SWITCH(toggle), TRUE);
+    gtk_widget_set_halign(toggle, GTK_ALIGN_START);
+    gtk_widget_set_focusable(toggle, FALSE);
+    gtk_box_append(GTK_BOX(column), radio);
+    gtk_box_append(GTK_BOX(column), toggle);
     gtk_window_set_child(GTK_WINDOW(window), column);
     gtk_window_present(GTK_WINDOW(window));
     for (int i = 0; i < 200 && (!gtk_widget_get_mapped(button) || gtk_widget_get_width(button) == 0); ++i)
@@ -137,6 +159,25 @@ int main(int argc, char **argv)
         } else {
             std::printf("ok %s = %s\n", what.first, drawn.c_str());
         }
+    }
+    // The radio is drawn on the window's background: its middle is the dot.
+    GtkWidget *dot = gtk_widget_get_first_child(radio);
+    const std::string middle = dot ? middlePixel(dot) : "none";
+    const std::string amber = scheme.at("Colors:Button/DecorationFocus");
+    if (middle != amber) {
+        ++g_problems;
+        std::fprintf(stderr, "FAIL a chosen radio's middle is drawn %s, not the solid amber %s\n", middle.c_str(), amber.c_str());
+    } else {
+        std::printf("ok a chosen radio is a solid amber dot\n");
+    }
+    const int h = gtk_widget_get_height(toggle);
+    const std::string knob = pixelAt(toggle, gtk_widget_get_width(toggle) - h / 2, h / 2);
+    const std::string ink = scheme.at("Colors:Selection/ForegroundNormal");
+    if (knob != ink) {
+        ++g_problems;
+        std::fprintf(stderr, "FAIL a switch on has its knob drawn %s, not Ember's dark %s\n", knob.c_str(), ink.c_str());
+    } else {
+        std::printf("ok a switch on has a dark knob\n");
     }
     std::printf("%d problem(s)\n", g_problems);
     return g_problems == 0 ? 0 : 1;

@@ -57,7 +57,7 @@ GtkThemeFollower::GtkThemeFollower(GtkConfigClient &client, const QString &libad
 {
     if (m_libadwaitaSource.isEmpty())
         m_libadwaitaSource = QStandardPaths::locate(QStandardPaths::GenericDataLocation,
-                                                    QStringLiteral("themes/%1/libadwaita/colors.css").arg(kTheme));
+                                                    QStringLiteral("themes/%1/libadwaita/ember.css").arg(kTheme));
 }
 
 GtkFollowChange GtkThemeFollower::sync()

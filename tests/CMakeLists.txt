@@ -462,8 +462,9 @@ if(TARGET ticktock_gtk_theme)
     if(TARGET PkgConfig::LIBADWAITA)
         add_executable(gtk_libadwaita_test gtk_libadwaita_test.cpp)
         target_link_libraries(gtk_libadwaita_test PRIVATE PkgConfig::LIBADWAITA)
+        add_dependencies(gtk_libadwaita_test ticktock_gtk_theme)
         add_test(NAME tick-tock-themes.gtk.libadwaita
-            COMMAND ${_gtk_run} $<TARGET_FILE:gtk_libadwaita_test> "${_gtk_theme}/libadwaita/colors.css" "${_gtk_scheme}")
+            COMMAND ${_gtk_run} $<TARGET_FILE:gtk_libadwaita_test> "${_gtk_theme}/libadwaita/ember.css" "${_gtk_scheme}")
         set_tests_properties(tick-tock-themes.gtk.libadwaita PROPERTIES
             ENVIRONMENT "${_gtk_env}" SKIP_RETURN_CODE 77 TIMEOUT 60)
     else()
@@ -478,5 +479,6 @@ if(TARGET TickTockGtkFollower)
         TEST_NAME tick-tock-themes.gtk.follower
         LINK_LIBRARIES TickTockGtkFollower KF6::ConfigCore Qt6::Test)
     target_compile_definitions(tick-tock-themes.gtk.follower PRIVATE
-        LIBADWAITA_COLORS="${PROJECT_BINARY_DIR}/share/themes/TickTockEmber/libadwaita/colors.css")
+        LIBADWAITA_CSS="${PROJECT_BINARY_DIR}/share/themes/TickTockEmber/libadwaita/ember.css")
+    add_dependencies(tick-tock-themes.gtk.follower ticktock_gtk_theme)
 endif()

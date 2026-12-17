@@ -54,7 +54,7 @@ public:
     /// The file the follower writes beside kde-gtk-config's in ~/.config/gtk-4.0.
     static constexpr auto libadwaitaFile = "ticktock-ember-libadwaita.css";
 
-    /// `libadwaitaSource`: the installed colors (themes/TickTockEmber/libadwaita/colors.css);
+    /// `libadwaitaSource`: the installed colors and controls (themes/TickTockEmber/libadwaita/ember.css);
     /// empty: looked up in the data folders.
     explicit GtkThemeFollower(GtkConfigClient &client, const QString &libadwaitaSource = {});
 

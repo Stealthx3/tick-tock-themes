@@ -15,7 +15,10 @@ The @define-color lines stay, with their values resolved, so apps that look a
 named color up (theme_bg_color, theme_selected_bg_color, ...) still find it:
 defining one draws no warning, only using one does.
 
-Usage: modernize-gtk4.py <in.css> <out.css>
+Usage: modernize-gtk4.py [--drop-defines] [--prepend <file.css>] <in.css> <out.css>
+  --drop-defines   leave the @define-color lines out (a sheet that only uses
+                   the colors, as libadwaita's controls do)
+  --prepend        put this file's text first
 """
 
 import colorsys
@@ -201,13 +204,14 @@ class Sheet:
             out.append(self.rewrite_expr(text[m.start():close + 1]))
             i = close + 1
 
-    def modernized(self):
+    def modernized(self, keep_defines=True):
         # A define that names a color nobody defines is invalid, and GTK skips
         # it (Breeze GTK 6.8 has one, unfocused_insensitive_color, used
         # nowhere): leave it out. Using such a name stays an error.
         def define(m):
             try:
-                return "@define-color %s %s;" % (m.group(1), write(self.color_of(m.group(1))))
+                value = write(self.color_of(m.group(1)))
+                return "@define-color %s %s;" % (m.group(1), value) if keep_defines else ""
             except CssError as e:
                 if "never defined" not in str(e):
                     raise
@@ -231,16 +235,29 @@ class Sheet:
 
 
 def main():
-    if len(sys.argv) != 3:
+    args = sys.argv[1:]
+    keep_defines, prepend = True, ""
+    while args and args[0].startswith("--"):
+        option = args.pop(0)
+        if option == "--drop-defines":
+            keep_defines = False
+        elif option == "--prepend" and args:
+            with open(args.pop(0), encoding="utf-8") as f:
+                prepend = f.read()
+        else:
+            sys.exit(__doc__)
+    if len(args) != 2:
         sys.exit(__doc__)
-    with open(sys.argv[1], encoding="utf-8") as f:
+    with open(args[0], encoding="utf-8") as f:
         sheet = Sheet(f.read())
     try:
-        result = sheet.modernized()
+        result = sheet.modernized(keep_defines)
     except CssError as e:
         sys.exit("modernize-gtk4: %s" % e)
-    with open(sys.argv[2], "w", encoding="utf-8") as f:
-        f.write(result)
+    if not keep_defines:
+        result = re.sub(r"\n\s*\n+", "\n\n", result).lstrip()
+    with open(args[1], "w", encoding="utf-8") as f:
+        f.write(prepend + result)
 
 
 if __name__ == "__main__":

@@ -76,12 +76,12 @@ class GtkFollowerTest : public QObject
     }
     GtkFollowChange sync()
     {
-        GtkThemeFollower follower(m_gtk, QStringLiteral(LIBADWAITA_COLORS));
+        GtkThemeFollower follower(m_gtk, QStringLiteral(LIBADWAITA_CSS));
         return follower.sync();
     }
     bool libadwaitaColored() const
     {
-        return read(gtk4(QStringLiteral("ticktock-ember-libadwaita.css"))) == read(QStringLiteral(LIBADWAITA_COLORS))
+        return read(gtk4(QStringLiteral("ticktock-ember-libadwaita.css"))) == read(QStringLiteral(LIBADWAITA_CSS))
             && read(gtk4(QStringLiteral("gtk.css"))).contains(followerImport);
     }
 
@@ -92,7 +92,7 @@ private Q_SLOTS:
         QVERIFY(QDir().mkpath(path(QStringLiteral("config/gtk-4.0"))) && QDir().mkpath(path(QStringLiteral("state"))));
         qputenv("XDG_CONFIG_HOME", path(QStringLiteral("config")).toLocal8Bit());
         qputenv("XDG_STATE_HOME", path(QStringLiteral("state")).toLocal8Bit());
-        QVERIFY(!read(QStringLiteral(LIBADWAITA_COLORS)).isEmpty());
+        QVERIFY(!read(QStringLiteral(LIBADWAITA_CSS)).isEmpty());
     }
 
     // A fresh start: Plasma's Breeze, kde-gtk-config's own gtk.css.
