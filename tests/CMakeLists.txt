@@ -158,6 +158,18 @@ if(TICKTOCK_BUILD_RENDERER)
     add_dependencies(app_icons_test TickTockThemesQml)
 endif()
 
+# A slice that starts an app draws the app's icon from the theme (appId).
+if(TICKTOCK_BUILD_RENDERER)
+    add_executable(app_slice_icons_test app_slice_icons_test.cpp)
+    target_link_libraries(app_slice_icons_test PRIVATE Qt6::Gui Qt6::Quick Qt6::Test)
+    target_compile_definitions(app_slice_icons_test PRIVATE
+        QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
+        ICONS_DIR="${PROJECT_BINARY_DIR}/share/icons")
+    add_dependencies(app_slice_icons_test TickTockThemesQml TickTockPieEngineQml)
+    add_test(NAME tick-tock-themes.renderer.app_slice_icons COMMAND app_slice_icons_test)
+    set_tests_properties(tick-tock-themes.renderer.app_slice_icons PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+endif()
+
 # What that backend's stream plays, without a sound server: in every build.
 ecm_add_test(sound_mixer_test.cpp ${PROJECT_SOURCE_DIR}/src/host/sound-pipewire/soundmixer.cpp
     TEST_NAME tick-tock-themes.host.sound_mixer
