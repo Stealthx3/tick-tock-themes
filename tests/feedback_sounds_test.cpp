@@ -29,6 +29,7 @@
 #include <QTimer>
 
 #include <atomic>
+#include <cmath>
 
 namespace
 {
@@ -46,6 +47,20 @@ public:
     }
 Q_SIGNALS:
     void DoNotDisturbChanged(bool on);
+};
+
+// The Timepiece's Presence, as the gate reads it ("behind": a fullscreen app).
+class FakeTimepiece : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.ticktock.Timepiece")
+    Q_PROPERTY(QString Presence READ presence)
+public:
+    QString now = QStringLiteral("placed");
+    QString presence() const
+    {
+        return now;
+    }
 };
 
 // An MPRIS player's Player interface.
@@ -157,7 +172,8 @@ private Q_SLOTS:
         QVERIFY(g);
         QScopedPointer<QObject> sounds(createSounds());
         QScopedPointer<QObject> call(createSounds("gated: false\n"));
-        QVERIFY(sounds && call);
+        QScopedPointer<QObject> ringing(createSounds("overFullscreen: true\n"));
+        QVERIFY(sounds && call && ringing);
         QVERIFY(!sounds->property("silent").toBool());
 
         g->setProperty("doNotDisturb", true);
@@ -170,8 +186,18 @@ private Q_SLOTS:
         g->setProperty("doNotDisturb", false);
         QVERIFY(!sounds->property("silent").toBool());
 
+        // An incoming call sounds over a fullscreen app (maintainer,
+        // 2026-12-17), never in Do not disturb.
+        g->setProperty("doNotDisturb", true);
+        QVERIFY(ringing->property("silent").toBool());
+        g->setProperty("doNotDisturb", false);
+        QVERIFY(!ringing->property("silent").toBool());
+
         g->setProperty("fullscreen", true);
         QVERIFY(sounds->property("silent").toBool());
+        QVERIFY(!ringing->property("silent").toBool());
+        QCOMPARE(playOnce(sounds.data(), QStringLiteral("open")).value(3).toBool(), false);
+        QVERIFY(playOnce(ringing.data(), QStringLiteral("notificationArrive")).value(2).toReal() > 0);
         g->setProperty("fullscreen", false);
         QVERIFY(!sounds->property("silent").toBool());
 
@@ -242,6 +268,69 @@ private Q_SLOTS:
         QTRY_VERIFY(g->property("mediaPlaying").toBool());
         other.unregisterService(QStringLiteral("org.mpris.MediaPlayer2.fake"));
         QTRY_VERIFY(!g->property("mediaPlaying").toBool()); // the player left
+    }
+
+    // Fullscreen follows the Timepiece: its Presence "behind" is a
+    // fullscreen app on top (rule 4.20), read when it appears, followed by
+    // PropertiesChanged, and over when it leaves.
+    void theGateFollowsTheTimepiece()
+    {
+        if (!QDBusConnection::sessionBus().isConnected())
+            QSKIP("no session bus (run under dbus-run-session)");
+        QObject *g = gate();
+        g->setProperty("fullscreen", false);
+        QDBusConnection other = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("timepiece"));
+        QVERIFY(other.isConnected());
+        auto restore = qScopeGuard([&] {
+            other.unregisterService(QStringLiteral("org.ticktock.Timepiece"));
+            QDBusConnection::disconnectFromBus(QStringLiteral("timepiece"));
+        });
+        const auto announce = [&](const QString &presence) {
+            QDBusMessage changed = QDBusMessage::createSignal(QStringLiteral("/Timepiece"), QStringLiteral("org.freedesktop.DBus.Properties"),
+                                                              QStringLiteral("PropertiesChanged"));
+            changed << QStringLiteral("org.ticktock.Timepiece") << QVariantMap{{QStringLiteral("Presence"), presence}} << QStringList();
+            return other.send(changed);
+        };
+
+        FakeTimepiece timepiece;
+        timepiece.now = QStringLiteral("behind");
+        QVERIFY(other.registerObject(QStringLiteral("/Timepiece"), &timepiece, QDBusConnection::ExportAllProperties));
+        QVERIFY(other.registerService(QStringLiteral("org.ticktock.Timepiece")));
+        QTRY_VERIFY(g->property("fullscreen").toBool()); // read when it appears
+        QVERIFY(g->property("silent").toBool());
+        timepiece.now = QStringLiteral("bead"); // folded for a maximized window: not fullscreen
+        QVERIFY(announce(timepiece.now));
+        QTRY_VERIFY(!g->property("fullscreen").toBool());
+        timepiece.now = QStringLiteral("behind");
+        QVERIFY(announce(timepiece.now));
+        QTRY_VERIFY(g->property("fullscreen").toBool());
+        other.unregisterService(QStringLiteral("org.ticktock.Timepiece"));
+        QTRY_VERIFY(!g->property("fullscreen").toBool()); // gone: nothing to be behind
+    }
+
+    // Ticks that come quickly are a little quieter (maintainer, 2026-12-17):
+    // 1.5 dB each time the pause halves below 150 ms; a slow one is as loud
+    // as before.
+    void fastTicksAreQuieter()
+    {
+        QScopedPointer<QObject> sounds(createSounds());
+        QSignalSpy played(sounds.data(), SIGNAL(played(QString, QUrl, qreal, bool)));
+        const auto tick = [&](int after) {
+            QTest::qWait(after);
+            const int before = played.size();
+            QMetaObject::invokeMethod(sounds.data(), "tick", Q_ARG(QString, QString()));
+            return played.size() > before ? played.last().at(2).toReal() : -1.0;
+        };
+        const qreal slow = tick(200);
+        QVERIFY(slow > 0);
+        QCOMPARE(tick(200), slow);
+        // 40 ms after the last (more on a slow machine): about 2.9 dB softer.
+        const qreal fast = tick(40);
+        QVERIFY(fast > 0);
+        QVERIFY2(fast < slow * 0.9 && fast > slow * 0.6, qPrintable(QStringLiteral("%1 against %2").arg(fast).arg(slow)));
+        // At most 28 ms apart is the most it gets: about 3.6 dB.
+        QVERIFY(tick(30) >= slow * std::pow(10.0, -3.7 / 20));
+        QCOMPARE(tick(200), slow);
     }
 
     // Five arrivals in one step sound once (tick-tock-notifications NT-05);

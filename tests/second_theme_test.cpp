@@ -2286,7 +2286,9 @@ private Q_SLOTS:
             if (!sounds)
                 return false;
             QSignalSpy played(sounds.data(), SIGNAL(played(QString, QUrl, qreal, bool)));
-            QTest::qWait(60); // past any earlier tick's interval
+            // Past any earlier tick's interval, and slow enough to sound at
+            // full volume (ticks quicker than 150 ms are a little quieter).
+            QTest::qWait(170);
             bool first = false, second = true;
             QMetaObject::invokeMethod(sounds.data(), "tick", Q_RETURN_ARG(bool, first));
             QMetaObject::invokeMethod(sounds.data(), "tick", Q_RETURN_ARG(bool, second));

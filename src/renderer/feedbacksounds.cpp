@@ -8,6 +8,7 @@
 #include "themesettings.h"
 
 #include <QElapsedTimer>
+#include <algorithm>
 #include <cmath>
 #include <QtGlobal>
 
@@ -39,6 +40,7 @@ FeedbackSounds::FeedbackSounds(QObject *parent)
     connect(SoundGate::instance(), &SoundGate::changed, this, &FeedbackSounds::updateSilent);
     connect(this, &FeedbackSounds::mutedChanged, this, &FeedbackSounds::updateSilent);
     connect(this, &FeedbackSounds::gatedChanged, this, &FeedbackSounds::updateSilent);
+    connect(this, &FeedbackSounds::overFullscreenChanged, this, &FeedbackSounds::updateSilent);
     updateSilent();
 #if TICKTOCK_THEMES_HAVE_MULTIMEDIA
     // With no output at all, nothing is tried (and nothing logged) until one
@@ -76,12 +78,17 @@ bool FeedbackSounds::play(const QString &event, const QString &category)
     const QVariantMap sound = m_theme->sounds().value(from).toMap();
     if (sound.isEmpty())
         return false;
+    // A fast spin's ticks are a little quieter than a slow one's.
+    qreal speed = 1.0;
     if (event == QLatin1String("tick")) {
         // A fast sweep stays a light ratchet, not a buzz.
         static QElapsedTimer last;
-        if (last.isValid() && last.elapsed() < TickIntervalMs)
+        const qint64 since = last.isValid() ? last.elapsed() : -1;
+        if (since >= 0 && since < TickIntervalMs)
             return false;
         last.start();
+        if (since >= 0 && since < QuietFromMs)
+            speed = std::pow(10.0, -QuietPerHalvingDb * std::log2(double(QuietFromMs) / std::max<qint64>(since, TickIntervalMs)) / 20);
     } else {
         // A burst of one event sounds once (tick-tock-notifications NT-05). A
         // dial's steps are no burst: each is heard, at the tick's pace.
@@ -103,7 +110,7 @@ bool FeedbackSounds::play(const QString &event, const QString &category)
     const qreal duck = m_gated && gate->mediaPlaying() ? SoundGate::DuckLevel : 1.0;
     // The person's levels are perceptual; the theme's own volume and the duck
     // are gains.
-    const qreal volume = perceived(own * qBound(0.0, m_volume, 1.0) * level) * sound.value(QStringLiteral("volume")).toReal() * duck;
+    const qreal volume = perceived(own * qBound(0.0, m_volume, 1.0) * level) * sound.value(QStringLiteral("volume")).toReal() * duck * speed;
     const bool silenced = isSilent();
     bool audible = false;
     if (m_backend) {
@@ -314,7 +321,12 @@ void FeedbackSounds::setCategory(const QString &category)
 }
 bool FeedbackSounds::isSilent() const
 {
-    return m_muted || (m_gated && SoundGate::instance()->silent());
+    if (m_muted)
+        return true;
+    if (!m_gated)
+        return false;
+    const SoundGate *gate = SoundGate::instance();
+    return gate->doNotDisturb() || (gate->fullscreen() && !m_overFullscreen);
 }
 void FeedbackSounds::updateSilent()
 {
@@ -324,6 +336,19 @@ void FeedbackSounds::updateSilent()
         Q_EMIT silentChanged();
     }
 }
+bool FeedbackSounds::overFullscreen() const
+{
+    return m_overFullscreen;
+}
+
+void FeedbackSounds::setOverFullscreen(bool on)
+{
+    if (on != m_overFullscreen) {
+        m_overFullscreen = on;
+        Q_EMIT overFullscreenChanged();
+    }
+}
+
 bool FeedbackSounds::isGated() const
 {
     return m_gated;
