@@ -23,8 +23,10 @@
 # rotating pull as a transform (ringTurn; pull request 117), and the icon
 # bubble at the environment's perceived size (pull request 120), and a pie
 # rehearsed unseen at login (rehearsal, rehearsed; pull request 121), and a
-# control's own zoom (controlZoom, controlCenter; pull request 124).
-set(TICKTOCK_PIEENGINE_PIN "f21f2d42300371736119b97af0bb4766a03869ee")
+# control's own zoom (controlZoom, controlCenter; pull request 124), and the
+# themed list's header and separator rows (rowY, headerHeight, separator,
+# section, radio; pull request 130).
+set(TICKTOCK_PIEENGINE_PIN "fbc907171e35f7e7c93d37f4960697cbabfcbf09")
 set(TICKTOCK_PIEENGINE_SOURCE_DIR "" CACHE PATH "A checkout of tick-tock-pie-engine to test against instead of the pinned commit")
 
 if(NOT TARGET TickTockPieEngineQml)

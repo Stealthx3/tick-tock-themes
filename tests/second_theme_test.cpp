@@ -217,6 +217,23 @@ const char *Scene = R"(
                 { id: "open", label: "Open", action: { type: "t" } },
                 { id: "mute", label: "Mute app", action: { type: "t" } }] } }), x, y, PieController.NodeChain, false, false, "", "list")
         }
+        // The themed list as plate p. 60 (artbook ed. 5.17) draws it: a
+        // folder's menu with icons, shortcuts, a disabled row, a named
+        // section, radio options, check items and separators.
+        function summonDesignList(x, y) {
+            return pie.summonJson(JSON.stringify({ format: "org.ticktock.menu", version: 2, menu: { id: "documents", label: "Documents", description: "Folder", items: [
+                { id: "new", label: "Create new", icon: "tt-addwidget", items: [{ id: "doc", label: "Text file", action: { type: "t" } }] },
+                { id: "terminal", label: "Terminal here", icon: "tt-key", shortcut: "Shift+F4", action: { type: "t" } },
+                { id: "paste", label: "Paste", icon: "tt-copy", shortcut: "Ctrl+V", enabled: false, action: { type: "t" } },
+                { id: "icons", label: "Icons", section: "View", radio: true, checked: true, action: { type: "t" } },
+                { id: "details", label: "Details", radio: true, action: { type: "t" } },
+                { id: "sort", label: "Sort by", icon: "tt-more", items: [{ id: "name", label: "Name", action: { type: "t" } }] },
+                { id: "hidden", label: "Hidden files", shortcut: "Ctrl+H", control: { type: "flip" }, checked: true, action: { type: "t" } },
+                { id: "previews", label: "Previews", shortcut: "F12", control: { type: "flip" }, checked: false, action: { type: "t" } },
+                { id: "all", label: "Select all", icon: "tt-lasso", shortcut: "Ctrl+A", separator: true, action: { type: "t" } },
+                { id: "properties", label: "Properties", icon: "tt-info", shortcut: "Alt+Enter", action: { type: "t" } }] } }),
+                x, y, PieController.NodeChain, false, false, "", "list")
+        }
         function summonHubless(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, true, -1, win.mode, true, false) }
     }
 )";
@@ -1850,6 +1867,128 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // The themed list as designed (rule 2.42, plate p. 60): a header naming
+    // the target over a rule of ticks, separators as rows of ticks with the
+    // section's name in the accent, check boxes, radio dots, icons, the
+    // shortcuts on the right and the aimed row in the accent; every part
+    // inside the plate, and nothing of a row over the separator row above.
+    void theThemedListIsDrawnAsDesigned_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::newRow("ember") << QStringLiteral("ember");
+        QTest::newRow("petal") << QStringLiteral("petal");
+    }
+    void theThemedListIsDrawnAsDesigned()
+    {
+        QFETCH(QString, name);
+        // Ember's own glyphs as the icon theme, so the rows' icons draw.
+        QTemporaryDir icons;
+        QVERIFY(icons.isValid());
+        QVERIFY(QDir(icons.path()).mkpath(QStringLiteral("glyphs/actions")));
+        QFile index(icons.path() + QStringLiteral("/glyphs/index.theme"));
+        QVERIFY(index.open(QIODevice::WriteOnly));
+        index.write("[Icon Theme]\nName=glyphs\nDirectories=actions\n\n[actions]\nSize=24\nType=Scalable\nMaxSize=256\n");
+        index.close();
+        for (const char *glyph : {"tt-addwidget", "tt-key", "tt-copy", "tt-more", "tt-lasso", "tt-info"})
+            QVERIFY(QFile::copy(QFINDTESTDATA(QStringLiteral("../icons/hicolor/scalable/actions/%1.svg").arg(QLatin1String(glyph))),
+                                icons.path() + QStringLiteral("/glyphs/actions/%1.svg").arg(QLatin1String(glyph))));
+        const QStringList pathsBefore = QIcon::themeSearchPaths();
+        const QString themeBefore = QIcon::themeName();
+        QIcon::setThemeSearchPaths({icons.path()});
+        QIcon::setThemeName(QStringLiteral("glyphs"));
+        auto restore = qScopeGuard([&] {
+            QIcon::setThemeSearchPaths(pathsBefore);
+            QIcon::setThemeName(themeBefore);
+        });
+        QScopedPointer<QObject> root(create(name));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonDesignList", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 300), Q_ARG(QVariant, 120)));
+        QVERIFY2(ok.toBool(), qPrintable(pie->property("lastError").toString()));
+        const QVariantMap lv = pie->property("levels").toList().at(0).toMap();
+        if (!lv.contains(QStringLiteral("headerHeight")))
+            QSKIP("the pie engine pinned has no list header or separator rows yet (tick-tock-pie-engine, rule 2.42)");
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        QMetaObject::invokeMethod(pie, "step", Q_ARG(int, 1));
+        QTest::qWait(600);
+        if (const QByteArray out = qgetenv("TICKTOCK_THEMES_SNAPSHOT_LIST"); !out.isEmpty())
+            window->grabWindow().save(QString::fromLocal8Bit(out) + QLatin1Char('-') + name + QStringLiteral(".png"));
+        auto *plate = findItem(look, QStringLiteral("listPlate-0"));
+        QVERIFY(plate && plate->isVisible());
+        QCOMPARE(plate->height(), lv.value(QStringLiteral("height")).toReal());
+        // The header: the target's name, its line and 25 ticks.
+        auto *header = findItem(plate, QStringLiteral("listHeader"));
+        QVERIFY(header && header->isVisible());
+        QCOMPARE(header->height(), lv.value(QStringLiteral("headerHeight")).toReal());
+        QCOMPARE(findItem(header, QStringLiteral("listHeaderTitle"))->property("text").toString(), QStringLiteral("Documents"));
+        QCOMPARE(findItem(header, QStringLiteral("listHeaderLine"))->property("text").toString(), QStringLiteral("Folder"));
+        int ticks = 0;
+        for (QQuickItem *child : header->childItems())
+            ticks += child->objectName() == QLatin1String("headerTick") && child->isVisible();
+        QCOMPARE(ticks, 25);
+        const QVariantList slices = lv.value(QStringLiteral("slices")).toList();
+        const int aimed = pie->property("aimedIndex").toInt();
+        QVERIFY(aimed >= 0);
+        const QColor accent = look->property("colors").toMap().value(QStringLiteral("accent")).value<QColor>();
+        const QRectF plateRect = plate->mapRectToScene(QRectF(0, 0, plate->width(), plate->height()));
+        const QRectF headerRect = header->mapRectToScene(QRectF(0, 0, header->width(), header->height()));
+        qreal lastBottom = headerRect.bottom();
+        for (int i = 0; i < slices.size(); ++i) {
+            const QVariantMap s = slices.at(i).toMap();
+            auto *row = findItem(look, QStringLiteral("row-0-%1").arg(i));
+            QVERIFY2(row && row->isVisible(), qPrintable(QString::number(i)));
+            const QRectF r = row->mapRectToScene(QRectF(0, 0, row->width(), row->height()));
+            const QString where = QStringLiteral("row %1 (%2)").arg(i).arg(s.value(QStringLiteral("label")).toString());
+            QVERIFY2(plateRect.contains(r), qPrintable(where));
+            QVERIFY2(r.top() >= lastBottom - 0.5, qPrintable(where + QStringLiteral(": over the row or header above")));
+            // Each row where the engine hit-tests it: from its rowY, one row high.
+            QVERIFY2(qAbs(r.center().y() - (plateRect.top() + s.value(QStringLiteral("rowY")).toReal() + lv.value(QStringLiteral("rowHeight")).toReal() / 2)) < 1, qPrintable(where));
+            lastBottom = r.bottom();
+            QCOMPARE(row->property("color").value<QColor>().rgb() == accent.rgb(), i == aimed);
+            auto *separator = findItem(row, QStringLiteral("rowSeparator"));
+            QVERIFY(separator);
+            QCOMPARE(separator->isVisible(), i == 3 || i == 8);
+            if (separator->isVisible()) {
+                int separatorTicks = 0;
+                for (QQuickItem *child : separator->childItems())
+                    separatorTicks += child->objectName() == QLatin1String("separatorTick") && child->isVisible();
+                QVERIFY2(separatorTicks >= 20, qPrintable(where));
+                const QRectF sr = separator->mapRectToScene(QRectF(0, 0, separator->width(), separator->height()));
+                QVERIFY2(plateRect.contains(sr) && sr.height() > 0, qPrintable(where));
+            }
+            auto *section = findItem(row, QStringLiteral("rowSection"));
+            QCOMPARE(section->isVisible(), i == 3);
+            if (i == 3)
+                QCOMPARE(section->property("text").toString(), QStringLiteral("VIEW"));
+            QCOMPARE(findItem(row, QStringLiteral("rowRadio"))->isVisible(), i == 3 || i == 4);
+            QCOMPARE(findItem(row, QStringLiteral("rowCheck"))->isVisible(), i == 6 || i == 7);
+            // The icon, where the item has one.
+            auto *icon = findItem(row, QStringLiteral("rowIcon"));
+            const bool hasIcon = !s.value(QStringLiteral("icon")).toString().isEmpty();
+            QCOMPARE(icon->isVisible(), hasIcon);
+            auto *shortcut = findItem(row, QStringLiteral("rowShortcut"));
+            QCOMPARE(shortcut->isVisible(), !s.value(QStringLiteral("shortcut")).toString().isEmpty());
+            if (shortcut->isVisible()) {
+                QCOMPARE(shortcut->property("text").toString(), s.value(QStringLiteral("shortcut")).toString());
+                // On the right, clear of the label.
+                auto *label = findItem(row, QStringLiteral("rowLabel"));
+                QVERIFY2(label->x() + label->width() <= shortcut->x(), qPrintable(where));
+                QVERIFY2(shortcut->x() + shortcut->width() <= row->width() + 0.5, qPrintable(where));
+                QVERIFY2(shortcut->x() > row->width() / 2, qPrintable(where));
+            }
+        }
+        // The radio's current choice and the checked flip are filled; the
+        // others are rings.
+        QVERIFY(findItem(findItem(look, QStringLiteral("row-0-3")), QStringLiteral("rowRadio"))->property("on").toBool());
+        QVERIFY(!findItem(findItem(look, QStringLiteral("row-0-4")), QStringLiteral("rowRadio"))->property("on").toBool());
+        QVERIFY(findItem(findItem(look, QStringLiteral("row-0-6")), QStringLiteral("rowCheck"))->property("on").toBool());
+        QVERIFY(!findItem(findItem(look, QStringLiteral("row-0-7")), QStringLiteral("rowCheck"))->property("on").toBool());
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // The classic list (rule 2.41; what screen reader users get): drawn in
     // both themes, rows inside the window, the aimed row on the accent, and
     // every label inside its row (audit TH-29).
@@ -1897,7 +2036,8 @@ private Q_SLOTS:
             QVERIFY(!findItem(row, QStringLiteral("rowLabel"))->property("text").toString().contains(QStringLiteral("›")));
             if (submenu) {
                 sawSubmenu = true;
-                QVERIFY2(row->width() - (chevron->x() + chevron->width()) <= 12, qPrintable(QString::number(chevron->x())));
+                // Within 12 px of the edge at the pie's zoom (the plate's 9).
+                QVERIFY2(row->width() - (chevron->x() + chevron->width()) <= 12 * pie->property("zoom").toReal(), qPrintable(QString::number(chevron->x())));
                 QVERIFY(findItem(row, QStringLiteral("rowLabel"))->width() <= chevron->x());
             }
             for (QQuickItem *child : row->childItems()) {
