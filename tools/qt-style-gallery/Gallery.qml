@@ -61,7 +61,7 @@ ApplicationWindow {
 
         ColumnLayout {
             Layout.alignment: Qt.AlignTop
-            Label { text: "Still Breeze's"; font.bold: true }
+            Label { text: "Breeze's, 8 px corners"; font.bold: true }
             ComboBox { model: ["Left", "Middle", "Right"] }
             TextField { text: "entry" }
             SpinBox { value: 50 }

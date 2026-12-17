@@ -18,6 +18,9 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
+#include <QLineEdit>
+#include <QSpinBox>
 #include <QDialogButtonBox>
 #include <QMenu>
 #include <QPushButton>
@@ -421,7 +424,144 @@ private Q_SLOTS:
         QVERIFY(count(image, r.adjusted(6, 4, -6, -4), m_danger, 40).near > 10);
     }
 
-    // Unchanged Breeze where Ember draws nothing: a resting button.
+    // p. 104 (the maintainer, 2026-12-17): buttons, fields, combo boxes and
+    // spin boxes have Ember's 8 px corners, and Breeze's frame shadow and
+    // focus outline follow them: in each corner nothing is drawn outside the
+    // 8 px curve, while the straight edges reach to it. On a white window, so
+    // Breeze's faint shadow shows.
+    void eightPixelCorners_data()
+    {
+        QTest::addColumn<QString>("kind");
+        for (const char *kind : {"button", "default", "toggled", "line edit", "focused line edit", "combo box", "editable combo box", "spin box", "tool button"}) {
+            QTest::newRow(kind) << QString::fromLatin1(kind);
+        }
+    }
+    void eightPixelCorners()
+    {
+        QFETCH(QString, kind);
+        QWidget *widget = nullptr;
+        if (kind == QLatin1String("line edit") || kind == QLatin1String("focused line edit")) {
+            widget = new QLineEdit(QStringLiteral("entry"));
+        } else if (kind.endsWith(QLatin1String("combo box"))) {
+            auto combo = new QComboBox;
+            combo->addItems({QStringLiteral("Left"), QStringLiteral("Middle")});
+            combo->setEditable(kind.startsWith(QLatin1String("editable")));
+            widget = combo;
+        } else if (kind == QLatin1String("spin box")) {
+            widget = new QSpinBox;
+        } else if (kind == QLatin1String("tool button")) {
+            auto tool = new QToolButton;
+            tool->setText(QStringLiteral("Tool"));
+            widget = tool;
+        } else {
+            auto button = new QPushButton(QStringLiteral("button"));
+            button->setAutoDefault(false);
+            button->setDefault(kind == QLatin1String("default"));
+            button->setCheckable(kind == QLatin1String("toggled"));
+            button->setChecked(kind == QLatin1String("toggled"));
+            widget = button;
+        }
+        widget->setMinimumWidth(120);
+        widget->setFocusPolicy(Qt::ClickFocus);
+        place(widget);
+        QPalette white = m_host->palette();
+        white.setColor(QPalette::Window, Qt::white);
+        m_host->setPalette(white);
+        const bool focused = kind == QLatin1String("focused line edit");
+        if (focused) {
+            m_host->activateWindow();
+            QVERIFY(QTest::qWaitForWindowActive(m_host.get()));
+            widget->setFocus(Qt::TabFocusReason);
+            QTest::qWait(400); // Breeze fades its focus outline in
+        }
+        const QImage image = shot();
+        const QColor bg = Qt::white;
+        // Anything at all: Breeze's outline on a white window is nearly white.
+        auto drawn = [&](int x, int y) {
+            return distance(image.pixelColor(x, y), bg) > 3;
+        };
+
+        // The frame's extent, shadow included, from the middle of each side.
+        const QRect r = widget->geometry();
+        const int cx = r.center().x();
+        const int cy = r.center().y();
+        int left = r.left() - 3, right = r.right() + 3, top = r.top() - 3, bottom = r.bottom() + 3;
+        while (left < cx && !drawn(left, cy)) {
+            ++left;
+        }
+        while (right > cx && !drawn(right, cy)) {
+            --right;
+        }
+        while (top < cy && !drawn(cx, top)) {
+            ++top;
+        }
+        while (bottom > cy && !drawn(cx, bottom)) {
+            --bottom;
+        }
+        QVERIFY2(right - left > 40 && bottom - top > 15, qPrintable(QStringLiteral("frame %1,%2 to %3,%4").arg(left).arg(top).arg(right).arg(bottom)));
+
+        // Outside the 8 px curve (by more than a pixel): nothing, frame,
+        // shadow and focus outline alike. 5 px corners draw there.
+        constexpr qreal Corner = 8;
+        const QRectF frame(left, top, right - left + 1, bottom - top + 1);
+        const QPointF centers[] = {frame.topLeft() + QPointF(Corner, Corner), frame.topRight() + QPointF(-Corner, Corner), frame.bottomLeft() + QPointF(Corner, -Corner),
+                                   frame.bottomRight() + QPointF(-Corner, -Corner)};
+        for (const QPointF center : centers) {
+            for (int dy = -int(Corner); dy <= int(Corner); ++dy) {
+                for (int dx = -int(Corner); dx <= int(Corner); ++dx) {
+                    const QPointF pixel(std::floor(center.x()) + dx + 0.5, std::floor(center.y()) + dy + 0.5);
+                    const bool outward = (pixel.x() - center.x()) * (center.x() - frame.center().x()) > 0
+                        && (pixel.y() - center.y()) * (center.y() - frame.center().y()) > 0;
+                    if (outward && QLineF(pixel, center).length() > Corner + 1.0 && frame.contains(pixel)) {
+                        QVERIFY2(!drawn(int(pixel.x()), int(pixel.y())),
+                                 qPrintable(QStringLiteral("drawn outside the 8 px corner at %1,%2: %3")
+                                                .arg(pixel.x() - frame.left())
+                                                .arg(pixel.y() - frame.top())
+                                                .arg(describe(image.pixelColor(int(pixel.x()), int(pixel.y()))))));
+                    }
+                }
+            }
+        }
+        // The straight edges reach the curve: rounded 8, not more.
+        QVERIFY(drawn(left + int(Corner) + 1, top));
+        QVERIFY(drawn(left, top + int(Corner) + 1));
+        QVERIFY(drawn(right - int(Corner) - 1, top));
+        if (focused) {
+            // Breeze's focus outline, amber-tinted, on the same frame: along the
+            // straight edge right up to the curve.
+            for (const int x : {cx, left + int(Corner) + 1}) {
+                const QColor c = image.pixelColor(x, top);
+                QVERIFY2(c.red() - c.blue() > 30, qPrintable(describe(c)));
+            }
+        }
+    }
+
+    // The corners at a device pixel ratio of 2: sharp, the same shape.
+    void eightPixelCornersAtTwice()
+    {
+        auto button = place(new QPushButton(QStringLiteral("button")));
+        button->setAutoDefault(false);
+        QImage image(button->size() * 2, QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(2);
+        image.fill(Qt::white);
+        button->render(&image, QPoint(), QRegion(), QWidget::DrawChildren);
+        dump(image);
+        // The frame starts a pixel in (Breeze's shadow room): its top edge is
+        // drawn, and at (2.5, 2.5) the 8 px corner leaves the window white,
+        // where a 5 px corner draws.
+        const int middle = image.width() / 2;
+        QVERIFY(distance(image.pixelColor(middle, 3), Qt::white) > 40);
+        QVERIFY2(distance(image.pixelColor(5, 5), Qt::white) <= 3, qPrintable(describe(image.pixelColor(5, 5))));
+        QVERIFY(distance(image.pixelColor(2 * 9, 2 * 9), Qt::white) > 40);
+        // Sharp: the top edge goes from white to the frame within two device pixels.
+        int edge = 0;
+        while (edge < image.height() / 2 && distance(image.pixelColor(middle, edge), Qt::white) <= 3) {
+            ++edge;
+        }
+        QVERIFY2(distance(image.pixelColor(middle, edge + 2), Qt::white) > 40, qPrintable(describe(image.pixelColor(middle, edge + 2))));
+    }
+
+    // Breeze where Ember draws nothing: a resting button, its corners aside.
     void restingButtonsAreBreezes()
     {
         if (!QApplication::style()->property("overBreeze").toBool()) {
@@ -435,7 +575,18 @@ private Q_SLOTS:
         const QImage plain = shot();
         button->setStyle(nullptr);
         delete breeze;
-        QCOMPARE(ember, plain);
+        // The same but for the corners (Ember's 8 px against Breeze's 5): every
+        // row and column away from them is Breeze's to the pixel.
+        QCOMPARE(ember.size(), plain.size());
+        const QRect r = button->geometry();
+        for (int y = 0; y < ember.height(); ++y) {
+            for (int x = 0; x < ember.width(); ++x) {
+                const bool corner = (x < r.left() + 10 || x > r.right() - 10) && (y < r.top() + 10 || y > r.bottom() - 10);
+                if (!corner && ember.pixel(x, y) != plain.pixel(x, y)) {
+                    QFAIL(qPrintable(QStringLiteral("differs from Breeze at %1,%2").arg(x).arg(y)));
+                }
+            }
+        }
     }
 
     // Qt Quick Controls (System Settings, Kirigami apps): qqc2-desktop-style

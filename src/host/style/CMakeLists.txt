@@ -20,7 +20,7 @@ if(NOT TARGET Qt6::Widgets OR NOT TARGET KF6::ColorScheme)
 endif()
 
 # The style as a library, linked by the plugin and by its tests.
-add_library(TickTockEmberStyle STATIC emberstyle.cpp emberstyle.h)
+add_library(TickTockEmberStyle STATIC emberstyle.cpp emberstyle.h emberlayer.cpp emberlayer.h)
 set_target_properties(TickTockEmberStyle PROPERTIES POSITION_INDEPENDENT_CODE ON AUTOMOC ON)
 target_include_directories(TickTockEmberStyle PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(TickTockEmberStyle PUBLIC Qt6::Widgets PRIVATE KF6::ColorScheme)

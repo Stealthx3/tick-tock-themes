@@ -178,8 +178,8 @@ Gallery makeGallery()
     buttons->layout()->addWidget(box);
     grid->addWidget(buttons, 0, 1, 2, 1);
 
-    // Left to Breeze: the artbook draws no such control.
-    auto rest = column(QStringLiteral("Still Breeze's"), g.window);
+    // Breeze's, with Ember's 8 px corners on fields (p. 104); the rest as Breeze draws it.
+    auto rest = column(QStringLiteral("Breeze's, 8 px corners"), g.window);
     auto combo = new QComboBox(rest);
     combo->addItems({QStringLiteral("Left"), QStringLiteral("Middle"), QStringLiteral("Right")});
     rest->layout()->addWidget(combo);

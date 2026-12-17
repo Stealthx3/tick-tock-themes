@@ -11,11 +11,14 @@
 //   p. 91   the Timepiece button: the warm dark of a press, its amber rim
 //   p. 32   Apply: the main action, solid amber with a dark bold label
 //   p. 41   Alert: destructive actions in dangerLabel on its own tint
+//   p. 104  8 px corners on buttons, fields, combo boxes and spin boxes
+//           (Breeze's frames, through EmberLayer)
 //
 // Nothing here is copied from Breeze: Breeze is the base style, found at run
 // time, and draws everything this file passes on.
 
 #include "emberstyle.h"
+#include "emberlayer.h"
 
 #include <KColorScheme>
 
@@ -57,10 +60,11 @@ constexpr int TickInset = 14 - PlateMargin;
 constexpr qreal TickPitch = 10;
 constexpr qreal TickWidth = 1.5;
 
-// Buttons: Breeze's own geometry (one pixel of shadow room, a 1 px frame and
-// 5 px corners), so a button keeps its shape when it changes state.
+// Buttons: Breeze's geometry (one pixel of shadow room and a 1 px frame) with
+// Ember's 8 px corners (p. 104), the corners EmberLayer gives Breeze's own
+// frames, so a button keeps its shape when it changes state.
 constexpr qreal ButtonInset = 1.5;
-constexpr qreal ButtonRadius = 4.5;
+constexpr qreal ButtonRadius = 8 - 0.5;
 
 // The KDE property that makes a button round (Breeze's and Kirigami's).
 constexpr const char *RoundButtonProperty = "_kde_round_button";
@@ -323,6 +327,12 @@ QPalette EmberStyle::labelPalette(ButtonLook look, const QPalette &palette) cons
         setRole(copy, role, color, disabled);
     }
     return copy;
+}
+
+void EmberStyle::layered(QPainter *painter, const QStyleOption *option, const std::function<void(QPainter *)> &draw) const
+{
+    // Two pixels around the control's rect, for anything Breeze draws there.
+    EmberLayer::paint(painter, option->rect.adjusted(-2, -2, 2, 2), draw);
 }
 
 // ---- Check boxes and radio dots (p. 60) ------------------------------------
@@ -591,7 +601,17 @@ void EmberStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *opt
             drawButtonPanel(look, option, painter, option->rect, isRound(option, widget));
             return;
         }
-        break;
+        layered(painter, option, [&](QPainter *layer) {
+            QProxyStyle::drawPrimitive(element, option, layer, widget);
+        });
+        return;
+    case PE_FrameLineEdit:
+    case PE_PanelLineEdit:
+        // p. 104: fields with Ember's 8 px corners.
+        layered(painter, option, [&](QPainter *layer) {
+            QProxyStyle::drawPrimitive(element, option, layer, widget);
+        });
+        return;
     default:
         break;
     }
@@ -606,7 +626,10 @@ void EmberStyle::drawControl(ControlElement element, const QStyleOption *option,
             drawButtonPanel(look, option, painter, option->rect, isRound(option, widget));
             return;
         }
-        break;
+        layered(painter, option, [&](QPainter *layer) {
+            QProxyStyle::drawControl(element, option, layer, widget);
+        });
+        return;
     case CE_PushButtonLabel:
         if (const auto button = qstyleoption_cast<const QStyleOptionButton *>(option)) {
             const ButtonLook look = buttonLook(option, widget);
@@ -666,10 +689,24 @@ void EmberStyle::drawComplexControl(ComplexControl control, const QStyleOptionCo
                 copy.state &= ~(State_On | State_Sunken | State_MouseOver | State_HasFocus);
                 copy.state |= State_AutoRaise;
                 copy.palette = labelPalette(look, emberPalette(option));
-                QProxyStyle::drawComplexControl(control, &copy, painter, widget);
+                layered(painter, option, [&](QPainter *layer) {
+                    QProxyStyle::drawComplexControl(control, &copy, layer, widget);
+                });
                 return;
             }
         }
+    }
+    switch (control) {
+    case CC_ToolButton:
+    case CC_ComboBox:
+    case CC_SpinBox:
+        // p. 104: Breeze's frames with Ember's 8 px corners.
+        layered(painter, option, [&](QPainter *layer) {
+            QProxyStyle::drawComplexControl(control, option, layer, widget);
+        });
+        return;
+    default:
+        break;
     }
     QProxyStyle::drawComplexControl(control, option, painter, widget);
 }

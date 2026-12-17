@@ -13,6 +13,8 @@
 
 #include <QProxyStyle>
 
+#include <functional>
+
 class QStyleOptionButton;
 class QStyleOptionMenuItem;
 
@@ -50,6 +52,8 @@ private:
     void drawButtonPanel(ButtonLook look, const QStyleOption *option, QPainter *painter, const QRectF &rect, bool round) const;
     QPalette labelPalette(ButtonLook look, const QPalette &palette) const;
 
+    // Breeze draws into `draw`'s painter with Ember's 8 px corners (EmberLayer).
+    void layered(QPainter *painter, const QStyleOption *option, const std::function<void(QPainter *)> &draw) const;
     void drawCheck(const QStyleOption *option, QPainter *painter, bool radio) const;
     void drawMenuPlate(const QStyleOption *option, QPainter *painter, const QWidget *widget) const;
     void drawMenuItem(const QStyleOptionMenuItem *option, QPainter *painter, const QWidget *widget) const;
