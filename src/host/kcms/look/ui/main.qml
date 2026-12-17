@@ -222,8 +222,18 @@ KCM.SimpleKCM {
             // One row holding the category volumes (a Repeater straight in the
             // FormLayout breaks it, audit TH-26).
             ColumnLayout {
+                id: categoryVolumes
                 Kirigami.FormData.label: i18n("Volume of:")
                 spacing: 0
+                // The names share one column as wide as the widest, so the
+                // sliders line up whatever the font (Ember's Inter at 11.5 pt
+                // pushed "Ambiance on the Table" past a fixed width).
+                readonly property real nameWidth: Math.max(Kirigami.Units.gridUnit * 8,
+                    ...root.categories.map(category => Math.ceil(categoryNames.advanceWidth(category.label)))) + Kirigami.Units.smallSpacing
+                FontMetrics {
+                    id: categoryNames
+                    font: Kirigami.Theme.defaultFont
+                }
                 Repeater {
                     model: root.categories
                     delegate: RowLayout {
@@ -231,7 +241,7 @@ KCM.SimpleKCM {
                         required property var modelData
                         QQC2.Label {
                             text: categoryRow.modelData.label
-                            Layout.minimumWidth: Kirigami.Units.gridUnit * 8
+                            Layout.minimumWidth: categoryVolumes.nameWidth
                         }
                         LevelSlider {
                             enabled: themeSounds.checked

@@ -502,3 +502,13 @@ if(TARGET TickTockGtkFollower)
         LIBADWAITA_CSS="${PROJECT_BINARY_DIR}/share/themes/TickTockEmber/libadwaita/ember.css")
     add_dependencies(tick-tock-themes.gtk.follower ticktock_gtk_theme)
 endif()
+
+# Ember's fonts go when Ember goes: leaving the Ember global theme takes its
+# Inter out of Plasma's defaults; the person's own font stays.
+if(TARGET TickTockGtkFollower)
+    ecm_add_test(ember_fonts_test.cpp
+        TEST_NAME tick-tock-themes.gtk.ember_fonts
+        LINK_LIBRARIES TickTockGtkFollower KF6::ConfigCore Qt6::Test)
+    target_compile_definitions(tick-tock-themes.gtk.ember_fonts PRIVATE
+        EMBER_DEFAULTS="${PROJECT_BINARY_DIR}/share/plasma/look-and-feel/org.ticktock.ember.desktop/contents/defaults")
+endif()
