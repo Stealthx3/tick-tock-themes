@@ -18,6 +18,10 @@ else()
     message(STATUS "tick-tock-themes: libpipewire-0.3 not found; feedback sounds play through QSoundEffect")
 endif()
 
+# TickTockEmber, the Qt widget style of the Ember global themes (style/,
+# docs/qt-style.md): Qt Widgets and KColorScheme; Breeze at run time.
+add_subdirectory(style)
+
 # Optional: without KCMUtils (Debian and Ubuntu: libkf6kcmutils-dev) the
 # modules are not built, and the settings stay reachable from the pies only.
 find_package(KF6KCMUtils ${KF_MIN_VERSION} QUIET)

@@ -41,6 +41,11 @@ option(TICKTOCK_THEMES_PLASMA "Install Ember as a Plasma theme (color scheme and
 # AUTO builds it where they are installed; ON requires them (packages).
 set(TICKTOCK_THEMES_GTK "AUTO" CACHE STRING "Build Ember's GTK theme and its follower: AUTO, ON or OFF")
 set_property(CACHE TICKTOCK_THEMES_GTK PROPERTY STRINGS AUTO ON OFF)
+# Ember's Qt widget style (src/host/style/), Breeze with Ember's controls:
+# needs Qt Widgets and KF6ColorScheme, and the host layer. AUTO builds it where
+# they are installed; ON requires them (packages).
+set(TICKTOCK_THEMES_QT_STYLE "AUTO" CACHE STRING "Build Ember's Qt widget style TickTockEmber: AUTO, ON or OFF")
+set_property(CACHE TICKTOCK_THEMES_QT_STYLE PROPERTY STRINGS AUTO ON OFF)
 
 ecm_setup_version(PROJECT
     VARIABLE_PREFIX TICKTOCK_THEMES
@@ -89,9 +94,12 @@ if(TICKTOCK_BUILD_RENDERER)
     add_subdirectory(src/renderer)
 endif()
 
-# Host layer: Tick-Tock's modules in System Settings (KCMUtils).
+# Host layer: Tick-Tock's modules in System Settings (KCMUtils), and Ember's
+# Qt widget style.
 if(TICKTOCK_BUILD_HOST)
     add_subdirectory(src/host)
+elseif(TICKTOCK_THEMES_QT_STYLE STREQUAL "ON")
+    message(FATAL_ERROR "TICKTOCK_THEMES_QT_STYLE=ON needs TICKTOCK_BUILD_HOST (the style is in the host layer)")
 endif()
 
 # Ember as a Plasma theme: data only, generated from themes/ember/theme.json
@@ -112,6 +120,9 @@ if(BUILD_TESTING)
     # The pie engine's target comes with the tests (cmake/pie-engine.cmake).
     if(TICKTOCK_BUILD_RENDERER)
         add_subdirectory(tools/render-state)
+    endif()
+    if(TARGET ticktockember)
+        add_subdirectory(tools/qt-style-gallery)
     endif()
 endif()
 
