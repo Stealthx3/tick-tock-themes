@@ -18,7 +18,11 @@
 //   turning it on again for each tick makes some of them late.
 
 // - When the sound server goes away (it restarts, or crashes) the stream is
-//   gone with it: the next sound connects again. Nothing polls meanwhile.
+//   gone with it: the next sound connects again. Nothing polls meanwhile,
+//   unless a loop is playing: then it tries once a second until it is back.
+// - Loops (SoundLoops, the Table's ambiance) play in the same stream. While
+//   one plays the stream stays on and wakes once a cycle (about 47 times a
+//   second at 1024 frames); once its volume is 0 the stream rests as above.
 
 #pragma once
 
@@ -29,6 +33,7 @@
 #include <QHash>
 #include <QObject>
 
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -41,11 +46,11 @@ struct spa_loop;
 namespace ticktock::themes
 {
 
-class PipeWireSoundBackend : public QObject, public SoundBackend
+class PipeWireSoundBackend : public QObject, public SoundBackend, public SoundLoops
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID TickTockSoundBackend_iid)
-    Q_INTERFACES(ticktock::themes::SoundBackend)
+    Q_INTERFACES(ticktock::themes::SoundBackend ticktock::themes::SoundLoops)
 
 public:
     PipeWireSoundBackend();
@@ -56,6 +61,9 @@ public:
     int load(const QString &fileOrUrl, QString *error) override;
     bool play(int sound, float volume) override;
     void stopAll() override;
+    int startLoop(int sound) override;
+    bool setLoopVolume(int loop, float volume) override;
+    void stopLoop(int loop) override;
 
     /// For tests: a loaded sound's length in frames at 48 kHz (-1 if none).
     Q_INVOKABLE int frames(int sound) const;
@@ -68,6 +76,12 @@ private:
     struct Listeners;
     bool connectStream(); // both with the loop's lock held
     void disconnectStream();
+    /// Connects again if the server went away (at most once a second), and
+    /// turns the stream on. False while there is no server.
+    bool wake();
+    /// After the server went away: while a loop plays, tries again until it
+    /// is back.
+    void reconnectForLoops();
     static void onCoreError(void *data, uint32_t id, int seq, int res, const char *message);
     void process();
     static void onProcess(void *data);
@@ -88,6 +102,8 @@ private:
     QHash<QString, int> m_byFile;
 
     SoundMixer m_mixer;
+    std::array<float, SoundMixer::MaxLoops> m_loopScale{}; // 3 dB down for a mono loop
+    bool m_retrying = false;
     bool m_deactivating = false; // real-time side only: asked, and no sound since
 };
 
