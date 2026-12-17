@@ -7,25 +7,28 @@
 //
 // - Sounds are decoded once to 48 kHz float stereo and never freed while the
 //   process runs (a theme's sounds are a few hundred kilobytes).
-// - play() queues a command (a lock-free ring) and wakes the stream. The
-//   real-time callback mixes up to MaxVoices sounds at once.
+// - play() hands the sound to the mixer (soundmixer.h) and wakes the stream.
+//   The real-time callback mixes up to SoundMixer::MaxVoices sounds at once.
 // - The stream asks for no latency of its own, so it follows the session's
 //   quantum, and its delay is at most that quantum, as QSoundEffect's was
 //   (the maintainer's decision of 2026-11-30: the shell never asks for a
 //   smaller quantum).
-// - It is inactive between sounds, so it is not scheduled, cannot underrun,
-//   and a capture of it hears nothing between sounds.
+// - It goes inactive a second after the last sound (SoundMixer::HoldFrames):
+//   at rest it is not scheduled, costs nothing and cannot underrun. Not sooner:
+//   turning it on again for each tick makes some of them late.
+
+// - When the sound server goes away (it restarts, or crashes) the stream is
+//   gone with it: the next sound connects again. Nothing polls meanwhile.
 
 #pragma once
 
 #include "soundbackend.h"
+#include "soundmixer.h"
 
+#include <QElapsedTimer>
 #include <QHash>
-#include <QMutex>
 #include <QObject>
 
-#include <array>
-#include <atomic>
 #include <memory>
 #include <vector>
 
@@ -61,24 +64,11 @@ public:
     /// For tests: commands the real-time side has taken.
     Q_INVOKABLE int played() const;
 
-    static constexpr int MaxVoices = 16;
-
 private:
-    struct Clip {
-        std::vector<float> samples; // stereo, interleaved
-        uint32_t frames = 0;
-    };
-    struct Command {
-        const Clip *clip = nullptr; // null: stop all
-        float gain = 0;
-    };
-    struct Voice {
-        const Clip *clip = nullptr;
-        uint32_t at = 0;
-        float gain = 0;
-    };
-
-    bool connectStream();
+    struct Listeners;
+    bool connectStream(); // both with the loop's lock held
+    void disconnectStream();
+    static void onCoreError(void *data, uint32_t id, int seq, int res, const char *message);
     void process();
     static void onProcess(void *data);
     static int onDeactivate(::spa_loop *loop, bool async, uint32_t seq, const void *data, size_t size, void *userData);
@@ -87,28 +77,18 @@ private:
     pw_context *m_context = nullptr;
     pw_core *m_core = nullptr;
     pw_stream *m_stream = nullptr;
+    std::unique_ptr<Listeners> m_listeners;
+    bool m_lost = false; // the server went away; under the loop's lock
+    QElapsedTimer m_lastTry; // to reach a server that is not there
     bool m_tried = false;
     bool m_available = false;
     bool m_active = false; // under the loop's lock
 
-    std::vector<std::unique_ptr<Clip>> m_clips;
+    std::vector<std::unique_ptr<SoundMixer::Clip>> m_clips;
     QHash<QString, int> m_byFile;
 
-    // App thread to real-time thread: a single-producer ring (play() holds
-    // m_produce), the real-time callback the only consumer.
-    static constexpr uint32_t RingSize = 64;
-    std::array<Command, RingSize> m_ring;
-    std::atomic<uint32_t> m_head{0}; // written by play()
-    std::atomic<uint32_t> m_tail{0}; // written by the real-time callback
-    QMutex m_produce;
-
-    // Real-time side only.
-    std::array<Voice, MaxVoices> m_voices;
-    uint32_t m_quietCycles = 0;
-    bool m_deactivating = false;
-    // Read by the loop thread to decide whether to deactivate.
-    std::atomic<int> m_sounding{0};
-    std::atomic<int> m_taken{0};
+    SoundMixer m_mixer;
+    bool m_deactivating = false; // real-time side only: asked, and no sound since
 };
 
 } // namespace ticktock::themes

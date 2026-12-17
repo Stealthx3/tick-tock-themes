@@ -8,8 +8,13 @@
 #include <pipewire/pipewire.h>
 #include <spa/param/audio/format-utils.h>
 
+#include <QLoggingCategory>
+
 #include <algorithm>
-#include <cstring>
+#include <cerrno>
+#include <chrono>
+
+Q_LOGGING_CATEGORY(lcPipeWire, "ticktock.themes.sound.pipewire")
 
 namespace ticktock::themes
 {
@@ -19,26 +24,32 @@ namespace
 /// The stream's name in pw-top and pavucontrol, its application's too.
 constexpr const char *StreamName = "Tick-Tock sounds";
 
-const pw_stream_events streamEvents = [] {
-    pw_stream_events e{};
-    e.version = PW_VERSION_STREAM_EVENTS;
-    return e;
-}();
+/// How long to leave a server that is not there alone.
+constexpr int RetryMs = 1000;
 } // namespace
 
+struct PipeWireSoundBackend::Listeners {
+    spa_hook core{};
+    spa_hook stream{};
+    pw_core_events coreEvents{};
+    pw_stream_events streamEvents{};
+};
+
 PipeWireSoundBackend::PipeWireSoundBackend()
+    : m_listeners(std::make_unique<Listeners>())
 {
     pw_init(nullptr, nullptr);
+    m_listeners->coreEvents.version = PW_VERSION_CORE_EVENTS;
+    m_listeners->coreEvents.error = &PipeWireSoundBackend::onCoreError;
+    m_listeners->streamEvents.version = PW_VERSION_STREAM_EVENTS;
+    m_listeners->streamEvents.process = &PipeWireSoundBackend::onProcess;
 }
 
 PipeWireSoundBackend::~PipeWireSoundBackend()
 {
     if (m_loop) {
         pw_thread_loop_lock(m_loop);
-        if (m_stream)
-            pw_stream_destroy(m_stream);
-        if (m_core)
-            pw_core_disconnect(m_core);
+        disconnectStream();
         pw_thread_loop_unlock(m_loop);
         pw_thread_loop_stop(m_loop);
         if (m_context)
@@ -56,39 +67,58 @@ bool PipeWireSoundBackend::isAvailable()
 {
     if (!m_tried) {
         m_tried = true;
-        m_available = connectStream();
+        m_loop = pw_thread_loop_new("ticktock-sounds", nullptr);
+        if (m_loop)
+            m_context = pw_context_new(pw_thread_loop_get_loop(m_loop), nullptr, 0);
+        if (m_context && pw_thread_loop_start(m_loop) == 0) {
+            pw_thread_loop_lock(m_loop);
+            m_available = connectStream();
+            pw_thread_loop_unlock(m_loop);
+        }
     }
     return m_available;
 }
 
+void PipeWireSoundBackend::disconnectStream()
+{
+    if (m_stream)
+        pw_stream_destroy(m_stream); // and with it the real-time callback
+    if (m_core)
+        pw_core_disconnect(m_core);
+    m_stream = nullptr;
+    m_core = nullptr;
+    m_active = false;
+}
+
+// The loop thread, holding the loop's lock. The stream cannot be taken down
+// from in here: the next play() does.
+void PipeWireSoundBackend::onCoreError(void *data, uint32_t id, int, int res, const char *message)
+{
+    if (id != PW_ID_CORE || res != -EPIPE)
+        return;
+    auto *self = static_cast<PipeWireSoundBackend *>(data);
+    self->m_lost = true;
+    qCInfo(lcPipeWire, "the sound server went away (%s); the next sound connects again", message);
+}
+
 bool PipeWireSoundBackend::connectStream()
 {
-    static pw_stream_events events = streamEvents;
-    events.process = &PipeWireSoundBackend::onProcess;
-
-    m_loop = pw_thread_loop_new("ticktock-sounds", nullptr);
-    if (!m_loop)
-        return false;
-    m_context = pw_context_new(pw_thread_loop_get_loop(m_loop), nullptr, 0);
-    if (!m_context || pw_thread_loop_start(m_loop) != 0)
-        return false;
-    pw_thread_loop_lock(m_loop);
+    m_lost = false;
+    m_deactivating = false;
     // Synchronous for the local socket: null when no PipeWire is running.
     m_core = pw_context_connect(m_context, pw_properties_new(PW_KEY_APP_NAME, StreamName, nullptr), 0);
-    if (!m_core) {
-        pw_thread_loop_unlock(m_loop);
+    if (!m_core)
         return false;
-    }
+    m_listeners->core = {};
+    pw_core_add_listener(m_core, &m_listeners->core, &m_listeners->coreEvents, this);
     m_stream = pw_stream_new(m_core, StreamName,
                              pw_properties_new(PW_KEY_MEDIA_TYPE, "Audio", PW_KEY_MEDIA_CATEGORY, "Playback", PW_KEY_MEDIA_ROLE, "Event", PW_KEY_NODE_NAME,
                                                StreamName, PW_KEY_NODE_DESCRIPTION, StreamName, PW_KEY_APP_NAME, StreamName, PW_KEY_MEDIA_NAME,
                                                "Feedback sounds", nullptr));
-    if (!m_stream) {
-        pw_thread_loop_unlock(m_loop);
+    if (!m_stream)
         return false;
-    }
-    static spa_hook listener;
-    pw_stream_add_listener(m_stream, &listener, &events, this);
+    m_listeners->stream = {};
+    pw_stream_add_listener(m_stream, &m_listeners->stream, &m_listeners->streamEvents, this);
     uint8_t buffer[1024];
     spa_pod_builder builder = SPA_POD_BUILDER_INIT(buffer, sizeof(buffer));
     spa_audio_info_raw info{};
@@ -103,7 +133,6 @@ bool PipeWireSoundBackend::connectStream()
                                      pw_stream_flags(PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS | PW_STREAM_FLAG_RT_PROCESS
                                                      | PW_STREAM_FLAG_INACTIVE),
                                      params, 1);
-    pw_thread_loop_unlock(m_loop);
     return rc == 0;
 }
 
@@ -114,7 +143,7 @@ int PipeWireSoundBackend::load(const QString &fileOrUrl, QString *error)
     std::vector<float> samples = readWavStereo(fileOrUrl, error);
     if (samples.empty())
         return -1;
-    auto clip = std::make_unique<Clip>();
+    auto clip = std::make_unique<SoundMixer::Clip>();
     clip->frames = uint32_t(samples.size() / 2);
     clip->samples = std::move(samples);
     m_clips.push_back(std::move(clip));
@@ -127,33 +156,31 @@ bool PipeWireSoundBackend::play(int sound, float volume)
 {
     if (!isAvailable() || sound < 0 || sound >= int(m_clips.size()))
         return false;
-    {
-        QMutexLocker locker(&m_produce);
-        const uint32_t head = m_head.load(std::memory_order_relaxed);
-        if (head - m_tail.load(std::memory_order_acquire) >= RingSize)
-            return false; // the real-time side is far behind: drop this one
-        m_ring[head % RingSize] = Command{m_clips[size_t(sound)].get(), std::clamp(volume, 0.0f, 1.0f)};
-        m_head.store(head + 1, std::memory_order_release);
-    }
+    const int64_t now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    const bool queued = m_mixer.play(m_clips[size_t(sound)].get(), volume, now);
     pw_thread_loop_lock(m_loop);
-    if (!m_active) {
+    if ((m_lost || !m_stream) && (!m_lastTry.isValid() || m_lastTry.elapsed() >= RetryMs)) {
+        disconnectStream();
+        m_lastTry.start();
+        if (!connectStream())
+            m_lost = true;
+    }
+    const bool connected = m_stream && !m_lost;
+    if (connected && !m_active) {
         pw_stream_set_active(m_stream, true);
         m_active = true;
     }
     pw_thread_loop_unlock(m_loop);
-    return true;
+    // No server for now is no reason to give up on this sound for good, which
+    // is what false means to the caller. With one, a full queue is: the
+    // real-time side is far behind.
+    return queued || !connected;
 }
 
 void PipeWireSoundBackend::stopAll()
 {
-    if (!isAvailable())
-        return;
-    QMutexLocker locker(&m_produce);
-    const uint32_t head = m_head.load(std::memory_order_relaxed);
-    if (head - m_tail.load(std::memory_order_acquire) >= RingSize)
-        return;
-    m_ring[head % RingSize] = Command{};
-    m_head.store(head + 1, std::memory_order_release);
+    if (isAvailable())
+        m_mixer.stopAll();
 }
 
 int PipeWireSoundBackend::frames(int sound) const
@@ -173,7 +200,7 @@ bool PipeWireSoundBackend::streamActive() const
 
 int PipeWireSoundBackend::played() const
 {
-    return m_taken.load(std::memory_order_acquire);
+    return m_mixer.taken();
 }
 
 void PipeWireSoundBackend::onProcess(void *data)
@@ -198,66 +225,17 @@ void PipeWireSoundBackend::process()
     if (b->requested)
         n = std::min<uint32_t>(n, uint32_t(b->requested));
 
-    // New sounds: each takes a free voice, or the one furthest along.
-    const uint32_t head = m_head.load(std::memory_order_acquire);
-    uint32_t tail = m_tail.load(std::memory_order_relaxed);
-    int taken = 0;
-    for (; tail != head; ++tail) {
-        const Command &c = m_ring[tail % RingSize];
-        if (!c.clip) {
-            for (Voice &v : m_voices)
-                v.clip = nullptr;
-            continue;
-        }
-        Voice *slot = &m_voices[0];
-        for (Voice &v : m_voices) {
-            if (!v.clip) {
-                slot = &v;
-                break;
-            }
-            if (v.at > slot->at)
-                slot = &v;
-        }
-        *slot = Voice{c.clip, 0, c.gain};
-        ++taken;
-    }
-
-    std::memset(out, 0, size_t(n) * stride);
-    int sounding = 0;
-    for (Voice &v : m_voices) {
-        if (!v.clip)
-            continue;
-        const uint32_t count = std::min(n, v.clip->frames - v.at);
-        const float *src = v.clip->samples.data() + size_t(v.at) * 2;
-        for (uint32_t i = 0; i < count * 2; ++i)
-            out[i] += src[i] * v.gain;
-        v.at += count;
-        if (v.at >= v.clip->frames)
-            v.clip = nullptr;
-        else
-            ++sounding;
-    }
-    for (uint32_t i = 0; i < n * 2; ++i)
-        out[i] = std::clamp(out[i], -1.0f, 1.0f);
+    m_mixer.mix(out, n);
 
     buf->datas[0].chunk->offset = 0;
     buf->datas[0].chunk->stride = int32_t(stride);
     buf->datas[0].chunk->size = n * stride;
     pw_stream_queue_buffer(m_stream, b);
 
-    // Published before the tail, so the loop thread never sees the command
-    // taken and the voice not yet counted.
-    m_sounding.store(sounding, std::memory_order_release);
-    if (taken)
-        m_taken.fetch_add(taken, std::memory_order_acq_rel);
-    m_tail.store(tail, std::memory_order_release);
-
-    // Two quiet cycles (the last sound's end has gone out): ask the loop
-    // thread to make the stream inactive.
-    if (taken > 0 || sounding > 0) {
-        m_quietCycles = 0;
+    // Quiet long enough: ask the loop thread to make the stream inactive.
+    if (!m_mixer.resting()) {
         m_deactivating = false;
-    } else if (tail == m_head.load(std::memory_order_acquire) && ++m_quietCycles >= 2 && !m_deactivating) {
+    } else if (!m_deactivating) {
         m_deactivating = true;
         pw_loop_invoke(pw_thread_loop_get_loop(m_loop), &PipeWireSoundBackend::onDeactivate, 0, nullptr, 0, false, this);
     }
@@ -267,9 +245,8 @@ void PipeWireSoundBackend::process()
 int PipeWireSoundBackend::onDeactivate(spa_loop *, bool, uint32_t, const void *, size_t, void *userData)
 {
     auto *self = static_cast<PipeWireSoundBackend *>(userData);
-    // Not if play() queued a sound since, or a voice started meanwhile.
-    const uint32_t tail = self->m_tail.load(std::memory_order_acquire);
-    if (tail != self->m_head.load(std::memory_order_acquire) || self->m_sounding.load(std::memory_order_acquire) > 0)
+    // Not if play() asked for a sound since.
+    if (!self->m_mixer.resting())
         return 0;
     if (self->m_active) {
         pw_stream_set_active(self->m_stream, false);

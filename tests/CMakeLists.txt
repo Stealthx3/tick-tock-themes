@@ -148,6 +148,12 @@ if(TICKTOCK_BUILD_RENDERER)
     add_dependencies(app_icons_test TickTockThemesQml)
 endif()
 
+# What that backend's stream plays, without a sound server: in every build.
+ecm_add_test(sound_mixer_test.cpp ${PROJECT_SOURCE_DIR}/src/host/sound-pipewire/soundmixer.cpp
+    TEST_NAME tick-tock-themes.host.sound_mixer
+    LINK_LIBRARIES Qt6::Core Qt6::Test)
+target_include_directories(tick-tock-themes.host.sound_mixer PRIVATE ${PROJECT_SOURCE_DIR}/src/host/sound-pipewire)
+
 # The native PipeWire backend (host layer), where libpipewire is installed.
 if(TARGET ticktock_sound_pipewire)
     ecm_add_test(sound_pipewire_test.cpp ${PROJECT_SOURCE_DIR}/src/renderer/soundbackend.h

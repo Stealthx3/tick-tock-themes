@@ -6,6 +6,7 @@
 # the renderer, which falls back to QSoundEffect without it.
 add_library(ticktock_sound_pipewire MODULE
     pipewiresoundbackend.cpp pipewiresoundbackend.h
+    soundmixer.cpp soundmixer.h
     wavclip.cpp wavclip.h
     ${PROJECT_SOURCE_DIR}/src/renderer/soundbackend.h)
 target_include_directories(ticktock_sound_pipewire PRIVATE "${PROJECT_SOURCE_DIR}/src/renderer")
