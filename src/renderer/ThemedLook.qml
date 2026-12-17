@@ -945,6 +945,14 @@ Item {
             property bool waitingToRegrow: false
             /// Drawn as a node: one, or one about to grow back out.
             readonly property bool shownAsNode: asNode || waitingToRegrow
+            /// Growing back out of its node: the node cross-fades to the pie
+            /// over the regrow's first crossFadeMs (the maintainer,
+            /// 2026-12-17: "Cross-fade the node"). 1: all node, 0: all pie.
+            property real nodeFade: 0
+            readonly property real pieFade: 1 - nodeFade
+            /// PLACEHOLDER: the maintainer's "about 80 ms" of the 280 ms
+            /// regrow, at the submenu speed; the looks spec has no value yet.
+            readonly property int crossFadeMs: Math.round(80 * look.speedOf("submenu"))
             readonly property real fromOpacity: look.opacityFromOf(motionKey)
             readonly property real growScale: fromScale + (1 - fromScale) * progress
             /// 1 while the level is here; a level replaced by a control leaves.
@@ -1000,6 +1008,7 @@ Item {
                     regrowAnim.stop();
                     waitingToRegrow = false;
                     fromNode = false;
+                    nodeFade = 0;
                     progress = 1;
                     if (look.regrowing === level)
                         look.regrowing = null;
@@ -1007,6 +1016,7 @@ Item {
                     motionKey = "submenuRegrow";
                     fromNode = true;
                     progress = 0;
+                    nodeFade = 1;
                     waitingToRegrow = true;
                     look.regrowing = level;
                     regrowAnim.restart();
@@ -1017,11 +1027,14 @@ Item {
                 id: regrowAnim
                 PauseAnimation { duration: look.delayOf("submenuRegrow", "submenu") }
                 ScriptAction { script: level.waitingToRegrow = false }
-                NumberAnimation {
-                    target: level; property: "progress"; to: 1
-                    duration: look.ms("submenuRegrow", "submenu")
-                    easing.type: look.easingOf("submenuRegrow")
-                    easing.bezierCurve: look.curveOf("submenuRegrow")
+                ParallelAnimation {
+                    NumberAnimation {
+                        target: level; property: "progress"; to: 1
+                        duration: look.ms("submenuRegrow", "submenu")
+                        easing.type: look.easingOf("submenuRegrow")
+                        easing.bezierCurve: look.curveOf("submenuRegrow")
+                    }
+                    NumberAnimation { target: level; property: "nodeFade"; to: 0; duration: level.crossFadeMs }
                 }
                 ScriptAction { script: if (look.regrowing === level) look.regrowing = null }
             }
@@ -1037,6 +1050,7 @@ Item {
                     level.presence = 1;
                     level.fromNode = false;
                     level.waitingToRegrow = false;
+                    level.nodeFade = 0;
                     level.motionKey = "submenuRegrow";
                     level.progress = 0;
                     regrowAnim.restart();
@@ -1098,7 +1112,8 @@ Item {
             // ---- a parent node of a chain (artbook p. 19) ----
             Rectangle {
                 antialiasing: true
-                visible: level.shownAsNode && !level.isList
+                visible: (level.shownAsNode || level.nodeFade > 0) && !level.isList
+                opacity: level.asNode ? 1 : level.nodeFade
                 x: level.cx - width / 2
                 y: level.cy - height / 2
                 width: level.lv ? level.lv.nodeRadius * 2 : 0
@@ -1189,7 +1204,7 @@ Item {
                 readonly property real sy: spec ? level.cy + spec.offsetY * level.radiusR : 0
                 visible: spec !== null && look.disc === "glass-disc" && !level.isList && !level.shownAsNode && !level.gathered && level.outerFrame && level.sweep >= 360 && level.lv !== null
                 anchors.fill: parent
-                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress)
+                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * level.pieFade
                 preferredRendererType: Shape.CurveRenderer
                 transform: Scale { origin.x: level.cx; origin.y: level.cy; xScale: level.growScale; yScale: xScale }
                 ShapePath {
@@ -1214,7 +1229,7 @@ Item {
                 visible: look.disc === "glass-disc" && !level.isList && !level.shownAsNode && !level.gathered && level.lv !== null
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
-                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * look.textureSpec.opacity
+                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * look.textureSpec.opacity * level.pieFade
                 transform: Scale { origin.x: level.cx; origin.y: level.cy; xScale: level.growScale; yScale: xScale }
                 readonly property real cx: level.cx
                 readonly property real cy: level.cy
@@ -1262,7 +1277,7 @@ Item {
                 visible: discShape.visible
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
-                opacity: level.fromOpacity + (1 - level.fromOpacity) * level.progress
+                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * level.pieFade
                 transform: Scale { origin.x: level.cx; origin.y: level.cy; xScale: level.growScale; yScale: xScale }
                 readonly property var ticks: look.shapeSpec.ticks ?? null
                 readonly property bool bandTicks: ticks !== null && ticks.band !== undefined
@@ -1496,7 +1511,7 @@ Item {
                     Accessible.focused: s.aimed === true && !look.unheard
                     enabled: s.enabled !== false
                     // Dimmed in place (rule 2.30).
-                    opacity: (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)) * (level.fromOpacity + (1 - level.fromOpacity) * p) * look.swapFold
+                    opacity: (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)) * (level.fromOpacity + (1 - level.fromOpacity) * p) * look.swapFold * level.pieFade
                     // A petal's parts overlap: while translucent, blend them as one.
                     layer.enabled: petals && opacity < 1
                     layer.samples: 4
@@ -2812,6 +2827,7 @@ Item {
             // Blooms with the pie it belongs to.
             scale: grow * (look.regrowing ? look.regrowing.growScale : 1)
             opacity: (look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress) * look.holdFade
+                     * (look.regrowing ? look.regrowing.pieFade : 1)
             // What is in the hub goes with it when the pie glides: on the way
             // in (glideBy), and on from there (glideOn) as the control comes.
             Item {

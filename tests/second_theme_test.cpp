@@ -561,7 +561,8 @@ private Q_SLOTS:
     // parentRegrowDelayMs 200, parentRegrowMs 280; Ember's submenuRegrow)
     // while the submenu folds (foldMs 300), and out of its node (the
     // maintainer, 2026-12-17): through the delay it is still drawn as its
-    // node, not as a shrunk pie, and then the pie grows from the node's size.
+    // node, not as a shrunk pie, and then the pie grows from the node's size,
+    // the node cross-fading to it over the regrow's first 80 ms.
     // TICKTOCK_THEMES_SNAPSHOT_DIR=<dir> also saves frames of the way back.
     void backFindsTheParentReady()
     {
@@ -605,12 +606,6 @@ private Q_SLOTS:
         clock.start();
         QMetaObject::invokeMethod(pie, "back");
         QCOMPARE(pie->property("levels").toList().size(), 1);
-        if (!snapshots.isEmpty()) {
-            for (const int at : {100, 300, 400}) {
-                QTest::qWait(int(std::max<qint64>(0, at - clock.elapsed())));
-                window->grabWindow().save(snapshots + QStringLiteral("/back-%1ms.png").arg(at));
-            }
-        }
         QVERIFY2(levelKept, "the submenu made the parent's level again");
         QVERIFY2(slicesKept, "the submenu dropped the parent's slices, or showed them on its node");
         // The same pie, ready: not made again, seen from the first frame.
@@ -624,22 +619,46 @@ private Q_SLOTS:
         const double nodeScale = lv.value(QStringLiteral("nodeRadius")).toDouble() / lv.value(QStringLiteral("radius")).toDouble();
         QVERIFY(nodeScale > 0 && nodeScale < 0.5);
         QVERIFY(qAbs(parent->property("fromScale").toDouble() - nodeScale) < 1e-6);
+        QCOMPARE(parent->property("crossFadeMs").toInt(), 80); // at Standard speed
         auto *node = findItem(look, QStringLiteral("node-0"));
         auto *hub = findItem(look, QStringLiteral("hub"));
         QVERIFY(node && hub);
-        if (parent->property("waitingToRegrow").toBool()) { // a slow machine may be past the delay
-            QVERIFY2(node->isVisible(), "no node through the regrow's delay");
-            QVERIFY2(!slice->isVisible(), "a shrunk pie through the regrow's delay");
-            QVERIFY(!hub->isVisible());
+
+        // Watch the way back frame by frame: through the delay its node; then
+        // the node cross-fades to the pie growing out of it (the maintainer,
+        // 2026-12-17): both partly seen at once, early in the regrow.
+        const QList<int> frameAt = {100, 240, 300, 400};
+        int nextFrame = 0;
+        bool sawNodeInDelay = false, sawShrunkPieInDelay = false, sawOverlap = false;
+        while (parent->property("progress").toDouble() < 1.0 && clock.elapsed() < 3000) {
+            const bool waiting = parent->property("waitingToRegrow").toBool();
+            const double fade = parent->property("nodeFade").toDouble();
+            if (waiting) {
+                sawNodeInDelay = sawNodeInDelay || (node->isVisible() && node->opacity() == 1.0);
+                sawShrunkPieInDelay = sawShrunkPieInDelay || slice->isVisible() || hub->isVisible();
+            } else if (fade > 0 && fade < 1 && node->isVisible() && slice->isVisible()) {
+                // Both drawn, each at part strength: the node at `fade`, the
+                // pie at the rest.
+                sawOverlap = sawOverlap || (qAbs(node->opacity() - fade) < 1e-6 && parent->property("pieFade").toDouble() > 0
+                                            && slice->opacity() > 0 && slice->opacity() < 1);
+            }
+            if (!snapshots.isEmpty() && nextFrame < frameAt.size() && clock.elapsed() >= frameAt.at(nextFrame))
+                window->grabWindow().save(snapshots + QStringLiteral("/back-%1ms.png").arg(frameAt.at(nextFrame++)));
+            QTest::qWait(2);
         }
-        // Then it blooms out of the node.
-        QTRY_VERIFY_WITH_TIMEOUT(parent->property("progress").toDouble() > 0, 3000);
-        QVERIFY(!node->isVisible());
-        QVERIFY(slice->isVisible());
-        QVERIFY(hub->isVisible());
+        QVERIFY2(sawNodeInDelay, "no node through the regrow's delay");
+        QVERIFY2(!sawShrunkPieInDelay, "a shrunk pie or the hub through the regrow's delay");
+        QVERIFY2(sawOverlap, "the node and the pie never showed together: no cross-fade");
         QTRY_COMPARE_WITH_TIMEOUT(parent->property("progress").toDouble(), 1.0, 3000);
         const qint64 took = clock.elapsed();
         QVERIFY2(took >= (delay.toInt() + grow.toInt()) * 9 / 10, qPrintable(QStringLiteral("grew back in %1 ms").arg(took)));
+        // After it: the pie alone, whole.
+        QVERIFY(!node->isVisible());
+        QCOMPARE(parent->property("nodeFade").toDouble(), 0.0);
+        QVERIFY(slice->isVisible());
+        QCOMPARE(parent->property("pieFade").toDouble(), 1.0);
+        QVERIFY(hub->isVisible());
+        QCOMPARE(hub->opacity(), 1.0);
         QCOMPARE(parent->property("growScale").toDouble(), 1.0);
         QCOMPARE(hub->scale(), 1.0);
         if (!snapshots.isEmpty())

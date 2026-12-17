@@ -12,13 +12,19 @@ Round 33, decided by the maintainer: going back from a submenu to its parent pie
 - **The maintainer's follow-up on the PR, 2026-12-17:** "Use this animation but have it come out of a node, not just a shrinked pie".
   - Through the delay the parent is still drawn as its node: the small circle with its icon or letter, its name and its dots. The hub and the aim hand wait.
   - Then the pie blooms out of the node over 280 ms. It starts at the node's size (`nodeRadius / radius`) instead of Ember's 0.55, and the hub and the hand grow with it.
-  - `regrowing`, `waitingToRegrow`, `fromNode` and `shownAsNode` carry this. Back from a control (`restored()`) is unchanged.
+  - **The maintainer approved the node bloom and chose "Cross-fade the node".**
+    - Over the regrow's first 80 ms, the node fades out: its plate, letter or icon, name and dots.
+    - Meanwhile the pie, starting at the node's size, fades in with the hub. The total timing is unchanged.
+    - 80 ms is a PLACEHOLDER (`crossFadeMs`, at the submenu speed). The looks spec has no value for it yet.
+  - `regrowing`, `waitingToRegrow`, `fromNode`, `shownAsNode`, `nodeFade` and `pieFade` carry this. Back from a control (`restored()`) is unchanged.
 - **The same applies in child-ring mode.** The parent ring is no longer made again when a submenu opens or closes.
 
 - **Tests:** `renderer.second_theme` `backFindsTheParentReady` (Ember, node chain):
   - It opens Apps and checks that the parent's level and a slice are the same objects, with the slice hidden.
   - On Back it checks that they are still the same objects, with `submenuRegrow`, the delay at 200 ms and the regrow at 280 ms at Standard speed.
-  - Through the delay it checks for the node, with no slices and no hub. It checks that the pie starts at the node's size, then that the node gives way to the slices and the hub.
+  - It watches the way back frame by frame. Through the delay it checks for the node, with no slices and no hub, and it checks that the pie starts at the node's size.
+  - Early in the regrow, both the node and the pie must show at part strength at least once.
+  - After the regrow, the node must be gone and the pie and hub at full strength.
   - It checks that the regrow takes at least as long as delay and regrow together.
   - It fails on main because the submenu makes the parent's level again. It passes with this change.
   - The full suite passes, 28 of 28 (Plasma-free build, Ubuntu image). `second_theme` also passes on Qt 6.8 (Debian image).
