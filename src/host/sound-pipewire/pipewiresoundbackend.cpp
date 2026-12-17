@@ -9,9 +9,11 @@
 #include <spa/param/audio/format-utils.h>
 
 #include <QLoggingCategory>
+#include <QTimer>
 
 #include <algorithm>
 #include <cerrno>
+#include <cmath>
 #include <chrono>
 
 Q_LOGGING_CATEGORY(lcPipeWire, "ticktock.themes.sound.pipewire")
@@ -99,6 +101,8 @@ void PipeWireSoundBackend::onCoreError(void *data, uint32_t id, int, int res, co
     auto *self = static_cast<PipeWireSoundBackend *>(data);
     self->m_lost = true;
     qCInfo(lcPipeWire, "the sound server went away (%s); the next sound connects again", message);
+    // A loop plays on with nobody asking for a sound: reconnect for it.
+    QMetaObject::invokeMethod(self, &PipeWireSoundBackend::reconnectForLoops, Qt::QueuedConnection);
 }
 
 bool PipeWireSoundBackend::connectStream()
@@ -140,10 +144,12 @@ int PipeWireSoundBackend::load(const QString &fileOrUrl, QString *error)
 {
     if (const auto it = m_byFile.constFind(fileOrUrl); it != m_byFile.cend())
         return *it;
-    std::vector<float> samples = readWavStereo(fileOrUrl, error);
+    int channels = 2;
+    std::vector<float> samples = readWavStereo(fileOrUrl, error, &channels);
     if (samples.empty())
         return -1;
     auto clip = std::make_unique<SoundMixer::Clip>();
+    clip->channels = channels;
     clip->frames = uint32_t(samples.size() / 2);
     clip->samples = std::move(samples);
     m_clips.push_back(std::move(clip));
@@ -158,6 +164,15 @@ bool PipeWireSoundBackend::play(int sound, float volume)
         return false;
     const int64_t now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
     const bool queued = m_mixer.play(m_clips[size_t(sound)].get(), volume, now);
+    const bool connected = wake();
+    // No server for now is no reason to give up on this sound for good, which
+    // is what false means to the caller. With one, a full queue is: the
+    // real-time side is far behind.
+    return queued || !connected;
+}
+
+bool PipeWireSoundBackend::wake()
+{
     pw_thread_loop_lock(m_loop);
     if ((m_lost || !m_stream) && (!m_lastTry.isValid() || m_lastTry.elapsed() >= RetryMs)) {
         disconnectStream();
@@ -171,16 +186,55 @@ bool PipeWireSoundBackend::play(int sound, float volume)
         m_active = true;
     }
     pw_thread_loop_unlock(m_loop);
-    // No server for now is no reason to give up on this sound for good, which
-    // is what false means to the caller. With one, a full queue is: the
-    // real-time side is far behind.
-    return queued || !connected;
+    return connected;
 }
 
 void PipeWireSoundBackend::stopAll()
 {
     if (isAvailable())
         m_mixer.stopAll();
+}
+
+int PipeWireSoundBackend::startLoop(int sound)
+{
+    if (!isAvailable() || sound < 0 || sound >= int(m_clips.size()))
+        return -1;
+    const SoundMixer::Clip *clip = m_clips[size_t(sound)].get();
+    const int loop = m_mixer.startLoop(clip);
+    if (loop >= 0)
+        m_loopScale[size_t(loop)] = clip->channels == 1 ? std::sqrt(0.5f) : 1.0f;
+    return loop;
+}
+
+bool PipeWireSoundBackend::setLoopVolume(int loop, float volume)
+{
+    if (!isAvailable() || loop < 0 || loop >= SoundMixer::MaxLoops)
+        return false;
+    const float gain = std::isfinite(volume) ? std::clamp(volume, 0.0f, 1.0f) * m_loopScale[size_t(loop)] : 0.0f;
+    m_mixer.setLoopGain(loop, gain);
+    if (gain > 0 && !wake())
+        reconnectForLoops();
+    return true;
+}
+
+void PipeWireSoundBackend::stopLoop(int loop)
+{
+    if (isAvailable())
+        m_mixer.stopLoop(loop);
+}
+
+void PipeWireSoundBackend::reconnectForLoops()
+{
+    if (m_retrying || !m_mixer.loopsAudible())
+        return;
+    if (wake())
+        return;
+    // No server yet: once a second until there is one, or the loops are quiet.
+    m_retrying = true;
+    QTimer::singleShot(RetryMs, this, [this] {
+        m_retrying = false;
+        reconnectForLoops();
+    });
 }
 
 int PipeWireSoundBackend::frames(int sound) const

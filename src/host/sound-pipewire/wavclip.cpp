@@ -52,7 +52,7 @@ float sampleAt(const char *p, int tag, int bits)
 }
 } // namespace
 
-std::vector<float> readWavStereo(const QString &fileOrUrl, QString *error)
+std::vector<float> readWavStereo(const QString &fileOrUrl, QString *error, int *channelsOut)
 {
     QFile f(pathOf(fileOrUrl));
     if (!f.open(QIODevice::ReadOnly))
@@ -88,6 +88,8 @@ std::vector<float> readWavStereo(const QString &fileOrUrl, QString *error)
     const int frameBytes = channels * bits / 8;
     if (channels < 1 || rate < 1 || !data || frameBytes < 1 || dataSize < frameBytes)
         return fail(error, QStringLiteral("%1 has no sound in it").arg(fileOrUrl));
+    if (channelsOut)
+        *channelsOut = channels;
 
     const qsizetype frames = dataSize / frameBytes;
     std::vector<float> stereo(size_t(frames) * 2);

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // What the PipeWire backend's stream plays, without PipeWire: sounds asked for
-// on the application's thread, mixed on the real-time one. Standard library
-// only, so it is tested where there is no sound server
-// (tests/sound_mixer_test.cpp).
+// on the application's thread, mixed on the real-time one, and loops (the
+// Table's ambiance) beside them. Standard library only, so it is tested where
+// there is no sound server (tests/sound_mixer_test.cpp).
 
 #pragma once
 
@@ -22,6 +22,8 @@ class SoundMixer
 public:
     static constexpr int Rate = 48000;
     static constexpr int MaxVoices = 16;
+    /// Loops at once (the Table's ambiance takes one).
+    static constexpr int MaxLoops = 4;
     /// How long it stays quiet before the stream may be turned off: longer
     /// than the pause between a slowing reel's ticks. Turning the stream on
     /// for each loses none, but some then come up to three cycles later, and
@@ -36,6 +38,7 @@ public:
     struct Clip {
         std::vector<float> samples; // stereo, interleaved
         uint32_t frames = 0;
+        int channels = 2; // in the file it came from
     };
 
     // ---- the application's side ----
@@ -43,8 +46,23 @@ public:
     /// `nsec` of the monotonic clock. False when the real-time side is far
     /// behind: this one is dropped.
     bool play(const Clip *clip, float gain, int64_t nsec);
-    /// Silences what plays.
+    /// Silences the sounds that play; loops go on.
     bool stopAll();
+
+    /// Starts `clip` (kept by the caller while it loops) as a loop in a free
+    /// slot, from its first frame, silent until setLoopGain() gives it a gain.
+    /// Its last frame is followed by its first: no seam. The slot, or -1 when
+    /// all are taken or the real-time side is far behind.
+    int startLoop(const Clip *clip);
+    /// The loop's gain (0 to 1). The real-time side moves to it over one
+    /// cycle, so a change never clicks. At 0 the loop keeps its place and
+    /// counts as quiet: the stream may rest.
+    void setLoopGain(int loop, float gain);
+    /// Ends the loop at once (set its gain to 0 first for a soft end) and
+    /// frees its slot. False when the real-time side is far behind.
+    bool stopLoop(int loop);
+    /// A loop has a gain above 0, or is still on its way down to 0.
+    bool loopsAudible() const;
 
     // ---- the real-time side: no locks, no allocation, no logging ----
     /// Fills `frames` of stereo. Sounds asked for since the last call start
@@ -55,16 +73,25 @@ public:
     void mix(float *out, uint32_t frames);
 
     // ---- either side ----
-    /// Nothing plays, nothing waits, and it has been so for HoldFrames.
+    /// Nothing plays, nothing waits, no loop has a gain, and it has been so
+    /// for HoldFrames.
     bool resting() const;
     /// The sounds the real-time side has taken so far.
     int taken() const;
 
 private:
+    enum class Kind : uint8_t { Play, StopAll, LoopStart, LoopStop };
     struct Command {
-        const Clip *clip = nullptr; // null: silence everything
+        Kind kind = Kind::StopAll;
+        const Clip *clip = nullptr;
         float gain = 0;
         int64_t nsec = 0;
+        int loop = -1;
+    };
+    struct Loop {
+        const Clip *clip = nullptr;
+        uint32_t at = 0;
+        float gain = 0; // reached at the end of the last cycle
     };
     struct Voice {
         const Clip *clip = nullptr;
@@ -73,6 +100,7 @@ private:
         uint32_t delay = 0; // frames until it starts
     };
     bool push(const Command &command);
+    bool pushLocked(const Command &command); // with m_produce held
 
     // A ring with one producer at a time (m_produce) and one consumer, mix().
     static constexpr uint32_t RingSize = 64;
@@ -88,6 +116,13 @@ private:
     uint64_t m_lastStart = 0;
     std::atomic<uint32_t> m_quiet{HoldFrames}; // frames since the last sound ended
     std::atomic<int> m_taken{0};
+
+    // Loops: slots handed out on the application's side (under m_produce),
+    // started and stopped through the ring, their gains read each cycle.
+    std::array<bool, MaxLoops> m_loopTaken{};
+    std::array<std::atomic<float>, MaxLoops> m_loopGain{};
+    std::array<Loop, MaxLoops> m_loops; // mix() only
+    std::atomic<bool> m_loopsSounding{false}; // written by mix()
 };
 
 } // namespace ticktock::themes

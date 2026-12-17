@@ -44,13 +44,46 @@ public:
     virtual void stopAll() = 0;
 };
 
+/// Loops in the backend's own stream, for a sound that plays for a long time:
+/// the Table's ambiance (LoopSound). A second interface of the same plugin, so
+/// a backend without it (an older one, a test's) still plays feedback sounds.
+///
+/// Why (2026-12-16): Qt's media player decodes a 4 s loop again and again,
+/// 189 wakeups and 15 ms of processor a second for as long as it plays. A
+/// loop in the backend is decoded once and mixed in the stream the feedback
+/// sounds use, which then wakes once a cycle.
+class SoundLoops
+{
+public:
+    virtual ~SoundLoops() = default;
+
+    /// Starts `sound` (SoundBackend::load()'s handle) looping, silent until
+    /// setLoopVolume(). Its last frame is followed by its first: no seam. A
+    /// mono sound is spread over both channels 3 dB down in each, as Qt's
+    /// media player plays it, so it keeps the loudness its file is mastered
+    /// to. Returns a loop handle, or -1 when it cannot now.
+    virtual int startLoop(int sound) = 0;
+    /// The loop's linear volume (0 to 1), reached within one cycle of the
+    /// graph, so changing it every frame of a fade never clicks. At 0 the loop
+    /// keeps its place and the stream may rest; above 0 it plays (and the
+    /// stream is woken, or connected again after the server restarted).
+    virtual bool setLoopVolume(int loop, float volume) = 0;
+    /// Ends the loop at once (fade its volume to 0 first for a soft end).
+    virtual void stopLoop(int loop) = 0;
+};
+
 /// The process's sound backend, found once: the plugin named by
 /// TICKTOCK_SOUND_PLUGIN, else ticktock/ticktock_sound_pipewire in Qt's plugin
 /// paths. Null when none is installed or none reaches its server, or when
 /// TICKTOCK_SOUND_BACKEND=qt asks for QSoundEffect.
 SoundBackend *soundBackend();
 
+/// The same backend's loops: null without a backend, or when it has none.
+SoundLoops *soundLoops();
+
 } // namespace ticktock::themes
 
 #define TickTockSoundBackend_iid "org.ticktock.themes.SoundBackend/1"
 Q_DECLARE_INTERFACE(ticktock::themes::SoundBackend, TickTockSoundBackend_iid)
+#define TickTockSoundLoops_iid "org.ticktock.themes.SoundLoops/1"
+Q_DECLARE_INTERFACE(ticktock::themes::SoundLoops, TickTockSoundLoops_iid)

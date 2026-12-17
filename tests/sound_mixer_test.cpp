@@ -9,6 +9,7 @@
 
 #include <QTest>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -233,6 +234,122 @@ private Q_SLOTS:
         QVERIFY(!g.mixer.resting());
         g.until(g.now() + 1100 * Ms);
         QVERIFY(g.mixer.resting());
+    }
+
+    void aLoopHasNoSeam_data()
+    {
+        QTest::addColumn<int>("quantum");
+        QTest::newRow("a call") << 256;
+        QTest::newRow("the usual") << 1024;
+        QTest::newRow("not a divisor") << 1000;
+        QTest::newRow("the longest") << 2048;
+    }
+    // The Table's ambiance: once faded in, every sample heard is the loop's,
+    // its last followed by its first, for several rounds (an odd length, so
+    // the seam falls anywhere in a cycle).
+    void aLoopHasNoSeam()
+    {
+        QFETCH(int, quantum);
+        Graph g;
+        g.quantum = uint32_t(quantum);
+        const SoundMixer::Clip bed = tone(4801, 0.4f);
+        const int loop = g.mixer.startLoop(&bed);
+        QVERIFY(loop >= 0);
+        g.mixer.setLoopGain(loop, 1);
+        g.until(5 * 4801 * int64_t(1000000000) / SoundMixer::Rate);
+        // The first cycle rises from silence; after it, the loop as it is.
+        for (size_t i = size_t(quantum); i < g.heard.size(); ++i)
+            QCOMPARE(g.heard[i], bed.samples[(i % bed.frames) * 2]);
+        QVERIFY(!g.mixer.resting());
+        QCOMPARE(g.timesOff, 0);
+    }
+
+    // A change of gain moves over one cycle, sample by sample, and ends where
+    // it was asked to: a fade set every frame never clicks.
+    void aLoopsGainNeverJumps()
+    {
+        Graph g;
+        g.quantum = 1024;
+        SoundMixer::Clip flat;
+        flat.frames = 4800;
+        flat.samples.assign(4800 * 2, 0.5f);
+        const int loop = g.mixer.startLoop(&flat);
+        g.mixer.setLoopGain(loop, 1);
+        g.cycle();
+        g.cycle();
+        QCOMPARE(g.heard.back(), 0.5f);
+        g.mixer.setLoopGain(loop, 0.25f);
+        g.cycle();
+        const float most = (0.5f - 0.125f) / 1024 * 1.01f;
+        for (size_t i = 1024; i < g.heard.size(); ++i)
+            QVERIFY2(std::abs(g.heard[i] - g.heard[i - 1]) <= most, qPrintable(QString::number(i)));
+        QCOMPARE_LT(std::abs(g.heard.back() - 0.125f), 1e-6f);
+        for (size_t i = 0; i < 1024; ++i) // from silence, also over one cycle
+            QVERIFY(g.heard[i] > 0 && g.heard[i] <= 0.5f / 1024 * float(i + 1) * 1.01f);
+    }
+
+    // At gain 0 a loop is quiet: the stream may rest, and the loop goes on
+    // where it stopped when its gain comes back (as a paused player).
+    void aQuietLoopRestsAndKeepsItsPlace()
+    {
+        Graph g;
+        g.quantum = 1024;
+        const SoundMixer::Clip bed = tone(48000, 0.4f);
+        const int loop = g.mixer.startLoop(&bed);
+        g.mixer.setLoopGain(loop, 1);
+        g.on = true;
+        g.cycle();
+        g.cycle();
+        g.cycle();
+        QVERIFY(g.mixer.loopsAudible());
+        g.mixer.setLoopGain(loop, 0);
+        g.cycle(); // down to 0 over this one
+        const size_t place = g.heard.size() % bed.frames;
+        g.cycle();
+        QCOMPARE(g.heard.back(), 0.0f);
+        QVERIFY(!g.mixer.loopsAudible());
+        QVERIFY(!g.mixer.resting());
+        g.until(g.now() + 1100 * Ms);
+        QVERIFY(g.mixer.resting());
+        QCOMPARE(g.timesOff, 1);
+        const size_t back = g.heard.size();
+        g.mixer.setLoopGain(loop, 1);
+        QVERIFY(!g.mixer.resting()); // the stream is turned on again at once
+        g.cycle();
+        g.cycle();
+        for (size_t i = back + 1024; i < g.heard.size(); ++i)
+            QCOMPARE(g.heard[i], bed.samples[((place + i - back) % bed.frames) * 2]);
+    }
+
+    // Sounds mix over a loop; stopping the sounds leaves the loop playing;
+    // stopping the loop frees its slot.
+    void loopsAndSoundsMix()
+    {
+        Graph g;
+        g.quantum = 1024;
+        SoundMixer::Clip flat;
+        flat.frames = 4800;
+        flat.samples.assign(4800 * 2, 0.25f);
+        const SoundMixer::Clip chime = tone(48000);
+        const int loop = g.mixer.startLoop(&flat);
+        g.mixer.setLoopGain(loop, 1);
+        g.cycle();
+        QVERIFY(g.play(chime, g.now()));
+        g.cycle();
+        QCOMPARE(g.heard[1024], 0.25f + chime.samples[0]);
+        QVERIFY(g.mixer.stopAll());
+        g.cycle();
+        QCOMPARE(g.heard.back(), 0.25f);
+        // Every slot, then none.
+        std::vector<int> loops{loop};
+        for (int i = 1; i < SoundMixer::MaxLoops; ++i)
+            loops.push_back(g.mixer.startLoop(&flat));
+        QCOMPARE(std::count(loops.begin(), loops.end(), -1), 0);
+        QCOMPARE(g.mixer.startLoop(&flat), -1);
+        QVERIFY(g.mixer.stopLoop(loop));
+        g.cycle();
+        QCOMPARE(g.heard.back(), 0.0f); // the others have no gain yet
+        QCOMPARE(g.mixer.startLoop(&flat), loop);
     }
 };
 

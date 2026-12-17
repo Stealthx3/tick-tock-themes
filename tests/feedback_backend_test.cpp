@@ -9,6 +9,7 @@
 #include <QPluginLoader>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -79,6 +80,54 @@ private Q_SLOTS:
         QCOMPARE(played.size(), 1);
         QVERIFY(!played.at(0).at(3).toBool());
         QCOMPARE(int(calls().filter(QStringLiteral("play ")).size()), before);
+    }
+
+    // LoopSound (the Table's ambiance) loops in the backend: loaded once,
+    // silent until it plays, every volume handed on, paused at 0, a new
+    // source a new loop, and the loop ended with the player.
+    void aLoopPlaysInTheBackend()
+    {
+        QQmlComponent component(m_engine);
+        component.setData("import QtQuick\nimport org.ticktock.themes\nLoopSound { source: ActiveTheme.theme.ambiance.url; volume: 0.5 }",
+                          QUrl(QStringLiteral("file:///loop.qml")));
+        QScopedPointer<QObject> loop(component.create());
+        QVERIFY2(loop, qPrintable(component.errorString()));
+        QVERIFY(loop->property("available").toBool());
+        const QString file = loop->property("source").toUrl().fileName();
+        QVERIFY2(file.endsWith(QLatin1String(".wav")), qPrintable(file));
+        const QStringList started = calls().filter(QStringLiteral("loop "));
+        QVERIFY2(started.contains(QStringLiteral("loop 0 %1").arg(file)), qPrintable(started.join(QStringLiteral("; "))));
+        QCOMPARE(started.last(), QStringLiteral("loop 0 volume 0.000")); // not playing yet
+        QVERIFY(loop->setProperty("playing", true));
+        QCOMPARE(calls().last(), QStringLiteral("loop 0 volume 0.500"));
+        QVERIFY(loop->setProperty("volume", 0.125));
+        QCOMPARE(calls().last(), QStringLiteral("loop 0 volume 0.125"));
+        QVERIFY(loop->setProperty("playing", false));
+        QCOMPARE(calls().last(), QStringLiteral("loop 0 volume 0.000"));
+        QVERIFY(loop->setProperty("playing", true));
+        // Another theme's: the old loop ends, the new one starts at the volume.
+        const QUrl other = QUrl::fromLocalFile(QStringLiteral(THEMES_DIR "/petal/sounds/breeze-through-leaves.wav"));
+        const int before = int(calls().size());
+        QVERIFY(loop->setProperty("source", other));
+        QCOMPARE(calls().mid(before),
+                 (QStringList{QStringLiteral("loop 0 stop"), QStringLiteral("load breeze-through-leaves.wav"), QStringLiteral("loop 1 breeze-through-leaves.wav"),
+                              QStringLiteral("loop 1 volume 0.125")}));
+        QVERIFY(loop->property("errorString").toString().isEmpty());
+        // None: the loop ends.
+        QVERIFY(loop->setProperty("source", QUrl()));
+        QCOMPARE(calls().last(), QStringLiteral("loop 1 stop"));
+        QVERIFY(loop->setProperty("source", other));
+        loop.reset();
+        QCOMPARE(calls().last(), QStringLiteral("loop 2 stop"));
+        // A file it cannot read: said so, and nothing loops.
+        QQmlComponent missing(m_engine);
+        missing.setData("import QtQuick\nimport org.ticktock.themes\nLoopSound { source: \"file:///no/such/ambiance.wav\"; playing: true }",
+                        QUrl(QStringLiteral("file:///missing.qml")));
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("LoopSound: cannot read")));
+        QScopedPointer<QObject> none(missing.create());
+        QVERIFY(none);
+        QVERIFY(none->property("errorString").toString().contains(QLatin1String("cannot read")));
+        QCOMPARE(calls().last(), QStringLiteral("loop 2 stop"));
     }
 };
 

@@ -4,6 +4,7 @@
 #include "soundmixer.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace ticktock::themes
@@ -12,6 +13,11 @@ namespace ticktock::themes
 bool SoundMixer::push(const Command &command)
 {
     const std::lock_guard locker(m_produce);
+    return pushLocked(command);
+}
+
+bool SoundMixer::pushLocked(const Command &command)
+{
     const uint32_t head = m_head.load(std::memory_order_relaxed);
     if (head - m_tail.load(std::memory_order_acquire) >= RingSize)
         return false;
@@ -22,12 +28,58 @@ bool SoundMixer::push(const Command &command)
 
 bool SoundMixer::play(const Clip *clip, float gain, int64_t nsec)
 {
-    return clip && push({clip, std::clamp(gain, 0.0f, 1.0f), nsec});
+    return clip && push({Kind::Play, clip, std::clamp(gain, 0.0f, 1.0f), nsec});
 }
 
 bool SoundMixer::stopAll()
 {
-    return push({});
+    return push({Kind::StopAll});
+}
+
+int SoundMixer::startLoop(const Clip *clip)
+{
+    if (!clip || clip->frames == 0)
+        return -1;
+    const std::lock_guard locker(m_produce);
+    for (int i = 0; i < MaxLoops; ++i) {
+        if (m_loopTaken[size_t(i)])
+            continue;
+        m_loopGain[size_t(i)].store(0);
+        if (!pushLocked({Kind::LoopStart, clip, 0, 0, i}))
+            return -1;
+        m_loopTaken[size_t(i)] = true;
+        return i;
+    }
+    return -1;
+}
+
+void SoundMixer::setLoopGain(int loop, float gain)
+{
+    if (loop >= 0 && loop < MaxLoops)
+        m_loopGain[size_t(loop)].store(std::isfinite(gain) ? std::clamp(gain, 0.0f, 1.0f) : 0.0f);
+}
+
+bool SoundMixer::stopLoop(int loop)
+{
+    if (loop < 0 || loop >= MaxLoops)
+        return false;
+    const std::lock_guard locker(m_produce);
+    if (!m_loopTaken[size_t(loop)])
+        return true;
+    m_loopGain[size_t(loop)].store(0);
+    if (!pushLocked({Kind::LoopStop, nullptr, 0, 0, loop}))
+        return false;
+    m_loopTaken[size_t(loop)] = false;
+    return true;
+}
+
+bool SoundMixer::loopsAudible() const
+{
+    for (const std::atomic<float> &gain : m_loopGain) {
+        if (gain.load() > 0)
+            return true;
+    }
+    return m_loopsSounding.load(std::memory_order_acquire);
 }
 
 void SoundMixer::mix(float *out, uint32_t frames)
@@ -43,7 +95,13 @@ void SoundMixer::mix(float *out, uint32_t frames)
     // The newest decides which still count: those of the last cycle's length,
     // and older ones that were not asked for again.
     const int64_t cycle = int64_t(frames) * 1000000000 / Rate;
-    const int64_t newest = tail != head ? command(head - 1).nsec : 0;
+    int64_t newest = 0;
+    for (uint32_t i = head; i != tail; --i) {
+        if (command(i - 1).kind == Kind::Play) {
+            newest = command(i - 1).nsec;
+            break;
+        }
+    }
     const auto leftOut = [&](uint32_t i) {
         const Command &c = command(i);
         if (newest - c.nsec <= cycle)
@@ -51,7 +109,7 @@ void SoundMixer::mix(float *out, uint32_t frames)
         if (newest - c.nsec > StaleNsec)
             return true;
         for (uint32_t later = i + 1; later != head; ++later) {
-            if (command(later).clip == c.clip)
+            if (command(later).kind == Kind::Play && command(later).clip == c.clip)
                 return true;
         }
         return false;
@@ -62,9 +120,17 @@ void SoundMixer::mix(float *out, uint32_t frames)
     int64_t first = 0;
     for (; tail != head; ++tail) {
         const Command &c = command(tail);
-        if (!c.clip) {
+        if (c.kind == Kind::StopAll) {
             for (Voice &v : m_voices)
                 v.clip = nullptr;
+            continue;
+        }
+        if (c.kind == Kind::LoopStart) {
+            m_loops[size_t(c.loop)] = Loop{c.clip, 0, 0};
+            continue;
+        }
+        if (c.kind == Kind::LoopStop) {
+            m_loops[size_t(c.loop)] = Loop{};
             continue;
         }
         if (taken++ == 0)
@@ -108,6 +174,29 @@ void SoundMixer::mix(float *out, uint32_t frames)
         if (v.at >= v.clip->frames)
             v.clip = nullptr;
     }
+    // Loops: the last frame is followed by the first. The gain moves to the
+    // one asked for over this cycle; at 0 a loop holds its place.
+    bool looping = false;
+    for (size_t l = 0; l < m_loops.size(); ++l) {
+        Loop &loop = m_loops[l];
+        const float to = m_loopGain[l].load(std::memory_order_relaxed);
+        if (!loop.clip || (loop.gain <= 0 && to <= 0))
+            continue;
+        looping = true;
+        const float step = (to - loop.gain) / float(frames);
+        const float *src = loop.clip->samples.data();
+        for (uint32_t i = 0; i < frames; ++i) {
+            const float g = loop.gain + step * float(i + 1);
+            out[i * 2] += src[size_t(loop.at) * 2] * g;
+            out[i * 2 + 1] += src[size_t(loop.at) * 2 + 1] * g;
+            if (++loop.at >= loop.clip->frames)
+                loop.at = 0;
+        }
+        loop.gain = to;
+    }
+    m_loopsSounding.store(looping, std::memory_order_release);
+    sounding = sounding || looping;
+
     if (sounding) {
         for (uint32_t i = 0; i < frames * 2; ++i)
             out[i] = std::clamp(out[i], -1.0f, 1.0f);
@@ -127,7 +216,7 @@ void SoundMixer::mix(float *out, uint32_t frames)
 bool SoundMixer::resting() const
 {
     const uint32_t tail = m_tail.load(std::memory_order_acquire);
-    return tail == m_head.load(std::memory_order_acquire) && m_quiet.load(std::memory_order_acquire) >= HoldFrames;
+    return tail == m_head.load(std::memory_order_acquire) && m_quiet.load(std::memory_order_acquire) >= HoldFrames && !loopsAudible();
 }
 
 int SoundMixer::taken() const

@@ -15,6 +15,7 @@
 #include <QtEndian>
 
 using ticktock::themes::SoundBackend;
+using ticktock::themes::SoundLoops;
 
 namespace
 {
@@ -172,6 +173,33 @@ private Q_SLOTS:
         // And again, after it went inactive.
         QVERIFY(m_backend->play(id, 0.0f));
         QTRY_COMPARE_WITH_TIMEOUT(played(), before + 3, 2000);
+        QTRY_VERIFY_WITH_TIMEOUT(!streamActive(), 3000);
+    }
+
+    // A loop (the Table's ambiance) keeps the stream on while its volume is
+    // above 0, and lets it rest once it is 0; above 0 again, it is on again.
+    void aLoopKeepsTheStreamOnWhileItIsHeard()
+    {
+        auto *loops = qobject_cast<SoundLoops *>(m_plugin);
+        QVERIFY(loops);
+        QCOMPARE(loops->startLoop(-1), -1);
+        if (!m_backend->isAvailable())
+            QSKIP("no PipeWire server here: the rest needs one (the Dell run with a private PipeWire)");
+        const int id = m_backend->load(QStringLiteral(THEMES_DIR "/ember/sounds/warm-room-tone.wav"), nullptr);
+        QVERIFY(id >= 0);
+        QTRY_VERIFY_WITH_TIMEOUT(!streamActive(), 3000);
+        const int loop = loops->startLoop(id);
+        QVERIFY(loop >= 0);
+        QVERIFY(!streamActive()); // silent until it has a volume
+        QVERIFY(loops->setLoopVolume(loop, 0.01f));
+        QVERIFY(streamActive());
+        QTest::qWait(2000);
+        QVERIFY(streamActive());
+        QVERIFY(loops->setLoopVolume(loop, 0));
+        QTRY_VERIFY_WITH_TIMEOUT(!streamActive(), 3000);
+        QVERIFY(loops->setLoopVolume(loop, 0.01f));
+        QVERIFY(streamActive());
+        loops->stopLoop(loop);
         QTRY_VERIFY_WITH_TIMEOUT(!streamActive(), 3000);
     }
 };
