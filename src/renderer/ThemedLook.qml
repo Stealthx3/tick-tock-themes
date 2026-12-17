@@ -1094,6 +1094,10 @@ Item {
                     // The house only for the home pie; any other parent shows
                     // its own icon, else its letter (live walk LW-09).
                     name: level.lv ? (level.lv.icon || (level.levelIndex === 0 && look.controller.home === true ? "tt-home" : "")) : ""
+                    // The app the level stands for, where the menu says
+                    // (appId, tick-tock-pie-engine#129): finds the theme's
+                    // icon for an app whose icon name says nothing.
+                    app: level.lv?.appId ?? ""
                     color: look.colors.hubLabel
                 }
                 Text {
@@ -1772,6 +1776,7 @@ Item {
                             anchors.centerIn: parent
                             width: parent.iconSide; height: width
                             name: slice.s.icon
+                            app: slice.s.appId ?? ""
                             color: look.colors.label
                         }
                     }
@@ -2036,6 +2041,9 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: mark.side; height: mark.side
                             name: slice.s.icon
+                            // The app the slice starts (appId), so an app that
+                            // borrows a common icon name gets its own.
+                            app: slice.s.appId ?? ""
                             color: slice.labelColor
                             visible: valid && !mark.busy
                         }
@@ -2650,6 +2658,7 @@ Item {
                     height: width
                     // Read while it is aimed, so that it is there when chosen.
                     name: look.ringDrawn ? look._morph.slice?.icon ?? "" : hand.aimedSlice?.icon ?? ""
+                    app: look.ringDrawn ? look._morph.slice?.appId ?? "" : hand.aimedSlice?.appId ?? ""
                     color: look.colors.hubLabel
                 }
             }
@@ -2769,6 +2778,7 @@ Item {
                     objectName: "hubIcon"
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: look.controller.hubIcon === "go-home" ? "tt-home" : look.controller.hubIcon
+                    app: look.controller.hubAppId ?? ""
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     visible: valid && !hubText.boxed
                     width: hub.width * (hubText.dx !== 0 || hubText.dy !== 0 ? 0.26 : 0.4); height: width

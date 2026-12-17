@@ -18,7 +18,7 @@ Ember's line glyphs for apps (maintainer, 2026-12-16): the icon theme **`org.tic
 **Color.** One color, the text color around them, as Breeze's line icons. So they turn dark on an amber slice, on a light color scheme and in a selected row. The gap behind a badge is a hole: whatever is behind the icon shows.
 
 **Names.** An app's drawing answers to its desktop file ids and `Icon=` names, as the project, Flathub, Snap and the distributions publish them (`icons/ember-apps/apps.json`).
-- A few apps borrow a name other things use (`printer`, `input-keyboard`). The theme does not claim those, or a printer in a file dialog would turn into an app. `ThemeIcon` finds such an app by its id (`app`), which also tells apart two apps with one icon name (KDE Connect and its SMS app).
+- A few apps borrow a name other things use (`printer`, `input-keyboard`). The theme does not claim those, or a printer in a file dialog would turn into an app. `ThemeIcon` finds such an app by its id (`app`), which also tells apart two apps with one icon name (KDE Connect and its SMS app). In a pie the look gives it each slice's `appId` (menu format 2, tick-tock-pie-engine#129), which the menu's owner sets on entries that start an app (a context pie's Printers).
 - Snaps and AppImages often name a picture by its path, which no icon theme can replace. In Tick-Tock, `ThemeIcon` finds those through the app's desktop file. Elsewhere in Plasma they keep their picture.
 
 ## Icons of your own
