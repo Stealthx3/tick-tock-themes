@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// Ember's Plasma splash (KSplash): the dial of the boot splash and the login
-// screen comes back to the middle and fills as the session starts, one step
-// per start stage. KWin fades the splash into the desktop. Configured twice:
-// for Ember, and for Ember Still, its reduced-motion version.
+// Ember's Plasma splash (KSplash): it fades in from black, as the login screen
+// does, where the login screen left the dial; the dial comes back to the middle
+// and fills as the session starts, one step per start stage. KWin fades the
+// splash into the desktop. Configured twice: for Ember, and for Ember Still,
+// its reduced-motion version, which is there at once.
 //
 // ksplashqml sets `stage` and quits at 6 (the desktop is up), so 5 is the last
 // one seen; on Wayland 1 to 3 come at once.
@@ -36,7 +37,6 @@ Rectangle {
     Item {
         id: content
         anchors.fill: parent
-        opacity: 0
         EmberBackdrop {
             anchors.fill: parent
         }
@@ -93,10 +93,45 @@ Rectangle {
         NumberAnimation { id: creep; target: dial; property: "fill"; duration: 9000; easing.type: Easing.OutQuad }
     }
 
-    ParallelAnimation {
-        id: arrive
-        NumberAnimation { target: content; property: "opacity"; to: 1; duration: Geometry.ms.appear; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "home"; to: 1; duration: root.still ? 0 : Geometry.ms.move; easing.type: Easing.InOutCubic }
+    // ---- from black, after the black between the login and the session
+    // Black over everything, as the screen was while the session started. It
+    // takes the login screen's fade: the same length and curve (maintainer,
+    // 2026-12-17). Ember Still, and Ember with animations off, have none.
+    Rectangle {
+        id: cover
+        objectName: "cover"
+        anchors.fill: parent
+        color: "black"
+        opacity: root.still ? 0 : 1
+        visible: !root.still && opacity > 0
     }
-    Component.onCompleted: arrive.start()
+    // Not before a frame was on the screen: the first can come late on a slow
+    // start, and the fade would be over by then. The splash holds nothing up:
+    // ksplashqml closes it at the sixth stage, faded in or not.
+    property bool opened: false
+    Connections {
+        target: root.opened ? null : root.Window.window
+        function onFrameSwapped() { root.begin(); }
+    }
+    Timer {
+        // Whatever happens, the splash comes.
+        interval: 3000
+        running: !root.opened
+        onTriggered: root.begin()
+    }
+    function begin() {
+        if (opened)
+            return;
+        opened = true;
+        if (still)
+            home = 1;
+        else
+            arrive.start();
+    }
+    // Nothing moves before it is all there, as on the login screen.
+    SequentialAnimation {
+        id: arrive
+        NumberAnimation { target: cover; property: "opacity"; to: 0; duration: Geometry.ms.fromBlack }
+        NumberAnimation { target: root; property: "home"; to: 1; duration: Geometry.ms.move; easing.type: Easing.InOutCubic }
+    }
 }

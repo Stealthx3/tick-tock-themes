@@ -86,8 +86,9 @@ A global theme cannot choose the sound theme (no look-and-feel key for `kdegloba
 
 Ember's dial, from the startup study ("Ember Plymouth splash"): it comes from the place the login screen leaves it at to the middle of the screen, and its ring fills as the session starts. The sources are in `startup/`: `dial/` (the dial, its numbers and its backdrop) is shared with the login screen and the boot splash.
 
+- **From black.** After a login the screen is black for about two seconds while the session starts. The splash then fades in from black, as the login screen does: the same 240 ms on a straight line (`Geometry.ms.fromBlack`, a PLACEHOLDER length), counted from its first frame on the screen, with the dial where the login screen left it. Only then does the dial move. The fade holds nothing up: KSplash closes the splash at the sixth stage whether it has faded in or not.
 - **Stages.** KSplash counts six and quits at the sixth, when the desktop is up; KWin fades it into the desktop. A stage lights a sixth of the ring in 200 ms. On Wayland the first three come at once, so half the ring fills at the start. While a stage lasts, the ring goes on slowly toward the next one, so a long wait never looks stuck (PLACEHOLDER: the study does not say).
-- **Ember Still.** No hand, no moving dial and no glow: the dial fades in where it stays, the hub breathes, and the ring fills as in Ember.
+- **Ember Still.** No fade from black, no hand, no moving dial and no glow: the splash is there at once with the dial where it stays, the hub breathes, and the ring fills as in Ember.
 - **Reduced motion.** Ember's splash does the same by itself where animations are off: in Plasma (System Settings → Animations, speed at instant) or in Tick-Tock (All effects: Disabled). To choose it in any case: System Settings → Colors & Themes → Splash Screen → Tick-Tock Ember Still, or the global theme of that name for the whole set.
 - **To go back,** pick another splash screen, or another global theme, in the same place. Installing the package selects nothing.
 - A QML error in it falls back to Breeze's splash (ksplashqml does that).
