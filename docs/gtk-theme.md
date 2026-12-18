@@ -36,25 +36,45 @@ The maintainer chose (2026-12-17): "Also Ember's own controls". Where the artboo
 
 | Control | Artbook | In the theme |
 |---|---|---|
-| Check box | p. 60 (classic list) | 14 px, 2 px outline in the label at 60 %, 3 px corners; checked: solid amber, dark tick |
+| Check box | p. 60 (classic list) | 14 px, 2 px outline in the label at 60 %, 3 px corners; checked: solid amber with Qt's dark tick (a dash when partial; `assets/ember-*-symbolic.svg`); disabled: amber at 40 %, the mark at 60 % |
 | Radio | p. 60 | 14 px ring; chosen: a solid amber dot, no inner dot |
-| Menu | p. 60 | a plate on the window color, rounded 16 with a hairline (label at 14 %); rows 30 high inset 6 px; the aimed row solid amber, rounded 8, its label dark and semi-bold, its shortcut, arrow, check box and dot dark |
-| Menu separator | p. 60 | a row of ticks every 10 px, every fifth long |
+| Menu | p. 60 | a plate on the window color, rounded 16 with a hairline (label at 14 %); rows 30 high inset 6 px; shortcuts in the label at 60 % (30 % disabled); 8 px between a row's check box and its label, 14 px boxes; the aimed row solid amber, rounded 8, its label dark and semi-bold, its shortcut, arrow, check box and dot dark |
+| Menu separator | p. 60 | a row of ticks every 10 px, every fifth long (6 px at 40 %, the others 3 px at 15 %), 14 px from the plate's edge; a section's name (GTK 4's popover menus) in small amber capitals |
 | Switch | p. 55, 100, 104 | a pill 26 high; off: the label at 18 % with a light knob; on: amber with a dark knob |
-| Corners of fields and buttons | p. 104 (dropdowns, time fields), p. 60 (rows) | 8 px, Breeze's one corner radius (`$r`) |
-| Toggled button | p. 104 (screen chips) | amber outline and text on an amber tint; round ones (p. 104's weekdays) solid amber with dark text |
+| Corners of fields and buttons | p. 104 (dropdowns, time fields), p. 60 (rows) | 8 px: buttons, entries, combo boxes and spin boxes (Breeze GTK's one corner radius `$r` is 8 px in the build; what Qt leaves to Breeze gets Breeze's 1.25 mm back, below) |
+| Toggled button | p. 104 (screen chips) | amber outline and text on an amber tint (15 %); round ones (p. 104's weekdays) solid amber with dark text; disabled: tint 8 %, outline 40 %, label 50 % (round: amber at 40 %, label 60 %) |
 | Pressed button | p. 91 (the Timepiece button) | the warm dark of the pressed clock (amber at 12 % over the window), amber rim |
 | Hover and focus | p. 91, p. 63 | an amber rim (Breeze's already) |
-| Main action | p. 32 (Apply) | solid amber, dark bold label |
-| Destructive action | p. 41 (Alert) | dangerLabel on its own faint tint |
-| Text field | p. 63 (search field) | amber caret; a search field's glyph amber |
+| Main action | p. 32 (Apply) | solid amber, dark bold label: the suggested action and, as in Qt, the default button (not in libadwaita) |
+| Destructive action | p. 41 (Alert) | dangerLabel on its own faint tint (12 %), outline 60 %; under the pointer or focused the outline whole; pressed the tint 20 % |
 
-Still Breeze's, as the artbook draws no such control (only their corners follow the shared 8 px): scroll bars, sliders (scales), progress bars, spin buttons, notebook tabs, tooltips, header bars, tree views and list selection, and the window title buttons. One change there: GTK 4's scroll bar sliders are 2 px narrower than Breeze GTK draws them, because Breeze's margins make GTK 4.22 measure a negative size and warn.
+Still Breeze's, as the artbook draws no such control and the Qt style leaves them to Breeze: scroll bars, sliders (scales), progress bars, spin buttons, notebook tabs, tooltips, header bars, tree views and list selection, and the window title buttons; where Breeze GTK draws them differently from Breeze in Qt, they follow Qt (below). One change there: GTK 4's scroll bar sliders are 2 px narrower than Breeze GTK draws them, because Breeze's margins make GTK 4.22 measure a negative size and warn.
 
-Not applied:
-- **Inter.** The artbook sets its type in Inter (p. 41), but the font is the person's System Settings choice, which kde-gtk-config passes to GTK and Qt alike. Setting it in the GTK theme would override that choice for GTK only. The place for it is the Ember global theme's fonts, for both toolkits.
-- **The list's header and amber section names** (p. 60): GTK's menus have neither.
-- **Qt apps** get the same controls from the Qt style TickTockEmber (docs/qt-style.md), which the Ember global themes choose.
+Qt apps get the same controls from the Qt style TickTockEmber (docs/qt-style.md), which the Ember global themes choose.
+
+### Matching the Qt style
+
+The maintainer's rule (2026-12-18): "As a general rule, the accompanying GTK theme should look as close to the qt theme as possible." Where the GTK theme and the Qt style TickTockEmber differ in a control, font, size, corner, spacing or color, GTK follows Qt; what GTK cannot do is listed below. The comparison is made with `tools/qt-style-gallery` and `tools/gtk-style-gallery` (the same controls in Qt Widgets, GTK 3, GTK 4 and libadwaita; `shoot.sh` takes the pictures under a fresh X server). The whole inventory, control by control, is in `docs/status/2026-12-18-gtk-match-qt.md`. What changed:
+
+| Control | Qt (TickTockEmber over Breeze) | GTK now |
+|---|---|---|
+| Font | Inter Medium 11.5 pt | the same: the follower writes 11.5 where kde-gtk-config wrote 12 (below, "Fonts") |
+| Check box | 14 px; a 2 px tick and dash with round ends | 14 px (was 16), the same tick and dash (were Breeze's thin tick and three dots) |
+| Check box and radio in menus | 14 px, 8 px from the label | the same (were 18 px, 6 px from it, in GTK 3) |
+| Menu shortcuts | the label at 60 %, disabled 30 % | the same (were 55 %, and in GTK 4 halved again) |
+| Menu separators | ticks 14 px from the plate's edge; short ticks only between the long ones | the same (GTK 3's were 1 px further in; short ticks lay under the long ones) |
+| Section names | small amber capitals | the same in GTK 4's popover menus (were gray at half strength) |
+| Default button | solid amber, dark bold label | the same (was a plain button) |
+| Disabled toggled buttons | tint 8 %, outline 40 %, label 50 %; round: amber at 40 % | the same (were tint 15 % and a gray label; round ones amber on amber) |
+| Destructive button | outline whole when focused, tint 20 % pressed | the same (was the pressed button's warm dark) |
+| Search field | caret and glyph in the text's colors | the same (were amber) |
+| Corners of selections, progress bars, sliders, tooltips, level bars, OSD tool bars | Breeze's (5 px) | Breeze GTK's 1.25 mm (were Ember's 8 px) |
+| Slider and progress fill | the accent at 70 % over the window, a darker rim | the same (was 50 % with an amber rim) |
+| Tabs | the ones not chosen a shade darker than the window; Breeze's corners on each | the same (were lighter, square) |
+
+### Fonts
+
+The Ember global themes set Inter Medium 11.5 pt (docs/plasma-theme.md). kde-gtk-config passes Plasma's font to GTK in whole points (it writes `QFont::pointSize()`), so GTK apps drew 12 pt beside Qt's 11.5. GTK (Pango) takes fractional sizes, so the follower (`gtk/follower/gtkfontsize.h`) writes the exact size wherever kde-gtk-config has just written the rounded size of the font kdeglobals names: GTK 3's and 4's `settings.ini` (`Inter, Medium 11.5`), GTK 2's `~/.gtkrc-2.0`, xsettingsd's configuration (and xsettingsd rereads it) and gsettings' `font-name` and `document-font-name` (`Inter Medium 11.5`, which Wayland apps read). It acts a moment after kde-gtk-config: when kded starts, when the font changes, after the Ember fonts are announced, and whenever gsettings' font changes. A GTK font set another way (another family or size) is left alone, whole sizes need nothing, and any font, not only Ember's, gets its exact size. The theme sets no font: the size and family stay the person's System Settings choice, for both toolkits.
 
 ### libadwaita
 
@@ -77,6 +97,7 @@ The follower (`gtk/follower/`), a kded module loaded in every Plasma session, Ti
 
 - `tick-tock-themes.gtk.gtk3_theme`, `gtk.gtk4_theme`: both sheets (and `gtk-dark.css`) parse with no error and no warning under `GTK_DEBUG=css` (deprecations included), and with the theme chosen by name, 13 named colors apps and Breeze use (window, view, selection, focus, button, header, title bar, tooltip, error) are the color scheme's. Ember's controls as drawn: a checked box solid amber with no light tick, an unchecked one an outline, a chosen radio a solid amber dot, a switch on amber with a dark knob and off a light knob without amber, a toggled button amber, an aimed menu row solid amber (GTK 3: rounded 8 with dark text; GTK 4: 30 high), and in GTK 4 a menu separator as a row of ticks.
 - `gtk.libadwaita`: libadwaita, dark, with the colors loaded at the user's priority, draws a window's background, a view's and a suggested button with the scheme's colors, a chosen radio as a solid amber dot and a switch on with a dark knob.
+- `gtk.font_size`: where kde-gtk-config wrote Inter Medium 11.5 as 12 (in each place's own form, as kde-gtk-config 6.6 writes them), the follower writes 11.5; whole sizes and a GTK font set another way stay.
 - `gtk.follower`: installing selects nothing; choosing Ember applies, Breeze removes and restores; the replaced theme comes back; the person's own choice stays; it waits for kde-gtk-config; the import line is kept once and a stale copy renewed.
 - They need GTK's development files and a display (`xvfb-run`); CI's `gtk` job runs them on Arch Linux.
 
@@ -93,4 +114,5 @@ The follower (`gtk/follower/`), a kded module loaded in every Plasma session, Ti
 - **A custom accent color** chosen in Plasma while TickTockEmber is the scheme reaches GTK 3 apps (through colors.css) but not GTK 4 or libadwaita apps, whose Ember colors are fixed.
 - **Another GTK theme picked by hand** while TickTockEmber is the scheme still gets Ember's controls in GTK 4 apps, from the libadwaita file in the user's gtk.css.
 - **Title bar buttons** of GTK apps that draw their own (CSD) are Breeze GTK's, not KWin's: kde-gtk-config injects KWin's only for the theme named Breeze. They look the same while the window decoration is Breeze.
+- **What GTK cannot match in Qt** (the list in `docs/status/2026-12-18-gtk-match-qt.md`): text drawn a little lighter than Qt draws the same Inter Medium (each toolkit's rasterizer); spin buttons' − and + side by side (Qt's arrows are stacked: GTK lays them out itself); popover menus' arrow toward their button, and a section's name on its own line under the ticks (Qt sets it at the end of the tick row); frames' labels at the left of their line (Qt's group boxes center a bold title); combo box lists as menus in GTK 3 (Qt shows a list); switches (Qt Widgets has none; Qt Quick's are qqc2-desktop-style's).
 - GTK older than 4.16 cannot read `color-mix()` or CSS variables; the supported Plasma releases come with newer GTK.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="2 2 10 10">
+  <!-- SPDX-FileCopyrightText: Tick-Tock contributors -->
+  <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+  <!-- The Qt style's dash for a partial check box (emberstyle.cpp,
+       paintCheck): (4, 7) to (10, 7) in the 14 px box, 2 px with round ends,
+       as a filled outline. The view is the box inside its 2 px line. -->
+  <path class="fg" fill="#000000" d="M 4 6 L 10 6 A 1 1 0 0 1 10 8 L 4 8 A 1 1 0 0 1 4 6 Z"/>
+</svg>

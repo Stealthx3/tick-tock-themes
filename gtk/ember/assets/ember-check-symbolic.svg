@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="2 2 10 10">
+  <!-- SPDX-FileCopyrightText: Tick-Tock contributors -->
+  <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+  <!-- The Qt style's tick (emberstyle.cpp, paintCheck): (3.5, 7.2) to (6, 9.7)
+       to (10.5, 4.5) in the 14 px box, 2 px with round ends and join, as a
+       filled outline (GTK recolors fills). The view is the box inside its
+       2 px line, where GTK draws it. Comments stay inside the svg element:
+       GTK 3 cannot recolor the file with a long one before it. -->
+  <path class="fg" fill="#000000" d="M 2.793 7.907 L 5.293 10.407 A 1 1 0 0 0 6.756 10.354 L 11.256 5.154 A 1 1 0 0 0 9.744 3.846 L 5.947 8.234 L 4.207 6.493 A 1 1 0 0 0 2.793 7.907 Z"/>
+</svg>

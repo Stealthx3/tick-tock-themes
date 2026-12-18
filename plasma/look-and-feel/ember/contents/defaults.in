@@ -13,9 +13,10 @@
 # Fonts: Inter, the artbook's typeface (p. 41), for Qt apps and, through
 # kde-gtk-config, GTK apps; at the plates' size, 11.5 pt, and Medium (500) as
 # the artbook's secondary text (the maintainer, 2026-12-17); the small font
-# scaled alike, 9 pt. kde-gtk-config passes whole points to GTK, so GTK apps
-# get 12 pt. Plasma keeps them as defaults (kdedefaults), so a font the person
-# picks afterwards wins; leaving Ember takes them away again (the GTK theme
+# scaled alike, 9 pt. kde-gtk-config passes whole points to GTK (12 pt); the
+# GTK theme follower writes 11.5 after it, so GTK apps match Qt apps
+# (docs/gtk-theme.md, "Fonts"). Plasma keeps them as defaults (kdedefaults),
+# so a font the person picks afterwards wins; leaving Ember takes them away again (the GTK theme
 # follower, docs/plasma-theme.md). The fixed-width font stays Plasma's.
 
 [kdeglobals][KDE]

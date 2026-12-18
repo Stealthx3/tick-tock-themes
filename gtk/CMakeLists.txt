@@ -171,7 +171,7 @@ file(WRITE "${_work}/scss/libadwaita.scss.new"
 execute_process(COMMAND "${CMAKE_COMMAND}" -E copy_if_different
     "${_work}/scss/libadwaita.scss.new" "${_work}/scss/libadwaita.scss")
 
-file(GLOB_RECURSE _sources CONFIGURE_DEPENDS "${_breeze}/*" "${_ember}/*.scss")
+file(GLOB_RECURSE _sources CONFIGURE_DEPENDS "${_breeze}/*" "${_ember}/*.scss" "${_ember}/assets/*")
 set(_outputs
     "${_theme}/gtk-2.0/gtkrc"
     "${_theme}/gtk-3.0/gtk.css" "${_theme}/gtk-3.0/gtk-dark.css"
@@ -184,6 +184,7 @@ add_custom_command(OUTPUT ${_outputs}
     COMMAND "${Python3_EXECUTABLE}" "${_breeze}/render_assets.py" -c "${_scheme}" -b "${_scheme}"
         -a "${_theme}/assets" -g "${_theme}/gtk-2.0" -G "${_work}/scss"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${_breeze}/assets" "${_theme}/assets"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${_ember}/assets" "${_theme}/assets"
     COMMAND "${SASSC_EXECUTABLE}" -I "${_work}/scss" "${_work}/scss/gtk3.scss" "${_theme}/gtk-3.0/gtk.css"
     COMMAND "${SASSC_EXECUTABLE}" -I "${_work}/scss" "${_work}/scss/gtk4.scss" "${_work}/gtk4.css"
     COMMAND "${Python3_EXECUTABLE}" "${_ember}/modernize-gtk4.py" "${_work}/gtk4.css" "${_theme}/gtk-4.0/gtk.css"
@@ -201,13 +202,17 @@ add_custom_target(ticktock_gtk_theme ALL DEPENDS ${_outputs})
 install(DIRECTORY "${_theme}" DESTINATION "${KDE_INSTALL_DATADIR}/themes")
 
 # ---- The follower (kded module): needs KDE Frameworks' D-Bus addons and
-# KConfig, no Plasma library.
+# KConfig, and GIO for gsettings (GTK's font); no Plasma library.
 find_package(KF6DBusAddons ${KF_MIN_VERSION} QUIET)
 find_package(KF6CoreAddons ${KF_MIN_VERSION} QUIET)
 find_package(KF6Config ${KF_MIN_VERSION} QUIET)
 find_package(Qt6 ${QT_MIN_VERSION} QUIET COMPONENTS DBus)
-if(TARGET KF6::DBusAddons AND TARGET KF6::CoreAddons AND TARGET KF6::ConfigCore AND TARGET Qt6::DBus)
+find_package(PkgConfig QUIET)
+if(PKG_CONFIG_FOUND)
+    pkg_check_modules(GIO QUIET IMPORTED_TARGET gio-2.0)
+endif()
+if(TARGET KF6::DBusAddons AND TARGET KF6::CoreAddons AND TARGET KF6::ConfigCore AND TARGET Qt6::DBus AND TARGET PkgConfig::GIO)
     add_subdirectory(follower)
 else()
-    message(STATUS "tick-tock-themes: KF6DBusAddons, KF6CoreAddons or KF6Config not found; the GTK theme follower (kded module) is not built")
+    message(STATUS "tick-tock-themes: KF6DBusAddons, KF6CoreAddons, KF6Config or GIO (gio-2.0) not found; the GTK theme follower (kded module) is not built")
 endif()
