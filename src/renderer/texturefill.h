@@ -75,6 +75,10 @@ public:
 
     void paint(QPainter *painter) override;
 
+protected:
+    QSGNode *updatePaintNode(QSGNode *old, UpdatePaintNodeData *data) override;
+    void itemChange(ItemChange change, const ItemChangeData &data) override;
+
 Q_SIGNALS:
     void changed();
 
@@ -88,4 +92,5 @@ private:
     qreal m_ox = 0, m_oy = 0, m_oa = 0, m_os = 1;
     qreal m_cx = 0, m_cy = 0, m_ro = 0, m_ri = 0, m_of = 0, m_ot = 0, m_if = 0, m_it = 0, m_corner = 0, m_strength = 1;
     QPainterPath m_path; ///< In parent coordinates.
+    bool m_stale = false; ///< Changed while out of sight: made when it shows.
 };

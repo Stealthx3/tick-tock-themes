@@ -3722,6 +3722,47 @@ Item {
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
+    // A text out of sight keeps its size through a zoom (ThemedLook's
+    // HeldText): every new size is a font for fontconfig to find, on the GUI
+    // thread and again on the render thread, and a settled zoom gave one to
+    // every hidden label and count (2026-12-17). One label hidden, as under
+    // its icon, and one seen.
+    void aHiddenTextKeepsItsSize()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        pie->setProperty("rememberZoom", false);
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        auto *hiddenMark = findItem(findItem(look, QStringLiteral("slice-0-0")), QStringLiteral("mark"));
+        auto *seenMark = findItem(findItem(look, QStringLiteral("slice-0-1")), QStringLiteral("mark"));
+        QVERIFY(hiddenMark && seenMark);
+        auto *hidden = findItem(hiddenMark, QStringLiteral("label"));
+        auto *seen = findItem(seenMark, QStringLiteral("label"));
+        QVERIFY(hidden && seen);
+        hidden->setVisible(false);
+        seen->setVisible(true);
+        const auto size = [](QQuickItem *text) { return text->property("font").value<QFont>().pixelSize(); };
+        const auto fit = [](QQuickItem *mark) { return mark->property("fit").toMap().value(QStringLiteral("size")).toInt(); };
+        QCOMPARE(size(seen), fit(seenMark));
+        const int held = size(hidden), before = fit(hiddenMark);
+        QMetaObject::invokeMethod(pie, "zoomBy", Q_ARG(int, 4));
+        waitUntilSettled(look);
+        QVERIFY2(fit(hiddenMark) > before, "the labels' fit did not follow the zoom");
+        QCOMPARE(size(seen), fit(seenMark));
+        QCOMPARE(size(hidden), held);
+        // Shown, it has its size at once.
+        hidden->setVisible(true);
+        QCOMPARE(size(hidden), fit(hiddenMark));
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
     // A rehearsal (pie engine #121): home-search draws its pie once, unseen,
     // at login. Nothing of it reaches a screen reader, nothing sounds, and
     // the real pie after it is as fresh as a first one: announced once,
