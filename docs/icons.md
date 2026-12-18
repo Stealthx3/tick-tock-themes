@@ -1,31 +1,237 @@
 # Ember's icons
 
-The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generated from its mockup source by `tools/generate-glyphs.js`. A slice draws one by naming it in the menu's `icon`: **`tt-<key>`**. They install to the `hicolor` icon theme, so they resolve whatever icon theme the person uses, and the look tints them with the label colour. A slice whose label has no icon here (a user's folder, a contact, a reply phrase) keeps text, or its own app or file icon.
+The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generated from its mockup source and `icons/artbook-ed517.json` by `tools/generate-glyphs.js`. A slice draws one by naming it in the menu's `icon`: **`tt-<key>`**. They install to the `hicolor` icon theme, so they resolve whatever icon theme the person uses, and the look tints them with the label colour. A slice whose label has no icon here (a user's folder, a contact, a reply phrase) keeps text, or its own app or file icon.
+
+The same files are Ember's icons in the rest of Plasma too (one source, more install names; the build makes them, and `glyph_parity` fails when one set has a glyph the other lacks):
+- **The icon theme `org.ticktock.ember`** has every glyph in `glyphs/tt-<key>.svg`, and under freedesktop names in `actions`, `categories`, `devices`, `places`, `preferences` and `status` (`icons/freedesktop.txt`), so Plasma and apps draw Ember's glyph wherever the artbook has one; Breeze stays the fallback. Its app icons are in `docs/app-icons.md`.
+- **The Plasma style `org.ticktock.ember`** has `icons/<file>.svg` for the system icons Plasma looks up there first (`icons/plasma-style.txt`); elements left out come from the icon theme.
+- **In Tick-Tock** a slice asks for the `tt-` name. With Ember (the `ticktock` theme source), a freedesktop name the icon theme gives a glyph (an app's menu, `folder`) also draws the glyph (`src/renderer/iconsource.cpp`), and app icons and kinds come from the icon theme as in Plasma (`appicons.cpp`).
+
+## The artbook's icon set, edition 5.17
+
+Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 17 shows a sample of them), and the ones the plates add. The plates are pictures drawn from the same set. 192 labels, 160 glyphs; 46 were drawn for 5.17 from the PDF's own vectors. 86 of them have freedesktop names in the icon theme, 21 are in the Plasma style.
+
+| Artbook label | Page | Tick-Tock | Icon theme `org.ticktock.ember` | Plasma style `icons/` |
+|---|---|---|---|---|
+| Apps | 18 | `tt-apps` | `actions/applications-all`, `actions/view-app-grid` | — |
+| Windows | 18 | `tt-windows` | — | — |
+| Context | 18 | `tt-context` | `actions/application-menu` | — |
+| Table | 18 | `tt-table` | — | — |
+| Power actions | 18 | `tt-power` | `actions/system-shutdown` | `system:system-shutdown` |
+| Settings | 18 | `tt-settings` | `actions/configure`, `actions/settings-configure` | `configure:configure` |
+| Music | 18 | `tt-music` | — | — |
+| Favorites | 18 | `tt-favorite` | `actions/emblem-favorite`, `actions/starred` | — |
+| Search | 18 | `tt-search` | `actions/edit-find`, `actions/system-search`, `actions/search` | `system:system-search`, `search:search` |
+| Home | 18 | `tt-home` | `actions/go-home`, `places/user-home` | `go:go-home` |
+| Lock | 18 | `tt-lockscreen` (drawn for 5.17) | `actions/system-lock-screen` | `system:system-lock-screen` |
+| Log out | 18 | `tt-logout` (drawn for 5.17) | `actions/system-log-out` | `system:system-log-out` |
+| Sleep | 18 | `tt-sleep` (drawn for 5.17) | `actions/system-suspend` | `system:system-suspend` |
+| Hibernate | 18 | `tt-hibernate` (drawn for 5.17) | `actions/system-suspend-hibernate` | `system:system-suspend-hibernate` |
+| Restart | 18 | `tt-restart` (drawn for 5.17) | `actions/system-reboot` | `system:system-reboot` |
+| Shut down | 18 | `tt-power` | `actions/system-shutdown` | `system:system-shutdown` |
+| Recent | 18 | `tt-recent` | `actions/document-open-recent` | `document:document-open-recent` |
+| All apps | 18 | `tt-apps` | `actions/applications-all`, `actions/view-app-grid` | — |
+| Files | 18 | `tt-files` | `places/folder` | — |
+| Internet | 18 | `tt-web` | `categories/applications-internet` | — |
+| Office | 18 | `tt-office` (drawn for 5.17) | `categories/applications-office` | — |
+| Games | 18 | `tt-gamepad` | `categories/applications-games`, `devices/input-gamepad` | — |
+| Tools | 18 | `tt-tools` (drawn for 5.17) | `categories/applications-utilities` | — |
+| Terminal | 18 | `tt-terminal` (drawn for 5.17) | — | — |
+| Browser | 18 | `tt-browser` | — | — |
+| Mail | 18 | `tt-mail` | — | — |
+| Calendar | 18 | `tt-calendar` | — | — |
+| Notes | 18 | `tt-notes` | — | — |
+| Camera | 18 | `tt-camera` | `devices/camera-photo` | — |
+| Maps | 18 | `tt-maps` | — | — |
+| Phone | 18 | `tt-phone` | `devices/smartphone` | — |
+| Messages | 18 | `tt-messages` | — | — |
+| Network | 18 | `tt-wifi` | `preferences/preferences-system-network`, `status/network-wireless`, `status/network-wireless-connected-100`, `status/network-wireless-100` | `network:network-wireless-100`, `network:network-wireless-connected-100` |
+| Bluetooth | 18 | `tt-bluetooth` | `preferences/preferences-system-bluetooth`, `status/network-bluetooth` | `preferences:preferences-system-bluetooth` |
+| Display | 18 | `tt-tv` | `preferences/preferences-desktop-display` | — |
+| Sound | 18 | `tt-volume` | `preferences/preferences-desktop-sound`, `status/audio-volume-high` | `audio:audio-volume-high` |
+| Appearance | 18 | `tt-brush` | `actions/draw-brush`, `preferences/preferences-desktop-theme-global` | — |
+| Input | 18 | `tt-keyboard` | `preferences/preferences-desktop-peripherals`, `devices/input-keyboard` | `input:input-keyboard` |
+| Shell | 18 | `tt-home` | `actions/go-home`, `places/user-home` | `go:go-home` |
+| All settings | 18 | `tt-settings` | `actions/configure`, `actions/settings-configure` | `configure:configure` |
+| Previous | 18 | `tt-previous` | `actions/media-skip-backward` | — |
+| Next | 18 | `tt-next` | `actions/media-skip-forward` | — |
+| Seek | 18 | `tt-seek` | — | — |
+| Volume | 18 | `tt-volume` | `preferences/preferences-desktop-sound`, `status/audio-volume-high` | `audio:audio-volume-high` |
+| Shuffle | 18 | `tt-shuffle` | `actions/media-playlist-shuffle` | — |
+| Repeat | 18 | `tt-repeat` | `actions/media-playlist-repeat` | — |
+| Players | 18 | `tt-players` | — | — |
+| Queue | 18 | `tt-queue` | `actions/view-media-playlist` | — |
+| Lyrics | 18 | `tt-lyrics` | `actions/view-media-lyrics` | — |
+| Cast | 18 | `tt-cast` | — | — |
+| Open | 18 | `tt-open` | `actions/document-open` | — |
+| Open with… | 18 | `tt-openwith` | — | — |
+| Share | 18 | `tt-share` | `actions/document-share` | — |
+| Rename | 18 | `tt-rename` | `actions/edit-rename` | — |
+| Move to trash | 18 | `tt-delete` | `actions/edit-delete`, `places/user-trash` | `edit:edit-delete` |
+| Info | 18 | `tt-info` | `actions/documentinfo` | — |
+| Copy | 18 | `tt-copy` | `actions/edit-copy` | — |
+| Cut | 18 | `tt-cut` (drawn for 5.17) | `actions/edit-cut` | — |
+| Paste | 18 | `tt-paste` (drawn for 5.17) | `actions/edit-paste` | — |
+| Select all | 18 | `tt-selectall` (drawn for 5.17) | `actions/edit-select-all` | — |
+| Translate | 18 | `tt-translate` | — | — |
+| Define | 18 | `tt-define` | — | — |
+| Open in new tab | 18 | `tt-newtab` (drawn for 5.17) | `actions/tab-new` | — |
+| New window | 18 | `tt-newwindow` | `actions/window-new` | — |
+| Private window | 18 | `tt-privatewindow` (drawn for 5.17) | `actions/view-private` | — |
+| Save link as… | 18 | `tt-save` | `actions/download` | — |
+| Copy link | 18 | `tt-copy` | `actions/edit-copy` | — |
+| Bookmark | 18 | `tt-bookmark` (drawn for 5.17) | `actions/bookmark-new`, `actions/bookmarks` | — |
+| Extract here | 18 | `tt-extract` | `actions/archive-extract` | — |
+| Archive | 18 | `tt-archive` | `actions/archive-insert` | — |
+| Favorite | 18 | `tt-favorite` | `actions/emblem-favorite`, `actions/starred` | — |
+| Comment | 18 | `tt-comment` | `actions/edit-comment` | — |
+| Add to Favorites | 18 | `tt-addfavorite` (drawn for 5.17) | — | — |
+| Add to Table | 18 | `tt-addtable` (drawn for 5.17) | — | — |
+| Uninstall | 18 | `tt-uninstall` | — | — |
+| App actions | 18 | `tt-widgetactions` (drawn for 5.17) | — | — |
+| Permissions | 18 | `tt-permissions` (drawn for 5.17) | — | — |
+| Maximize | 18 | `tt-maximize` | `actions/window-maximize` | — |
+| Keep on top | 18 | `tt-pin` | `actions/window-pin` | — |
+| Tile right | 18 | `tt-snapright` | — | — |
+| Move to… | 18 | `tt-moveto` | — | — |
+| Close | 18 | `tt-close` | `actions/window-close` | — |
+| Minimize | 18 | `tt-minimize` | `actions/window-minimize` | — |
+| Tile left | 18 | `tt-snapleft` | — | — |
+| All desktops | 18 | `tt-alldesktops` (drawn for 5.17) | — | — |
+| Other screen | 18 | `tt-otherscreen` (drawn for 5.17) | — | — |
+| Next desktop | 18 | `tt-nextdesk` | — | — |
+| Previous desktop | 18 | `tt-prevdesk` | — | — |
+| New desktop | 18 | `tt-newdesktop` (drawn for 5.17) | — | — |
+| Choose desktop… | 18 | `tt-choosedesktop` (drawn for 5.17) | — | — |
+| Group with… | 18 | `tt-groupwith` (drawn for 5.17) | `actions/object-group` | — |
+| Ungroup | 18 | `tt-ungroup` | `actions/object-ungroup` | — |
+| Fullscreen | 18 | `tt-fullscreen` | `actions/view-fullscreen` | — |
+| Add widget | 18 | `tt-addwidget` | — | — |
+| Widgets | 18 | `tt-addwidget` | — | — |
+| New | 18 | `tt-new` (drawn for 5.17) | — | — |
+| Screens | 18 | `tt-desktop` | `devices/video-display` | — |
+| Desktops | 18 | `tt-nextdesk` | — | — |
+| Wallpaper | 18 | `tt-picture` | `preferences/preferences-desktop-wallpaper` | — |
+| Configure… | 18 | `tt-settings` | `actions/configure`, `actions/settings-configure` | `configure:configure` |
+| Resize | 18 | `tt-resize` | — | — |
+| Lock in place | 18 | `tt-lock` (drawn for 5.17) | `actions/object-locked` | — |
+| Remove | 18 | `tt-delete` | `actions/edit-delete`, `places/user-trash` | `edit:edit-delete` |
+| Widget actions | 18 | `tt-widgetactions` (drawn for 5.17) | — | — |
+| Overlay only | 18 | `tt-overlayonly` (drawn for 5.17) | — | — |
+| Mirror | 18 | `tt-mirror` (drawn for 5.17) | — | — |
+| Extend | 18 | `tt-extend` (drawn for 5.17) | — | — |
+| Arrange | 18 | `tt-arrange` (drawn for 5.17) | — | — |
+| Only this | 18 | `tt-onlythis` (drawn for 5.17) | — | — |
+| Media | 18 | `tt-play` | `actions/media-playback-start`, `categories/applications-multimedia` | `media:media-playback-playing` |
+| Play | 18 | `tt-play` | `actions/media-playback-start`, `categories/applications-multimedia` | `media:media-playback-playing` |
+| Pause | 18 | `tt-pause` | `actions/media-playback-pause` | `media:media-playback-paused` |
+| Wi-Fi | 19 | `tt-wifi` | `preferences/preferences-system-network`, `status/network-wireless`, `status/network-wireless-connected-100`, `status/network-wireless-100` | `network:network-wireless-100`, `network:network-wireless-connected-100` |
+| Bluetooth | 19 | `tt-bluetooth` | `preferences/preferences-system-bluetooth`, `status/network-bluetooth` | `preferences:preferences-system-bluetooth` |
+| Brightness | 19 | `tt-sun` | `status/brightness-high` | — |
+| Do not disturb | 19 | `tt-dnd` | `status/notifications-disabled` | `notification:notification-disabled` |
+| Night light | 19 | `tt-nightlight` (drawn for 5.17) | `status/redshift-status-on` | — |
+| Battery | 19 | `tt-battery` | `status/battery-100`, `status/battery-full` | — |
+| Tray apps | 19 | `tt-tray` | — | — |
+| Move | 19 | `tt-resize` | — | — |
+| Size | 19 | `tt-fullscreen` | `actions/view-fullscreen` | — |
+| Clock face | 19 | `tt-recent` | `actions/document-open-recent` | `document:document-open-recent` |
+| Always show | 19 | `tt-favorite` | `actions/emblem-favorite`, `actions/starred` | — |
+| Order | 19 | `tt-queue` | `actions/view-media-playlist` | — |
+| Notifications | 19 | `tt-bell` | `preferences/preferences-desktop-notification`, `status/notifications` | `notification:notification-inactive`, `preferences:preferences-desktop-notification` |
+| Reply | 19 | `tt-reply` | `actions/mail-reply-sender` | — |
+| Forward | 19 | `tt-forward` | `actions/mail-forward` | — |
+| React | 19 | `tt-react` | — | — |
+| Snooze | 19 | `tt-timer` | `actions/chronometer` | — |
+| Mute app | 19 | `tt-mute` | `status/audio-volume-muted` | `audio:audio-volume-muted` |
+| Dismiss | 19 | `tt-close` | `actions/window-close` | — |
+| Away | 19 | `tt-away` (drawn for 5.17) | `status/user-away` | — |
+| Busy | 19 | `tt-busy` (drawn for 5.17) | `status/user-busy` | — |
+| Offline | 19 | `tt-off` | `status/user-offline` | — |
+| Call | 19 | `tt-call` | `actions/call-start` | — |
+| Voice | 19 | `tt-voice` | — | — |
+| Skip 10 s | 19 | `tt-skip` | `actions/media-seek-forward` | — |
+| Back 10 s | 19 | `tt-back` | `actions/media-seek-backward` | — |
+| Subtitles | 19 | `tt-subtitles` | — | — |
+| Audio | 19 | `tt-audio` | — | — |
+| Picture | 19 | `tt-picture` | `preferences/preferences-desktop-wallpaper` | — |
+| Exit | 19 | `tt-exit` | `actions/application-exit` | — |
+| Name | 19 | `tt-sortname` (drawn for 5.17) | — | — |
+| Modified | 19 | `tt-sortmodified` (drawn for 5.17) | — | — |
+| Type | 19 | `tt-sorttype` (drawn for 5.17) | — | — |
+| Descending | 19 | `tt-descending` (drawn for 5.17) | `actions/view-sort-descending` | — |
+| Ascending | 19 | `tt-ascending` (drawn for 5.17) | `actions/view-sort-ascending` | — |
+| Details | 19 | `tt-info` | `actions/documentinfo` | — |
+| Controls | 19 | `tt-controls` | — | — |
+| Share clip | 19 | `tt-shareclip` | — | — |
+| Hide | 19 | `tt-hide` (drawn for 5.17) | `actions/view-hidden` | — |
+| Manage | 19 | `tt-manage` (drawn for 5.17) | — | — |
+| Screenshot | 19 | `tt-screenshot` | — | — |
+| Record clip | 19 | `tt-record` | `actions/media-record` | — |
+| Quit game | 19 | `tt-quit` | — | — |
+| Friends | 19 | `tt-friends` | — | — |
+| Go here | 19 | `tt-gohere` (drawn for 5.17) | — | — |
+| Add stop | 19 | `tt-addstop` (drawn for 5.17) | — | — |
+| Save place | 19 | `tt-saveplace` (drawn for 5.17) | — | — |
+| Nearby | 19 | `tt-nearby` (drawn for 5.17) | — | — |
+| Measure | 19 | `tt-measure` (drawn for 5.17) | — | — |
+| Brush | 19 | `tt-brush` | `actions/draw-brush`, `preferences/preferences-desktop-theme-global` | — |
+| Pencil | 19 | `tt-pencil` | `actions/draw-freehand` | — |
+| Eraser | 19 | `tt-eraser` | `actions/draw-eraser` | — |
+| Fill | 19 | `tt-fill` | `actions/fill-color` | — |
+| Lasso | 19 | `tt-lasso` | — | — |
+| Color | 19 | `tt-color` | — | — |
+| Bring closer | 19 | `tt-closer` | — | — |
+| Push away | 19 | `tt-pushaway` | — | — |
+| Curve | 19 | `tt-curve` | — | — |
+| Pin to wall | 19 | `tt-pin` | `actions/window-pin` | — |
+| Follow me | 19 | `tt-followme` | — | — |
+| Passthrough | 19 | `tt-passthrough` | — | — |
+| Recenter | 19 | `tt-recenter` | — | — |
+| To pinboard | 19 | `tt-pinboard` | — | — |
+| Cluster | 19 | `tt-cluster` | — | — |
+| Break apart | 19 | `tt-ungroup` | `actions/object-ungroup` | — |
+| Flatten | 19 | `tt-curve` | — | — |
+| Timer | 19 | `tt-timer` | `actions/chronometer` | — |
+| Workout | 19 | `tt-workout` | — | — |
+| Weather | 19 | `tt-weather` | — | — |
+| Wallet | 19 | `tt-wallet` | — | — |
+| Lap | 19 | `tt-lap` | — | — |
+| Water lock | 19 | `tt-water` | — | — |
+| Online | 19 | `tt-online` (drawn for 5.17) | `status/user-online` | — |
+| Play/Pause | 19 | `tt-pause` | `actions/media-playback-pause` | `media:media-playback-paused` |
+| End | 19 | `tt-stop` | `actions/media-playback-stop` | `media:media-playback-stopped` |
+| Messages (the recall button) | 94 (plate) | `tt-messages` | — | — |
+| Cloud (status band) | 94 (plate) | `tt-cloud` | — | — |
+| Gamepad (tray app) | 94 (plate) | `tt-gamepad` | `categories/applications-games`, `devices/input-gamepad` | — |
+| Muted (status band) | 102 (plate) | `tt-mute` | `status/audio-volume-muted` | `audio:audio-volume-muted` |
+| Key (tray app) | 102 (plate) | `tt-key` | — | — |
+
+**Not in the artbook, left to the maintainer.** The artbook draws one glyph for Wi-Fi, volume and battery: their level variants (`network-wireless-60`, `audio-volume-low`, `battery-040` and the like) stay Breeze's, and so does the Plasma style's battery (Plasma draws it from parts). The placeholders below are Ember's own until the artbook draws them.
+
+## Every icon
 
 | Icon name | Slice labels in the artbook |
 |---|---|
-| `tt-apps` | Apps |
+| `tt-apps` | Apps, All apps |
 | `tt-files` | Files |
-| `tt-web` | Web |
+| `tt-web` | Web, Internet |
 | `tt-messages` | Messages |
 | `tt-music` | Music |
-| `tt-settings` | Settings |
-| `tt-power` | Power |
+| `tt-settings` | Settings, All settings, Configure… |
+| `tt-power` | Power, Power actions, Shut down |
 | `tt-search` | Search |
-| `tt-home` | Home |
+| `tt-home` | Home, Shell |
 | `tt-open` | Open |
 | `tt-extract` | Extract here |
 | `tt-openwith` | Open with… |
 | `tt-rename` | Rename |
-| `tt-copy` | Copy |
+| `tt-copy` | Copy, Copy link |
 | `tt-moveto` | Move to… |
-| `tt-copyto` | Copy to… (placeholder, not in the artbook: `tt-moveto`'s folder with a plus) |
-| `tt-more` | More (placeholder, not in the artbook: three dots, unframed, unlike `tt-widgetactions`; the A to Z reel's More orbit, tick-tock-controls#76; its exact shape is a PLACEHOLDER pending the artbook) |
 | `tt-share` | Share |
-| `tt-delete` | Delete |
+| `tt-delete` | Delete, Move to trash, Remove |
 | `tt-archive` | Archive |
 | `tt-info` | Details, Info |
-| `tt-favorite` | Favorite |
+| `tt-favorite` | Favorite, Favorites, Always show |
 | `tt-comment` | Comment |
 | `tt-close` | Close all, Close, Dismiss |
 | `tt-minimize` | Minimize |
@@ -34,66 +240,59 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-snapright` | Snap right, Tile right |
 | `tt-sidebyside` | Side by side |
 | `tt-pin` | Keep on top, Pin to wall, Pin |
-| `tt-nextdesk` | Next desktop |
-| `tt-prevdesk` | Previous desktop (placeholder, not in the artbook: `tt-nextdesk` mirrored) |
-| `tt-resize` | Resize |
-| `tt-fullscreen` | Fullscreen |
+| `tt-nextdesk` | Next desktop, Desktops |
+| `tt-resize` | Resize, Move |
+| `tt-fullscreen` | Fullscreen, Size |
 | `tt-overview` | Overview |
 | `tt-expose` |  |
 | `tt-reply` | Reply |
 | `tt-forward` | Forward |
 | `tt-react` | React |
-| `tt-save` | Save |
+| `tt-save` | Save, Save link as… |
 | `tt-translate` | Translate |
 | `tt-define` | Define |
 | `tt-highlight` | Highlight |
 | `tt-readaloud` | Read aloud |
-| `tt-wifi` | Wi-Fi |
-| `tt-wired` | Wired network (placeholder, not in the artbook: a box linked down to three, beside `tt-wifi` and `tt-offline`; the Timepiece's network status on a wired-only machine, tick-tock-timepiece#156; its exact shape is a PLACEHOLDER pending the artbook) |
+| `tt-wifi` | Wi-Fi, Network |
 | `tt-bluetooth` | Bluetooth |
 | `tt-torch` | Torch |
 | `tt-dnd` | Do not disturb |
 | `tt-rotate` | Rotate |
 | `tt-rotatelock` | Rotate lock |
 | `tt-hotspot` | Hotspot |
-| `tt-keyboard` | Keyboard |
-| `tt-brush` | Brush |
+| `tt-keyboard` | Keyboard, Input |
+| `tt-brush` | Brush, Appearance |
 | `tt-pencil` | Pencil |
 | `tt-eraser` | Eraser |
 | `tt-fill` | Fill |
 | `tt-lasso` | Lasso |
 | `tt-color` | Color |
-| `tt-play` | Play, Resume |
-| `tt-pause` | Pause |
+| `tt-play` | Play, Resume, Media |
+| `tt-pause` | Pause, Play/Pause |
 | `tt-next` | Next |
 | `tt-previous` | Previous |
 | `tt-skip` | Skip 10 s |
 | `tt-back` | Back 10 s |
 | `tt-subtitles` | Subtitles |
 | `tt-audio` | Audio |
-| `tt-picture` | Picture |
+| `tt-picture` | Picture, Wallpaper |
 | `tt-exit` | Exit |
-| `tt-volume` | Volume |
+| `tt-volume` | Volume, Sound |
 | `tt-shuffle` | Shuffle |
-| `tt-repeat` | Repeat (artbook edition 5.17, p. 18) |
-| `tt-repeat-one` | Repeat one (placeholder, not in the artbook: `tt-repeat` with a small 1; its exact shape is a PLACEHOLDER pending the artbook) |
-| `tt-auto` | Automatic, the music control's choice of player (placeholder, not in the artbook: an A in an open circle with an arrow, from the music control's study; its exact shape is a PLACEHOLDER pending the artbook) |
-| `tt-players` | Players (artbook edition 5.17, p. 18) |
-| `tt-seek` | Seek (artbook edition 5.17, p. 18) |
-| `tt-queue` | Queue |
+| `tt-queue` | Queue, Order |
 | `tt-lyrics` | Lyrics |
 | `tt-miniplayer` | Mini player |
 | `tt-cast` | Cast |
 | `tt-controls` | Controls |
-| `tt-tv` | Watch, TV / HTPC |
-| `tt-gamepad` |  |
+| `tt-tv` | Watch, TV / HTPC, Display |
+| `tt-gamepad` | Games |
 | `tt-headphones` | Listen |
 | `tt-friends` | Friends |
 | `tt-screenshot` | Screenshot |
 | `tt-record` | Record clip |
 | `tt-shareclip` | Share clip |
 | `tt-quit` | Quit game |
-| `tt-desktop` | Desktop |
+| `tt-desktop` | Desktop, Screens |
 | `tt-recenter` | Recenter |
 | `tt-uninstall` | Uninstall |
 | `tt-closer` | Bring closer |
@@ -101,7 +300,7 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-curve` | Flatten, Curve |
 | `tt-followme` | Follow me |
 | `tt-passthrough` | Passthrough |
-| `tt-timer` | Timer |
+| `tt-timer` | Timer, Snooze |
 | `tt-workout` | Workout |
 | `tt-weather` | Weather |
 | `tt-wallet` | Wallet |
@@ -117,14 +316,14 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-calendar` | Calendar |
 | `tt-notes` | Notes |
 | `tt-phone` | Phone |
-| `tt-recent` | Recent |
+| `tt-recent` | Recent, Clock face |
 | `tt-ticktock` |  |
 | `tt-documents` | Documents |
 | `tt-downloads` | Downloads |
 | `tt-pictures` | Pictures |
 | `tt-videos` | Videos |
-| `tt-off` | Off |
-| `tt-mute` |  |
+| `tt-off` | Off, Offline |
+| `tt-mute` | Mute app |
 | `tt-tablet` | Tablet |
 | `tt-xr` | XR |
 | `tt-watch` |  |
@@ -145,26 +344,78 @@ The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generate
 | `tt-context` | Context |
 | `tt-pinboard` | To pinboard |
 | `tt-cluster` | Cluster |
-| `tt-battery` |  |
+| `tt-battery` | Battery |
 | `tt-batlow` |  |
 | `tt-charging` |  |
 | `tt-offline` |  |
 | `tt-mic` |  |
 | `tt-cloud` |  |
 | `tt-key` |  |
-| `tt-sun` |  |
-| `tt-tray` |  |
-| `tt-bell` |  |
+| `tt-sun` | Brightness |
+| `tt-tray` | Tray apps |
+| `tt-bell` | Notifications |
 | `tt-saver` |  |
-| `tt-balanced` | Balanced power (placeholder, not in the artbook: a gauge, the needle up) |
-| `tt-performance` | Performance power (placeholder, not in the artbook: a gauge, the needle to the right) |
 | `tt-vpn` |  |
-| `tt-addwidget` | Add widget (placeholder, not in the artbook) |
-| `tt-lock` | Lock in place (placeholder, not in the artbook) |
-| `tt-widgetactions` | Widget actions (placeholder, not in the artbook) |
-| `tt-overlayonly` | Overlay only (placeholder, not in the artbook) |
+| `tt-repeat` | Repeat |
+| `tt-players` | Players |
+| `tt-seek` | Seek |
+| `tt-lockscreen` | Lock |
+| `tt-logout` | Log out |
+| `tt-sleep` | Sleep |
+| `tt-hibernate` | Hibernate |
+| `tt-restart` | Restart |
+| `tt-office` | Office |
+| `tt-tools` | Tools |
+| `tt-terminal` | Terminal |
+| `tt-cut` | Cut |
+| `tt-paste` | Paste |
+| `tt-selectall` | Select all |
+| `tt-newtab` | Open in new tab |
+| `tt-privatewindow` | Private window |
+| `tt-bookmark` | Bookmark |
+| `tt-addfavorite` | Add to Favorites |
+| `tt-addtable` | Add to Table |
+| `tt-widgetactions` | App actions, Widget actions |
+| `tt-permissions` | Permissions |
+| `tt-alldesktops` | All desktops |
+| `tt-otherscreen` | Other screen |
+| `tt-newdesktop` | New desktop |
+| `tt-choosedesktop` | Choose desktop… |
+| `tt-groupwith` | Group with… |
+| `tt-new` | New |
+| `tt-lock` | Lock in place |
+| `tt-overlayonly` | Overlay only |
+| `tt-mirror` | Mirror |
+| `tt-extend` | Extend |
+| `tt-arrange` | Arrange |
+| `tt-onlythis` | Only this |
+| `tt-nightlight` | Night light |
+| `tt-away` | Away |
+| `tt-busy` | Busy |
+| `tt-sortname` | Name |
+| `tt-sortmodified` | Modified |
+| `tt-sorttype` | Type |
+| `tt-descending` | Descending |
+| `tt-ascending` | Ascending |
+| `tt-hide` | Hide |
+| `tt-manage` | Manage |
+| `tt-gohere` | Go here |
+| `tt-addstop` | Add stop |
+| `tt-saveplace` | Save place |
+| `tt-nearby` | Nearby |
+| `tt-measure` | Measure |
+| `tt-online` | Online |
+| `tt-addwidget` | Add widget, Widgets |
 | `tt-bluetooth-off` | Bluetooth off (placeholder, not in the artbook) |
 | `tt-bluetooth-connected` | Bluetooth connected (placeholder, not in the artbook) |
+| `tt-wired` | Wired network (placeholder, not in the artbook: a box linked down to three, beside `tt-wifi` and `tt-offline`; the Timepiece's network status on a wired-only machine, tick-tock-timepiece#156; its exact shape is a PLACEHOLDER pending the artbook) |
+| `tt-balanced` | Balanced power (placeholder, not in the artbook: a gauge, the needle up) |
+| `tt-performance` | Performance power (placeholder, not in the artbook: a gauge, the needle to the right) |
+| `tt-prevdesk` | Previous desktop |
+| `tt-more` | More (placeholder, not in the artbook: three dots, unframed, unlike `tt-widgetactions`; the A to Z reel's More orbit, tick-tock-controls#76; its exact shape is a PLACEHOLDER pending the artbook) |
+| `tt-repeat-one` | Repeat one (placeholder, not in the artbook: `tt-repeat` with a small 1; its exact shape is a PLACEHOLDER pending the artbook) |
+| `tt-auto` | Automatic (placeholder, not in the artbook: an A in an open circle with an arrow, from the music control's study; its exact shape is a PLACEHOLDER pending the artbook) |
+| `tt-copyto` | Copy to… (placeholder, not in the artbook: `tt-moveto`'s folder with a plus) |
 
 # App icons
 

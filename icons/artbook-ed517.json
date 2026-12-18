@@ -1,0 +1,529 @@
+{
+ "_": [
+  "The artbook's icon set, edition 5.17 (docs/icons.md). Read by tools/generate-glyphs.js and by the glyph tests.",
+  "inventory: every glyph the icon pages draw (pp. 18 and 19; p. 17 shows a sample of them), as [artbook label, page, tt- key]. The plates are pictures (JPEG) drawn from the same set; plates: glyphs seen on them that the icon pages leave out.",
+  "drawn: the glyphs Ember did not have, read from the PDF's own vectors (pdftocairo -svg; Overlay only's frame is drawn at 45% there) and written on Ember's grid: 24 units, 2-unit stroke, round caps and joins, currentColor for fills."
+ ],
+ "edition": "5.17",
+ "inventory": [
+  ["Apps", 18, "apps"],
+  ["Windows", 18, "windows"],
+  ["Context", 18, "context"],
+  ["Table", 18, "table"],
+  ["Power actions", 18, "power"],
+  ["Settings", 18, "settings"],
+  ["Music", 18, "music"],
+  ["Favorites", 18, "favorite"],
+  ["Search", 18, "search"],
+  ["Home", 18, "home"],
+  ["Lock", 18, "lockscreen"],
+  ["Log out", 18, "logout"],
+  ["Sleep", 18, "sleep"],
+  ["Hibernate", 18, "hibernate"],
+  ["Restart", 18, "restart"],
+  ["Shut down", 18, "power"],
+  ["Recent", 18, "recent"],
+  ["All apps", 18, "apps"],
+  ["Files", 18, "files"],
+  ["Internet", 18, "web"],
+  ["Office", 18, "office"],
+  ["Games", 18, "gamepad"],
+  ["Tools", 18, "tools"],
+  ["Terminal", 18, "terminal"],
+  ["Browser", 18, "browser"],
+  ["Mail", 18, "mail"],
+  ["Calendar", 18, "calendar"],
+  ["Notes", 18, "notes"],
+  ["Camera", 18, "camera"],
+  ["Maps", 18, "maps"],
+  ["Phone", 18, "phone"],
+  ["Messages", 18, "messages"],
+  ["Network", 18, "wifi"],
+  ["Bluetooth", 18, "bluetooth"],
+  ["Display", 18, "tv"],
+  ["Sound", 18, "volume"],
+  ["Appearance", 18, "brush"],
+  ["Input", 18, "keyboard"],
+  ["Shell", 18, "home"],
+  ["All settings", 18, "settings"],
+  ["Previous", 18, "previous"],
+  ["Next", 18, "next"],
+  ["Seek", 18, "seek"],
+  ["Volume", 18, "volume"],
+  ["Shuffle", 18, "shuffle"],
+  ["Repeat", 18, "repeat"],
+  ["Players", 18, "players"],
+  ["Queue", 18, "queue"],
+  ["Lyrics", 18, "lyrics"],
+  ["Cast", 18, "cast"],
+  ["Open", 18, "open"],
+  ["Open with…", 18, "openwith"],
+  ["Share", 18, "share"],
+  ["Rename", 18, "rename"],
+  ["Move to trash", 18, "delete"],
+  ["Info", 18, "info"],
+  ["Copy", 18, "copy"],
+  ["Cut", 18, "cut"],
+  ["Paste", 18, "paste"],
+  ["Select all", 18, "selectall"],
+  ["Translate", 18, "translate"],
+  ["Define", 18, "define"],
+  ["Open in new tab", 18, "newtab"],
+  ["New window", 18, "newwindow"],
+  ["Private window", 18, "privatewindow"],
+  ["Save link as…", 18, "save"],
+  ["Copy link", 18, "copy"],
+  ["Bookmark", 18, "bookmark"],
+  ["Extract here", 18, "extract"],
+  ["Archive", 18, "archive"],
+  ["Favorite", 18, "favorite"],
+  ["Comment", 18, "comment"],
+  ["Add to Favorites", 18, "addfavorite"],
+  ["Add to Table", 18, "addtable"],
+  ["Uninstall", 18, "uninstall"],
+  ["App actions", 18, "widgetactions"],
+  ["Permissions", 18, "permissions"],
+  ["Maximize", 18, "maximize"],
+  ["Keep on top", 18, "pin"],
+  ["Tile right", 18, "snapright"],
+  ["Move to…", 18, "moveto"],
+  ["Close", 18, "close"],
+  ["Minimize", 18, "minimize"],
+  ["Tile left", 18, "snapleft"],
+  ["All desktops", 18, "alldesktops"],
+  ["Other screen", 18, "otherscreen"],
+  ["Next desktop", 18, "nextdesk"],
+  ["Previous desktop", 18, "prevdesk"],
+  ["New desktop", 18, "newdesktop"],
+  ["Choose desktop…", 18, "choosedesktop"],
+  ["Group with…", 18, "groupwith"],
+  ["Ungroup", 18, "ungroup"],
+  ["Fullscreen", 18, "fullscreen"],
+  ["Add widget", 18, "addwidget"],
+  ["Widgets", 18, "addwidget"],
+  ["New", 18, "new"],
+  ["Screens", 18, "desktop"],
+  ["Desktops", 18, "nextdesk"],
+  ["Wallpaper", 18, "picture"],
+  ["Configure…", 18, "settings"],
+  ["Resize", 18, "resize"],
+  ["Lock in place", 18, "lock"],
+  ["Remove", 18, "delete"],
+  ["Widget actions", 18, "widgetactions"],
+  ["Overlay only", 18, "overlayonly"],
+  ["Mirror", 18, "mirror"],
+  ["Extend", 18, "extend"],
+  ["Arrange", 18, "arrange"],
+  ["Only this", 18, "onlythis"],
+  ["Media", 18, "play"],
+  ["Play", 18, "play"],
+  ["Pause", 18, "pause"],
+  ["Wi-Fi", 19, "wifi"],
+  ["Bluetooth", 19, "bluetooth"],
+  ["Brightness", 19, "sun"],
+  ["Do not disturb", 19, "dnd"],
+  ["Night light", 19, "nightlight"],
+  ["Battery", 19, "battery"],
+  ["Tray apps", 19, "tray"],
+  ["Move", 19, "resize"],
+  ["Size", 19, "fullscreen"],
+  ["Clock face", 19, "recent"],
+  ["Always show", 19, "favorite"],
+  ["Order", 19, "queue"],
+  ["Notifications", 19, "bell"],
+  ["Reply", 19, "reply"],
+  ["Forward", 19, "forward"],
+  ["React", 19, "react"],
+  ["Snooze", 19, "timer"],
+  ["Mute app", 19, "mute"],
+  ["Dismiss", 19, "close"],
+  ["Away", 19, "away"],
+  ["Busy", 19, "busy"],
+  ["Offline", 19, "off"],
+  ["Call", 19, "call"],
+  ["Voice", 19, "voice"],
+  ["Skip 10 s", 19, "skip"],
+  ["Back 10 s", 19, "back"],
+  ["Subtitles", 19, "subtitles"],
+  ["Audio", 19, "audio"],
+  ["Picture", 19, "picture"],
+  ["Exit", 19, "exit"],
+  ["Name", 19, "sortname"],
+  ["Modified", 19, "sortmodified"],
+  ["Type", 19, "sorttype"],
+  ["Descending", 19, "descending"],
+  ["Ascending", 19, "ascending"],
+  ["Details", 19, "info"],
+  ["Controls", 19, "controls"],
+  ["Share clip", 19, "shareclip"],
+  ["Hide", 19, "hide"],
+  ["Manage", 19, "manage"],
+  ["Screenshot", 19, "screenshot"],
+  ["Record clip", 19, "record"],
+  ["Quit game", 19, "quit"],
+  ["Friends", 19, "friends"],
+  ["Go here", 19, "gohere"],
+  ["Add stop", 19, "addstop"],
+  ["Save place", 19, "saveplace"],
+  ["Nearby", 19, "nearby"],
+  ["Measure", 19, "measure"],
+  ["Brush", 19, "brush"],
+  ["Pencil", 19, "pencil"],
+  ["Eraser", 19, "eraser"],
+  ["Fill", 19, "fill"],
+  ["Lasso", 19, "lasso"],
+  ["Color", 19, "color"],
+  ["Bring closer", 19, "closer"],
+  ["Push away", 19, "pushaway"],
+  ["Curve", 19, "curve"],
+  ["Pin to wall", 19, "pin"],
+  ["Follow me", 19, "followme"],
+  ["Passthrough", 19, "passthrough"],
+  ["Recenter", 19, "recenter"],
+  ["To pinboard", 19, "pinboard"],
+  ["Cluster", 19, "cluster"],
+  ["Break apart", 19, "ungroup"],
+  ["Flatten", 19, "curve"],
+  ["Timer", 19, "timer"],
+  ["Workout", 19, "workout"],
+  ["Weather", 19, "weather"],
+  ["Wallet", 19, "wallet"],
+  ["Lap", 19, "lap"],
+  ["Water lock", 19, "water"],
+  ["Online", 19, "online"],
+  ["Play/Pause", 19, "pause"],
+  ["End", 19, "stop"]
+ ],
+ "plates": [
+  ["Messages (the recall button)", 94, "messages"],
+  ["Cloud (status band)", 94, "cloud"],
+  ["Gamepad (tray app)", 94, "gamepad"],
+  ["Muted (status band)", 102, "mute"],
+  ["Key (tray app)", 102, "key"]
+ ],
+ "drawn": {
+  "lockscreen": {
+   "page": 18,
+   "labels": [
+    "Lock"
+   ],
+   "body": "<path d=\"M8 11V7.5A4 4 0 0 1 16 7.5V11M12 15V17\"/><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/>"
+  },
+  "logout": {
+   "page": 18,
+   "labels": [
+    "Log out"
+   ],
+   "body": "<path d=\"M14 4.5H6.5A1.52 1.52 0 0 0 5 6V18A1.5 1.5 0 0 0 6.5 19.5H14M10 12H21M17.5 8.5L21 12L17.5 15.5\"/>"
+  },
+  "sleep": {
+   "page": 18,
+   "labels": [
+    "Sleep"
+   ],
+   "body": "<path d=\"M19.5 14.5A8 8 0 0 1 9.5 4.5A8 8 0 1 0 19.5 14.5ZM15 3.5H18.5L15 7.5H18.5\"/>"
+  },
+  "hibernate": {
+   "page": 18,
+   "labels": [
+    "Hibernate"
+   ],
+   "body": "<path d=\"M12 2.5V21.5M3.8 7.25L20.2 16.75M3.8 16.75L20.2 7.25M9.5 4L12 6.5L14.5 4M9.5 20L12 17.5L14.5 20\"/>"
+  },
+  "restart": {
+   "page": 18,
+   "labels": [
+    "Restart"
+   ],
+   "body": "<path d=\"M19.5 12A7.5 7.5 0 1 1 17 6.4M17.5 2.5V7H13\"/>"
+  },
+  "office": {
+   "page": 18,
+   "labels": [
+    "Office"
+   ],
+   "body": "<path d=\"M9 7V5.5A1.5 1.5 0 0 1 10.5 4H13.5A1.5 1.5 0 0 1 15 5.5V7M3 12.5H21M12 11V14\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"2\"/>"
+  },
+  "tools": {
+   "page": 18,
+   "labels": [
+    "Tools"
+   ],
+   "body": "<path d=\"M15 3.5A5 5 0 0 0 10.4 10.4L3.5 17.3A1.9 1.9 0 0 0 6.2 20L13.1 13.1A5 5 0 0 0 20.5 9L17.5 12L14.5 11L13.5 8L16.5 5A5.04 5.04 0 0 0 15 4.5Z\"/>"
+  },
+  "terminal": {
+   "page": 18,
+   "labels": [
+    "Terminal"
+   ],
+   "body": "<path d=\"M6.5 9L9.5 12L6.5 15M12 15.5H17\"/><rect x=\"2.5\" y=\"4\" width=\"19\" height=\"16\" rx=\"2\"/>"
+  },
+  "cut": {
+   "page": 18,
+   "labels": [
+    "Cut"
+   ],
+   "body": "<circle cx=\"6.5\" cy=\"17.5\" r=\"2.8\"/><circle cx=\"17.5\" cy=\"17.5\" r=\"2.8\"/><path d=\"M8.6 15.6L18 3.5M15.4 15.6L6 3.5\"/>"
+  },
+  "paste": {
+   "page": 18,
+   "labels": [
+    "Paste"
+   ],
+   "body": "<rect x=\"9\" y=\"4.5\" width=\"6\" height=\"2.5\"/><path d=\"M8 5.5H6.5A1.5 1.5 0 0 0 5 7V19.5A1.5 1.5 0 0 0 6.5 21H17.5A1.5 1.5 0 0 0 19 19.5V7A1.5 1.5 0 0 0 17.5 5.5H16M9 13H15M9 16.5H13\"/>"
+  },
+  "selectall": {
+   "page": 18,
+   "labels": [
+    "Select all"
+   ],
+   "body": "<path d=\"M4 7V5.5A1.5 1.5 0 0 1 5.5 4H7M10.5 4H13.5M17 4H18.5A1.5 1.5 0 0 1 20 5.5V7M20 10.5V13.5M20 17V18.5A1.5 1.5 0 0 1 18.5 20H17M13.5 20H10.5M7 20H5.5A1.5 1.5 0 0 1 4 18.5V17M4 13.5V10.5\"/><rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\"/>"
+  },
+  "newtab": {
+   "page": 18,
+   "labels": [
+    "Open in new tab"
+   ],
+   "body": "<rect x=\"3.5\" y=\"6.5\" width=\"17\" height=\"13\"/><path d=\"M3.5 10H20.5M15 13.5V17.5M13 15.5H17\"/>"
+  },
+  "privatewindow": {
+   "page": 18,
+   "labels": [
+    "Private window"
+   ],
+   "body": "<path d=\"M2.5 8H21.5M10.8 14H13.2\"/><rect x=\"2.5\" y=\"4\" width=\"19\" height=\"16\" rx=\"2\"/><circle cx=\"8.5\" cy=\"14\" r=\"2.3\"/><circle cx=\"15.5\" cy=\"14\" r=\"2.3\"/>"
+  },
+  "bookmark": {
+   "page": 18,
+   "labels": [
+    "Bookmark"
+   ],
+   "body": "<path d=\"M6.5 3.5H17.5V20.5L12 16L6.5 20.5Z\"/>"
+  },
+  "addfavorite": {
+   "page": 18,
+   "labels": [
+    "Add to Favorites"
+   ],
+   "body": "<path d=\"M10.5 3.5L12.8 8.2L18 8.9L14.2 12.6L15.1 17.7L10.5 15.2L5.9 17.7L6.8 12.6L3 8.9L8.2 8.2ZM19 14.5V21M15.75 17.75H22.25\"/>"
+  },
+  "addtable": {
+   "page": 18,
+   "labels": [
+    "Add to Table"
+   ],
+   "body": "<path d=\"M2.5 10.5H16L14.5 13H4ZM5.5 13L4.8 19.5M13 13L13.7 19.5M19 3V9.5M15.75 6.25H22.25\"/>"
+  },
+  "widgetactions": {
+   "page": 18,
+   "labels": [
+    "App actions",
+    "Widget actions"
+   ],
+   "body": "<path d=\"M14 5H21M14 8.5H19M4 15H21M4 19H16\"/><rect x=\"3\" y=\"3\" width=\"7.5\" height=\"7.5\" rx=\"2\"/>"
+  },
+  "permissions": {
+   "page": 18,
+   "labels": [
+    "Permissions"
+   ],
+   "body": "<path d=\"M12 2.5L19.5 5.5V11.5C19.5 16.1 16.3 19.8 12 21.5C7.7 19.8 4.5 16.1 4.5 11.5V5.5ZM8.5 12L11 14.5L15.5 10\"/>"
+  },
+  "alldesktops": {
+   "page": 18,
+   "labels": [
+    "All desktops"
+   ],
+   "body": "<rect x=\"2.5\" y=\"3.5\" width=\"8.5\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"3.5\" width=\"8.5\" height=\"7\" rx=\"1.5\"/><rect x=\"2.5\" y=\"13.5\" width=\"8.5\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13.5\" width=\"8.5\" height=\"7\" rx=\"1.5\"/>"
+  },
+  "otherscreen": {
+   "page": 18,
+   "labels": [
+    "Other screen"
+   ],
+   "body": "<rect x=\"2\" y=\"5\" width=\"10\" height=\"8\" rx=\"1.5\"/><rect x=\"12\" y=\"11\" width=\"10\" height=\"8\" rx=\"1.5\"/><path d=\"M5 16.5V18A1.5 1.5 0 0 0 6.5 19.5H9M7.5 17.5L9 19.5L7.5 21\"/>"
+  },
+  "newdesktop": {
+   "page": 18,
+   "labels": [
+    "New desktop"
+   ],
+   "body": "<path d=\"M8 20.5H16M12 6.5V13.5M8.5 10H15.5\"/><rect x=\"2.5\" y=\"3.5\" width=\"19\" height=\"13\" rx=\"2\"/>"
+  },
+  "choosedesktop": {
+   "page": 18,
+   "labels": [
+    "Choose desktop…"
+   ],
+   "body": "<rect x=\"2.5\" y=\"3.5\" width=\"8.5\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"3.5\" width=\"8.5\" height=\"7\" rx=\"1.5\"/><rect x=\"2.5\" y=\"13.5\" width=\"8.5\" height=\"7\" rx=\"1.5\"/><g fill=\"currentColor\" stroke=\"none\"><path d=\"M13.5 13V21.5L15.7 19.4L17.3 22.4L18.9 21.6L17.3 18.6H20.3Z\"/></g>"
+  },
+  "groupwith": {
+   "page": 18,
+   "labels": [
+    "Group with…"
+   ],
+   "body": "<path d=\"M10.5 12H13.5M2.5 9.5H10.5M13.5 9.5H21.5\"/><rect x=\"2.5\" y=\"6\" width=\"8\" height=\"12\" rx=\"1.5\"/><rect x=\"13.5\" y=\"6\" width=\"8\" height=\"12\" rx=\"1.5\"/>"
+  },
+  "new": {
+   "page": 18,
+   "labels": [
+    "New"
+   ],
+   "body": "<path d=\"M12 7.5V16.5M7.5 12H16.5\"/><circle cx=\"12\" cy=\"12\" r=\"9\"/>"
+  },
+  "lock": {
+   "page": 18,
+   "labels": [
+    "Lock in place"
+   ],
+   "body": "<path d=\"M8.5 11V8A3.5 3.5 0 0 1 15.5 8V11M2.5 6V3.5H5M19 3.5H21.5V6M21.5 18V20.5H19M5 20.5H2.5V18\"/><rect x=\"6\" y=\"11\" width=\"12\" height=\"9\" rx=\"1.5\"/>"
+  },
+  "overlayonly": {
+   "page": 18,
+   "labels": [
+    "Overlay only"
+   ],
+   "body": "<rect x=\"2.5\" y=\"5\" width=\"19\" height=\"14\" rx=\"2\" opacity=\"0.45\"/><rect x=\"5.5\" y=\"8\" width=\"6\" height=\"8\" rx=\"1.5\"/><rect x=\"13\" y=\"8\" width=\"5.5\" height=\"4\" rx=\"1.2\"/><rect x=\"13\" y=\"13.5\" width=\"5.5\" height=\"2.5\" rx=\"1\"/>"
+  },
+  "mirror": {
+   "page": 18,
+   "labels": [
+    "Mirror"
+   ],
+   "body": "<rect x=\"2\" y=\"5\" width=\"8.5\" height=\"7\" rx=\"1.5\"/><rect x=\"13.5\" y=\"5\" width=\"8.5\" height=\"7\" rx=\"1.5\"/><path d=\"M8.5 17.5H15.5M13.5 15.5L15.5 17.5L13.5 19.5M10.5 15.5L8.5 17.5L10.5 19.5\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"6.25\" cy=\"8.5\" r=\"1.6\"/><circle cx=\"17.75\" cy=\"8.5\" r=\"1.6\"/></g>"
+  },
+  "extend": {
+   "page": 18,
+   "labels": [
+    "Extend"
+   ],
+   "body": "<path d=\"M4.5 18.5H19.5M6.5 16.5L4.5 18.5L6.5 20.5M17.5 16.5L19.5 18.5L17.5 20.5\"/><rect x=\"2\" y=\"6\" width=\"10\" height=\"8\" rx=\"1.5\"/><rect x=\"12\" y=\"6\" width=\"10\" height=\"8\" rx=\"1.5\"/>"
+  },
+  "arrange": {
+   "page": 18,
+   "labels": [
+    "Arrange"
+   ],
+   "body": "<rect x=\"2\" y=\"3.5\" width=\"10\" height=\"8\" rx=\"1.5\"/><rect x=\"10\" y=\"12.5\" width=\"12\" height=\"8\" rx=\"1.5\"/><path d=\"M16 5.5H19.5V9M5 14.5V18H8.5\"/>"
+  },
+  "onlythis": {
+   "page": 18,
+   "labels": [
+    "Only this"
+   ],
+   "body": "<path d=\"M8 20.5H16M8.5 10L11 12.5L15.5 8\"/><rect x=\"2.5\" y=\"3.5\" width=\"19\" height=\"13\" rx=\"2\"/>"
+  },
+  "nightlight": {
+   "page": 19,
+   "labels": [
+    "Night light"
+   ],
+   "body": "<circle cx=\"12\" cy=\"12\" r=\"7.5\"/><g fill=\"currentColor\" stroke=\"none\"><path d=\"M12 4.5A7.5 7.5 0 0 0 12 19.5Z\"/></g>"
+  },
+  "away": {
+   "page": 19,
+   "labels": [
+    "Away"
+   ],
+   "body": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12L15 14\"/>"
+  },
+  "busy": {
+   "page": 19,
+   "labels": [
+    "Busy"
+   ],
+   "body": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M7.5 12H16.5\"/>"
+  },
+  "sortname": {
+   "page": 19,
+   "labels": [
+    "Name"
+   ],
+   "body": "<path d=\"M3 14L6 5.5L9 14M4.1 11H7.9M3.5 16.5H8.5L3.5 21H8.5M16 4V20M12.5 16.5L16 20L19.5 16.5\"/>"
+  },
+  "sortmodified": {
+   "page": 19,
+   "labels": [
+    "Modified"
+   ],
+   "body": "<path d=\"M10.5 8.5V12.5L13 14M17 16.5L21 12.5L22.5 14L18.5 18H17Z\"/><circle cx=\"10.5\" cy=\"12.5\" r=\"7.5\"/>"
+  },
+  "sorttype": {
+   "page": 19,
+   "labels": [
+    "Type"
+   ],
+   "body": "<circle cx=\"7\" cy=\"7\" r=\"4\"/><rect x=\"13\" y=\"3\" width=\"8\" height=\"8\" rx=\"1.5\"/><path d=\"M7 13.5L11 20.5H3Z\"/><circle cx=\"17\" cy=\"17\" r=\"4\"/>"
+  },
+  "descending": {
+   "page": 19,
+   "labels": [
+    "Descending"
+   ],
+   "body": "<path d=\"M4 6H13M4 11H11M4 16H8M18 4V20M15 17L18 20L21 17\"/>"
+  },
+  "ascending": {
+   "page": 19,
+   "labels": [
+    "Ascending"
+   ],
+   "body": "<path d=\"M4 6H8M4 11H11M4 16H13M18 4V20M15 7L18 4L21 7\"/>"
+  },
+  "hide": {
+   "page": 19,
+   "labels": [
+    "Hide"
+   ],
+   "body": "<path d=\"M3 12C3 12 6.3 6 12 6A8.27 8.27 0 0 1 16.2 7.2M21 12C21 12 17.7 18 12 18A8.27 8.27 0 0 1 7.8 16.8M9.9 14.1A3 3 0 0 1 14.1 9.9M4 20L20 4\"/>"
+  },
+  "manage": {
+   "page": 19,
+   "labels": [
+    "Manage"
+   ],
+   "body": "<rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"1.5\"/><rect x=\"13\" y=\"3\" width=\"8\" height=\"8\" rx=\"1.5\"/><rect x=\"3\" y=\"13\" width=\"8\" height=\"8\" rx=\"1.5\"/><path d=\"M14 21V18.5L19 13.5L21.5 16L16.5 21Z\"/>"
+  },
+  "gohere": {
+   "page": 19,
+   "labels": [
+    "Go here"
+   ],
+   "body": "<path d=\"M20.5 3.5L3.5 10.5L10.5 13.5L13.5 20.5Z\"/>"
+  },
+  "addstop": {
+   "page": 19,
+   "labels": [
+    "Add stop"
+   ],
+   "body": "<path d=\"M12 21C12 21 5.5 15 5.5 10A6.5 6.5 0 1 1 18.5 10C18.5 15 12 21 12 21ZM12 7V13M9 10H15\"/>"
+  },
+  "saveplace": {
+   "page": 19,
+   "labels": [
+    "Save place"
+   ],
+   "body": "<path d=\"M12 21C12 21 5.5 15 5.5 10A6.5 6.5 0 0 1 18.5 10C18.5 15 12 21 12 21ZM9.5 6.5H14.5V13.5L12 11.5L9.5 13.5Z\"/>"
+  },
+  "nearby": {
+   "page": 19,
+   "labels": [
+    "Nearby"
+   ],
+   "body": "<circle cx=\"12\" cy=\"12\" r=\"5.5\"/><path d=\"M5 5.5A9.5 9.5 0 0 0 5 18.5M19 5.5A9.5 9.5 0 0 1 19 18.5\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"12\" cy=\"12\" r=\"2\"/></g>"
+  },
+  "measure": {
+   "page": 19,
+   "labels": [
+    "Measure"
+   ],
+   "body": "<path d=\"M3 15.5L15.5 3L21 8.5L8.5 21ZM7 11.5L9 13.5M10 8.5L11.5 10M13 5.5L15 7.5\"/>"
+  },
+  "online": {
+   "page": 19,
+   "labels": [
+    "Online"
+   ],
+   "body": "<g fill=\"currentColor\" stroke=\"none\"><circle cx=\"12\" cy=\"12\" r=\"7\"/></g>"
+  }
+ }
+}

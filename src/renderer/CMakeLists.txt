@@ -122,4 +122,19 @@ foreach(_alias IN LISTS _aliases)
     string(REGEX REPLACE "[^/]+$" "" _up "${_up}")
     file(CREATE_LINK "${_up}${_to}" "${_icon_theme}/${_from}" SYMBOLIC)
 endforeach()
+# Ember's glyphs in the same icon theme, from the tt- files above: glyphs/tt-*
+# and their freedesktop names (icons/freedesktop.txt, docs/icons.md).
+include("${PROJECT_SOURCE_DIR}/cmake/EmberGlyphs.cmake")
+ticktock_ember_icon_theme_glyphs("${_icon_theme}")
+# The same names for IconSource: with Tick-Tock's own theme, a freedesktop name
+# Ember has a glyph for draws the glyph, as in Plasma with Ember's icon theme.
+ticktock_ember_list(_glyph_names freedesktop.txt)
+set(_rows "")
+foreach(_line IN LISTS _glyph_names)
+    string(REGEX MATCH "^[a-z]+/scalable/([^\t]+)\t(.+)$" _ "${_line}")
+    string(APPEND _rows "    {\"${CMAKE_MATCH_1}\", \"${CMAKE_MATCH_2}\"},\n")
+endforeach()
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/emberglyphnames.inc"
+    CONTENT "// Generated from icons/freedesktop.txt: a freedesktop name, the tt- glyph it is.\n${_rows}")
+target_include_directories(TickTockThemesQml PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 install(DIRECTORY "${_icon_theme}" DESTINATION "${KDE_INSTALL_ICONDIR}")

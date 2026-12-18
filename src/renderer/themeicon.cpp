@@ -104,7 +104,10 @@ void ThemeIcon::resolve()
     m_picture = {}; // another icon: not shown any longer
     m_next = {};
     polish();
-    m_resolved = IconSource::instance()->resolve(m_name);
+    // An app's icon stays the app's: Ember's glyph for a freedesktop name
+    // (input-keyboard) is for what is not an app (iconsource.h).
+    const bool forApp = !m_app.isEmpty() || !IconSource::instance()->appGlyph(m_name).isEmpty();
+    m_resolved = IconSource::instance()->resolve(m_name, !forApp);
     QString file = IconSource::instance()->appGlyph(m_resolved, m_app);
     m_glyph = !file.isEmpty() && AppIcons::followsColor(file);
     if (file.isEmpty())

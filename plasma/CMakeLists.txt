@@ -98,6 +98,11 @@ foreach(_svg translucentbackground background)
     configure_file("${_style_src}/widgets/${_svg}.svg" "${_style}/widgets/${_svg}.svg" COPYONLY)
 endforeach()
 configure_file("${_data}/color-schemes/TickTockEmber.colors" "${_style}/colors" COPYONLY)
+# Its icons: the system icons Plasma looks up in the style first, Ember's
+# glyphs from the tt- files (icons/plasma-style.txt, docs/icons.md).
+include("${PROJECT_SOURCE_DIR}/cmake/EmberGlyphs.cmake")
+file(REMOVE_RECURSE "${_style}/icons")
+ticktock_ember_style_icons("${_style}")
 
 # The Tick-Tock extras (decision 16): what Plasma has no slot for, read by the
 # shell in the `plasma` theme source and ignored by stock Plasma. A version 3

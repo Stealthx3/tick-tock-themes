@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# The Plasma style's own icons (plasma/desktoptheme/org.ticktock.ember/icons): a file,
+# tab, an element in it (an icon name Plasma looks up there), tab, the tt- glyph drawn.
+# Elements left out come from the icon theme (Plasma's lookup falls back to it).
+# The build makes each file from icons/hicolor/scalable/actions/tt-<glyph>.svg.
+system	system-lock-screen	lockscreen
+system	system-log-out	logout
+system	system-reboot	restart
+system	system-shutdown	power
+system	system-suspend	sleep
+system	system-suspend-hibernate	hibernate
+system	system-search	search
+audio	audio-volume-high	volume
+audio	audio-volume-muted	mute
+network	network-wireless-100	wifi
+network	network-wireless-connected-100	wifi
+notification	notification-inactive	bell
+notification	notification-disabled	dnd
+preferences	preferences-desktop-notification	bell
+preferences	preferences-system-bluetooth	bluetooth
+media	media-playback-playing	play
+media	media-playback-paused	pause
+media	media-playback-stopped	stop
+go	go-home	home
+configure	configure	settings
+search	search	search
+input	input-keyboard	keyboard
+edit	edit-delete	delete
+document	document-open-recent	recent

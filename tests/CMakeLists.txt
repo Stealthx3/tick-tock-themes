@@ -171,6 +171,34 @@ if(TICKTOCK_BUILD_RENDERER)
     set_tests_properties(tick-tock-themes.renderer.app_slice_icons PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
 endif()
 
+# Ember's glyphs: every one the artbook's icon set draws, and the same set in
+# the icon theme and the Plasma style (docs/icons.md).
+find_package(Qt6Svg ${QT_MIN_VERSION} QUIET)
+if(TICKTOCK_BUILD_RENDERER AND TARGET Qt6::Svg)
+    add_executable(glyph_parity_test glyph_parity_test.cpp)
+    target_link_libraries(glyph_parity_test PRIVATE Qt6::Gui Qt6::Svg Qt6::Test)
+    target_compile_definitions(glyph_parity_test PRIVATE
+        SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+        ICONS_DIR="${PROJECT_BINARY_DIR}/share/icons"
+        STYLE_DIR="${PROJECT_BINARY_DIR}/share/plasma/desktoptheme/org.ticktock.ember")
+    add_test(NAME tick-tock-themes.renderer.glyph_parity COMMAND glyph_parity_test)
+    set_tests_properties(tick-tock-themes.renderer.glyph_parity PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+endif()
+
+# Every slice of the home pie's levels draws Ember's glyph (tt-), in the pie
+# and in the clock's fan, and follows a change of theme with the pie open.
+if(TICKTOCK_BUILD_RENDERER)
+    add_executable(home_level_icons_test home_level_icons_test.cpp)
+    target_link_libraries(home_level_icons_test PRIVATE Qt6::Gui Qt6::Quick Qt6::Test)
+    target_compile_definitions(home_level_icons_test PRIVATE
+        QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
+        ICONS_DIR="${PROJECT_BINARY_DIR}/share/icons"
+        HAVE_KCONFIG=$<BOOL:${KF6Config_FOUND}>)
+    add_dependencies(home_level_icons_test TickTockThemesQml TickTockPieEngineQml)
+    add_test(NAME tick-tock-themes.renderer.home_level_icons COMMAND home_level_icons_test)
+    set_tests_properties(tick-tock-themes.renderer.home_level_icons PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 180)
+endif()
+
 # What that backend's stream plays, without a sound server: in every build.
 ecm_add_test(sound_mixer_test.cpp ${PROJECT_SOURCE_DIR}/src/host/sound-pipewire/soundmixer.cpp
     TEST_NAME tick-tock-themes.host.sound_mixer

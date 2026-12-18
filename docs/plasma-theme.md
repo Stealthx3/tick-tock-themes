@@ -14,7 +14,9 @@ Everything lives in `plasma/`, generated at configure time from `themes/ember/th
 | Sound theme (freedesktop) | `org.ticktock.ember` | `share/sounds/` | **Built** |
 | Global theme (look-and-feel) | `org.ticktock.ember.desktop`, and `org.ticktock.ember.still.desktop` (reduced motion) | `share/plasma/look-and-feel/` | **Built** |
 | Splash screen | Ember's dial, in both global themes | `contents/splash` in each | **Built** |
-| Icons, cursor | Breeze Dark's icons, Breeze's cursors | set by the global theme | **Built** (Breeze's) |
+| Icons | `org.ticktock.ember`: Ember's app icons, and Ember's glyphs under freedesktop names wherever the artbook draws one (docs/icons.md); Breeze Dark for the rest | `share/icons/org.ticktock.ember/`, set by the global theme | **Built** |
+| The Plasma style's icons | Ember's glyphs for the system icons Plasma looks up in the style (docs/icons.md); Breeze's for the rest | `icons/` in the Plasma style | **Built** |
+| Cursor | Breeze's cursors | set by the global theme | **Built** (Breeze's) |
 | GTK theme, libadwaita colors | `TickTockEmber` | `share/themes/TickTockEmber/`, selected by the `ticktockgtk` kded module while TickTockEmber is the color scheme | **Built** (docs/gtk-theme.md) |
 
 - **The Plasma style** carries the same colors as the color scheme (its `colors` file) and, at first, no SVGs of its own: KSvg falls back to Breeze's ("default") for every SVG a style lacks and recolors it from the style's colors. Rectangular surfaces keep Breeze's shapes until the artbook draws Ember's (Open points 24).
