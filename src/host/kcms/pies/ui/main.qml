@@ -203,6 +203,7 @@ KCM.SimpleKCM {
                     { entry: "ZoomKeys", label: i18n("Ctrl with plus and minus") }
                 ].filter(e => kcm.has("ticktock-input.kcfg", e.entry))
                 delegate: QQC2.CheckBox {
+                    Accessible.name: text
                     required property var modelData
                     required property int index
                     Kirigami.FormData.label: index === 0 ? i18n("Zoom pies, the clock and lists with:") : ""

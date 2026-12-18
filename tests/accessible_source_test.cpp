@@ -37,8 +37,9 @@ class AccessibleSourceTest : public QObject
 private Q_SLOTS:
     void everyControlAndPageIsNamed()
     {
+        // Also as a property's value (`delegate: QQC2.CheckBox {`) and on one line.
         const QRegularExpression control(QStringLiteral(
-            "^[ \\t]*(?:(?:QQC2\\.)?(?:Button|ToolButton|CheckBox|RadioButton|Switch|ComboBox|Slider|TextField|TabButton|SpinBox|SliceButton|TimeField|Dial)|(?:delegate: )?SpeedBox) \\{[ \\t]*$"),
+            "^[ \\t]*(?:[\\w.]+: )?(?:QQC2\\.)?(?:Button|ToolButton|CheckBox|RadioButton|Switch|ComboBox|Slider|TextField|TabButton|SpinBox|SliceButton|TimeField|Dial|SpeedBox) \\{"),
                                          QRegularExpression::MultilineOption);
         const QRegularExpression page(QStringLiteral("^(?:KCM\\.SimpleKCM|ColumnLayout) \\{[ \\t]*$"), QRegularExpression::MultilineOption);
         const QRegularExpression levelSlider(QStringLiteral("^[ \\t]*(?:delegate: )?LevelSlider \\{[ \\t]*$"), QRegularExpression::MultilineOption);

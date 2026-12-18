@@ -65,9 +65,9 @@ ColumnLayout {
         Layout.fillWidth: true
         currentIndex: view.editor.form
         onCurrentIndexChanged: view.editor.form = currentIndex
-        QQC2.TabButton { text: i18n("Full pie") }
-        QQC2.TabButton { text: i18n("Fan") }
-        QQC2.TabButton { text: i18n("Half-fan") }
+        QQC2.TabButton { Accessible.name: text; text: i18n("Full pie") }
+        QQC2.TabButton { Accessible.name: text; text: i18n("Fan") }
+        QQC2.TabButton { Accessible.name: text; text: i18n("Half-fan") }
     }
 
     RowLayout {
