@@ -11,7 +11,7 @@ Under the dial is the name of the system it is installed on, then a line for mes
 
 ## Choose it, and go back
 
-Installing the package only puts the files in place. Choose it as below (or `ember-still`), then restart. The last step builds the initramfs again, which carries the theme.
+Installing the package selects nothing. Choose it as below (or `ember-still`), then restart. The last step builds the initramfs again, which carries the theme.
 
 **Debian.** Without arguments `plymouth-set-default-theme` says which theme is set now: note it first, and to go back, run the command with that name.
 
@@ -19,15 +19,30 @@ Installing the package only puts the files in place. Choose it as below (or `emb
 sudo plymouth-set-default-theme -R ember
 ```
 
-**Ubuntu** keeps the choice in its alternatives:
+Use the command there, not the Boot Splash page: Debian has no `default.plymouth` alternative by default, and the page stops without it.
+
+**Ubuntu and Kubuntu** keep the choice in the alternative `default.plymouth`; the name in `/etc/plymouth/plymouthd.conf` doesn't decide there. The Tick-Tock package offers both themes in it, at priority 5, below the system's own themes, so nothing changes until you choose.
+
+In **System Settings**, open the Boot Splash page, choose Ember and apply. The page selects the theme and builds the initramfs, which takes a moment. Then check the result:
 
 ```sh
-sudo update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/ember/ember.plymouth 10
+update-alternatives --query default.plymouth
+```
+
+`Value:` must be `/usr/share/plymouth/themes/ember/ember.plymouth`. The page shows the name from `plymouthd.conf`, so it can show Ember as chosen while another theme starts. That happens if it was applied before the package offered the themes: the page then only adds Ember to the list. Choose another theme there and apply, then Ember again, or use the terminal:
+
+```sh
 sudo update-alternatives --set default.plymouth /usr/share/plymouth/themes/ember/ember.plymouth
 sudo update-initramfs -u
 ```
 
-To go back there: `sudo update-alternatives --auto default.plymouth`, then the last line again.
+To go back, choose the other theme on the page, or run `sudo update-alternatives --auto default.plymouth`, then the last line again.
+
+If `--set` says the theme is not registered (an older package, a build installed without one, or a system with no other boot theme), register it first, then run the two lines above:
+
+```sh
+sudo update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/ember/ember.plymouth 10
+```
 
 The splash shows only when the kernel's command line has `splash`, as Ubuntu's has; on Debian add it to `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub` and run `sudo update-grub`.
 
