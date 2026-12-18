@@ -4,6 +4,15 @@
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Test)
 include(ECMAddTests)
 
+# A test that opens a pie claims the session-wide one-pie name
+# (org.ticktock.ActivePie, tick-tock-pie-engine docs/one-pie.md). On a shared
+# session bus, two such tests that run at once (ctest -j) close each other's
+# pies mid-test; the one whose pie closed then reads a level that is gone and
+# crashes, and a real open pie on that bus would close too. These tests run
+# with no session bus, as in CI, so nothing outside the test can close its
+# pie (as tick-tock-controls' controlhost_test does).
+set(_no_session_bus "DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent/ticktock-test-bus")
+
 # Milestone M0 placeholder test: the core reports the project version.
 add_executable(themes_core_version_test core_version_test.cpp)
 target_link_libraries(themes_core_version_test PRIVATE TickTock::ThemesCore)
@@ -45,7 +54,7 @@ if(TICKTOCK_BUILD_RENDERER)
         ICONS_DIR="${PROJECT_BINARY_DIR}/share/icons")
     # The test sets its own fresh XDG_CONFIG_HOME for every run (initTestCase).
     set_tests_properties(tick-tock-themes.renderer.second_theme PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${_no_session_bus}"
         TIMEOUT 300)
     add_dependencies(tick-tock-themes.renderer.second_theme TickTockThemesQml TickTockPieEngineQml)
 endif()
@@ -71,10 +80,10 @@ if(TICKTOCK_BUILD_RENDERER)
     add_dependencies(morph_look_test TickTockThemesQml TickTockPieEngineQml)
     add_test(NAME tick-tock-themes.renderer.morph_look COMMAND morph_look_test)
     set_tests_properties(tick-tock-themes.renderer.morph_look PROPERTIES TIMEOUT 240
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=rhi;QSG_RHI_BACKEND=null;QSG_RENDER_LOOP=threaded")
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=rhi;QSG_RHI_BACKEND=null;QSG_RENDER_LOOP=threaded;${_no_session_bus}")
     add_test(NAME tick-tock-themes.renderer.morph_look_software COMMAND morph_look_test)
     set_tests_properties(tick-tock-themes.renderer.morph_look_software PROPERTIES TIMEOUT 240
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;${_no_session_bus}")
 endif()
 
 # When an icon is drawn again at a new size, and what it shows until then.
@@ -94,7 +103,7 @@ if(TICKTOCK_BUILD_RENDERER)
     target_compile_definitions(reel_items_test PRIVATE QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin")
     add_dependencies(reel_items_test TickTockThemesQml TickTockPieEngineQml)
     add_test(NAME tick-tock-themes.renderer.reel_items COMMAND reel_items_test)
-    set_tests_properties(tick-tock-themes.renderer.reel_items PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+    set_tests_properties(tick-tock-themes.renderer.reel_items PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${_no_session_bus}" TIMEOUT 120)
 endif()
 
 # A dimmed slice that is chosen says why.
@@ -104,7 +113,7 @@ if(TICKTOCK_BUILD_RENDERER)
     target_compile_definitions(refused_look_test PRIVATE QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin")
     add_dependencies(refused_look_test TickTockThemesQml TickTockPieEngineQml)
     add_test(NAME tick-tock-themes.renderer.refused_look COMMAND refused_look_test)
-    set_tests_properties(tick-tock-themes.renderer.refused_look PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+    set_tests_properties(tick-tock-themes.renderer.refused_look PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${_no_session_bus}" TIMEOUT 120)
 endif()
 
 # FeedbackSounds and its gate (rule 1.18), and the Ambiance volume setting. On
@@ -168,7 +177,7 @@ if(TICKTOCK_BUILD_RENDERER)
         ICONS_DIR="${PROJECT_BINARY_DIR}/share/icons")
     add_dependencies(app_slice_icons_test TickTockThemesQml TickTockPieEngineQml)
     add_test(NAME tick-tock-themes.renderer.app_slice_icons COMMAND app_slice_icons_test)
-    set_tests_properties(tick-tock-themes.renderer.app_slice_icons PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+    set_tests_properties(tick-tock-themes.renderer.app_slice_icons PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${_no_session_bus}" TIMEOUT 120)
 endif()
 
 # What that backend's stream plays, without a sound server: in every build.
@@ -381,7 +390,7 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_pies)
         PIE_DESCRIPTOR="${CMAKE_CURRENT_SOURCE_DIR}/data/pie-table.json"
         QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
         STUB_PIE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-pie.kcfg")
-    set_tests_properties(tick-tock-themes.host.settings_pies PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    set_tests_properties(tick-tock-themes.host.settings_pies PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${_no_session_bus}")
     add_dependencies(tick-tock-themes.host.settings_pies kcm_ticktock_pies TickTockThemesQml TickTockPieEngineQml)
 endif()
 
