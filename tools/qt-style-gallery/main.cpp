@@ -5,7 +5,9 @@
 // made-up labels. With --shot <folder> it saves pictures and quits:
 // qt-gallery.png, qt-gallery-menu.png (the window with its menu open and a row
 // aimed); with --qml the same controls in Qt Quick Controls
-// (qml-gallery.png, qml-gallery-menu.png). The color scheme is the
+// (qml-gallery.png, qml-gallery-menu.png), and qt-gallery-tooltip.png (the
+// Button's tool tip). tools/gtk-style-gallery shows the same controls in GTK.
+// The color scheme is the
 // application's (kdeglobals, or KDE_COLOR_SCHEME_PATH as a file).
 
 #include <KColorScheme>
@@ -35,6 +37,8 @@
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolButton>
+#include <QToolTip>
+#include <QTreeWidget>
 #include <QVBoxLayout>
 
 namespace
@@ -84,6 +88,7 @@ struct Gallery {
     QPushButton *menuButton = nullptr;
     QMenu *menu = nullptr;
     QAction *aimed = nullptr;
+    QPushButton *tooltipButton = nullptr;
 };
 
 Gallery makeGallery()
@@ -126,7 +131,9 @@ Gallery makeGallery()
         buttons->layout()->addWidget(button);
         return button;
     };
-    add(QStringLiteral("Button"), [](QPushButton *) { });
+    g.tooltipButton = add(QStringLiteral("Button"), [](QPushButton *b) {
+        b->setToolTip(QStringLiteral("A tool tip"));
+    });
     add(QStringLiteral("Default"), [](QPushButton *b) {
         b->setDefault(true);
     });
@@ -185,6 +192,13 @@ Gallery makeGallery()
     rest->layout()->addWidget(combo);
     auto edit = new QLineEdit(QStringLiteral("entry"), rest);
     rest->layout()->addWidget(edit);
+    // The focused field: Breeze's focus ring.
+    edit->setFocus();
+    // A search field as KDE apps make one: a line edit with a search icon.
+    auto search = new QLineEdit(rest);
+    search->setPlaceholderText(QStringLiteral("Search"));
+    search->addAction(QIcon::fromTheme(QStringLiteral("search")), QLineEdit::LeadingPosition);
+    rest->layout()->addWidget(search);
     auto spin = new QSpinBox(rest);
     spin->setValue(50);
     rest->layout()->addWidget(spin);
@@ -200,6 +214,25 @@ Gallery makeGallery()
     rest->layout()->addWidget(tabs);
     grid->addWidget(rest, 0, 2, 2, 1);
 
+    // Lists: a tree view with a header, a selected row and a scroll bar.
+    auto lists = column(QStringLiteral("Lists"), g.window);
+    auto tree = new QTreeWidget(lists);
+    tree->setColumnCount(2);
+    tree->setHeaderLabels({QStringLiteral("Name"), QStringLiteral("Size")});
+    tree->setRootIsDecorated(false);
+    tree->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    tree->setFixedSize(200, 170);
+    int i = 0;
+    for (const auto &name : {QStringLiteral("Documents"), QStringLiteral("Music"), QStringLiteral("Pictures"), QStringLiteral("Projects"),
+                             QStringLiteral("Videos"), QStringLiteral("Notes"), QStringLiteral("Recipes"), QStringLiteral("Travel"),
+                             QStringLiteral("Archive"), QStringLiteral("Letters")}) {
+        new QTreeWidgetItem(tree, {name, QStringLiteral("%1 items").arg(3 + 2 * i++)});
+    }
+    tree->setCurrentItem(tree->topLevelItem(1));
+    lists->layout()->addWidget(tree);
+    static_cast<QVBoxLayout *>(lists->layout())->addStretch();
+    grid->addWidget(lists, 0, 3, 2, 1);
+
     g.menu = makeMenu(g.window, &g.aimed);
     QObject::connect(g.menuButton, &QPushButton::clicked, g.menu, [g] {
         g.menu->popup(g.menuButton->mapToGlobal(QPoint(0, g.menuButton->height())));
@@ -214,12 +247,27 @@ void settle(int ms = 300)
     loop.exec();
 }
 
+// Pictures of an active window. Plasma dims the selection in inactive ones,
+// and a grabbed window paints its item views and highlights as inactive, so
+// the pictures take the active colors for both.
+void activate(QWidget *window)
+{
+    QPalette palette = QApplication::palette();
+    for (int role = 0; role < QPalette::NColorRoles; ++role) {
+        const auto r = QPalette::ColorRole(role);
+        palette.setBrush(QPalette::Inactive, r, palette.brush(QPalette::Active, r));
+    }
+    QApplication::setPalette(palette);
+    window->activateWindow();
+    settle();
+}
+
 int shootWidgets(const QString &folder)
 {
     Gallery g = makeGallery();
     g.window->resize(g.window->sizeHint());
     g.window->show();
-    settle();
+    activate(g.window);
     const QImage window = g.window->grab().toImage();
     window.save(folder + QStringLiteral("/qt-gallery.png"));
 
@@ -236,6 +284,17 @@ int shootWidgets(const QString &folder)
     painter.drawImage(at, menu);
     painter.end();
     open.save(folder + QStringLiteral("/qt-gallery-menu.png"));
+    g.menu->hide();
+    activate(g.window);
+
+    // The Button's tool tip, on its own.
+    QToolTip::showText(g.tooltipButton->mapToGlobal(QPoint(10, g.tooltipButton->height())), g.tooltipButton->toolTip(), g.tooltipButton);
+    settle(500);
+    for (QWidget *top : QApplication::topLevelWidgets()) {
+        if (top->inherits("QTipLabel")) {
+            top->grab().toImage().save(folder + QStringLiteral("/qt-gallery-tooltip.png"));
+        }
+    }
     return 0;
 }
 

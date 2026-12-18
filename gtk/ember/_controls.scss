@@ -10,11 +10,19 @@
 //   p. 55   flip switches; p. 100, 104 switches in lists and settings
 //   p. 104  Tray settings: dropdowns and fields (corner radius), chips,
 //           round day toggles
-//   p. 63   the search field: amber caret and search glyph
 //   p. 91   the Timepiece button: amber rim on hover and focus, warm dark press
 //   p. 41   Alert: destructive actions in dangerLabel on its own tint
+//
+// And where Qt apps under the Qt style TickTockEmber (src/host/style/) look
+// different, GTK follows Qt (the maintainer, 2026-12-18: "the accompanying
+// GTK theme should look as close to the qt theme as possible"); the numbers
+// are the style's (emberstyle.cpp), the table is in docs/gtk-theme.md
+// ("Matching the Qt style").
 
 $libadwaita: false !default;
+// Breeze's own corner (Breeze GTK's $r, Breeze's 5 px frame radius in Qt),
+// for everything the Qt style leaves to Breeze.
+$breeze-r: 1.25mm;
 
 $amber: gtk("@theme_button_decoration_focus");
 $ink: gtk("@theme_selected_fg_color");
@@ -28,12 +36,13 @@ $hairline: gtkalpha(gtk("@theme_fg_color"), 0.14);
 $pressed: gtkmix(gtk("@theme_bg_color"), gtk("@theme_button_decoration_focus"), 0.12);
 
 // ---- Check boxes and radio dots (p. 60): an outline when off; on, a solid
-// amber box with a dark tick, a solid amber dot. 14 px boxes, 2 px lines,
-// 3 px corners; dots 14 px across.
+// amber box with a dark tick, a solid amber dot. 14 px boxes and dots (10 px
+// inside the 2 px line, as Qt's), 3 px corners; Qt's tick and dash
+// (assets/ember-*-symbolic.svg), dimmed to 60 % when disabled.
 check,
 radio {
-	min-width: 12px;
-	min-height: 12px;
+	min-width: 10px;
+	min-height: 10px;
 	border: 2px solid $outline;
 	background-color: transparent;
 	background-image: none;
@@ -62,20 +71,23 @@ radio {
 
 	@if $gtk == 4 {
 		padding: 0;
-		-gtk-icon-size: 12px;
+		-gtk-icon-size: 10px;
 	}
 
 	&:checked:disabled,
 	&:indeterminate:disabled {
 		border-color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.4);
 		background-color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.4);
+		-gtk-icon-palette: fg gtkalpha(gtk("@theme_selected_fg_color"), 0.6);
+		color: gtkalpha(gtk("@theme_selected_fg_color"), 0.6);
 	}
 }
 
-// The marks, dark on amber (amber on dark in an aimed menu row).
-// For libadwaita (a copy in ~/.config, where the theme's pictures are out of
-// reach) the glyphs stay libadwaita's, in the same color.
-@mixin ember-marks($c) {
+// The marks, dark on amber (amber on dark in an aimed menu row): Qt's tick
+// and dash, 2 px with round ends. For libadwaita (a copy in ~/.config, where
+// the theme's pictures are out of reach) the glyphs stay libadwaita's, in the
+// same color.
+@mixin ember-marks($c, $disabled: null) {
 	@if $libadwaita {
 		check:checked,
 		check:indeterminate,
@@ -84,11 +96,20 @@ radio {
 		}
 	} @else {
 		check:checked {
-			-gtk-icon-source: -gtk-recolor(url("../assets/checkmark-symbolic.svg"), fg $c);
+			-gtk-icon-source: -gtk-recolor(url("../assets/ember-check-symbolic.svg"), fg $c);
 		}
 		check:indeterminate,
 		radio:indeterminate {
-			-gtk-icon-source: -gtk-recolor(url("../assets/dash-symbolic.svg"), fg $c);
+			-gtk-icon-source: -gtk-recolor(url("../assets/ember-dash-symbolic.svg"), fg $c);
+		}
+		@if $disabled {
+			check:checked:disabled {
+				-gtk-icon-source: -gtk-recolor(url("../assets/ember-check-symbolic.svg"), fg $disabled);
+			}
+			check:indeterminate:disabled,
+			radio:indeterminate:disabled {
+				-gtk-icon-source: -gtk-recolor(url("../assets/ember-dash-symbolic.svg"), fg $disabled);
+			}
 		}
 	}
 }
@@ -96,15 +117,10 @@ radio {
 check {
 	border-radius: 3px;
 }
-@include ember-marks($ink);
+@include ember-marks($ink, gtkalpha(gtk("@theme_selected_fg_color"), 0.6));
 
 radio {
-	min-width: 10px;
-	min-height: 10px;
 	border-radius: 50%;
-	@if $gtk == 4 {
-		-gtk-icon-size: 10px;
-	}
 
 	&:checked {
 		-gtk-icon-source: none;
@@ -175,6 +191,18 @@ switch {
 	}
 }
 
+@mixin ember-main-action() {
+	border-color: $amber;
+	background-color: $amber;
+	background-image: none;
+	color: $ink;
+	font-weight: bold;
+
+	label {
+		color: inherit;
+	}
+}
+
 // ---- Buttons. Pressed (p. 91): the warm dark of the Timepiece button pressed,
 // with its amber rim. Toggled (p. 104's chips): an amber outline and text on
 // an amber tint; round toggles (p. 104's weekdays) solid amber.
@@ -204,26 +232,48 @@ button.flat {
 		color: $ink;
 	}
 
+	// Disabled, as Qt dims them: the chip's tint 8 %, its outline 40 %, its
+	// label 50 %; a round toggle amber at 40 % with its dark label at 60 %.
 	&:checked:disabled {
 		border-color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.4);
+		background-color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.08);
 		color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.5);
+
+		label {
+			color: inherit;
+		}
+	}
+	&.circular:checked:disabled {
+		border-color: transparent;
+		background-color: gtkalpha(gtk("@theme_button_decoration_focus"), 0.4);
+		color: gtkalpha(gtk("@theme_selected_fg_color"), 0.6);
 	}
 
-	// p. 32: the main action in the accent, its label dark and bold.
+	// p. 32: the main action in the accent, its label dark and bold. In Qt
+	// that is the default button (a dialog's OK), so in GTK the default
+	// button too, besides the suggested action (libadwaita keeps its own).
 	&.suggested-action,
 	&.suggested-action:hover,
 	&.suggested-action:backdrop {
-		border-color: $amber;
-		background-color: $amber;
-		background-image: none;
-		color: $ink;
-		font-weight: bold;
+		@include ember-main-action();
 	}
 	&.suggested-action:active {
 		background-color: shade(gtk("@theme_button_decoration_focus"), 0.85);
 	}
+	@if not $libadwaita {
+		&.default:not(:disabled),
+		&.default:hover:not(:disabled),
+		&.default:backdrop:not(:disabled) {
+			@include ember-main-action();
+		}
+		&.default:active:not(:disabled) {
+			background-color: shade(gtk("@theme_button_decoration_focus"), 0.85);
+		}
+	}
 
-	// p. 41: destructive slices, dangerLabel on its own faint tint.
+	// p. 41: destructive slices, dangerLabel on its own faint tint (12 %, its
+	// outline 60 %); under the pointer, focused or pressed the outline whole,
+	// pressed the tint 20 %.
 	&.destructive-action,
 	&.destructive-action:hover,
 	&.destructive-action:backdrop {
@@ -232,24 +282,26 @@ button.flat {
 		background-image: none;
 		color: $danger;
 	}
-	&.destructive-action:hover {
+	&.destructive-action:hover,
+	&.destructive-action:focus {
 		border-color: $danger;
+	}
+	&.destructive-action:active {
+		border-color: $danger;
+		background-color: gtkalpha(gtk("@error_color"), 0.2);
 	}
 }
 
-// ---- The search field (p. 63): the caret and the search glyph in amber.
-entry {
-	caret-color: $amber;
-}
-entry.search image:first-child,
-entry.search image.left {
-	color: $amber;
-}
+// The search field's amber caret and glyph (p. 63) are gone: Qt's fields
+// draw both in the text's colors, as Breeze does.
 
 // ---- Menus (p. 60, the classic list): one plate, rounded 16 with a
 // hairline; rows 30 high inset 6 px; the aimed row solid amber, rounded 8,
 // its label dark and semi-bold, its shortcut dark, its check box and radio
-// dot dark; separators a row of ticks, every fifth long.
+// dot dark; separators a row of ticks, every fifth long. As in Qt: shortcuts
+// in the label at 60 % (30 % disabled), 8 px between the check box and the
+// label, the ticks 14 px from the plate's edge, a section's name in small
+// amber capitals.
 @mixin ember-plate() {
 	padding: 6px 0;
 	background-color: $surface;
@@ -267,6 +319,31 @@ entry.search image.left {
 	background-color: transparent;
 	background-image: none;
 	box-shadow: none;
+
+	accelerator {
+		opacity: 1;
+		color: gtkalpha(gtk("@theme_fg_color"), 0.6);
+	}
+
+	&:disabled accelerator {
+		color: gtkalpha(gtk("@theme_fg_color"), 0.3);
+	}
+
+	// Breeze GTK makes a menu's boxes 18 px; Ember's are 14 everywhere.
+	check,
+	radio {
+		min-width: 10px;
+		min-height: 10px;
+	}
+
+	check:dir(ltr),
+	radio:dir(ltr) {
+		margin-right: 8px;
+	}
+	check:dir(rtl),
+	radio:dir(rtl) {
+		margin-left: 8px;
+	}
 }
 
 @mixin ember-aimed() {
@@ -300,17 +377,24 @@ entry.search image.left {
 	@include ember-marks($amber);
 }
 
-@mixin ember-ticks() {
+// The long ticks every 50 px, the short ones between them (not under them).
+$tick-long: gtkalpha(gtk("@theme_fg_color"), 0.4);
+$tick-short: gtkalpha(gtk("@theme_fg_color"), 0.15);
+// 14 px from the plate's outer edge: inside its hairline 13, but GTK 3's
+// menus place their separators one pixel further out.
+@mixin ember-ticks($inset: 13px) {
 	min-height: 13px;
-	margin: 0 14px;
+	margin: 0 $inset;
 	border: none;
 	background-color: transparent;
 	background-image: repeating-linear-gradient(to right,
-			gtkalpha(gtk("@theme_fg_color"), 0.4) 0px, gtkalpha(gtk("@theme_fg_color"), 0.4) 1.5px,
-			transparent 1.5px, transparent 50px),
+			$tick-long 0px, $tick-long 1.5px, transparent 1.5px, transparent 50px),
 		repeating-linear-gradient(to right,
-			gtkalpha(gtk("@theme_fg_color"), 0.15) 0px, gtkalpha(gtk("@theme_fg_color"), 0.15) 1.5px,
-			transparent 1.5px, transparent 10px);
+			transparent 0px, transparent 10px, $tick-short 10px, $tick-short 11.5px,
+			transparent 11.5px, transparent 20px, $tick-short 20px, $tick-short 21.5px,
+			transparent 21.5px, transparent 30px, $tick-short 30px, $tick-short 31.5px,
+			transparent 31.5px, transparent 40px, $tick-short 40px, $tick-short 41.5px,
+			transparent 41.5px, transparent 50px);
 	background-size: 100% 6px, 100% 3px;
 	background-position: left center, left center;
 	background-repeat: no-repeat, no-repeat;
@@ -336,7 +420,7 @@ entry.search image.left {
 		}
 
 		separator {
-			@include ember-ticks();
+			@include ember-ticks(14px);
 		}
 	}
 
@@ -390,6 +474,81 @@ entry.search image.left {
 
 		separator {
 			@include ember-ticks();
+		}
+
+		// A section's name (Qt's QMenu::addSection, p. 60's "VIEW"): small
+		// amber capitals. The popover menu sets it under the section's ticks
+		// at their start; Qt sets it at the end of the tick row.
+		label.separator.title {
+			margin: 0 13px 2px;
+			color: $amber;
+			opacity: 1;
+			font-size: 0.8em;
+			font-weight: 600;
+			letter-spacing: 1px;
+			text-transform: uppercase;
+		}
+	}
+}
+
+@if not $libadwaita {
+	// ---- Corners. Ember's 8 px (p. 104) is Breeze GTK's one radius here,
+	// for buttons, fields, combo boxes and spin boxes; the Qt style gives it
+	// to those only and leaves Breeze's corners on the rest, so these get
+	// Breeze's back. (Same selectors as Breeze GTK's, later, so they win.)
+	.view:selected,
+	.view:selected:focus,
+	.view text:selected,
+	.view text:selected:focus,
+	textview text:selected,
+	textview text:selected:focus,
+	flowbox flowboxchild,
+	progressbar trough,
+	progressbar progress,
+	treeview.view.progressbar,
+	levelbar block:not(.empty),
+	levelbar block:not(.empty):backdrop,
+	levelbar block.low,
+	levelbar block.low:backdrop,
+	levelbar block.high,
+	levelbar block.high:backdrop,
+	levelbar block.full,
+	levelbar block.full:backdrop,
+	levelbar block.empty,
+	scale.fine-tune.trough,
+	scale trough,
+	scale highlight,
+	.toolbar.osd,
+	toolbar.osd,
+	tooltip,
+	.floating-bar {
+		border-radius: $breeze-r;
+	}
+
+	// ---- Sliders and progress bars, as Breeze fills them in Qt: the
+	// accent at 70 % over the window with a darker rim (Breeze GTK: 50 %
+	// with an amber rim). Inactive windows keep Breeze GTK's backdrop colors.
+	scale highlight,
+	progressbar progress {
+		background-image: none;
+		background-color: gtkmix(gtk("@theme_bg_color"), gtk("@theme_button_decoration_focus"), 0.7);
+		border-color: gtkmix(gtk("@theme_bg_color"), gtk("@theme_button_decoration_focus"), 0.55);
+	}
+
+	// ---- Tabs, as Breeze draws them in Qt: the tabs not chosen a shade
+	// darker than the window (not lighter), every tab with Breeze's corners
+	// on its outer side.
+	@each $side, $corners in (top, $breeze-r $breeze-r 0 0), (bottom, 0 0 $breeze-r $breeze-r),
+		(left, $breeze-r 0 0 $breeze-r), (right, 0 $breeze-r $breeze-r 0)
+	{
+		notebook > header.#{$side} > tabs > tab {
+			background-color: shade(gtk("@theme_bg_color"), 0.85);
+		}
+		notebook > header.#{$side} > tabs > tab,
+		notebook > header.#{$side} > tabs > tab:first-child,
+		notebook > header.#{$side} > tabs > tab:last-child,
+		notebook > header.#{$side} > tabs > tab:checked {
+			border-radius: $corners;
 		}
 	}
 }

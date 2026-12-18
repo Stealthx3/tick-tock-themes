@@ -36,10 +36,12 @@ Still Breeze's, as in the GTK theme: scroll bars, sliders, progress bars, tabs, 
 
 ### Where it differs from the GTK theme
 
-- **Corners.** The GTK theme sets Breeze GTK's one corner radius to 8 px, which rounds every Breeze GTK corner (tooltips, progress bars and menus' inner corners too). In Qt the 8 px corners are on what the maintainer chose: buttons, line edits, combo boxes and spin boxes.
-- **Switches.** Qt Widgets has no switch: KDE's widget apps use check boxes. Qt Quick's switches are drawn by qqc2-desktop-style itself (below).
-- **The search field's amber caret and glyph** (p. 63) are not drawn: a line edit's caret is the text color in Qt, and a style cannot reach it without a palette change for every field.
+Since 2026-12-18 the GTK theme follows this style wherever the two differ (the maintainer: "the accompanying GTK theme should look as close to the qt theme as possible"; docs/gtk-theme.md, "Matching the Qt style"). What is left:
+
+- **Switches.** Qt Widgets has no switch: KDE's widget apps use check boxes. Qt Quick's switches are drawn by qqc2-desktop-style itself (below); GTK keeps the artbook's.
+- **The search field's amber caret and glyph** (p. 63) are drawn in neither toolkit: a line edit's caret is the text color in Qt, and a style cannot reach it without a palette change for every field, so GTK dropped them too.
 - **Combo box lists** stay Breeze's lists (Breeze draws them as item views), where GTK 3 draws them as menus.
+- **Resting round buttons** (`_kde_round_button`, not toggled) are Breeze's buttons with 8 px corners in Qt, circles in GTK (`.circular`).
 
 ## Qt Quick apps (System Settings, Kirigami apps)
 

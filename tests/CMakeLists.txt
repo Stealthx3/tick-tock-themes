@@ -561,3 +561,11 @@ if(TARGET TickTockGtkFollower)
     target_compile_definitions(tick-tock-themes.gtk.ember_fonts PRIVATE
         EMBER_DEFAULTS="${PROJECT_BINARY_DIR}/share/plasma/look-and-feel/org.ticktock.ember.desktop/contents/defaults")
 endif()
+
+# GTK's font at its exact size: where kde-gtk-config wrote Ember's 11.5 pt as
+# 12, the follower writes 11.5 (settings.ini, gtkrc, xsettingsd, gsettings).
+if(TARGET TickTockGtkFollower)
+    ecm_add_test(gtk_font_size_test.cpp
+        TEST_NAME tick-tock-themes.gtk.font_size
+        LINK_LIBRARIES TickTockGtkFollower KF6::ConfigCore Qt6::Test)
+endif()
