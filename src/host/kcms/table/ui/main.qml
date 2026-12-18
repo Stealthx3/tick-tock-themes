@@ -69,6 +69,7 @@ KCM.SimpleKCM {
                     { entry: "OverlaySummonGesture", label: i18n("A four-finger pinch out") }
                 ].filter(e => kcm.has("table.kcfg", e.entry))
                 delegate: QQC2.CheckBox {
+                    Accessible.name: text
                     required property var modelData
                     required property int index
                     Kirigami.FormData.label: index === 0 ? i18n("Open widgets over windows with:") : ""

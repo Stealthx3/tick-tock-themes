@@ -183,6 +183,7 @@ KCM.SimpleKCM {
             Repeater {
                 model: root.glyphs
                 delegate: QQC2.CheckBox {
+                    Accessible.name: text
                     required property var modelData
                     required property int index
                     Kirigami.FormData.label: index === 0 ? i18n("Always show:") : ""
