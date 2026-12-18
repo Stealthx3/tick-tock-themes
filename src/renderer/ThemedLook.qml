@@ -127,6 +127,21 @@ Item {
     /// (live walk LW-34, context pies F-12). Distance-field text also scales
     /// cleanly with zoom. A host may set its own.
     property int textRenderType: Text.QtRendering
+    /// A text out of sight keeps the size it had, and takes the one it should
+    /// have as it shows. Every slice has a label (under its icon in Ember)
+    /// and a badge's count, every level a node's name and a list's header,
+    /// mostly hidden; a settled zoom gave each a new size to lay out, and
+    /// each new size is a font for fontconfig to find, on the GUI thread and
+    /// again on the render thread. On the Dell that was a fifth of the settle
+    /// after zooming in (2026-12-17).
+    component HeldText: Text {
+        /// The size it has while it is seen.
+        property real size: 13
+        property real _held: 0
+        font.pixelSize: visible || _held <= 0 ? size : _held
+        onVisibleChanged: _held = !visible && size > 0 ? size : 0
+        Component.onCompleted: _held = !visible && size > 0 ? size : 0
+    }
 
     readonly property Theme activeTheme: theme && theme.status === Theme.Ready ? theme : defaultTheme
     readonly property alias sounds: feedback
@@ -1143,16 +1158,16 @@ Item {
                     app: level.lv?.appId ?? ""
                     color: look.colors.hubLabel
                 }
-                Text {
+                HeldText {
                     renderType: look.textRenderType
                     anchors.centerIn: parent
                     visible: !nodeIcon.valid
                     text: level.lv && level.lv.label ? level.lv.label.charAt(0) : ""
                     color: look.colors.hubLabel
                     font.bold: true
-                    font.pixelSize: Math.max(9, parent.width * 0.25)
+                    size: Math.max(9, parent.width * 0.25)
                 }
-                Text {
+                HeldText {
                     objectName: "nodeName-" + level.levelIndex
                     // On the side the engine keeps clear of the chain's links
                     // (nodeLabelAngle, nodeLabelX/Y; tick-tock-pie-engine#87,
@@ -1172,7 +1187,7 @@ Item {
                     renderType: look.textRenderType
                     text: level.lv ? (level.lv.label ?? "") : ""
                     color: look.colors.label
-                    font.pixelSize: Math.max(9, parent.width * 0.225)
+                    size: Math.max(9, parent.width * 0.225)
                 }
                 // Eight dots round the node (artbook mode-node plate: at
                 // 0.75 of the node's radius, radius 0.0875 of it, white at
@@ -1782,14 +1797,14 @@ Item {
                         color: look.colors.accent
                         x: look.px(slice.lv.x, slice.r1 - height / 2, along) - width / 2
                         y: look.py(slice.lv.y, slice.r1 - height / 2, along) - height / 2
-                        Text {
+                        HeldText {
                             renderType: look.textRenderType
                             id: count
                             anchors.centerIn: parent
                             text: slice.s.badge ?? ""
                             color: look.colors.accentLabel
                             font.bold: true
-                            font.pixelSize: Math.max(8, 10 * look.zoom)
+                            size: Math.max(8, 10 * look.zoom)
                         }
                     }
                     // The aimed slice's icon, too small to make out where it
@@ -2159,7 +2174,7 @@ Item {
                                 running: spinner.visible && look.motionScale > 0
                             }
                         }
-                        Text {
+                        HeldText {
                             renderType: look.textRenderType
                             id: label
                             objectName: "label"
@@ -2175,7 +2190,7 @@ Item {
                             elide: Text.ElideRight
                             text: mark.labelText
                             color: slice.labelColor
-                            font.pixelSize: mark.fit.size
+                            size: mark.fit.size
                         }
                     }
                         }
@@ -2235,7 +2250,7 @@ Item {
                     height: listPlate.headerHeight
                     readonly property real k: height / 58 // the plate's header is 58 high
                     readonly property string line: level.lv ? (level.lv.description ?? "") : ""
-                    Text {
+                    HeldText {
                         objectName: "listHeaderTitle"
                         renderType: look.textRenderType
                         visible: !look.slicesContentHidden
@@ -2246,10 +2261,10 @@ Item {
                         elide: Text.ElideRight
                         text: level.lv ? (level.lv.label ?? "") : ""
                         color: look.colors.hubLabel ?? look.colors.label
-                        font.pixelSize: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * 1.1 * look.zoom)
+                        size: Math.max(10, (look.labelSpec ? look.labelSpec.size : 13) * 1.1 * look.zoom)
                         font.weight: Font.DemiBold
                     }
-                    Text {
+                    HeldText {
                         objectName: "listHeaderLine"
                         renderType: look.textRenderType
                         visible: !look.slicesContentHidden && listHeader.line.length > 0
@@ -2260,7 +2275,7 @@ Item {
                         elide: Text.ElideRight
                         text: listHeader.line
                         color: look.colors.labelMuted ?? look.colors.label
-                        font.pixelSize: Math.max(9, (look.labelSpec ? look.labelSpec.size : 13) * 0.85 * look.zoom)
+                        size: Math.max(9, (look.labelSpec ? look.labelSpec.size : 13) * 0.85 * look.zoom)
                     }
                     // 25 ticks from side to side, every sixth long (the hours).
                     Repeater {
