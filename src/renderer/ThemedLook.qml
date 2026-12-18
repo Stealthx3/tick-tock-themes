@@ -358,6 +358,9 @@ Item {
     /// A control in the pie's place closed back to the pie: the newest level
     /// blooms again (tick-tock-pie-engine docs/looks.md, `restored()`).
     signal rebloom()
+    /// The level growing back out of its node after Back in a chain, or
+    /// null: the hub and the aim hand wait and grow with it.
+    property Item regrowing: null
 
     // ---- a change of form: a level's form, span and slice angles change
     // while it is open (a zoom step near an edge turns a pie into a fan, and
@@ -933,7 +936,23 @@ Item {
             property real progress: ghost ? 1 : 0
             /// The motion this level opens (or folds) with.
             property string motionKey: ghost ? "submenuFold" : (firstLevel ? "open" : (look.controller.mode === PieController.ChildRing && look.has("childRing") ? "childRing" : "submenu"))
-            readonly property real fromScale: look.fromOf(motionKey)
+            readonly property real fromScale: fromNode ? nodeScale : look.fromOf(motionKey)
+            /// Back in a chain (the maintainer, 2026-12-17): the pie comes out
+            /// of its node, from the node's size, not from a shrunk pie.
+            property bool fromNode: false
+            readonly property real nodeScale: lv && lv.radius > 0 ? Math.min(1, (lv.nodeRadius ?? 0) / lv.radius) : 0
+            /// Back in a chain, during the regrow's delay: still drawn as its node.
+            property bool waitingToRegrow: false
+            /// Drawn as a node: one, or one about to grow back out.
+            readonly property bool shownAsNode: asNode || waitingToRegrow
+            /// Growing back out of its node: the node cross-fades to the pie
+            /// over the regrow's first crossFadeMs (the maintainer,
+            /// 2026-12-17: "Cross-fade the node"). 1: all node, 0: all pie.
+            property real nodeFade: 0
+            readonly property real pieFade: 1 - nodeFade
+            /// PLACEHOLDER: the maintainer's "about 80 ms" of the 280 ms
+            /// regrow, at the submenu speed; the looks spec has no value yet.
+            readonly property int crossFadeMs: Math.round(80 * look.speedOf("submenu"))
             readonly property real fromOpacity: look.opacityFromOf(motionKey)
             readonly property real growScale: fromScale + (1 - fromScale) * progress
             /// 1 while the level is here; a level replaced by a control leaves.
@@ -982,22 +1001,42 @@ Item {
                 ScriptAction { script: Qt.callLater(look.foldDone, level.modelData.id) }
             }
             // Back in a chain: the parent grows back from its node.
+            // It stays its node through the delay, then blooms out of it.
             onAsNodeChanged: {
-                if (!asNode && !ghost && look.has("submenuRegrow")) {
+                if (asNode) {
+                    // Into a submenu again before it had grown back.
+                    regrowAnim.stop();
+                    waitingToRegrow = false;
+                    fromNode = false;
+                    nodeFade = 0;
+                    progress = 1;
+                    if (look.regrowing === level)
+                        look.regrowing = null;
+                } else if (!ghost && look.has("submenuRegrow")) {
                     motionKey = "submenuRegrow";
+                    fromNode = true;
                     progress = 0;
+                    nodeFade = 1;
+                    waitingToRegrow = true;
+                    look.regrowing = level;
                     regrowAnim.restart();
                 }
             }
+            Component.onDestruction: if (look.regrowing === level) look.regrowing = null
             SequentialAnimation {
                 id: regrowAnim
                 PauseAnimation { duration: look.delayOf("submenuRegrow", "submenu") }
-                NumberAnimation {
-                    target: level; property: "progress"; to: 1
-                    duration: look.ms("submenuRegrow", "submenu")
-                    easing.type: look.easingOf("submenuRegrow")
-                    easing.bezierCurve: look.curveOf("submenuRegrow")
+                ScriptAction { script: level.waitingToRegrow = false }
+                ParallelAnimation {
+                    NumberAnimation {
+                        target: level; property: "progress"; to: 1
+                        duration: look.ms("submenuRegrow", "submenu")
+                        easing.type: look.easingOf("submenuRegrow")
+                        easing.bezierCurve: look.curveOf("submenuRegrow")
+                    }
+                    NumberAnimation { target: level; property: "nodeFade"; to: 0; duration: level.crossFadeMs }
                 }
+                ScriptAction { script: if (look.regrowing === level) look.regrowing = null }
             }
             // Back from a control in the pie's place: the newest level grows
             // back as the parent does after Back in a chain (looks spec,
@@ -1009,6 +1048,9 @@ Item {
                         return;
                     presenceAnim.stop();
                     level.presence = 1;
+                    level.fromNode = false;
+                    level.waitingToRegrow = false;
+                    level.nodeFade = 0;
                     level.motionKey = "submenuRegrow";
                     level.progress = 0;
                     regrowAnim.restart();
@@ -1070,7 +1112,8 @@ Item {
             // ---- a parent node of a chain (artbook p. 19) ----
             Rectangle {
                 antialiasing: true
-                visible: level.asNode && !level.isList
+                visible: (level.shownAsNode || level.nodeFade > 0) && !level.isList
+                opacity: level.asNode ? 1 : level.nodeFade
                 x: level.cx - width / 2
                 y: level.cy - height / 2
                 width: level.lv ? level.lv.nodeRadius * 2 : 0
@@ -1159,9 +1202,9 @@ Item {
                 readonly property var spec: look.shapeSpec.shadow ?? null
                 readonly property real r: spec ? (spec.size + spec.blur) * level.radiusR : 0
                 readonly property real sy: spec ? level.cy + spec.offsetY * level.radiusR : 0
-                visible: spec !== null && look.disc === "glass-disc" && !level.isList && !level.asNode && !level.gathered && level.outerFrame && level.sweep >= 360 && level.lv !== null
+                visible: spec !== null && look.disc === "glass-disc" && !level.isList && !level.shownAsNode && !level.gathered && level.outerFrame && level.sweep >= 360 && level.lv !== null
                 anchors.fill: parent
-                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress)
+                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * level.pieFade
                 preferredRendererType: Shape.CurveRenderer
                 transform: Scale { origin.x: level.cx; origin.y: level.cy; xScale: level.growScale; yScale: xScale }
                 ShapePath {
@@ -1183,10 +1226,10 @@ Item {
             // ---- the glass disc behind a level's slices (Ember) ----
             Shape {
                 id: discShape
-                visible: look.disc === "glass-disc" && !level.isList && !level.asNode && !level.gathered && level.lv !== null
+                visible: look.disc === "glass-disc" && !level.isList && !level.shownAsNode && !level.gathered && level.lv !== null
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
-                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * look.textureSpec.opacity
+                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * look.textureSpec.opacity * level.pieFade
                 transform: Scale { origin.x: level.cx; origin.y: level.cy; xScale: level.growScale; yScale: xScale }
                 readonly property real cx: level.cx
                 readonly property real cy: level.cy
@@ -1234,7 +1277,7 @@ Item {
                 visible: discShape.visible
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
-                opacity: level.fromOpacity + (1 - level.fromOpacity) * level.progress
+                opacity: (level.fromOpacity + (1 - level.fromOpacity) * level.progress) * level.pieFade
                 transform: Scale { origin.x: level.cx; origin.y: level.cy; xScale: level.growScale; yScale: xScale }
                 readonly property var ticks: look.shapeSpec.ticks ?? null
                 readonly property bool bandTicks: ticks !== null && ticks.band !== undefined
@@ -1362,6 +1405,8 @@ Item {
             /// Whether any icon drawn here gets a bubble when aimed (a hubless
             /// fan's name plate then makes room for it).
             readonly property bool bubbles: {
+                if (shownAsNode)
+                    return false;
                 for (let i = 0; i < sliceRepeater.count; ++i) {
                     if (sliceRepeater.itemAt(i)?.smallIcon === true)
                         return true;
@@ -1370,7 +1415,9 @@ Item {
             }
             Repeater {
                 id: sliceRepeater
-                model: level.isList || level.asNode ? 0 : level.sliceCount
+                // Kept while the level is a node, hidden: Back finds them
+                // ready, with nothing to make again (round 33).
+                model: level.isList ? 0 : level.sliceCount
                 delegate: Item {
                     id: slice
                     required property int index
@@ -1456,15 +1503,15 @@ Item {
                     }
                     // A gap (an empty slot that keeps every direction): nothing
                     // is drawn or read.
-                    Accessible.ignored: look.unheard || s.gap === true
-                    visible: s.gap !== true
+                    Accessible.ignored: look.unheard || s.gap === true || level.asNode
+                    visible: s.gap !== true && !level.shownAsNode
                     Accessible.checkable: s.flip === true
                     Accessible.checked: s.flip === true && s.checked === true
                     Accessible.selected: s.aimed === true && !look.unheard
                     Accessible.focused: s.aimed === true && !look.unheard
                     enabled: s.enabled !== false
                     // Dimmed in place (rule 2.30).
-                    opacity: (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)) * (level.fromOpacity + (1 - level.fromOpacity) * p) * look.swapFold
+                    opacity: (s.enabled ? 1 : (look.shapeSpec.dimmedOpacity ?? 0.35)) * (level.fromOpacity + (1 - level.fromOpacity) * p) * look.swapFold * level.pieFade
                     // A petal's parts overlap: while translucent, blend them as one.
                     layer.enabled: petals && opacity < 1
                     layer.samples: 4
@@ -2150,7 +2197,7 @@ Item {
             // between rows showed the window behind as dashes.)
             Item {
                 id: listPlate
-                visible: level.isList && !level.asNode
+                visible: level.isList && !level.shownAsNode
                 objectName: "listPlate-" + level.levelIndex
                 x: level.cx
                 y: level.cy
@@ -2536,36 +2583,28 @@ Item {
         }
         ListModel {
             id: levelModel
-            /// One entry per shown level. A control that opens over a pie, or
-            /// closes to it, leaves the pie's own delegate alone: its slices
-            /// are what the morph moves, and making eight of them again costs
-            /// more than anything else in that step. Any other change makes
-            /// every level again, as ever: they bloom by being made.
+            /// One entry per shown level, added and removed at the end only,
+            /// so a level's delegate lives as long as the level: a new level
+            /// blooms by being made, and the pies before it stay as they are.
+            /// A control that opens over a pie, or closes to it, leaves the
+            /// pie's own delegate alone: its slices are what the morph moves.
+            /// A submenu leaves its parent's alone too, slices and all, and
+            /// Back finds it ready: it regrows from its node with the design's
+            /// timing (submenuRegrow) instead of being made again and running
+            /// its opening from nothing (round 33, the maintainer, 2026-12-17:
+            /// keep the first pie ready). A fresh pie starts from none
+            /// (`shown` is emptied first), so all of its levels bloom.
             function follow() {
                 const n = look.shown.length;
-                if (n === count)
-                    return;
-                const over = n > count ? look.shown[n - 1] : _last;
-                const control = Math.abs(n - count) === 1 && Math.min(n, count) > 0 && over !== null && (over.form === PieController.Reel || over.form === PieController.Control);
-                if (!control) {
-                    levelRepeater.model = null; // the old ones go at once, not bound to nothing meanwhile
-                    clear();
-                }
                 while (count > n)
                     remove(count - 1);
                 while (count < n)
                     append({ level: count });
-                if (!control)
-                    levelRepeater.model = levelModel;
             }
-            property var _last: null ///< The newest level when last followed.
         }
         Connections {
             target: look
-            function onShownChanged() {
-                levelModel.follow();
-                levelModel._last = look.shown.length > 0 ? look.shown[look.shown.length - 1] : null;
-            }
+            function onShownChanged() { levelModel.follow() }
         }
 
         // ---- the aim hand ----
@@ -2579,6 +2618,7 @@ Item {
             // A hubless fan has no hub to carry the hand: The Timepiece's widget is there.
             readonly property bool wanted: lv !== null && lv.form !== PieController.List && !look.drawnElsewhere(lv) && aimedSlice !== null && !look.closing && lv.hubless !== true
                                            && (look.handArc !== null || look.shapeSpec.aimHandWidth > 0)
+                                           && !(look.regrowing?.waitingToRegrow === true)
             readonly property real zoom: look.zoom
             visible: wanted || opacity > 0.001 // an animator writes its value only at its end
             opacity: wanted ? 1 : 0
@@ -2586,6 +2626,8 @@ Item {
             Behavior on opacity { OpacityAnimator { duration: look.ms("aimHandFade", "aim"); easing.type: look.easingOf("aimHandFade"); easing.bezierCurve: look.curveOf("aimHandFade") } }
             x: lv ? lv.x : 0
             y: lv ? lv.y : 0
+            // Grows with a pie coming back out of its node.
+            scale: look.regrowing ? look.regrowing.growScale : 1
             rotation: angle
             // Following the pointer: a short lag; stepping by keys: a swing.
             Behavior on rotation {
@@ -2763,7 +2805,10 @@ Item {
             readonly property var lv: look._morph !== null ? look._morph.from : look.shown.length > 0 ? look.shown[look.shown.length - 1] : null
             readonly property real grow: look.fromOf("open") + (1 - look.fromOf("open")) * look.hubProgress
             objectName: "hub"
+            // A pie coming back out of its node: its node stands for the hub
+            // through the delay, then the hub grows with the pie.
             visible: lv !== null && lv.form !== PieController.List && lv.hubless !== true && !look.drawnElsewhere(lv)
+                     && !(look.regrowing?.waitingToRegrow === true)
             x: lv ? lv.x - width / 2 : 0
             y: lv ? lv.y - height / 2 : 0
             width: lv ? lv.hubRadius * 2 : 0
@@ -2780,8 +2825,9 @@ Item {
             border.color: look.ringDrawn ? "transparent" : accentEdge ? look.colors.accent : look.colors.hubEdge
             border.width: Math.max(1, look.shapeSpec.edgeWidth) * look.zoom * (accentEdge ? 1.5 : 1)
             // Blooms with the pie it belongs to.
-            scale: grow
+            scale: grow * (look.regrowing ? look.regrowing.growScale : 1)
             opacity: (look.opacityFromOf("open") + (1 - look.opacityFromOf("open")) * look.hubProgress) * look.holdFade
+                     * (look.regrowing ? look.regrowing.pieFade : 1)
             // What is in the hub goes with it when the pie glides: on the way
             // in (glideBy), and on from there (glideOn) as the control comes.
             Item {
