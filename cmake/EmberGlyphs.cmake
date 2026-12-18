@@ -29,7 +29,9 @@ function(ticktock_ember_list out name)
     set(${out} "${_lines}" PARENT_SCOPE)
 endfunction()
 
+# REUSE-IgnoreStart
 set(_ember_glyph_head "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- SPDX-FileCopyrightText: Tick-Tock contributors -->\n<!-- SPDX-License-Identifier: GPL-2.0-or-later -->\n")
+# REUSE-IgnoreEnd
 set(_ember_glyph_style "<style type=\"text/css\" id=\"current-color-scheme\">.ColorScheme-Text { color: #e9edf3; }</style>")
 set(_ember_glyph_stroke "fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"")
 
