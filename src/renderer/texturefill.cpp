@@ -209,6 +209,13 @@ bool TextureFill::isReady() const
 
 void TextureFill::rebuild()
 {
+    // Out of sight (every fill of a theme without grain), the sector is made
+    // when it shows: a settled zoom changes a dozen of its values.
+    if (!isVisible()) {
+        m_stale = true;
+        return;
+    }
+    m_stale = false;
     QPainterPath p;
     if (!m_outline.isEmpty()) {
         QTransform t;
@@ -242,6 +249,31 @@ void TextureFill::rebuild()
     setPosition(bounds.topLeft());
     setSize(bounds.size());
     update();
+}
+
+void TextureFill::itemChange(ItemChange change, const ItemChangeData &data)
+{
+    QQuickPaintedItem::itemChange(change, data);
+    if (change == ItemVisibleHasChanged && data.boolValue) {
+        if (m_stale)
+            rebuild();
+        else
+            update();
+    }
+}
+
+QSGNode *TextureFill::updatePaintNode(QSGNode *old, UpdatePaintNodeData *data)
+{
+    // QQuickPaintedItem makes and clears an image of the item's size before
+    // it asks paint(), on the render thread while the GUI thread waits, also
+    // for an item out of sight (Qt only leaves its node out). Every slice has
+    // a fill, hidden in Ember, and a settled zoom resizes them all: on the
+    // Dell that held the settle frame back 10 to 25 ms, more the larger the
+    // pie, so zooming in hitched more than zooming out (2026-12-17).
+    // Drawn again as it shows (itemChange).
+    if (!isVisible())
+        return old;
+    return QQuickPaintedItem::updatePaintNode(old, data);
 }
 
 void TextureFill::paint(QPainter *painter)

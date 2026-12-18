@@ -77,6 +77,18 @@ if(TICKTOCK_BUILD_RENDERER)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()
 
+# A texture fill out of sight costs nothing: a settled zoom changes every
+# slice's, and Ember hides them all. The fill is built into the test.
+if(TICKTOCK_BUILD_RENDERER)
+    add_executable(texture_fill_test texture_fill_test.cpp ${PROJECT_SOURCE_DIR}/src/renderer/texturefill.cpp ${PROJECT_SOURCE_DIR}/src/renderer/texturefill.h)
+    target_include_directories(texture_fill_test PRIVATE ${PROJECT_SOURCE_DIR}/src/renderer)
+    target_link_libraries(texture_fill_test PRIVATE Qt6::Quick Qt6::Test)
+    target_compile_definitions(texture_fill_test PRIVATE PETAL_DIR="${PROJECT_SOURCE_DIR}/themes/petal")
+    add_test(NAME tick-tock-themes.renderer.texture_fill COMMAND texture_fill_test)
+    set_tests_properties(tick-tock-themes.renderer.texture_fill PROPERTIES TIMEOUT 60
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=rhi;QSG_RHI_BACKEND=null;QSG_RENDER_LOOP=threaded")
+endif()
+
 # When an icon is drawn again at a new size, and what it shows until then.
 if(TICKTOCK_BUILD_RENDERER)
     add_executable(icon_pictures_test icon_pictures_test.cpp)
