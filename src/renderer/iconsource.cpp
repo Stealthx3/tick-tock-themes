@@ -6,6 +6,7 @@
 #include "themesettings.h"
 
 #include <QCoreApplication>
+#include <QEvent>
 #include <QIcon>
 
 namespace
@@ -76,7 +77,7 @@ const struct {
     {"keyboard", "input-keyboard"},
     {"lap", "chronometer-lap chronometer"},
     {"lasso", "edit-select-lasso select-lasso"},
-    {"lock", "system-lock-screen object-locked"},
+    {"lock", "object-locked"},
     {"lyrics", "view-media-lyrics view-list-text"},
     {"mail", "internet-mail mail-message"},
     {"maps", "find-location applications-geography"},
@@ -180,6 +181,59 @@ const struct {
     {"windows", "window-duplicate preferences-system-windows"},
     {"workout", "applications-healthcare face-cool"},
     {"xr", "video-display preferences-desktop-display"},
+    // Edition 5.17's icon pages (docs/icons.md).
+    {"lockscreen", "system-lock-screen"},
+    {"logout", "system-log-out"},
+    {"sleep", "system-suspend"},
+    {"hibernate", "system-suspend-hibernate"},
+    {"restart", "system-reboot"},
+    {"office", "applications-office"},
+    {"tools", "applications-utilities"},
+    {"terminal", "utilities-terminal"},
+    {"cut", "edit-cut"},
+    {"paste", "edit-paste"},
+    {"selectall", "edit-select-all"},
+    {"newtab", "tab-new"},
+    {"privatewindow", "view-private"},
+    {"bookmark", "bookmark-new bookmarks"},
+    {"addfavorite", "bookmark-new emblem-favorite"},
+    {"addtable", "list-add"},
+    {"permissions", "security-high"},
+    {"alldesktops", "window-pin"},
+    {"otherscreen", "video-display"},
+    {"newdesktop", "list-add"},
+    {"choosedesktop", "virtual-desktops"},
+    {"groupwith", "object-group"},
+    {"new", "list-add document-new"},
+    {"mirror", "video-display"},
+    {"extend", "video-display"},
+    {"arrange", "view-grid"},
+    {"onlythis", "video-display"},
+    {"nightlight", "redshift-status-on night-light"},
+    {"away", "user-away"},
+    {"busy", "user-busy"},
+    {"online", "user-online"},
+    {"sortname", "view-sort-ascending-name view-sort-ascending"},
+    {"sortmodified", "view-sort-ascending-date view-sort-ascending"},
+    {"sorttype", "view-sort view-sort-ascending"},
+    {"descending", "view-sort-descending"},
+    {"ascending", "view-sort-ascending"},
+    {"hide", "view-hidden"},
+    {"manage", "configure"},
+    {"gohere", "go-jump find-location"},
+    {"addstop", "list-add"},
+    {"saveplace", "bookmark-new"},
+    {"nearby", "find-location"},
+    {"measure", "measure kruler"},
+};
+
+/// Freedesktop names to the tt- glyph Ember draws for them, as its icon theme
+/// org.ticktock.ember has them (icons/freedesktop.txt, docs/icons.md).
+const struct {
+    const char *name;
+    const char *key;
+} glyphNames[] = {
+#include "emberglyphnames.inc"
 };
 } // namespace
 
@@ -198,6 +252,20 @@ IconSource::IconSource(QObject *parent)
     });
     setSource(m_settings->source());
     m_appIcons = m_settings->appIcons();
+    // Plasma's platform theme tells the windows of another icon theme (System
+    // Settings, a global theme) with ThemeChange, once the new name is set:
+    // icons drawn from it, open pies' included, are drawn again.
+    m_iconTheme = QIcon::themeName();
+    QCoreApplication::instance()->installEventFilter(this);
+}
+
+bool IconSource::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::ThemeChange && QIcon::themeName() != m_iconTheme) {
+        m_iconTheme = QIcon::themeName();
+        Q_EMIT changed();
+    }
+    return QObject::eventFilter(watched, event);
 }
 
 IconSource *IconSource::instance()
@@ -206,9 +274,21 @@ IconSource *IconSource::instance()
     return source;
 }
 
-QString IconSource::resolve(const QString &name) const
+QString IconSource::resolve(const QString &name, bool names) const
 {
-    if (!m_plasma || !name.startsWith(QLatin1String("tt-")))
+    if (!m_plasma) {
+        // Tick-Tock's own theme draws its glyph for a freedesktop name it has
+        // one for, as Plasma does with Ember's icon theme: an app's menu item
+        // (edit-cut), a folder.
+        if (!names || name.startsWith(QLatin1String("tt-")) || name.isEmpty() || name.contains(QLatin1Char('/')))
+            return name;
+        for (const auto &row : glyphNames) {
+            if (name == QLatin1String(row.name))
+                return QLatin1String("tt-") + QLatin1String(row.key);
+        }
+        return name;
+    }
+    if (!name.startsWith(QLatin1String("tt-")))
         return name;
     const QString key = name.mid(3);
     for (const auto &row : candidates) {

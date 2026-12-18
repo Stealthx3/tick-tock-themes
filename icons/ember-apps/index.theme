@@ -1,19 +1,63 @@
 # SPDX-FileCopyrightText: Tick-Tock contributors
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
-# Ember's app icons (docs/app-icons.md). Everything else, and every
-# app without a glyph, comes from Breeze and from the apps themselves.
+# Ember's app icons (docs/app-icons.md), and its glyphs under freedesktop
+# names wherever the artbook draws one (docs/icons.md, icons/freedesktop.txt).
+# Everything else, and every app without a glyph, comes from Breeze and from
+# the apps themselves.
 [Icon Theme]
 Name=Tick-Tock Ember
-Comment=Ember's line icons for apps, over Breeze Dark
+Comment=Ember's line icons, over Breeze Dark
 Inherits=breeze-dark,breeze,hicolor
 Example=systemsettings
 FollowsColorScheme=true
-Directories=apps/scalable
+Directories=apps/scalable,actions/scalable,categories/scalable,devices/scalable,places/scalable,preferences/scalable,status/scalable
 
 [apps/scalable]
 Context=Applications
 Type=Scalable
 Size=48
+MinSize=8
+MaxSize=512
+
+[actions/scalable]
+Context=Actions
+Type=Scalable
+Size=24
+MinSize=8
+MaxSize=512
+
+[categories/scalable]
+Context=Categories
+Type=Scalable
+Size=24
+MinSize=8
+MaxSize=512
+
+[devices/scalable]
+Context=Devices
+Type=Scalable
+Size=24
+MinSize=8
+MaxSize=512
+
+[places/scalable]
+Context=Places
+Type=Scalable
+Size=24
+MinSize=8
+MaxSize=512
+
+[preferences/scalable]
+Context=Applications
+Type=Scalable
+Size=24
+MinSize=8
+MaxSize=512
+
+[status/scalable]
+Context=Status
+Type=Scalable
+Size=24
 MinSize=8
 MaxSize=512

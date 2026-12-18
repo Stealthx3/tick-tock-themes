@@ -17,7 +17,7 @@ if (!defs.includes("I.battery"))
     throw new Error("tray-scenes.js: the status glyphs were not found");
 new Function("I", "f", defs)(I, n => n.toFixed(1));
 // The artbook's glyphs that icons.js does not have yet, from edition 5.17's
-// icon pages (section 1.2, p. 18, "Music"): the same paths, read from the PDF.
+// icon pages (section 1.2, pp. 18 and 19): the same paths, read from the PDF.
 const edition517 = {
     repeat: ['Repeat', '<path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19M16 3l3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M8 21l-3-3 3-3"/>'],
     players: ['Players', '<path d="M3.5 6.5h11v9h-11ZM9.5 18.5h11v-9"/>'],
@@ -29,13 +29,18 @@ for (const [key, [label, body]] of Object.entries(edition517)) {
         ICON_FOR[label] = key;
     }
 }
+// The rest of edition 5.17's icon set, and where each glyph is in the book:
+// icons/artbook-ed517.json. Its drawn glyphs win over the placeholders below.
+const root = path.join(__dirname, "..");
+const book = JSON.parse(fs.readFileSync(path.join(root, "icons/artbook-ed517.json"), "utf8"));
+for (const [key, glyph] of Object.entries(book.drawn)) {
+    if (!(key in I))
+        I[key] = glyph.body;
+}
 // PLACEHOLDERS: glyphs the artbook does not draw, made in its line style for
 // the Table's widget pie and the Timepiece until it does. The artbook's own win on a clash.
 const placeholders = {
     addwidget: ['Add widget', '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/>'],
-    lock: ['Lock in place', '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'],
-    widgetactions: ['Widget actions', '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>'],
-    overlayonly: ['Overlay only', '<path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z"/><path d="M3.5 13l8.5 4.5 8.5-4.5" stroke-dasharray="2 3"/>'],
     // The Timepiece's Bluetooth indicator: the artbook's rune, struck
     // through, or with a dot either side.
     'bluetooth-off': ['Bluetooth off', I.bluetooth + '<path d="M4 4l16 16"/>'],
@@ -66,13 +71,33 @@ const placeholders = {
     auto: ['Automatic', '<path d="M8 16.5 12 7l4 9.5M9.4 13.2h5.2"/><path d="M20.2 8.5A9 9 0 1 0 21 12M21 4v4.8h-4.8"/>'],
     copyto: ['Copy to…', '<path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10.5v6M9 13.5h6"/>'],
 };
+// What docs/icons.md says of each placeholder, after its label.
+const notes = {
+    copyto: "`tt-moveto`'s folder with a plus",
+    more: "three dots, unframed, unlike `tt-widgetactions`; the A to Z reel's More orbit, tick-tock-controls#76; its exact shape is a PLACEHOLDER pending the artbook",
+    prevdesk: "`tt-nextdesk` mirrored",
+    wired: "a box linked down to three, beside `tt-wifi` and `tt-offline`; the Timepiece's network status on a wired-only machine, tick-tock-timepiece#156; its exact shape is a PLACEHOLDER pending the artbook",
+    "repeat-one": "`tt-repeat` with a small 1; its exact shape is a PLACEHOLDER pending the artbook",
+    auto: "an A in an open circle with an arrow, from the music control's study; its exact shape is a PLACEHOLDER pending the artbook",
+    balanced: "a gauge, the needle up",
+    performance: "a gauge, the needle to the right",
+};
+// A placeholder the artbook now draws (Add widget, Previous desktop) is the
+// artbook's: its labels are the book's.
+const inBook = new Set([...book.inventory, ...book.plates].map(([, , key]) => key));
 for (const [key, [label, body]] of Object.entries(placeholders)) {
     if (!(key in I)) {
         I[key] = body;
-        ICON_FOR[`${label} (placeholder, not in the artbook)`] = key;
+        if (!inBook.has(key))
+            ICON_FOR[`${label} (placeholder, not in the artbook${notes[key] ? ": " + notes[key] : ""})`] = key;
     }
 }
-const root = path.join(__dirname, "..");
+for (const [label, , key] of [...book.inventory, ...book.plates]) {
+    if (!(key in I))
+        throw new Error(`artbook-ed517.json: ${label} names tt-${key}, which is not drawn`);
+    if (!/\(/.test(label))
+        ICON_FOR[label] = key;
+}
 const out = path.join(root, "icons/hicolor/scalable/actions");
 fs.mkdirSync(out, { recursive: true });
 const labels = {};
@@ -87,12 +112,55 @@ for (const [key, body] of Object.entries(I)) {
         `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${drawn}</svg>\n`);
     rows.push(`| \`tt-${key}\` | ${(labels[key] ?? []).join(", ")} |`);
 }
+// The same glyphs under freedesktop names (the icon theme) and in the Plasma
+// style: icons/freedesktop.txt and icons/plasma-style.txt.
+const lines = file => fs.readFileSync(path.join(root, "icons", file), "utf8").split("\n").filter(l => l && !l.startsWith("#")).map(l => l.split("\t"));
+const themeNames = {}, styleNames = {};
+for (const [name, key] of lines("freedesktop.txt")) {
+    if (!(key in I))
+        throw new Error(`freedesktop.txt: ${name} names tt-${key}, which is not drawn`);
+    (themeNames[key] ??= []).push("`" + name.replace("/scalable/", "/") + "`");
+}
+for (const [file, element, key] of lines("plasma-style.txt")) {
+    if (!(key in I))
+        throw new Error(`plasma-style.txt: ${element} names tt-${key}, which is not drawn`);
+    (styleNames[key] ??= []).push("`" + file + ":" + element + "`");
+}
+const drawnNow = Object.keys(book.drawn);
+const inventory = [...book.inventory.map(([label, page, key]) => [label, `${page}`, key]),
+                   ...book.plates.map(([label, page, key]) => [label, `${page} (plate)`, key])];
+const table = inventory.map(([label, page, key]) =>
+    `| ${label} | ${page} | \`tt-${key}\`${drawnNow.includes(key) ? " (drawn for 5.17)" : ""} | ${(themeNames[key] ?? ["—"]).join(", ")} | ${(styleNames[key] ?? ["—"]).join(", ")} |`);
+const keys = new Set(inventory.map(([, , key]) => key));
+const named = [...keys].filter(key => themeNames[key]).length;
+const styled = [...keys].filter(key => styleNames[key]).length;
 fs.writeFileSync(path.join(root, "docs/icons.md"), `# Ember's icons
 
-The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generated from its mockup source by \`tools/generate-glyphs.js\`. A slice draws one by naming it in the menu's \`icon\`: **\`tt-<key>\`**. They install to the \`hicolor\` icon theme, so they resolve whatever icon theme the person uses, and the look tints them with the label colour. A slice whose label has no icon here (a user's folder, a contact, a reply phrase) keeps text, or its own app or file icon.
+The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generated from its mockup source and \`icons/artbook-ed517.json\` by \`tools/generate-glyphs.js\`. A slice draws one by naming it in the menu's \`icon\`: **\`tt-<key>\`**. They install to the \`hicolor\` icon theme, so they resolve whatever icon theme the person uses, and the look tints them with the label colour. A slice whose label has no icon here (a user's folder, a contact, a reply phrase) keeps text, or its own app or file icon.
+
+The same files are Ember's icons in the rest of Plasma too (one source, more install names; the build makes them, and \`glyph_parity\` fails when one set has a glyph the other lacks):
+- **The icon theme \`org.ticktock.ember\`** has every glyph in \`glyphs/tt-<key>.svg\`, and under freedesktop names in \`actions\`, \`categories\`, \`devices\`, \`places\`, \`preferences\` and \`status\` (\`icons/freedesktop.txt\`), so Plasma and apps draw Ember's glyph wherever the artbook has one; Breeze stays the fallback. Its app icons are in \`docs/app-icons.md\`.
+- **The Plasma style \`org.ticktock.ember\`** has \`icons/<file>.svg\` for the system icons Plasma looks up there first (\`icons/plasma-style.txt\`); elements left out come from the icon theme.
+- **In Tick-Tock** a slice asks for the \`tt-\` name. With Ember (the \`ticktock\` theme source), a freedesktop name the icon theme gives a glyph (an app's menu, \`folder\`) also draws the glyph (\`src/renderer/iconsource.cpp\`), and app icons and kinds come from the icon theme as in Plasma (\`appicons.cpp\`).
+
+## The artbook's icon set, edition 5.17
+
+Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 17 shows a sample of them), and the ones the plates add. The plates are pictures drawn from the same set. ${inventory.length} labels, ${keys.size} glyphs; ${drawnNow.length} were drawn for 5.17 from the PDF's own vectors. ${named} of them have freedesktop names in the icon theme, ${styled} are in the Plasma style.
+
+| Artbook label | Page | Tick-Tock | Icon theme \`org.ticktock.ember\` | Plasma style \`icons/\` |
+|---|---|---|---|---|
+${table.join("\n")}
+
+**Not in the artbook, left to the maintainer.** The artbook draws one glyph for Wi-Fi, volume and battery: their level variants (\`network-wireless-60\`, \`audio-volume-low\`, \`battery-040\` and the like) stay Breeze's, and so does the Plasma style's battery (Plasma draws it from parts). The placeholders below are Ember's own until the artbook draws them.
+
+## Every icon
 
 | Icon name | Slice labels in the artbook |
 |---|---|
 ${rows.join("\n")}
+
+# App icons
+
+Ember's line glyphs for apps are an icon theme of their own: \`docs/app-icons.md\`.
 `);
-console.log(`${rows.length} icons`);
+console.log(`${rows.length} icons; ${inventory.length} artbook labels, ${keys.size} glyphs, ${drawnNow.length} drawn for 5.17`);
