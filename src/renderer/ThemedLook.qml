@@ -1851,21 +1851,43 @@ Item {
                     // The aimed slice's icon, too small to make out where it
                     // is: a copy in a pill just outside the rim, in the style
                     // of the hubless fan's name pill (maintainer, 2026-12-04).
+                    // In a hollow ring the pill has the slice's name too (the
+                    // maintainer, 2026-12-18: "names beside the slices"; its
+                    // hub's text is on a plate below the ring, up to 400 px
+                    // from the slice): the plate names the target until a
+                    // slice is aimed. Other pies have their hub in reach.
                     Rectangle {
                         antialiasing: true
                         objectName: "preview"
                         rotation: -level.ringTurn // upright while the ring turns
                         // On-screen pixels, whatever the pie's zoom.
                         readonly property real iconSide: look.bubbleIcon
-                        readonly property bool wanted: !look.slicesContentHidden && !level.gathered && look._control === null && slice.s.aimed === true && slice.smallIcon && !mark.busy
-                        readonly property real at: level.discR + look.bubbleMargin + width / 2
-                        width: iconSide + 2 * look.bubbleMargin
-                        height: width
+                        readonly property bool named: slice.lv.hollow === true && (slice.s.label ?? "").length > 0
+                        readonly property bool hasIcon: !named || ((slice.s.icon ?? "").length > 0 && bubbleMark.valid)
+                        readonly property bool wanted: !look.slicesContentHidden && !level.gathered && look._control === null && slice.s.aimed === true && (slice.smallIcon || named) && !mark.busy
+                        readonly property real sinAt: Math.sin(slice.s.center * Math.PI / 180)
+                        readonly property real cosAt: Math.cos(slice.s.center * Math.PI / 180)
+                        /// From the pie's middle to the pill's, past the rim.
+                        readonly property real at: level.discR + look.bubbleMargin + height / 2
+                        /// The pill's near end stays at the slice: a name runs
+                        /// outward, to the side the slice is on.
+                        readonly property real outward: (width - height) / 2 * Math.max(-1, Math.min(1, sinAt * 1.6))
+                        readonly property real outX: look.px(slice.lv.x, at, slice.s.center) + outward - width / 2
+                        readonly property real outY: look.py(slice.lv.y, at, slice.s.center) - height / 2
+                        /// No room outside (a ring at the top of the screen): a
+                        /// named pill goes inside the ring, at its top or foot.
+                        readonly property bool inside: named && (outY < 0 || outY + height > look.height)
+                        readonly property real inAt: {
+                            const room = Math.max(0, slice.lv.innerRadius - look.bubbleMargin);
+                            return Math.max(0, Math.sqrt(Math.max(0, room * room - width * width / 4)) - height / 2);
+                        }
+                        width: named ? pillRow.implicitWidth + 2 * look.bubbleMargin + 12 * look.perceivedScale : height
+                        height: iconSide + 2 * look.bubbleMargin
                         radius: height / 2
                         z: 3
                         // Kept on screen.
-                        x: Math.max(0, Math.min(look.width - width, look.px(slice.lv.x, at, slice.s.center) - width / 2))
-                        y: Math.max(0, Math.min(look.height - height, look.py(slice.lv.y, at, slice.s.center) - height / 2))
+                        x: Math.max(0, Math.min(look.width - width, inside ? slice.lv.x - width / 2 : outX))
+                        y: Math.max(0, Math.min(look.height - height, inside ? slice.lv.y + (outY < 0 ? -inAt : inAt) - height / 2 : outY))
                         // The theme's surface, as the plate (audit TH-23).
                         color: Qt.alpha(look.colors.surface, 0.9)
                         border.color: Qt.alpha(look.colors.accent, 0.6)
@@ -1875,12 +1897,41 @@ Item {
                         Behavior on opacity {
                             NumberAnimation { duration: slice.s.aimed ? look.ms("aimFill", "aim") : look.ms("aimDrain", "aim") }
                         }
-                        ThemeIcon {
+                        Row {
+                            id: pillRow
                             anchors.centerIn: parent
-                            width: parent.iconSide; height: width
-                            name: slice.s.icon
-                            app: slice.s.appId ?? ""
-                            color: look.colors.label
+                            spacing: 8 * look.perceivedScale
+                            ThemeIcon {
+                                id: bubbleMark
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: parent.parent.hasIcon
+                                width: parent.parent.iconSide; height: width
+                                name: slice.s.icon
+                                app: slice.s.appId ?? ""
+                                color: look.colors.label
+                            }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: parent.parent.named
+                                Text {
+                                    objectName: "previewName"
+                                    renderType: look.textRenderType
+                                    text: slice.s.label ?? ""
+                                    color: look.colors.label
+                                    font.pixelSize: 17 * look.perceivedScale
+                                    font.weight: 650
+                                    textFormat: Text.PlainText
+                                }
+                                Text {
+                                    objectName: "previewLine"
+                                    renderType: look.textRenderType
+                                    visible: text.length > 0
+                                    text: slice.s.aimed === true ? look.controller.hubDescription : ""
+                                    color: Qt.alpha(look.colors.label, 0.7)
+                                    font.pixelSize: 12 * look.perceivedScale
+                                    textFormat: Text.PlainText
+                                }
+                            }
                         }
                     }
                     // The morph slides the mark toward the hub: these two items
@@ -3215,7 +3266,10 @@ Item {
             readonly property real reach: Math.abs(ux) * width / 2 + Math.abs(uy) * height / 2
             // A level with icons small enough for a preview keeps that much
             // room clear between its rim and the name.
-            readonly property real previewRoom: levelRepeater.count > 0 && levelRepeater.itemAt(look._morph !== null ? look._morph.level : levelRepeater.count - 1)?.bubbles === true ? look.bubbleIcon + 3 * look.bubbleMargin : 0
+            // A hollow ring's name is at the slice while one is aimed, and the
+            // plate is away then.
+            readonly property bool atSlice: lv !== null && lv.hollow === true && look._morph === null && look.controller.aimedIndex >= 0 && !look.controller.hubAimed
+            readonly property real previewRoom: lv?.hollow !== true && levelRepeater.count > 0 && levelRepeater.itemAt(look._morph !== null ? look._morph.level : levelRepeater.count - 1)?.bubbles === true ? look.bubbleIcon + 3 * look.bubbleMargin : 0
             readonly property real distance: rim + 14 * z1 + reach + previewRoom
             objectName: "hublessPlate"
             visible: lv !== null && lv.hubless === true && lv.form !== PieController.List && !look.drawnElsewhere(lv) && look.controller.hubLabel.length > 0
@@ -3232,7 +3286,9 @@ Item {
             border.color: Qt.alpha(look.colors.accent, 0.6)
             border.width: 1.5 * z1
             scale: hub.grow
-            opacity: hub.opacity
+            opacity: hub.opacity * shown
+            property real shown: atSlice ? 0 : 1
+            Behavior on shown { NumberAnimation { duration: look.ms("hubLabel", "hubLabel") } }
             Column {
                 anchors.centerIn: parent
                 Text {
