@@ -37,60 +37,25 @@ for (const [key, glyph] of Object.entries(book.drawn)) {
     if (!(key in I))
         I[key] = glyph.body;
 }
-// PLACEHOLDERS: glyphs the artbook does not draw, made in its line style for
-// the Table's widget pie and the Timepiece until it does. The artbook's own win on a clash.
-const placeholders = {
-    addwidget: ['Add widget', '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/>'],
-    // The Timepiece's Bluetooth indicator: the artbook's rune, struck
-    // through, or with a dot either side.
-    'bluetooth-off': ['Bluetooth off', I.bluetooth + '<path d="M4 4l16 16"/>'],
-    'bluetooth-connected': ['Bluetooth connected', I.bluetooth + '<path d="M3.5 12h.01M20.5 12h.01"/>'],
-    // Wired network (Ethernet), beside the artbook's wifi and offline: a
-    // box linked down to three (the Timepiece's status on a wired-only
-    // machine, tick-tock-timepiece#156). PLACEHOLDER shape until the artbook
-    // draws one.
-    wired: ['Wired network', '<rect x="9" y="3" width="6" height="5" rx="1"/><path d="M12 8v4M5 12h14M5 12v3.5M12 12v3.5M19 12v3.5"/><rect x="2.5" y="15.5" width="5" height="5" rx="1"/><rect x="9.5" y="15.5" width="5" height="5" rx="1"/><rect x="16.5" y="15.5" width="5" height="5" rx="1"/>'],
-    // The previous desktop: the artbook's next-desktop glyph, mirrored
+// Glyphs edition 5.17 does not draw, chosen by the maintainer for the next one
+// (icons/artbook-next.json, 2026-12-18). The artbook's own win on a clash.
+const next = JSON.parse(fs.readFileSync(path.join(root, "icons/artbook-next.json"), "utf8")).drawn;
+// The artbook draws these two in its set, under other keys' shapes.
+const shapes = {
+    addwidget: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/>',
+    // The previous desktop: the next-desktop glyph, mirrored
     // (tick-tock-context-pies#98, live walk LW-59).
-    // The Timepiece's power profiles (its closing list): a gauge, the needle
-    // straight up for balanced and swung right for performance.
-    balanced: ['Balanced power', '<path d="M4 17.5a8 8 0 1 1 16 0"/><path d="M6.6 12.2l1 .8M12 9.5v1.2M17.4 12.2l-1 .8"/><path d="M12 17.5V12"/>'],
-    performance: ['Performance power', '<path d="M4 17.5a8 8 0 1 1 16 0"/><path d="M6.6 12.2l1 .8M12 9.5v1.2M17.4 12.2l-1 .8"/><path d="M12 17.5l3.9-3.9"/>'],
-    prevdesk: ['Previous desktop', '<g transform="matrix(-1 0 0 1 24 0)">' + I.nextdesk + '</g>'],
-    // Copy to…: the artbook's Move to… folder, with a plus for the copy in
-    // place of its arrow (tick-tock-context-pies' file pie, "Copy to").
-    // More: three dots, unframed (the A to Z reel's More orbit,
-    // tick-tock-controls#76). PLACEHOLDER shape until the artbook draws one.
-    more: ['More', '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>'],
-    // Repeat one song: the artbook's Repeat with a small 1 (the music
-    // control). PLACEHOLDER until the artbook draws one.
-    'repeat-one': ['Repeat one', I.repeat + '<path d="M10.8 11.2l1.5-1.2v4.5"/>'],
-    // Choose the player automatically (the music control, whose study draws
-    // it): an A in an open circle with an arrow. PLACEHOLDER until the artbook
-    // has one.
-    auto: ['Automatic', '<path d="M8 16.5 12 7l4 9.5M9.4 13.2h5.2"/><path d="M20.2 8.5A9 9 0 1 0 21 12M21 4v4.8h-4.8"/>'],
-    copyto: ['Copy to…', '<path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 10.5v6M9 13.5h6"/>'],
+    prevdesk: '<g transform="matrix(-1 0 0 1 24 0)">' + I.nextdesk + '</g>',
 };
-// What docs/icons.md says of each placeholder, after its label.
-const notes = {
-    copyto: "`tt-moveto`'s folder with a plus",
-    more: "three dots, unframed, unlike `tt-widgetactions`; the A to Z reel's More orbit, tick-tock-controls#76; its exact shape is a PLACEHOLDER pending the artbook",
-    prevdesk: "`tt-nextdesk` mirrored",
-    wired: "a box linked down to three, beside `tt-wifi` and `tt-offline`; the Timepiece's network status on a wired-only machine, tick-tock-timepiece#156; its exact shape is a PLACEHOLDER pending the artbook",
-    "repeat-one": "`tt-repeat` with a small 1; its exact shape is a PLACEHOLDER pending the artbook",
-    auto: "an A in an open circle with an arrow, from the music control's study; its exact shape is a PLACEHOLDER pending the artbook",
-    balanced: "a gauge, the needle up",
-    performance: "a gauge, the needle to the right",
-};
-// A placeholder the artbook now draws (Add widget, Previous desktop) is the
-// artbook's: its labels are the book's.
-const inBook = new Set([...book.inventory, ...book.plates].map(([, , key]) => key));
-for (const [key, [label, body]] of Object.entries(placeholders)) {
-    if (!(key in I)) {
+for (const [key, body] of Object.entries(shapes)) {
+    if (!(key in I))
         I[key] = body;
-        if (!inBook.has(key))
-            ICON_FOR[`${label} (placeholder, not in the artbook${notes[key] ? ": " + notes[key] : ""})`] = key;
-    }
+}
+for (const [key, { label, body }] of Object.entries(next)) {
+    if (key in I)
+        throw new Error(`artbook-next.json: the artbook has tt-${key} now; take it out there`);
+    I[key] = body;
+    ICON_FOR[`${label} (for the next edition)`] = key;
 }
 for (const [label, , key] of [...book.inventory, ...book.plates]) {
     if (!(key in I))
@@ -151,7 +116,15 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 |---|---|---|---|---|
 ${table.join("\n")}
 
-**Not in the artbook, left to the maintainer.** The artbook draws one glyph for Wi-Fi, volume and battery: their level variants (\`network-wireless-60\`, \`audio-volume-low\`, \`battery-040\` and the like) stay Breeze's, and so does the Plasma style's battery (Plasma draws it from parts). The placeholders below are Ember's own until the artbook draws them.
+## For the next edition
+
+The artbook does not draw these ${Object.keys(next).length} glyphs. The maintainer chose them on 2026-12-18 from a contact sheet, all but the outlined folders: a person's folders and plain folders keep Breeze's solid ones. The drawings are in \`icons/artbook-next.json\`, for the next edition's icon pages.
+
+| Glyph | Tick-Tock | Icon theme \`org.ticktock.ember\` | Plasma style \`icons/\` |
+|---|---|---|---|
+${Object.entries(next).map(([key, { label }]) => `| ${label} | \`tt-${key}\` | ${(themeNames[key] ?? ["—"]).join(", ")} | ${(styleNames[key] ?? ["—"]).join(", ")} |`).join("\n")}
+
+**Levels.** A reading between two pictures takes the nearer one: Wi-Fi \`tt-wifi-0\`, \`-1\`, \`-2\`, \`tt-wifi\`; volume \`tt-volume-low\`, \`tt-volume\`, \`tt-volume-high\`; battery \`tt-battery-empty\`, \`-25\`, \`-50\`, \`tt-battery\`, \`tt-battery-full\`. Breeze's names that say more than the level (a locked or limited network, volume over 100%) stay Breeze's. The Plasma style's battery is drawn from parts and stays Breeze's too.
 
 ## Every icon
 
