@@ -282,8 +282,11 @@ QString IconSource::resolve(const QString &name, bool names) const
         // (edit-cut), a folder.
         if (!names || name.startsWith(QLatin1String("tt-")) || name.isEmpty() || name.contains(QLatin1Char('/')))
             return name;
+        // An icon theme answers for edit-copy-symbolic with edit-copy, and so
+        // does this.
+        const QString plain = name.endsWith(QLatin1String("-symbolic")) ? name.chopped(9) : name;
         for (const auto &row : glyphNames) {
-            if (name == QLatin1String(row.name))
+            if (plain == QLatin1String(row.name))
                 return QLatin1String("tt-") + QLatin1String(row.key);
         }
         return name;

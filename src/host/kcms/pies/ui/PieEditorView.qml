@@ -127,7 +127,10 @@ ColumnLayout {
                     Accessible.description: dimmed === undefined ? "" : dimmed ? i18n("Dimmed in the live pie: %1", dimmed) : i18n("Dimmed in the live pie")
                     Kirigami.Icon {
                         Accessible.ignored: true // decorative: the row's label names it
+                        objectName: "sliceIcon"
                         source: row.modelData.icon
+                        // Ember's glyphs are black files in hicolor: the text color here.
+                        isMask: String(row.modelData.icon).startsWith("tt-")
                         Layout.preferredWidth: Kirigami.Units.iconSizes.small
                         Layout.preferredHeight: Kirigami.Units.iconSizes.small
                     }

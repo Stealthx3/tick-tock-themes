@@ -4,7 +4,8 @@
 # Ember's glyphs under their freedesktop names, in the icon theme org.ticktock.ember
 # (docs/icons.md): a file in the icon theme, tab, the tt- glyph it is. Only names whose
 # meaning the artbook's glyph has; level variants (battery-040, network-wireless-60,
-# audio-volume-low) are not drawn in the artbook and stay Breeze's.
+# audio-volume-low) are not drawn in the artbook and stay Breeze's, and so do
+# names that mean more than the glyph (folder-red): icons/breeze-names.txt.
 # A name an app glyph has (icons/ember-apps/aliases.txt) is the app's, never here.
 # The build makes each one from icons/hicolor/scalable/actions/tt-<glyph>.svg.
 actions/scalable/applications-all	apps
@@ -75,6 +76,24 @@ actions/scalable/draw-eraser	eraser
 actions/scalable/draw-brush	brush
 actions/scalable/fill-color	fill
 actions/scalable/chronometer	timer
+actions/scalable/document-edit	pencil
+actions/scalable/dialog-close	close
+actions/scalable/tab-close	close
+actions/scalable/help-about	info
+actions/scalable/view-visible	passthrough
+actions/scalable/view-split-left-right	sidebyside
+actions/scalable/view-calendar	calendar
+actions/scalable/view-pim-notes	notes
+actions/scalable/dialog-messages	messages
+actions/scalable/mail-message	mail
+actions/scalable/mail-unread	mail
+actions/scalable/globe	web
+actions/scalable/mark-location	maps
+actions/scalable/draw-highlight	highlight
+actions/scalable/edit-select-lasso	lasso
+actions/scalable/add-subtitle	subtitles
+actions/scalable/trash-empty	delete
+actions/scalable/wallet-open	wallet
 categories/scalable/applications-internet	web
 categories/scalable/applications-office	office
 categories/scalable/applications-multimedia	play
@@ -88,14 +107,26 @@ preferences/scalable/preferences-desktop-peripherals	keyboard
 preferences/scalable/preferences-system-bluetooth	bluetooth
 preferences/scalable/preferences-desktop-notification	bell
 preferences/scalable/preferences-desktop-wallpaper	picture
+preferences/scalable/preferences-desktop-keyboard	keyboard
+preferences/scalable/preferences-desktop-color	color
+preferences/scalable/preferences-desktop-theme	brush
+preferences/scalable/preferences-system-time	recent
+preferences/scalable/preferences-system-windows	windows
+preferences/scalable/preferences-system-users	friends
 devices/scalable/input-keyboard	keyboard
 devices/scalable/video-display	desktop
 devices/scalable/camera-photo	camera
 devices/scalable/smartphone	phone
 devices/scalable/input-gamepad	gamepad
+devices/scalable/audio-headphones	headphones
+devices/scalable/audio-headset	headphones
+devices/scalable/computer	desktop
+devices/scalable/phone	phone
 places/scalable/folder	files
 places/scalable/user-trash	delete
 places/scalable/user-home	home
+places/scalable/user-trash-full	delete
+places/scalable/folder-cloud	cloud
 status/scalable/network-wireless	wifi
 status/scalable/network-wireless-connected-100	wifi
 status/scalable/network-wireless-100	wifi
@@ -120,3 +151,4 @@ status/scalable/network-offline	offline
 status/scalable/network-wireless-disconnected	offline
 status/scalable/network-vpn	vpn
 status/scalable/audio-input-microphone	mic
+status/scalable/network-wireless-hotspot	hotspot

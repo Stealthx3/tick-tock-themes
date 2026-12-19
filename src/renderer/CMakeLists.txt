@@ -126,6 +126,7 @@ endforeach()
 # and their freedesktop names (icons/freedesktop.txt, docs/icons.md).
 include("${PROJECT_SOURCE_DIR}/cmake/EmberGlyphs.cmake")
 ticktock_ember_icon_theme_glyphs("${_icon_theme}")
+ticktock_ember_icon_theme_breeze("${_icon_theme}")
 # The same names for IconSource: with Tick-Tock's own theme, a freedesktop name
 # Ember has a glyph for draws the glyph, as in Plasma with Ember's icon theme.
 ticktock_ember_list(_glyph_names freedesktop.txt)

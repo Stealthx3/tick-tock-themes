@@ -3,18 +3,18 @@
 The artbook's own line icons (24-unit grid, 2-unit stroke, round caps), generated from its mockup source and `icons/artbook-ed517.json` by `tools/generate-glyphs.js`. A slice draws one by naming it in the menu's `icon`: **`tt-<key>`**. They install to the `hicolor` icon theme, so they resolve whatever icon theme the person uses, and the look tints them with the label colour. A slice whose label has no icon here (a user's folder, a contact, a reply phrase) keeps text, or its own app or file icon.
 
 The same files are Ember's icons in the rest of Plasma too (one source, more install names; the build makes them, and `glyph_parity` fails when one set has a glyph the other lacks):
-- **The icon theme `org.ticktock.ember`** has every glyph in `glyphs/tt-<key>.svg`, and under freedesktop names in `actions`, `categories`, `devices`, `places`, `preferences` and `status` (`icons/freedesktop.txt`), so Plasma and apps draw Ember's glyph wherever the artbook has one; Breeze stays the fallback. Its app icons are in `docs/app-icons.md`.
+- **The icon theme `org.ticktock.ember`** has every glyph in `glyphs/tt-<key>.svg`, and under freedesktop names in `actions`, `categories`, `devices`, `places`, `preferences` and `status` (`icons/freedesktop.txt`), so Plasma and apps draw Ember's glyph wherever the artbook has one; Breeze stays the fallback. KDE drops the last parts of a name within one theme before it asks the next, so Ember links to Breeze's own file for each name its shorter ones would hide (`icons/breeze-names.txt`, written by `tools/update-breeze-names.py`: run it after changing `icons/freedesktop.txt`). Its app icons are in `docs/app-icons.md`.
 - **The Plasma style `org.ticktock.ember`** has `icons/<file>.svg` for the system icons Plasma looks up there first (`icons/plasma-style.txt`); elements left out come from the icon theme.
 - **In Tick-Tock** a slice asks for the `tt-` name. With Ember (the `ticktock` theme source), a freedesktop name the icon theme gives a glyph (an app's menu, `folder`) also draws the glyph (`src/renderer/iconsource.cpp`), and app icons and kinds come from the icon theme as in Plasma (`appicons.cpp`).
 
 ## The artbook's icon set, edition 5.17
 
-Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 17 shows a sample of them), and the ones the plates add. The plates are pictures drawn from the same set. 192 labels, 160 glyphs; 46 were drawn for 5.17 from the PDF's own vectors. 86 of them have freedesktop names in the icon theme, 21 are in the Plasma style.
+Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 17 shows a sample of them), and the ones the plates add. The plates are pictures drawn from the same set. 192 labels, 160 glyphs; 46 were drawn for 5.17 from the PDF's own vectors. 99 of them have freedesktop names in the icon theme, 21 are in the Plasma style.
 
 | Artbook label | Page | Tick-Tock | Icon theme `org.ticktock.ember` | Plasma style `icons/` |
 |---|---|---|---|---|
 | Apps | 18 | `tt-apps` | `actions/applications-all`, `actions/view-app-grid` | — |
-| Windows | 18 | `tt-windows` | — | — |
+| Windows | 18 | `tt-windows` | `preferences/preferences-system-windows` | — |
 | Context | 18 | `tt-context` | `actions/application-menu` | — |
 | Table | 18 | `tt-table` | — | — |
 | Power actions | 18 | `tt-power` | `actions/system-shutdown` | `system:system-shutdown` |
@@ -29,28 +29,28 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Hibernate | 18 | `tt-hibernate` (drawn for 5.17) | `actions/system-suspend-hibernate` | `system:system-suspend-hibernate` |
 | Restart | 18 | `tt-restart` (drawn for 5.17) | `actions/system-reboot` | `system:system-reboot` |
 | Shut down | 18 | `tt-power` | `actions/system-shutdown` | `system:system-shutdown` |
-| Recent | 18 | `tt-recent` | `actions/document-open-recent` | `document:document-open-recent` |
+| Recent | 18 | `tt-recent` | `actions/document-open-recent`, `preferences/preferences-system-time` | `document:document-open-recent` |
 | All apps | 18 | `tt-apps` | `actions/applications-all`, `actions/view-app-grid` | — |
 | Files | 18 | `tt-files` | `places/folder` | — |
-| Internet | 18 | `tt-web` | `categories/applications-internet` | — |
+| Internet | 18 | `tt-web` | `actions/globe`, `categories/applications-internet` | — |
 | Office | 18 | `tt-office` (drawn for 5.17) | `categories/applications-office` | — |
 | Games | 18 | `tt-gamepad` | `categories/applications-games`, `devices/input-gamepad` | — |
 | Tools | 18 | `tt-tools` (drawn for 5.17) | `categories/applications-utilities` | — |
 | Terminal | 18 | `tt-terminal` (drawn for 5.17) | — | — |
 | Browser | 18 | `tt-browser` | — | — |
-| Mail | 18 | `tt-mail` | — | — |
-| Calendar | 18 | `tt-calendar` | — | — |
-| Notes | 18 | `tt-notes` | — | — |
+| Mail | 18 | `tt-mail` | `actions/mail-message`, `actions/mail-unread` | — |
+| Calendar | 18 | `tt-calendar` | `actions/view-calendar` | — |
+| Notes | 18 | `tt-notes` | `actions/view-pim-notes` | — |
 | Camera | 18 | `tt-camera` | `devices/camera-photo` | — |
-| Maps | 18 | `tt-maps` | — | — |
-| Phone | 18 | `tt-phone` | `devices/smartphone` | — |
-| Messages | 18 | `tt-messages` | — | — |
+| Maps | 18 | `tt-maps` | `actions/mark-location` | — |
+| Phone | 18 | `tt-phone` | `devices/smartphone`, `devices/phone` | — |
+| Messages | 18 | `tt-messages` | `actions/dialog-messages` | — |
 | Network | 18 | `tt-wifi` | `preferences/preferences-system-network`, `status/network-wireless`, `status/network-wireless-connected-100`, `status/network-wireless-100` | `network:network-wireless-100`, `network:network-wireless-connected-100` |
 | Bluetooth | 18 | `tt-bluetooth` | `preferences/preferences-system-bluetooth`, `status/network-bluetooth` | `preferences:preferences-system-bluetooth` |
 | Display | 18 | `tt-tv` | `preferences/preferences-desktop-display` | — |
 | Sound | 18 | `tt-volume` | `preferences/preferences-desktop-sound`, `status/audio-volume-high` | `audio:audio-volume-high` |
-| Appearance | 18 | `tt-brush` | `actions/draw-brush`, `preferences/preferences-desktop-theme-global` | — |
-| Input | 18 | `tt-keyboard` | `preferences/preferences-desktop-peripherals`, `devices/input-keyboard` | `input:input-keyboard` |
+| Appearance | 18 | `tt-brush` | `actions/draw-brush`, `preferences/preferences-desktop-theme-global`, `preferences/preferences-desktop-theme` | — |
+| Input | 18 | `tt-keyboard` | `preferences/preferences-desktop-peripherals`, `preferences/preferences-desktop-keyboard`, `devices/input-keyboard` | `input:input-keyboard` |
 | Shell | 18 | `tt-home` | `actions/go-home`, `places/user-home` | `go:go-home` |
 | All settings | 18 | `tt-settings` | `actions/configure`, `actions/settings-configure` | `configure:configure` |
 | Previous | 18 | `tt-previous` | `actions/media-skip-backward` | — |
@@ -67,8 +67,8 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Open with… | 18 | `tt-openwith` | — | — |
 | Share | 18 | `tt-share` | `actions/document-share` | — |
 | Rename | 18 | `tt-rename` | `actions/edit-rename` | — |
-| Move to trash | 18 | `tt-delete` | `actions/edit-delete`, `places/user-trash` | `edit:edit-delete` |
-| Info | 18 | `tt-info` | `actions/documentinfo` | — |
+| Move to trash | 18 | `tt-delete` | `actions/edit-delete`, `actions/trash-empty`, `places/user-trash`, `places/user-trash-full` | `edit:edit-delete` |
+| Info | 18 | `tt-info` | `actions/documentinfo`, `actions/help-about` | — |
 | Copy | 18 | `tt-copy` | `actions/edit-copy` | — |
 | Cut | 18 | `tt-cut` (drawn for 5.17) | `actions/edit-cut` | — |
 | Paste | 18 | `tt-paste` (drawn for 5.17) | `actions/edit-paste` | — |
@@ -94,7 +94,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Keep on top | 18 | `tt-pin` | `actions/window-pin` | — |
 | Tile right | 18 | `tt-snapright` | — | — |
 | Move to… | 18 | `tt-moveto` | — | — |
-| Close | 18 | `tt-close` | `actions/window-close` | — |
+| Close | 18 | `tt-close` | `actions/window-close`, `actions/dialog-close`, `actions/tab-close` | — |
 | Minimize | 18 | `tt-minimize` | `actions/window-minimize` | — |
 | Tile left | 18 | `tt-snapleft` | — | — |
 | All desktops | 18 | `tt-alldesktops` (drawn for 5.17) | — | — |
@@ -109,13 +109,13 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Add widget | 18 | `tt-addwidget` | — | — |
 | Widgets | 18 | `tt-addwidget` | — | — |
 | New | 18 | `tt-new` (drawn for 5.17) | — | — |
-| Screens | 18 | `tt-desktop` | `devices/video-display` | — |
+| Screens | 18 | `tt-desktop` | `devices/video-display`, `devices/computer` | — |
 | Desktops | 18 | `tt-nextdesk` | — | — |
 | Wallpaper | 18 | `tt-picture` | `preferences/preferences-desktop-wallpaper` | — |
 | Configure… | 18 | `tt-settings` | `actions/configure`, `actions/settings-configure` | `configure:configure` |
 | Resize | 18 | `tt-resize` | — | — |
 | Lock in place | 18 | `tt-lock` (drawn for 5.17) | `actions/object-locked` | — |
-| Remove | 18 | `tt-delete` | `actions/edit-delete`, `places/user-trash` | `edit:edit-delete` |
+| Remove | 18 | `tt-delete` | `actions/edit-delete`, `actions/trash-empty`, `places/user-trash`, `places/user-trash-full` | `edit:edit-delete` |
 | Widget actions | 18 | `tt-widgetactions` (drawn for 5.17) | — | — |
 | Overlay only | 18 | `tt-overlayonly` (drawn for 5.17) | — | — |
 | Mirror | 18 | `tt-mirror` (drawn for 5.17) | — | — |
@@ -134,7 +134,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Tray apps | 19 | `tt-tray` | — | — |
 | Move | 19 | `tt-resize` | — | — |
 | Size | 19 | `tt-fullscreen` | `actions/view-fullscreen` | — |
-| Clock face | 19 | `tt-recent` | `actions/document-open-recent` | `document:document-open-recent` |
+| Clock face | 19 | `tt-recent` | `actions/document-open-recent`, `preferences/preferences-system-time` | `document:document-open-recent` |
 | Always show | 19 | `tt-favorite` | `actions/emblem-favorite`, `actions/starred` | — |
 | Order | 19 | `tt-queue` | `actions/view-media-playlist` | — |
 | Notifications | 19 | `tt-bell` | `preferences/preferences-desktop-notification`, `status/notifications` | `notification:notification-inactive`, `preferences:preferences-desktop-notification` |
@@ -143,7 +143,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | React | 19 | `tt-react` | — | — |
 | Snooze | 19 | `tt-timer` | `actions/chronometer` | — |
 | Mute app | 19 | `tt-mute` | `status/audio-volume-muted` | `audio:audio-volume-muted` |
-| Dismiss | 19 | `tt-close` | `actions/window-close` | — |
+| Dismiss | 19 | `tt-close` | `actions/window-close`, `actions/dialog-close`, `actions/tab-close` | — |
 | Away | 19 | `tt-away` (drawn for 5.17) | `status/user-away` | — |
 | Busy | 19 | `tt-busy` (drawn for 5.17) | `status/user-busy` | — |
 | Offline | 19 | `tt-off` | `status/user-offline` | — |
@@ -151,7 +151,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Voice | 19 | `tt-voice` | — | — |
 | Skip 10 s | 19 | `tt-skip` | `actions/media-seek-forward` | — |
 | Back 10 s | 19 | `tt-back` | `actions/media-seek-backward` | — |
-| Subtitles | 19 | `tt-subtitles` | — | — |
+| Subtitles | 19 | `tt-subtitles` | `actions/add-subtitle` | — |
 | Audio | 19 | `tt-audio` | — | — |
 | Picture | 19 | `tt-picture` | `preferences/preferences-desktop-wallpaper` | — |
 | Exit | 19 | `tt-exit` | `actions/application-exit` | — |
@@ -160,7 +160,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Type | 19 | `tt-sorttype` (drawn for 5.17) | — | — |
 | Descending | 19 | `tt-descending` (drawn for 5.17) | `actions/view-sort-descending` | — |
 | Ascending | 19 | `tt-ascending` (drawn for 5.17) | `actions/view-sort-ascending` | — |
-| Details | 19 | `tt-info` | `actions/documentinfo` | — |
+| Details | 19 | `tt-info` | `actions/documentinfo`, `actions/help-about` | — |
 | Controls | 19 | `tt-controls` | — | — |
 | Share clip | 19 | `tt-shareclip` | — | — |
 | Hide | 19 | `tt-hide` (drawn for 5.17) | `actions/view-hidden` | — |
@@ -168,24 +168,24 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Screenshot | 19 | `tt-screenshot` | — | — |
 | Record clip | 19 | `tt-record` | `actions/media-record` | — |
 | Quit game | 19 | `tt-quit` | — | — |
-| Friends | 19 | `tt-friends` | — | — |
+| Friends | 19 | `tt-friends` | `preferences/preferences-system-users` | — |
 | Go here | 19 | `tt-gohere` (drawn for 5.17) | — | — |
 | Add stop | 19 | `tt-addstop` (drawn for 5.17) | — | — |
 | Save place | 19 | `tt-saveplace` (drawn for 5.17) | — | — |
 | Nearby | 19 | `tt-nearby` (drawn for 5.17) | — | — |
 | Measure | 19 | `tt-measure` (drawn for 5.17) | — | — |
-| Brush | 19 | `tt-brush` | `actions/draw-brush`, `preferences/preferences-desktop-theme-global` | — |
-| Pencil | 19 | `tt-pencil` | `actions/draw-freehand` | — |
+| Brush | 19 | `tt-brush` | `actions/draw-brush`, `preferences/preferences-desktop-theme-global`, `preferences/preferences-desktop-theme` | — |
+| Pencil | 19 | `tt-pencil` | `actions/draw-freehand`, `actions/document-edit` | — |
 | Eraser | 19 | `tt-eraser` | `actions/draw-eraser` | — |
 | Fill | 19 | `tt-fill` | `actions/fill-color` | — |
-| Lasso | 19 | `tt-lasso` | — | — |
-| Color | 19 | `tt-color` | — | — |
+| Lasso | 19 | `tt-lasso` | `actions/edit-select-lasso` | — |
+| Color | 19 | `tt-color` | `preferences/preferences-desktop-color` | — |
 | Bring closer | 19 | `tt-closer` | — | — |
 | Push away | 19 | `tt-pushaway` | — | — |
 | Curve | 19 | `tt-curve` | — | — |
 | Pin to wall | 19 | `tt-pin` | `actions/window-pin` | — |
 | Follow me | 19 | `tt-followme` | — | — |
-| Passthrough | 19 | `tt-passthrough` | — | — |
+| Passthrough | 19 | `tt-passthrough` | `actions/view-visible` | — |
 | Recenter | 19 | `tt-recenter` | — | — |
 | To pinboard | 19 | `tt-pinboard` | — | — |
 | Cluster | 19 | `tt-cluster` | — | — |
@@ -194,14 +194,14 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Timer | 19 | `tt-timer` | `actions/chronometer` | — |
 | Workout | 19 | `tt-workout` | — | — |
 | Weather | 19 | `tt-weather` | — | — |
-| Wallet | 19 | `tt-wallet` | — | — |
+| Wallet | 19 | `tt-wallet` | `actions/wallet-open` | — |
 | Lap | 19 | `tt-lap` | — | — |
 | Water lock | 19 | `tt-water` | — | — |
 | Online | 19 | `tt-online` (drawn for 5.17) | `status/user-online` | — |
 | Play/Pause | 19 | `tt-pause` | `actions/media-playback-pause` | `media:media-playback-paused` |
 | End | 19 | `tt-stop` | `actions/media-playback-stop` | `media:media-playback-stopped` |
-| Messages (the recall button) | 94 (plate) | `tt-messages` | — | — |
-| Cloud (status band) | 94 (plate) | `tt-cloud` | — | — |
+| Messages (the recall button) | 94 (plate) | `tt-messages` | `actions/dialog-messages` | — |
+| Cloud (status band) | 94 (plate) | `tt-cloud` | `places/folder-cloud` | — |
 | Gamepad (tray app) | 94 (plate) | `tt-gamepad` | `categories/applications-games`, `devices/input-gamepad` | — |
 | Muted (status band) | 102 (plate) | `tt-mute` | `status/audio-volume-muted` | `audio:audio-volume-muted` |
 | Key (tray app) | 102 (plate) | `tt-key` | — | — |
