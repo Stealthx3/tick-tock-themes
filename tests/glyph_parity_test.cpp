@@ -128,6 +128,62 @@ private Q_SLOTS:
         }
     }
 
+    // The glyphs the artbook does not draw yet are the ones the maintainer
+    // chose (icons/artbook-next.json), and no other.
+    void theNextEditionsGlyphsAreTheChosenOnes()
+    {
+        const QJsonObject chosen = QJsonDocument::fromJson(read(QStringLiteral(SOURCE_DIR) + u"/icons/artbook-next.json"_s)).object().value(u"drawn"_s).toObject();
+        QCOMPARE(chosen.size(), 48);
+        for (auto it = chosen.begin(); it != chosen.end(); ++it) {
+            QCOMPARE(drawing(read(m_glyphs + u"tt-"_s + it.key() + u".svg"_s)), it.value().toObject().value(u"body"_s).toString());
+        }
+        // Folders keep Breeze's solid look (2026-12-18); only the plain name
+        // and the Desktop are Ember's.
+        for (const QStringList &row : list(u"freedesktop.txt"_s)) {
+            const QString name = row.at(0).section(u'/', -1);
+            QVERIFY2(!name.startsWith(u"folder-"_s) || name == u"folder-new"_s, qPrintable(name));
+        }
+    }
+
+    // A level's name draws the nearest picture, the same in the icon theme and
+    // in the Plasma style, and a fuller one never a lower picture.
+    void levelsFollowTheirNames()
+    {
+        QHash<QString, QString> theme;
+        for (const QStringList &row : list(u"freedesktop.txt"_s)) {
+            theme.insert(row.at(0).section(u'/', -1), row.at(1));
+        }
+        const auto rising = [&theme](const QStringList &names, const QStringList &pictures) {
+            qsizetype last = 0;
+            for (const QString &name : names) {
+                const qsizetype at = pictures.indexOf(theme.value(name));
+                if (at < last) {
+                    return false; // unknown, or lower than the one before
+                }
+                last = at;
+            }
+            return last == pictures.size() - 1 && pictures.indexOf(theme.value(names.first())) == 0;
+        };
+        QStringList wifi, connected, battery;
+        for (const int n : {0, 20, 40, 60, 80, 100}) {
+            wifi << u"network-wireless-%1"_s.arg(n);
+            connected << u"network-wireless-connected-%1"_s.arg(n, 2, 10, u'0');
+        }
+        for (int n = 0; n <= 100; n += 10) {
+            battery << u"battery-%1"_s.arg(n, 3, 10, u'0');
+        }
+        const QStringList strength{u"wifi-0"_s, u"wifi-1"_s, u"wifi-2"_s, u"wifi"_s};
+        QVERIFY(rising(wifi, strength));
+        QVERIFY(rising(connected, strength));
+        QVERIFY(rising({u"audio-volume-low"_s, u"audio-volume-medium"_s, u"audio-volume-high"_s}, {u"volume-low"_s, u"volume"_s, u"volume-high"_s}));
+        QVERIFY(rising(battery, {u"battery-empty"_s, u"batlow"_s, u"battery-25"_s, u"battery-50"_s, u"battery"_s, u"battery-full"_s}));
+        for (const QStringList &row : list(u"plasma-style.txt"_s)) {
+            if (theme.contains(row.at(1))) {
+                QCOMPARE(row.at(2), theme.value(row.at(1)));
+            }
+        }
+    }
+
     // The icon theme has every tt- glyph, the same drawing in the text color,
     // and no glyph the tt- set lacks.
     void theIconThemeHasTheSameGlyphs()
@@ -216,7 +272,7 @@ private Q_SLOTS:
             QVERIFY2(link.isSymLink(), qPrintable(link.filePath()));
             QVERIFY2(link.symLinkTarget().endsWith(u"/breeze/"_s + row.at(0) + u".svg"_s), qPrintable(link.symLinkTarget()));
         }
-        for (const QString &name : {u"folder-red"_s, u"folder-documents"_s, u"edit-find-replace"_s, u"configure-shortcuts"_s, u"network-wireless-20"_s,
+        for (const QString &name : {u"folder-red"_s, u"folder-documents"_s, u"edit-find-replace"_s, u"configure-toolbars"_s, u"network-wireless-20-locked"_s,
                                     u"preferences-system-power-management"_s}) {
             QVERIFY2(kept.contains(name), qPrintable(name));
         }

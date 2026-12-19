@@ -1,0 +1,245 @@
+{
+ "about": "Ember's glyphs the artbook (edition 5.17) does not draw, chosen by the maintainer on 2026-12-18 from a contact sheet (sheet: its number there). For the next edition's icon pages. tools/generate-glyphs.js draws them; an artbook glyph of the same key wins.",
+ "drawn": {
+  "wifi-0": {
+   "sheet": 1,
+   "label": "Wi-Fi, no signal",
+   "body": "<path d=\"M8.5 16a5 5 0 0 1 7 0\" stroke-opacity=\"0.3\"/><path d=\"M5.5 12.5a9.5 9.5 0 0 1 13 0\" stroke-opacity=\"0.3\"/><path d=\"M2.5 9a14 14 0 0 1 19 0\" stroke-opacity=\"0.3\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"12\" cy=\"19.3\" r=\"1.5\"/></g>"
+  },
+  "wifi-1": {
+   "sheet": 1,
+   "label": "Wi-Fi, weak",
+   "body": "<path d=\"M8.5 16a5 5 0 0 1 7 0\"/><path d=\"M5.5 12.5a9.5 9.5 0 0 1 13 0\" stroke-opacity=\"0.3\"/><path d=\"M2.5 9a14 14 0 0 1 19 0\" stroke-opacity=\"0.3\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"12\" cy=\"19.3\" r=\"1.5\"/></g>"
+  },
+  "wifi-2": {
+   "sheet": 1,
+   "label": "Wi-Fi, fair",
+   "body": "<path d=\"M8.5 16a5 5 0 0 1 7 0\"/><path d=\"M5.5 12.5a9.5 9.5 0 0 1 13 0\"/><path d=\"M2.5 9a14 14 0 0 1 19 0\" stroke-opacity=\"0.3\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"12\" cy=\"19.3\" r=\"1.5\"/></g>"
+  },
+  "volume-low": {
+   "sheet": 2,
+   "label": "Volume, low",
+   "body": "<path d=\"M4 9.5h3.5L12 5.5v13l-4.5-4H4Z\"/><path d=\"M15 11v2\"/>"
+  },
+  "volume-high": {
+   "sheet": 2,
+   "label": "Volume, high",
+   "body": "<path d=\"M4 9.5h3.5L12 5.5v13l-4.5-4H4Z\"/><path d=\"M15.5 9a4 4 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11\"/>"
+  },
+  "battery-empty": {
+   "sheet": 3,
+   "label": "Battery, empty",
+   "body": "<rect x=\"2.5\" y=\"7\" width=\"17\" height=\"10\" rx=\"2.5\"/><path d=\"M21.5 10.5v3\"/>"
+  },
+  "battery-25": {
+   "sheet": 3,
+   "label": "Battery, a quarter",
+   "body": "<rect x=\"2.5\" y=\"7\" width=\"17\" height=\"10\" rx=\"2.5\"/><path d=\"M21.5 10.5v3\"/><g fill=\"currentColor\" stroke=\"none\"><rect x=\"5\" y=\"9.5\" width=\"3\" height=\"5\" rx=\"1\"/></g>"
+  },
+  "battery-50": {
+   "sheet": 3,
+   "label": "Battery, half",
+   "body": "<rect x=\"2.5\" y=\"7\" width=\"17\" height=\"10\" rx=\"2.5\"/><path d=\"M21.5 10.5v3\"/><g fill=\"currentColor\" stroke=\"none\"><rect x=\"5\" y=\"9.5\" width=\"6\" height=\"5\" rx=\"1\"/></g>"
+  },
+  "battery-full": {
+   "sheet": 3,
+   "label": "Battery, full",
+   "body": "<rect x=\"2.5\" y=\"7\" width=\"17\" height=\"10\" rx=\"2.5\"/><path d=\"M21.5 10.5v3\"/><g fill=\"currentColor\" stroke=\"none\"><rect x=\"5\" y=\"9.5\" width=\"12\" height=\"5\" rx=\"1\"/></g>"
+  },
+  "mutering": {
+   "sheet": 4,
+   "label": "Mute a ringing phone",
+   "body": "<path d=\"M6 17h12M7.2 14.5V10a4.8 4.8 0 0 1 7.6-3.9M16.8 10v7M10 20h4M4 4l16 16\"/>"
+  },
+  "decline": {
+   "sheet": 5,
+   "label": "Decline a call",
+   "body": "<g transform=\"rotate(135 12 12) translate(0 -1)\"><path d=\"M5 3.5h3.5l1.5 4-2 1.5a11 11 0 0 0 7 7l1.5-2 4 1.5V19a1.5 1.5 0 0 1-1.5 1.5A16.5 16.5 0 0 1 3.5 5 1.5 1.5 0 0 1 5 3.5Z\"/></g>"
+  },
+  "warning": {
+   "sheet": 6,
+   "label": "Warning",
+   "body": "<path d=\"M12 4 21 19.5H3Z\"/><path d=\"M12 10v4\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"12\" cy=\"16.8\" r=\"1.2\"/></g>"
+  },
+  "copyto": {
+   "sheet": 7,
+   "label": "Copy to…",
+   "body": "<path d=\"M6.5 8.2a2 2 0 0 1 2-2h3.2l2 2h5.8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2Z\"/><path d=\"M3 15.5V5.5a2 2 0 0 1 2-2h3.5\"/><path d=\"M10.5 13.7h6M14.5 11.5l2.2 2.2-2.2 2.2\"/>"
+  },
+  "newfolder": {
+   "sheet": 8,
+   "label": "New folder",
+   "body": "<path d=\"M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/><path d=\"M12 10.5v6M9 13.5h6\"/>"
+  },
+  "deleteforever": {
+   "sheet": 9,
+   "label": "Delete for good",
+   "body": "<path d=\"M4 6.5h16M9 6.5V4h6v2.5M6 6.5l1 14h10l1-14\"/><path d=\"M9.8 11l4.4 5M14.2 11l-4.4 5\"/>"
+  },
+  "properties": {
+   "sheet": 10,
+   "label": "Properties",
+   "body": "<path d=\"M6 3.5h8.5l4 4v13H6Z\"/><path d=\"M14.5 3.5v4h4\"/><path d=\"M9 12.2h6M9 16.2h6\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"13.6\" cy=\"12.2\" r=\"1.9\"/><circle cx=\"10.4\" cy=\"16.2\" r=\"1.9\"/></g>"
+  },
+  "duplicate": {
+   "sheet": 11,
+   "label": "Duplicate",
+   "body": "<rect x=\"8\" y=\"8\" width=\"12.5\" height=\"12.5\" rx=\"2\"/><path d=\"M16 8V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9.5A1.5 1.5 0 0 0 5 16h3\"/><path d=\"M14.25 11.5v5.5M11.5 14.25H17\"/>"
+  },
+  "copylocation": {
+   "sheet": 12,
+   "label": "Copy location",
+   "body": "<rect x=\"8\" y=\"8\" width=\"12.5\" height=\"12.5\" rx=\"2\"/><path d=\"M16 8V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9.5A1.5 1.5 0 0 0 5 16h3\"/><path d=\"M12.5 17l3.5-5.5\"/>"
+  },
+  "link": {
+   "sheet": 13,
+   "label": "Link",
+   "body": "<path d=\"M10 14a4.2 4.2 0 0 0 6 .2l3-3a4.2 4.2 0 0 0-6-6l-1.3 1.3M14 10a4.2 4.2 0 0 0-6-.2l-3 3a4.2 4.2 0 0 0 6 6l1.3-1.3\"/>"
+  },
+  "upload": {
+   "sheet": 14,
+   "label": "Upload",
+   "body": "<path d=\"M12 14.5v-11M7.5 8 12 3.5 16.5 8M4 16v3.5h16V16\"/>"
+  },
+  "tag": {
+   "sheet": 15,
+   "label": "Tags",
+   "body": "<path d=\"M3.5 4.5v7l9 9 8-8-9-9h-7a1 1 0 0 0-1 1Z\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"8\" cy=\"8\" r=\"1.5\"/></g>"
+  },
+  "undo": {
+   "sheet": 16,
+   "label": "Undo",
+   "body": "<path d=\"M4 5v5.5h5.5M4.6 10.2A8.6 8.6 0 0 1 20.5 14v2.5\"/>"
+  },
+  "redo": {
+   "sheet": 16,
+   "label": "Redo",
+   "body": "<path d=\"M20 5v5.5h-5.5M19.4 10.2A8.6 8.6 0 0 0 3.5 14v2.5\"/>"
+  },
+  "check": {
+   "sheet": 17,
+   "label": "OK, Keep",
+   "body": "<path d=\"M4.5 12.5l5 5 10-11\"/>"
+  },
+  "add": {
+   "sheet": 18,
+   "label": "Add",
+   "body": "<path d=\"M12 5v14M5 12h14\"/>"
+  },
+  "remove": {
+   "sheet": 18,
+   "label": "Remove from a list",
+   "body": "<path d=\"M5 12h14\"/>"
+  },
+  "refresh": {
+   "sheet": 19,
+   "label": "Refresh",
+   "body": "<path d=\"M4.5 10.5A8 8 0 0 1 18.8 7.6M19.5 3.5V8H15M19.5 13.5A8 8 0 0 1 5.2 16.4M4.5 20.5V16H9\"/>"
+  },
+  "newdocument": {
+   "sheet": 20,
+   "label": "New document",
+   "body": "<path d=\"M18.5 12V7.5l-4-4H6v17h6\"/><path d=\"M14.5 3.5v4h4\"/><path d=\"M17.5 15v6M14.5 18h6\"/>"
+  },
+  "restore": {
+   "sheet": 21,
+   "label": "Restore a window",
+   "body": "<rect x=\"3.5\" y=\"8.5\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M8.5 5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2\"/>"
+  },
+  "noborder": {
+   "sheet": 22,
+   "label": "No border",
+   "body": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\" stroke-dasharray=\"2.6 3.7\"/>"
+  },
+  "menubar": {
+   "sheet": 23,
+   "label": "Menu bar",
+   "body": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"M3 9.5h18\"/><path d=\"M6.5 7h.01M10 7h.01M13.5 7h.01\" stroke-width=\"1.8\"/>"
+  },
+  "keepbelow": {
+   "sheet": 24,
+   "label": "Keep below",
+   "body": "<rect x=\"3.5\" y=\"3.5\" width=\"12\" height=\"11\" rx=\"2\"/><path d=\"M19 10.5a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 8.5 19v-.5\"/><g fill=\"currentColor\" stroke=\"none\"><path d=\"M9 17h9v-6h2v9H9Z\"/></g>"
+  },
+  "tiletopleft": {
+   "sheet": 25,
+   "label": "Top left quarter",
+   "body": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2\"/><g fill=\"currentColor\" stroke=\"none\"><rect x=\"4\" y=\"5.5\" width=\"7.5\" height=\"6\" rx=\"1\"/></g>"
+  },
+  "tiletopright": {
+   "sheet": 25,
+   "label": "Top right quarter",
+   "body": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2\"/><g fill=\"currentColor\" stroke=\"none\"><rect x=\"12.5\" y=\"5.5\" width=\"7.5\" height=\"6\" rx=\"1\"/></g>"
+  },
+  "tilebottomleft": {
+   "sheet": 25,
+   "label": "Bottom left quarter",
+   "body": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2\"/><g fill=\"currentColor\" stroke=\"none\"><rect x=\"4\" y=\"12.5\" width=\"7.5\" height=\"6\" rx=\"1\"/></g>"
+  },
+  "tilebottomright": {
+   "sheet": 25,
+   "label": "Bottom right quarter",
+   "body": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2\"/><g fill=\"currentColor\" stroke=\"none\"><rect x=\"12.5\" y=\"12.5\" width=\"7.5\" height=\"6\" rx=\"1\"/></g>"
+  },
+  "forceclose": {
+   "sheet": 26,
+   "label": "Force close",
+   "body": "<path d=\"M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3Z\"/><path d=\"M9 9l6 6M15 9l-6 6\"/>"
+  },
+  "shortcut": {
+   "sheet": 27,
+   "label": "Shortcut…",
+   "body": "<rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"3.5\"/><path d=\"M8.8 16 12 8l3.2 8M10 13.4h4\"/>"
+  },
+  "windowrules": {
+   "sheet": 27,
+   "label": "Window rules…",
+   "body": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"M3 8.5h18\"/><path d=\"M11 12h6M11 16h6\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"7.5\" cy=\"12\" r=\"1.3\"/><circle cx=\"7.5\" cy=\"16\" r=\"1.3\"/></g>"
+  },
+  "switchuser": {
+   "sheet": 28,
+   "label": "Switch user",
+   "body": "<circle cx=\"8.5\" cy=\"9\" r=\"3\"/><path d=\"M3 19.5a5.5 5.5 0 0 1 11 0\"/><path d=\"M14 5h6.5M18.2 2.7 20.5 5l-2.3 2.3M21 10h-6.5M16.8 7.7 14.5 10l2.3 2.3\"/>"
+  },
+  "more": {
+   "sheet": 30,
+   "label": "More",
+   "body": "<path d=\"M5.5 12h.01M12 12h.01M18.5 12h.01\" stroke-width=\"3.2\"/>"
+  },
+  "wired": {
+   "sheet": 31,
+   "label": "Wired network",
+   "body": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"5\" rx=\"1\"/><path d=\"M12 8v4M5 12h14M5 12v3.5M12 12v3.5M19 12v3.5\"/><rect x=\"2.5\" y=\"15.5\" width=\"5\" height=\"5\" rx=\"1\"/><rect x=\"9.5\" y=\"15.5\" width=\"5\" height=\"5\" rx=\"1\"/><rect x=\"16.5\" y=\"15.5\" width=\"5\" height=\"5\" rx=\"1\"/>"
+  },
+  "repeat-one": {
+   "sheet": 32,
+   "label": "Repeat one",
+   "body": "<path d=\"M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19M16 3l3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M8 21l-3-3 3-3\"/><path d=\"M10.8 11.2l1.5-1.2v4.5\"/>"
+  },
+  "auto": {
+   "sheet": 33,
+   "label": "Automatic",
+   "body": "<path d=\"M8 16.5 12 7l4 9.5M9.4 13.2h5.2\"/><path d=\"M20.2 8.5A9 9 0 1 0 21 12M21 4v4.8h-4.8\"/>"
+  },
+  "balanced": {
+   "sheet": 34,
+   "label": "Balanced power",
+   "body": "<path d=\"M4 17.5a8 8 0 1 1 16 0\"/><path d=\"M6.6 12.2l1 .8M12 9.5v1.2M17.4 12.2l-1 .8\"/><path d=\"M12 17.5V12\"/>"
+  },
+  "performance": {
+   "sheet": 35,
+   "label": "Performance power",
+   "body": "<path d=\"M4 17.5a8 8 0 1 1 16 0\"/><path d=\"M6.6 12.2l1 .8M12 9.5v1.2M17.4 12.2l-1 .8\"/><path d=\"M12 17.5l3.9-3.9\"/>"
+  },
+  "bluetooth-off": {
+   "sheet": 36,
+   "label": "Bluetooth off",
+   "body": "<path d=\"M7 7.5l10 9-5 4.5V3l5 4.5-10 9\"/><path d=\"M4 4l16 16\"/>"
+  },
+  "bluetooth-connected": {
+   "sheet": 37,
+   "label": "Bluetooth connected",
+   "body": "<path d=\"M7 7.5l10 9-5 4.5V3l5 4.5-10 9\"/><path d=\"M3.5 12h.01M20.5 12h.01\"/>"
+  }
+ }
+}

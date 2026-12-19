@@ -206,7 +206,62 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Muted (status band) | 102 (plate) | `tt-mute` | `status/audio-volume-muted` | `audio:audio-volume-muted` |
 | Key (tray app) | 102 (plate) | `tt-key` | — | — |
 
-**Not in the artbook, left to the maintainer.** The artbook draws one glyph for Wi-Fi, volume and battery: their level variants (`network-wireless-60`, `audio-volume-low`, `battery-040` and the like) stay Breeze's, and so does the Plasma style's battery (Plasma draws it from parts). The placeholders below are Ember's own until the artbook draws them.
+## For the next edition
+
+The artbook does not draw these 48 glyphs. The maintainer chose them on 2026-12-18 from a contact sheet, all but the outlined folders: a person's folders and plain folders keep Breeze's solid ones. The drawings are in `icons/artbook-next.json`, for the next edition's icon pages.
+
+| Glyph | Tick-Tock | Icon theme `org.ticktock.ember` | Plasma style `icons/` |
+|---|---|---|---|
+| Wi-Fi, no signal | `tt-wifi-0` | — | — |
+| Wi-Fi, weak | `tt-wifi-1` | — | — |
+| Wi-Fi, fair | `tt-wifi-2` | — | — |
+| Volume, low | `tt-volume-low` | — | — |
+| Volume, high | `tt-volume-high` | — | — |
+| Battery, empty | `tt-battery-empty` | — | — |
+| Battery, a quarter | `tt-battery-25` | — | — |
+| Battery, half | `tt-battery-50` | — | — |
+| Battery, full | `tt-battery-full` | — | — |
+| Mute a ringing phone | `tt-mutering` | — | — |
+| Decline a call | `tt-decline` | — | — |
+| Warning | `tt-warning` | — | — |
+| Copy to… | `tt-copyto` | — | — |
+| New folder | `tt-newfolder` | — | — |
+| Delete for good | `tt-deleteforever` | — | — |
+| Properties | `tt-properties` | — | — |
+| Duplicate | `tt-duplicate` | — | — |
+| Copy location | `tt-copylocation` | — | — |
+| Link | `tt-link` | — | — |
+| Upload | `tt-upload` | — | — |
+| Tags | `tt-tag` | — | — |
+| Undo | `tt-undo` | — | — |
+| Redo | `tt-redo` | — | — |
+| OK, Keep | `tt-check` | — | — |
+| Add | `tt-add` | — | — |
+| Remove from a list | `tt-remove` | — | — |
+| Refresh | `tt-refresh` | — | — |
+| New document | `tt-newdocument` | — | — |
+| Restore a window | `tt-restore` | — | — |
+| No border | `tt-noborder` | — | — |
+| Menu bar | `tt-menubar` | — | — |
+| Keep below | `tt-keepbelow` | — | — |
+| Top left quarter | `tt-tiletopleft` | — | — |
+| Top right quarter | `tt-tiletopright` | — | — |
+| Bottom left quarter | `tt-tilebottomleft` | — | — |
+| Bottom right quarter | `tt-tilebottomright` | — | — |
+| Force close | `tt-forceclose` | — | — |
+| Shortcut… | `tt-shortcut` | — | — |
+| Window rules… | `tt-windowrules` | — | — |
+| Switch user | `tt-switchuser` | — | — |
+| More | `tt-more` | — | — |
+| Wired network | `tt-wired` | — | — |
+| Repeat one | `tt-repeat-one` | — | — |
+| Automatic | `tt-auto` | — | — |
+| Balanced power | `tt-balanced` | — | — |
+| Performance power | `tt-performance` | — | — |
+| Bluetooth off | `tt-bluetooth-off` | — | — |
+| Bluetooth connected | `tt-bluetooth-connected` | — | — |
+
+**Levels.** A reading between two pictures takes the nearer one: Wi-Fi `tt-wifi-0`, `-1`, `-2`, `tt-wifi`; volume `tt-volume-low`, `tt-volume`, `tt-volume-high`; battery `tt-battery-empty`, `-25`, `-50`, `tt-battery`, `tt-battery-full`. Breeze's names that say more than the level (a locked or limited network, volume over 100%) stay Breeze's. The Plasma style's battery is drawn from parts and stays Breeze's too.
 
 ## Every icon
 
@@ -406,16 +461,55 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | `tt-measure` | Measure |
 | `tt-online` | Online |
 | `tt-addwidget` | Add widget, Widgets |
-| `tt-bluetooth-off` | Bluetooth off (placeholder, not in the artbook) |
-| `tt-bluetooth-connected` | Bluetooth connected (placeholder, not in the artbook) |
-| `tt-wired` | Wired network (placeholder, not in the artbook: a box linked down to three, beside `tt-wifi` and `tt-offline`; the Timepiece's network status on a wired-only machine, tick-tock-timepiece#156; its exact shape is a PLACEHOLDER pending the artbook) |
-| `tt-balanced` | Balanced power (placeholder, not in the artbook: a gauge, the needle up) |
-| `tt-performance` | Performance power (placeholder, not in the artbook: a gauge, the needle to the right) |
 | `tt-prevdesk` | Previous desktop |
-| `tt-more` | More (placeholder, not in the artbook: three dots, unframed, unlike `tt-widgetactions`; the A to Z reel's More orbit, tick-tock-controls#76; its exact shape is a PLACEHOLDER pending the artbook) |
-| `tt-repeat-one` | Repeat one (placeholder, not in the artbook: `tt-repeat` with a small 1; its exact shape is a PLACEHOLDER pending the artbook) |
-| `tt-auto` | Automatic (placeholder, not in the artbook: an A in an open circle with an arrow, from the music control's study; its exact shape is a PLACEHOLDER pending the artbook) |
-| `tt-copyto` | Copy to… (placeholder, not in the artbook: `tt-moveto`'s folder with a plus) |
+| `tt-wifi-0` | Wi-Fi, no signal (for the next edition) |
+| `tt-wifi-1` | Wi-Fi, weak (for the next edition) |
+| `tt-wifi-2` | Wi-Fi, fair (for the next edition) |
+| `tt-volume-low` | Volume, low (for the next edition) |
+| `tt-volume-high` | Volume, high (for the next edition) |
+| `tt-battery-empty` | Battery, empty (for the next edition) |
+| `tt-battery-25` | Battery, a quarter (for the next edition) |
+| `tt-battery-50` | Battery, half (for the next edition) |
+| `tt-battery-full` | Battery, full (for the next edition) |
+| `tt-mutering` | Mute a ringing phone (for the next edition) |
+| `tt-decline` | Decline a call (for the next edition) |
+| `tt-warning` | Warning (for the next edition) |
+| `tt-copyto` | Copy to… (for the next edition) |
+| `tt-newfolder` | New folder (for the next edition) |
+| `tt-deleteforever` | Delete for good (for the next edition) |
+| `tt-properties` | Properties (for the next edition) |
+| `tt-duplicate` | Duplicate (for the next edition) |
+| `tt-copylocation` | Copy location (for the next edition) |
+| `tt-link` | Link (for the next edition) |
+| `tt-upload` | Upload (for the next edition) |
+| `tt-tag` | Tags (for the next edition) |
+| `tt-undo` | Undo (for the next edition) |
+| `tt-redo` | Redo (for the next edition) |
+| `tt-check` | OK, Keep (for the next edition) |
+| `tt-add` | Add (for the next edition) |
+| `tt-remove` | Remove from a list (for the next edition) |
+| `tt-refresh` | Refresh (for the next edition) |
+| `tt-newdocument` | New document (for the next edition) |
+| `tt-restore` | Restore a window (for the next edition) |
+| `tt-noborder` | No border (for the next edition) |
+| `tt-menubar` | Menu bar (for the next edition) |
+| `tt-keepbelow` | Keep below (for the next edition) |
+| `tt-tiletopleft` | Top left quarter (for the next edition) |
+| `tt-tiletopright` | Top right quarter (for the next edition) |
+| `tt-tilebottomleft` | Bottom left quarter (for the next edition) |
+| `tt-tilebottomright` | Bottom right quarter (for the next edition) |
+| `tt-forceclose` | Force close (for the next edition) |
+| `tt-shortcut` | Shortcut… (for the next edition) |
+| `tt-windowrules` | Window rules… (for the next edition) |
+| `tt-switchuser` | Switch user (for the next edition) |
+| `tt-more` | More (for the next edition) |
+| `tt-wired` | Wired network (for the next edition) |
+| `tt-repeat-one` | Repeat one (for the next edition) |
+| `tt-auto` | Automatic (for the next edition) |
+| `tt-balanced` | Balanced power (for the next edition) |
+| `tt-performance` | Performance power (for the next edition) |
+| `tt-bluetooth-off` | Bluetooth off (for the next edition) |
+| `tt-bluetooth-connected` | Bluetooth connected (for the next edition) |
 
 # App icons
 

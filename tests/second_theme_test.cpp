@@ -2379,7 +2379,8 @@ private Q_SLOTS:
         // Ember's own: a symbolic name is the plain one's glyph, as in KDE's
         // icon lookup; a longer name that means something else is not.
         QCOMPARE(resolved("edit-copy-symbolic"), QStringLiteral("tt-copy"));
-        QCOMPARE(resolved("edit-copy-path"), QStringLiteral("edit-copy-path"));
+        QCOMPARE(resolved("edit-copy-path"), QStringLiteral("tt-copylocation"));
+        QCOMPARE(resolved("folder-red"), QStringLiteral("folder-red"));
         QCOMPARE(resolved("mail-message"), QStringLiteral("tt-mail"));
     }
 
