@@ -66,6 +66,7 @@ actions/scalable/object-ungroup	ungroup
 actions/scalable/object-group	groupwith
 actions/scalable/object-locked	lock
 actions/scalable/view-hidden	hide
+actions/scalable/view-sort	sort
 actions/scalable/view-sort-descending	descending
 actions/scalable/view-sort-ascending	ascending
 actions/scalable/mail-reply-sender	reply

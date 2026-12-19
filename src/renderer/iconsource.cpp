@@ -266,6 +266,8 @@ const struct {
     {"shortcut", "configure-shortcuts"},
     {"windowrules", "preferences-system-windows-actions"},
     {"switchuser", "system-switch-user"},
+    {"sort", "view-sort view-sort-ascending"},
+    {"view", "view-list-icons view-choose"},
 };
 
 /// Freedesktop names to the tt- glyph Ember draws for them, as its icon theme

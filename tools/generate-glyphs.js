@@ -118,7 +118,7 @@ ${table.join("\n")}
 
 ## For the next edition
 
-The artbook does not draw these ${Object.keys(next).length} glyphs. The maintainer chose them on 2026-12-18 from a contact sheet, all but the outlined folders: a person's folders and plain folders keep Breeze's solid ones. The drawings are in \`icons/artbook-next.json\`, for the next edition's icon pages.
+The artbook does not draw these ${Object.keys(next).length} glyphs. The maintainer chose them on 2026-12-18 from a contact sheet, all but the outlined folders: a person's folders and plain folders keep Breeze's solid ones; Sort by and View came from a second sheet the same day. View has no freedesktop name, because \`view-list-icons\` is also the button that shows a folder as icons. The drawings are in \`icons/artbook-next.json\`, for the next edition's icon pages.
 
 | Glyph | Tick-Tock | Icon theme \`org.ticktock.ember\` | Plasma style \`icons/\` |
 |---|---|---|---|

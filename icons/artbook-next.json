@@ -1,5 +1,5 @@
 {
- "about": "Ember's glyphs the artbook (edition 5.17) does not draw, chosen by the maintainer on 2026-12-18 from a contact sheet (sheet: its number there). For the next edition's icon pages. tools/generate-glyphs.js draws them; an artbook glyph of the same key wins.",
+ "about": "Ember's glyphs the artbook (edition 5.17) does not draw, chosen by the maintainer on 2026-12-18 from a contact sheet (sheet: its number there; Sort by and View from a second sheet, the same day). For the next edition's icon pages. tools/generate-glyphs.js draws them; an artbook glyph of the same key wins.",
  "drawn": {
   "wifi-0": {
    "sheet": 1,
@@ -240,6 +240,16 @@
    "sheet": 37,
    "label": "Bluetooth connected",
    "body": "<path d=\"M7 7.5l10 9-5 4.5V3l5 4.5-10 9\"/><path d=\"M3.5 12h.01M20.5 12h.01\"/>"
+  },
+  "sort": {
+   "sheet": "Sort by, B",
+   "label": "Sort by",
+   "body": "<path d=\"M7 19.5v-15M3.5 8 7 4.5 10.5 8\"/><path d=\"M17 4.5v15M13.5 16l3.5 3.5 3.5-3.5\"/>"
+  },
+  "view": {
+   "sheet": "View, B",
+   "label": "View",
+   "body": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"M3 9.5h18M9.5 9.5v10\"/>"
   }
  }
 }
