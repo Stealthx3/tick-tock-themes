@@ -3134,7 +3134,8 @@ Item {
                 ThemeIcon {
                     objectName: "hubIcon"
                     anchors.horizontalCenter: parent.horizontalCenter
-                    name: look.controller.hubIcon === "go-home" ? "tt-home" : look.controller.hubIcon
+                    // Back is the curved arrow the controls' Back has.
+                    name: look.controller.hubIcon === "go-home" ? "tt-home" : look.controller.hubIcon === "go-previous" ? "tt-ret" : look.controller.hubIcon
                     app: look.controller.hubAppId ?? ""
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
                     visible: valid && !hubText.boxed
