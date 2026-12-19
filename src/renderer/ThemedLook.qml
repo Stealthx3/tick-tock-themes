@@ -944,7 +944,48 @@ Item {
             readonly property real sweep: lv ? lv.span : 360
             /// A rotating pull's turn of this ring, drawn by `transform` below.
             readonly property real ringTurn: ghost ? 0 : look.turnFor(levelIndex)
-            transform: Rotation { origin.x: level.cx; origin.y: level.cy; angle: level.ringTurn }
+            transform: [
+                Rotation { origin.x: level.cx; origin.y: level.cy; angle: level.ringTurn },
+                Translate { x: level.slideX; y: level.slideY }
+            ]
+            // A submenu opens where it was clicked, inside this pie, so this
+            // pie's node makes room beside it (tick-tock-pie-engine, the
+            // maintainer, 2026-12-18): the level's place is its node's while
+            // it is one. It slides there, and grows back out of it on its way
+            // home, instead of jumping.
+            property point slideFrom: Qt.point(0, 0)
+            property point _was: Qt.point(0, 0)
+            property bool _wasNode: false
+            property int _depth: 0
+            property real slideIn: 0
+            readonly property real slide: fromNode ? 1 - progress : slideIn
+            readonly property real slideX: slide > 0 ? (slideFrom.x - cx) * slide : 0
+            readonly property real slideY: slide > 0 ? (slideFrom.y - cy) * slide : 0
+            onLvChanged: {
+                if (ghost || lv === null || lv.form === PieController.List)
+                    return;
+                const node = !lv.newest && lv.hidden !== true && look.controller.mode === PieController.NodeChain;
+                // Also as the chain grows or shrinks past it: every node makes
+                // room for the newest pie. Not for a zoom, which moves them all.
+                if (node !== _wasNode || (node && _depth !== look.shown.length)) {
+                    slideFrom = Qt.point(_was.x + slideX, _was.y + slideY);
+                    if (node) {
+                        slideAnim.duration = look.ms("submenu", "submenu");
+                        slideAnim.restart();
+                    } else {
+                        slideAnim.stop();
+                        slideIn = 0;
+                    }
+                    _wasNode = node;
+                }
+                _depth = look.shown.length;
+                _was = Qt.point(lv.x, lv.y);
+            }
+            NumberAnimation {
+                id: slideAnim
+                target: level; property: "slideIn"; from: 1; to: 0
+                easing.type: Easing.OutCubic
+            }
 
             /// 0 to 1: this level's opening (the pie's, a submenu's, a regrow), or
             /// its fold when it is a ghost.
@@ -2541,10 +2582,17 @@ Item {
                 readonly property var b: look.shown[index + 1]
                 readonly property string key: look.has("submenuLink") ? "submenuLink" : "submenu"
                 property real drawn: 0
+                /// The level it leaves from, which may still be sliding to its node's place.
+                property Item from: null
                 anchors.fill: parent
                 visible: a && b && !a.hidden && !b.hidden && !b.inPlace && !look.drawnElsewhere(b)
                 preferredRendererType: Shape.CurveRenderer
-                Component.onCompleted: drawOn.start()
+                Component.onCompleted: {
+                    from = levelRepeater.itemAt(index);
+                    drawOn.start();
+                }
+                readonly property real fromX: a ? a.x + (from ? from.slideX : 0) : 0
+                readonly property real fromY: a ? a.y + (from ? from.slideY : 0) : 0
                 NumberAnimation {
                     id: drawOn
                     target: link; property: "drawn"; from: 0; to: 1
@@ -2557,10 +2605,10 @@ Item {
                     strokeWidth: 2 * look.zoom
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
-                    startX: link.a ? link.a.x : 0; startY: link.a ? link.a.y : 0
+                    startX: link.fromX; startY: link.fromY
                     PathLine {
-                        x: link.a && link.b ? link.a.x + (link.b.x - link.a.x) * link.drawn : 0
-                        y: link.a && link.b ? link.a.y + (link.b.y - link.a.y) * link.drawn : 0
+                        x: link.b ? link.fromX + (link.b.x - link.fromX) * link.drawn : 0
+                        y: link.b ? link.fromY + (link.b.y - link.fromY) * link.drawn : 0
                     }
                 }
             }
@@ -2639,9 +2687,9 @@ Item {
             opacity: wanted ? 1 : 0
             // On the render thread: it goes while a control is being made.
             Behavior on opacity { OpacityAnimator { duration: look.ms("aimHandFade", "aim"); easing.type: look.easingOf("aimHandFade"); easing.bezierCurve: look.curveOf("aimHandFade") } }
-            x: lv ? lv.x : 0
-            y: lv ? lv.y : 0
-            // Grows with a pie coming back out of its node.
+            // Grows with a pie coming back out of its node, from the node's place.
+            x: (lv ? lv.x : 0) + (look.regrowing ? look.regrowing.slideX : 0)
+            y: (lv ? lv.y : 0) + (look.regrowing ? look.regrowing.slideY : 0)
             scale: look.regrowing ? look.regrowing.growScale : 1
             rotation: angle
             // Following the pointer: a short lag; stepping by keys: a swing.
@@ -2824,8 +2872,8 @@ Item {
             // through the delay, then the hub grows with the pie.
             visible: lv !== null && lv.form !== PieController.List && lv.hubless !== true && !look.drawnElsewhere(lv)
                      && !(look.regrowing?.waitingToRegrow === true)
-            x: lv ? lv.x - width / 2 : 0
-            y: lv ? lv.y - height / 2 : 0
+            x: (lv ? lv.x - width / 2 : 0) + (look.regrowing ? look.regrowing.slideX : 0)
+            y: (lv ? lv.y - height / 2 : 0) + (look.regrowing ? look.regrowing.slideY : 0)
             width: lv ? lv.hubRadius * 2 : 0
             height: width
             radius: width / 2

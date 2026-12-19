@@ -28,6 +28,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLineF>
 #include <QPalette>
 #include <QPointer>
 #include <QQmlComponent>
@@ -663,6 +664,62 @@ private Q_SLOTS:
         QCOMPARE(hub->scale(), 1.0);
         if (!snapshots.isEmpty())
             window->grabWindow().save(snapshots + QStringLiteral("/back-settled.png"));
+        QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // A submenu opens where it was clicked, inside its parent, whose node then
+    // stands beside it (tick-tock-pie-engine, 2026-12-18): the parent slides
+    // there from where it was, and on Back it grows out of that place, the hub
+    // with it. Nothing jumps.
+    void theParentSlidesToItsNode()
+    {
+        QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+        QVERIFY(root);
+        auto *window = qobject_cast<QQuickWindow *>(root.data());
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QObject *pie = root->property("controller").value<QObject *>();
+        QVariant ok;
+        QVERIFY(QMetaObject::invokeMethod(root.data(), "summonHover", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, Center.x()), Q_ARG(QVariant, Center.y())));
+        QVERIFY(ok.toBool());
+        auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        auto *parent = findItem(look, QStringLiteral("level-0"));
+        QVERIFY(parent);
+        QCOMPARE(parent->property("slideX").toDouble(), 0.0);
+        const auto place = [&] {
+            const QVariantMap lv = pie->property("levels").toList().constFirst().toMap();
+            return QPointF(lv.value(QStringLiteral("x")).toDouble(), lv.value(QStringLiteral("y")).toDouble());
+        };
+        const auto drawnAt = [&] {
+            return place() + QPointF(parent->property("slideX").toDouble(), parent->property("slideY").toDouble());
+        };
+        const QPointF whole = place();
+        QTest::mouseMove(window, toward(Center, 0, 110));
+        QTest::mouseClick(window, Qt::LeftButton, {}, toward(Center, 0, 110)); // Apps: a submenu
+        QTRY_COMPARE(pie->property("levels").toList().size(), 2);
+        const QPointF node = place();
+        if (QLineF(whole, node).length() < 1)
+            QSKIP("this pie engine leaves the node in the parent's middle");
+        QVERIFY2(QLineF(drawnAt(), whole).length() < QLineF(node, whole).length() / 2, "the node did not start from where the pie was");
+        QTRY_COMPARE_WITH_TIMEOUT(parent->property("slideX").toDouble(), 0.0, 3000);
+        QTRY_COMPARE_WITH_TIMEOUT(parent->property("slideY").toDouble(), 0.0, 3000);
+        waitUntilSettled(look);
+        if (QTest::currentTestFailed())
+            return;
+        QMetaObject::invokeMethod(pie, "back");
+        QCOMPARE(pie->property("levels").toList().size(), 1);
+        QVERIFY(QLineF(place(), whole).length() < 0.01);
+        QVERIFY2(QLineF(drawnAt(), node).length() < 1, "Back did not start from the node's place");
+        auto *hub = findItem(look, QStringLiteral("hub"));
+        QVERIFY(hub);
+        while (parent->property("progress").toDouble() < 1.0) {
+            const QPointF middle(hub->x() + hub->width() / 2, hub->y() + hub->height() / 2);
+            QVERIFY2(QLineF(middle, drawnAt()).length() < 0.5, "the hub left its pie");
+            QTest::qWait(5);
+        }
+        QVERIFY(QLineF(drawnAt(), whole).length() < 0.01);
         QMetaObject::invokeMethod(pie, "dismiss");
     }
 
