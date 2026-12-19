@@ -133,10 +133,18 @@ private Q_SLOTS:
     void theNextEditionsGlyphsAreTheChosenOnes()
     {
         const QJsonObject chosen = QJsonDocument::fromJson(read(QStringLiteral(SOURCE_DIR) + u"/icons/artbook-next.json"_s)).object().value(u"drawn"_s).toObject();
-        QCOMPARE(chosen.size(), 48);
+        QCOMPARE(chosen.size(), 50);
         for (auto it = chosen.begin(); it != chosen.end(); ++it) {
             QCOMPARE(drawing(read(m_glyphs + u"tt-"_s + it.key() + u".svg"_s)), it.value().toObject().value(u"body"_s).toString());
         }
+        // View's drawing has no freedesktop name: view-list-icons is also the
+        // button that shows a folder as icons, beside Details and Compact.
+        bool sortBy = false;
+        for (const QStringList &row : list(u"freedesktop.txt"_s)) {
+            QVERIFY2(row.at(1) != u"view"_s, qPrintable(row.at(0)));
+            sortBy = sortBy || (row.at(0) == u"actions/scalable/view-sort"_s && row.at(1) == u"sort"_s);
+        }
+        QVERIFY(sortBy);
         // Folders keep Breeze's solid look (2026-12-18); only the plain name
         // and the Desktop are Ember's.
         for (const QStringList &row : list(u"freedesktop.txt"_s)) {

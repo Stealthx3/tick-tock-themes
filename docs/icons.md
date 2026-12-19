@@ -9,7 +9,7 @@ The same files are Ember's icons in the rest of Plasma too (one source, more ins
 
 ## The artbook's icon set, edition 5.17
 
-Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 17 shows a sample of them), and the ones the plates add. The plates are pictures drawn from the same set. 192 labels, 160 glyphs; 46 were drawn for 5.17 from the PDF's own vectors. 99 of them have freedesktop names in the icon theme, 21 are in the Plasma style.
+Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 17 shows a sample of them), and the ones the plates add. The plates are pictures drawn from the same set. 192 labels, 160 glyphs; 46 were drawn for 5.17 from the PDF's own vectors. 100 of them have freedesktop names in the icon theme, 21 are in the Plasma style.
 
 | Artbook label | Page | Tick-Tock | Icon theme `org.ticktock.ember` | Plasma style `icons/` |
 |---|---|---|---|---|
@@ -45,10 +45,10 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Maps | 18 | `tt-maps` | `actions/mark-location` | — |
 | Phone | 18 | `tt-phone` | `devices/smartphone`, `devices/phone` | — |
 | Messages | 18 | `tt-messages` | `actions/dialog-messages` | — |
-| Network | 18 | `tt-wifi` | `preferences/preferences-system-network`, `status/network-wireless`, `status/network-wireless-connected-100`, `status/network-wireless-100` | `network:network-wireless-100`, `network:network-wireless-connected-100` |
+| Network | 18 | `tt-wifi` | `preferences/preferences-system-network`, `status/network-wireless`, `status/network-wireless-80`, `status/network-wireless-100`, `status/network-wireless-connected-75`, `status/network-wireless-connected-80`, `status/network-wireless-connected-100`, `status/network-wireless-signal-good`, `status/network-wireless-signal-excellent` | `network:network-wireless-80`, `network:network-wireless-100`, `network:network-wireless-connected-80`, `network:network-wireless-connected-100` |
 | Bluetooth | 18 | `tt-bluetooth` | `preferences/preferences-system-bluetooth`, `status/network-bluetooth` | `preferences:preferences-system-bluetooth` |
 | Display | 18 | `tt-tv` | `preferences/preferences-desktop-display` | — |
-| Sound | 18 | `tt-volume` | `preferences/preferences-desktop-sound`, `status/audio-volume-high` | `audio:audio-volume-high` |
+| Sound | 18 | `tt-volume` | `preferences/preferences-desktop-sound`, `status/audio-volume-medium` | `audio:audio-volume-medium` |
 | Appearance | 18 | `tt-brush` | `actions/draw-brush`, `preferences/preferences-desktop-theme-global`, `preferences/preferences-desktop-theme` | — |
 | Input | 18 | `tt-keyboard` | `preferences/preferences-desktop-peripherals`, `preferences/preferences-desktop-keyboard`, `devices/input-keyboard` | `input:input-keyboard` |
 | Shell | 18 | `tt-home` | `actions/go-home`, `places/user-home` | `go:go-home` |
@@ -56,7 +56,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Previous | 18 | `tt-previous` | `actions/media-skip-backward` | — |
 | Next | 18 | `tt-next` | `actions/media-skip-forward` | — |
 | Seek | 18 | `tt-seek` | — | — |
-| Volume | 18 | `tt-volume` | `preferences/preferences-desktop-sound`, `status/audio-volume-high` | `audio:audio-volume-high` |
+| Volume | 18 | `tt-volume` | `preferences/preferences-desktop-sound`, `status/audio-volume-medium` | `audio:audio-volume-medium` |
 | Shuffle | 18 | `tt-shuffle` | `actions/media-playlist-shuffle` | — |
 | Repeat | 18 | `tt-repeat` | `actions/media-playlist-repeat` | — |
 | Players | 18 | `tt-players` | — | — |
@@ -73,12 +73,12 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Cut | 18 | `tt-cut` (drawn for 5.17) | `actions/edit-cut` | — |
 | Paste | 18 | `tt-paste` (drawn for 5.17) | `actions/edit-paste` | — |
 | Select all | 18 | `tt-selectall` (drawn for 5.17) | `actions/edit-select-all` | — |
-| Translate | 18 | `tt-translate` | — | — |
+| Translate | 18 | `tt-translate` | `preferences/preferences-desktop-locale` | — |
 | Define | 18 | `tt-define` | — | — |
 | Open in new tab | 18 | `tt-newtab` (drawn for 5.17) | `actions/tab-new` | — |
 | New window | 18 | `tt-newwindow` | `actions/window-new` | — |
 | Private window | 18 | `tt-privatewindow` (drawn for 5.17) | `actions/view-private` | — |
-| Save link as… | 18 | `tt-save` | `actions/download` | — |
+| Save link as… | 18 | `tt-save` | `actions/download`, `actions/document-save`, `actions/document-save-as`, `actions/document-save-all` | — |
 | Copy link | 18 | `tt-copy` | `actions/edit-copy` | — |
 | Bookmark | 18 | `tt-bookmark` (drawn for 5.17) | `actions/bookmark-new`, `actions/bookmarks` | — |
 | Extract here | 18 | `tt-extract` | `actions/archive-extract` | — |
@@ -94,7 +94,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Keep on top | 18 | `tt-pin` | `actions/window-pin` | — |
 | Tile right | 18 | `tt-snapright` | — | — |
 | Move to… | 18 | `tt-moveto` | — | — |
-| Close | 18 | `tt-close` | `actions/window-close`, `actions/dialog-close`, `actions/tab-close` | — |
+| Close | 18 | `tt-close` | `actions/window-close`, `actions/dialog-close`, `actions/tab-close`, `actions/dialog-cancel` | — |
 | Minimize | 18 | `tt-minimize` | `actions/window-minimize` | — |
 | Tile left | 18 | `tt-snapleft` | — | — |
 | All desktops | 18 | `tt-alldesktops` (drawn for 5.17) | — | — |
@@ -109,7 +109,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Add widget | 18 | `tt-addwidget` | — | — |
 | Widgets | 18 | `tt-addwidget` | — | — |
 | New | 18 | `tt-new` (drawn for 5.17) | — | — |
-| Screens | 18 | `tt-desktop` | `devices/video-display`, `devices/computer` | — |
+| Screens | 18 | `tt-desktop` | `devices/video-display`, `devices/computer`, `places/user-desktop` | — |
 | Desktops | 18 | `tt-nextdesk` | — | — |
 | Wallpaper | 18 | `tt-picture` | `preferences/preferences-desktop-wallpaper` | — |
 | Configure… | 18 | `tt-settings` | `actions/configure`, `actions/settings-configure` | `configure:configure` |
@@ -125,12 +125,12 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Media | 18 | `tt-play` | `actions/media-playback-start`, `categories/applications-multimedia` | `media:media-playback-playing` |
 | Play | 18 | `tt-play` | `actions/media-playback-start`, `categories/applications-multimedia` | `media:media-playback-playing` |
 | Pause | 18 | `tt-pause` | `actions/media-playback-pause` | `media:media-playback-paused` |
-| Wi-Fi | 19 | `tt-wifi` | `preferences/preferences-system-network`, `status/network-wireless`, `status/network-wireless-connected-100`, `status/network-wireless-100` | `network:network-wireless-100`, `network:network-wireless-connected-100` |
+| Wi-Fi | 19 | `tt-wifi` | `preferences/preferences-system-network`, `status/network-wireless`, `status/network-wireless-80`, `status/network-wireless-100`, `status/network-wireless-connected-75`, `status/network-wireless-connected-80`, `status/network-wireless-connected-100`, `status/network-wireless-signal-good`, `status/network-wireless-signal-excellent` | `network:network-wireless-80`, `network:network-wireless-100`, `network:network-wireless-connected-80`, `network:network-wireless-connected-100` |
 | Bluetooth | 19 | `tt-bluetooth` | `preferences/preferences-system-bluetooth`, `status/network-bluetooth` | `preferences:preferences-system-bluetooth` |
 | Brightness | 19 | `tt-sun` | `status/brightness-high` | — |
 | Do not disturb | 19 | `tt-dnd` | `status/notifications-disabled` | `notification:notification-disabled` |
 | Night light | 19 | `tt-nightlight` (drawn for 5.17) | `status/redshift-status-on` | — |
-| Battery | 19 | `tt-battery` | `status/battery-100`, `status/battery-full` | — |
+| Battery | 19 | `tt-battery` | `status/battery-070`, `status/battery-070-profile-balanced`, `status/battery-070-profile-performance`, `status/battery-070-profile-powersave`, `status/battery-080`, `status/battery-080-profile-balanced`, `status/battery-080-profile-performance`, `status/battery-080-profile-powersave`, `status/battery-good` | — |
 | Tray apps | 19 | `tt-tray` | — | — |
 | Move | 19 | `tt-resize` | — | — |
 | Size | 19 | `tt-fullscreen` | `actions/view-fullscreen` | — |
@@ -143,7 +143,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | React | 19 | `tt-react` | — | — |
 | Snooze | 19 | `tt-timer` | `actions/chronometer` | — |
 | Mute app | 19 | `tt-mute` | `status/audio-volume-muted` | `audio:audio-volume-muted` |
-| Dismiss | 19 | `tt-close` | `actions/window-close`, `actions/dialog-close`, `actions/tab-close` | — |
+| Dismiss | 19 | `tt-close` | `actions/window-close`, `actions/dialog-close`, `actions/tab-close`, `actions/dialog-cancel` | — |
 | Away | 19 | `tt-away` (drawn for 5.17) | `status/user-away` | — |
 | Busy | 19 | `tt-busy` (drawn for 5.17) | `status/user-busy` | — |
 | Offline | 19 | `tt-off` | `status/user-offline` | — |
@@ -201,65 +201,67 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Play/Pause | 19 | `tt-pause` | `actions/media-playback-pause` | `media:media-playback-paused` |
 | End | 19 | `tt-stop` | `actions/media-playback-stop` | `media:media-playback-stopped` |
 | Messages (the recall button) | 94 (plate) | `tt-messages` | `actions/dialog-messages` | — |
-| Cloud (status band) | 94 (plate) | `tt-cloud` | `places/folder-cloud` | — |
+| Cloud (status band) | 94 (plate) | `tt-cloud` | — | — |
 | Gamepad (tray app) | 94 (plate) | `tt-gamepad` | `categories/applications-games`, `devices/input-gamepad` | — |
 | Muted (status band) | 102 (plate) | `tt-mute` | `status/audio-volume-muted` | `audio:audio-volume-muted` |
-| Key (tray app) | 102 (plate) | `tt-key` | — | — |
+| Key (tray app) | 102 (plate) | `tt-key` | `status/dialog-password` | — |
 
 ## For the next edition
 
-The artbook does not draw these 48 glyphs. The maintainer chose them on 2026-12-18 from a contact sheet, all but the outlined folders: a person's folders and plain folders keep Breeze's solid ones. The drawings are in `icons/artbook-next.json`, for the next edition's icon pages.
+The artbook does not draw these 50 glyphs. The maintainer chose them on 2026-12-18 from a contact sheet, all but the outlined folders: a person's folders and plain folders keep Breeze's solid ones; Sort by and View came from a second sheet the same day. View has no freedesktop name, because `view-list-icons` is also the button that shows a folder as icons. The drawings are in `icons/artbook-next.json`, for the next edition's icon pages.
 
 | Glyph | Tick-Tock | Icon theme `org.ticktock.ember` | Plasma style `icons/` |
 |---|---|---|---|
-| Wi-Fi, no signal | `tt-wifi-0` | — | — |
-| Wi-Fi, weak | `tt-wifi-1` | — | — |
-| Wi-Fi, fair | `tt-wifi-2` | — | — |
-| Volume, low | `tt-volume-low` | — | — |
-| Volume, high | `tt-volume-high` | — | — |
-| Battery, empty | `tt-battery-empty` | — | — |
-| Battery, a quarter | `tt-battery-25` | — | — |
-| Battery, half | `tt-battery-50` | — | — |
-| Battery, full | `tt-battery-full` | — | — |
+| Wi-Fi, no signal | `tt-wifi-0` | `status/network-wireless-0`, `status/network-wireless-connected-00`, `status/network-wireless-signal-none` | `network:network-wireless-0`, `network:network-wireless-connected-00` |
+| Wi-Fi, weak | `tt-wifi-1` | `status/network-wireless-20`, `status/network-wireless-connected-20`, `status/network-wireless-connected-25`, `status/network-wireless-signal-weak` | `network:network-wireless-20`, `network:network-wireless-connected-20` |
+| Wi-Fi, fair | `tt-wifi-2` | `status/network-wireless-40`, `status/network-wireless-60`, `status/network-wireless-connected-40`, `status/network-wireless-connected-50`, `status/network-wireless-connected-60`, `status/network-wireless-signal-ok` | `network:network-wireless-40`, `network:network-wireless-60`, `network:network-wireless-connected-40`, `network:network-wireless-connected-60` |
+| Volume, low | `tt-volume-low` | `status/audio-volume-low` | `audio:audio-volume-low` |
+| Volume, high | `tt-volume-high` | `status/audio-volume-high` | `audio:audio-volume-high` |
+| Battery, empty | `tt-battery-empty` | `status/battery-000`, `status/battery-000-profile-balanced`, `status/battery-000-profile-performance`, `status/battery-000-profile-powersave`, `status/battery-empty` | — |
+| Battery, a quarter | `tt-battery-25` | `status/battery-020`, `status/battery-020-profile-balanced`, `status/battery-020-profile-performance`, `status/battery-020-profile-powersave`, `status/battery-030`, `status/battery-030-profile-balanced`, `status/battery-030-profile-performance`, `status/battery-030-profile-powersave` | — |
+| Battery, half | `tt-battery-50` | `status/battery-040`, `status/battery-040-profile-balanced`, `status/battery-040-profile-performance`, `status/battery-040-profile-powersave`, `status/battery-050`, `status/battery-050-profile-balanced`, `status/battery-050-profile-performance`, `status/battery-050-profile-powersave`, `status/battery-060`, `status/battery-060-profile-balanced`, `status/battery-060-profile-performance`, `status/battery-060-profile-powersave` | — |
+| Battery, full | `tt-battery-full` | `status/battery-090`, `status/battery-090-profile-balanced`, `status/battery-090-profile-performance`, `status/battery-090-profile-powersave`, `status/battery-100`, `status/battery-100-profile-balanced`, `status/battery-100-profile-performance`, `status/battery-100-profile-powersave`, `status/battery-full` | — |
 | Mute a ringing phone | `tt-mutering` | — | — |
 | Decline a call | `tt-decline` | — | — |
 | Warning | `tt-warning` | — | — |
 | Copy to… | `tt-copyto` | — | — |
-| New folder | `tt-newfolder` | — | — |
-| Delete for good | `tt-deleteforever` | — | — |
-| Properties | `tt-properties` | — | — |
-| Duplicate | `tt-duplicate` | — | — |
-| Copy location | `tt-copylocation` | — | — |
-| Link | `tt-link` | — | — |
+| New folder | `tt-newfolder` | `actions/folder-new` | — |
+| Delete for good | `tt-deleteforever` | `actions/edit-delete-shred` | — |
+| Properties | `tt-properties` | `actions/document-properties` | — |
+| Duplicate | `tt-duplicate` | `actions/edit-duplicate` | — |
+| Copy location | `tt-copylocation` | `actions/edit-copy-path` | — |
+| Link | `tt-link` | `actions/edit-link`, `actions/insert-link` | — |
 | Upload | `tt-upload` | — | — |
-| Tags | `tt-tag` | — | — |
-| Undo | `tt-undo` | — | — |
-| Redo | `tt-redo` | — | — |
-| OK, Keep | `tt-check` | — | — |
-| Add | `tt-add` | — | — |
-| Remove from a list | `tt-remove` | — | — |
-| Refresh | `tt-refresh` | — | — |
-| New document | `tt-newdocument` | — | — |
-| Restore a window | `tt-restore` | — | — |
+| Tags | `tt-tag` | `actions/tag` | — |
+| Undo | `tt-undo` | `actions/edit-undo` | — |
+| Redo | `tt-redo` | `actions/edit-redo` | — |
+| OK, Keep | `tt-check` | `actions/dialog-ok`, `actions/dialog-ok-apply` | — |
+| Add | `tt-add` | `actions/list-add` | — |
+| Remove from a list | `tt-remove` | `actions/list-remove` | — |
+| Refresh | `tt-refresh` | `actions/view-refresh` | — |
+| New document | `tt-newdocument` | `actions/document-new` | — |
+| Restore a window | `tt-restore` | `actions/window-restore` | — |
 | No border | `tt-noborder` | — | — |
 | Menu bar | `tt-menubar` | — | — |
-| Keep below | `tt-keepbelow` | — | — |
+| Keep below | `tt-keepbelow` | `actions/window-keep-below` | — |
 | Top left quarter | `tt-tiletopleft` | — | — |
 | Top right quarter | `tt-tiletopright` | — | — |
 | Bottom left quarter | `tt-tilebottomleft` | — | — |
 | Bottom right quarter | `tt-tilebottomright` | — | — |
 | Force close | `tt-forceclose` | — | — |
-| Shortcut… | `tt-shortcut` | — | — |
-| Window rules… | `tt-windowrules` | — | — |
-| Switch user | `tt-switchuser` | — | — |
-| More | `tt-more` | — | — |
-| Wired network | `tt-wired` | — | — |
-| Repeat one | `tt-repeat-one` | — | — |
+| Shortcut… | `tt-shortcut` | `actions/configure-shortcuts` | — |
+| Window rules… | `tt-windowrules` | `preferences/preferences-system-windows-actions` | — |
+| Switch user | `tt-switchuser` | `actions/system-switch-user` | — |
+| More | `tt-more` | `actions/overflow-menu`, `actions/view-more-symbolic` | — |
+| Wired network | `tt-wired` | `devices/network-wired`, `status/network-wired-activated` | — |
+| Repeat one | `tt-repeat-one` | `actions/media-playlist-repeat-song` | — |
 | Automatic | `tt-auto` | — | — |
 | Balanced power | `tt-balanced` | — | — |
 | Performance power | `tt-performance` | — | — |
-| Bluetooth off | `tt-bluetooth-off` | — | — |
-| Bluetooth connected | `tt-bluetooth-connected` | — | — |
+| Bluetooth off | `tt-bluetooth-off` | `status/network-bluetooth-inactive` | — |
+| Bluetooth connected | `tt-bluetooth-connected` | `status/network-bluetooth-activated` | — |
+| Sort by | `tt-sort` | `actions/view-sort` | — |
+| View | `tt-view` | — | — |
 
 **Levels.** A reading between two pictures takes the nearer one: Wi-Fi `tt-wifi-0`, `-1`, `-2`, `tt-wifi`; volume `tt-volume-low`, `tt-volume`, `tt-volume-high`; battery `tt-battery-empty`, `-25`, `-50`, `tt-battery`, `tt-battery-full`. Breeze's names that say more than the level (a locked or limited network, volume over 100%) stay Breeze's. The Plasma style's battery is drawn from parts and stays Breeze's too.
 
@@ -510,6 +512,8 @@ The artbook does not draw these 48 glyphs. The maintainer chose them on 2026-12-
 | `tt-performance` | Performance power (for the next edition) |
 | `tt-bluetooth-off` | Bluetooth off (for the next edition) |
 | `tt-bluetooth-connected` | Bluetooth connected (for the next edition) |
+| `tt-sort` | Sort by (for the next edition) |
+| `tt-view` | View (for the next edition) |
 
 # App icons
 
