@@ -144,6 +144,11 @@ private Q_SLOTS:
             const QByteArray svg = read(m_theme + u"glyphs/tt-"_s + key + u".svg"_s);
             QVERIFY2(svg.contains("ColorScheme-Text"), qPrintable(key));
             QCOMPARE(drawing(svg), drawing(read(m_glyphs + u"tt-"_s + key + u".svg"_s)));
+            // Under its own name too, so that Plasma and the settings pages
+            // draw it in the text color, not hicolor's black.
+            const QFileInfo named(m_theme + u"actions/scalable/tt-"_s + key + u".svg"_s);
+            QVERIFY2(named.isSymLink(), qPrintable(named.filePath()));
+            QCOMPARE(named.canonicalFilePath(), QFileInfo(m_theme + u"glyphs/tt-"_s + key + u".svg"_s).canonicalFilePath());
         }
     }
 
@@ -185,6 +190,62 @@ private Q_SLOTS:
             QVERIFY2(!byName.isNull(), qPrintable(name));
             QCOMPARE(ink(byName), ink(QIcon(m_theme + u"glyphs/tt-"_s + row.at(1) + u".svg"_s)));
         }
+    }
+
+    // KDE looks in one icon theme at a time and drops a name's last parts until
+    // something there matches, so Ember's `folder` would answer for Breeze's
+    // `folder-red`. Ember links to Breeze's own file for each such name
+    // (icons/breeze-names.txt, tools/update-breeze-names.py).
+    void noNameOfEmberHidesBreezes()
+    {
+        QSet<QString> own;
+        for (const QString &file : {u"freedesktop.txt"_s, u"ember-apps/aliases.txt"_s}) {
+            for (const QStringList &row : list(file)) {
+                own << row.at(0).section(u'/', -1);
+            }
+        }
+        const QSettings index(m_theme + u"index.theme"_s, QSettings::IniFormat);
+        const QStringList folders = index.value(u"Icon Theme/Directories"_s).toStringList();
+        QSet<QString> kept;
+        for (const QStringList &row : list(u"breeze-names.txt"_s)) {
+            const QString name = row.at(0).section(u'/', -1);
+            kept << name;
+            QVERIFY2(!own.contains(name), qPrintable(name + u" is Ember's own: run tools/update-breeze-names.py"_s));
+            QVERIFY2(folders.contains(u"breeze/"_s + row.at(0).section(u'/', 0, 1)), qPrintable(row.at(0)));
+            const QFileInfo link(m_theme + u"breeze/"_s + row.at(0) + u".svg"_s);
+            QVERIFY2(link.isSymLink(), qPrintable(link.filePath()));
+            QVERIFY2(link.symLinkTarget().endsWith(u"/breeze/"_s + row.at(0) + u".svg"_s), qPrintable(link.symLinkTarget()));
+        }
+        for (const QString &name : {u"folder-red"_s, u"folder-documents"_s, u"edit-find-replace"_s, u"configure-shortcuts"_s, u"network-wireless-20"_s,
+                                    u"preferences-system-power-management"_s}) {
+            QVERIFY2(kept.contains(name), qPrintable(name));
+        }
+        // Ember's folders come first: where both have a name, Ember's wins.
+        for (qsizetype i = 1; i < folders.size(); ++i) {
+            QVERIFY2(!folders.at(i - 1).startsWith(u"breeze/"_s) || folders.at(i).startsWith(u"breeze/"_s), qPrintable(folders.at(i)));
+        }
+
+        // Against the Breeze installed here, if there is one. A newer Breeze may
+        // add a few names; more than that is a list nobody renewed.
+        const QDir breeze(QStringLiteral("/usr/share/icons/breeze/actions/22"));
+        QStringList hidden;
+        for (const QString &file : breeze.entryList({u"*.svg"_s}, QDir::Files)) {
+            const QString name = file.chopped(4);
+            if (own.contains(name) || kept.contains(name) || name.endsWith(u"-symbolic"_s) || name.endsWith(u"-symbolic-rtl"_s)) {
+                continue;
+            }
+            for (QString shorter = name; shorter.contains(u'-');) {
+                shorter.truncate(shorter.lastIndexOf(u'-'));
+                if (own.contains(shorter)) {
+                    hidden << name;
+                    break;
+                }
+            }
+        }
+        if (!hidden.isEmpty()) {
+            qWarning().noquote() << "hidden behind a shorter name of Ember's (run tools/update-breeze-names.py):" << hidden.join(u", "_s);
+        }
+        QVERIFY(hidden.size() <= 5);
     }
 
     // The Plasma style's icons: each element is there with its glyph's drawing.

@@ -5,7 +5,7 @@
   "name": "Table",
   "maxSlices": 8,
   "items": [
-    { "id": "widgets", "label": "Widgets", "icon": "widget-alternatives" },
+    { "id": "widgets", "label": "Widgets", "icon": "tt-addwidget" },
     { "id": "settings", "label": "Settings", "icon": "configure", "fixed": true },
     { "id": "wallpaper", "label": "Wallpaper", "icon": "preferences-desktop-wallpaper" },
     { "id": "screens", "label": "Screens", "icon": "video-display" }

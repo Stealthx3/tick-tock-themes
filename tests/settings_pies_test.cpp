@@ -377,6 +377,20 @@ private Q_SLOTS:
         };
         QTRY_COMPARE(described(wallpaper), QStringLiteral("Dimmed in the live pie: Locked"));
         QCOMPARE(described(liveIds.indexOf(QStringLiteral("widgets"))), QString());
+
+        // The list draws Ember's glyphs in the text color: their files are
+        // black, and were next to invisible on a dark page.
+        int glyphs = 0;
+        std::function<void(QQuickItem *)> checkIcons = [&](QQuickItem *item) {
+            if (item->objectName() == QLatin1String("sliceIcon") && item->property("source").toString().startsWith(QLatin1String("tt-"))) {
+                ++glyphs;
+                QVERIFY2(item->property("isMask").toBool(), qPrintable(item->property("source").toString()));
+            }
+            for (QQuickItem *child : item->childItems())
+                checkIcons(child);
+        };
+        checkIcons(page);
+        QVERIFY(glyphs > 0);
     }
 
     void thePageLoads()

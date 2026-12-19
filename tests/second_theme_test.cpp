@@ -2376,6 +2376,11 @@ private Q_SLOTS:
         QCOMPARE(resolved("tt-copyto"), QStringLiteral("edit-copy"));
         QCOMPARE(resolved("tt-more"), QStringLiteral("overflow-menu"));
         root->property("active").value<QObject *>()->setProperty("themeSource", QStringLiteral("ticktock"));
+        // Ember's own: a symbolic name is the plain one's glyph, as in KDE's
+        // icon lookup; a longer name that means something else is not.
+        QCOMPARE(resolved("edit-copy-symbolic"), QStringLiteral("tt-copy"));
+        QCOMPARE(resolved("edit-copy-path"), QStringLiteral("edit-copy-path"));
+        QCOMPARE(resolved("mail-message"), QStringLiteral("tt-mail"));
     }
 
     // The tick: at most one per interval, and under the person's [Sound].
