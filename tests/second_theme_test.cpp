@@ -175,6 +175,8 @@ const char *Scene = R"(
         }
         function summonHover(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, true, false) }
         function summonContext(x, y) { return pie.summonJson(win.menuJson, x, y, win.mode, false, false) }
+        // A hollow ring round something 100 by 80 (rule 2.32).
+        function summonRound(x, y) { return pie.summonRingJson(win.menuJson, x - 50, y - 40, 100, 80, true, win.mode, false, false) }
         function summonHubbedFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.EdgeFan, 0, false, -1, win.mode, true, false) }
         function summonHubbedCorner(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.CornerFan, 0, false, -1, win.mode, true, false) }
         function summonCornerFan(x, y) { return pie.summonFanJson(win.menuJson, x, y, PieController.CornerFan, 0, true, -1, win.mode, true, false) }
@@ -1047,6 +1049,67 @@ private Q_SLOTS:
         if (qEnvironmentVariableIsSet("TT_ICON_SNAPSHOTS"))
             window->grabWindow().save(qEnvironmentVariable("TT_ICON_SNAPSHOTS") + QStringLiteral("/preview-%1.png").arg(summon));
         QMetaObject::invokeMethod(pie, "dismiss");
+    }
+
+    // In a hollow ring (a file's icon stays in view) the aimed slice's name is
+    // at the slice, in the pill with its icon (the maintainer, 2026-12-18); the
+    // plate below the ring names the target until then. On screen also where a
+    // ring at the top has no room outside: then inside the ring.
+    void aHollowRingNamesItsSliceThere()
+    {
+        for (const int top : {260, 40}) {
+            QScopedPointer<QObject> root(create(QStringLiteral("ember")));
+            QVERIFY(root);
+            auto *window = qobject_cast<QQuickWindow *>(root.data());
+            QVERIFY(QTest::qWaitForWindowExposed(window));
+            QObject *pie = root->property("controller").value<QObject *>();
+            QVariant ok;
+            QVERIFY(QMetaObject::invokeMethod(root.data(), "summonRound", Q_RETURN_ARG(QVariant, ok), Q_ARG(QVariant, 340), Q_ARG(QVariant, top)));
+            QVERIFY(ok.toBool());
+            auto *look = root->property("view").value<QQuickItem *>()->property("lookItem").value<QQuickItem *>();
+            waitUntilSettled(look);
+            if (QTest::currentTestFailed())
+                return;
+            const QVariantMap lv = pie->property("levels").toList().constLast().toMap();
+            QVERIFY(lv.value(QStringLiteral("hollow")).toBool());
+            const QPointF middle(lv.value(QStringLiteral("x")).toDouble(), lv.value(QStringLiteral("y")).toDouble());
+            const double rim = lv.value(QStringLiteral("radius")).toDouble(), opening = lv.value(QStringLiteral("innerRadius")).toDouble();
+            auto *plate = findItem(look, QStringLiteral("hublessPlate"));
+            QVERIFY(plate);
+            QTRY_VERIFY(plate->isVisible() && plate->opacity() > 0.99);
+            const QVariantList slices = lv.value(QStringLiteral("slices")).toList();
+            for (int i = 0; i < slices.size(); ++i) {
+                const QVariantMap s = slices.at(i).toMap();
+                if (!s.value(QStringLiteral("enabled")).toBool())
+                    continue;
+                QTest::mouseMove(window, toward(middle.toPoint(), s.value(QStringLiteral("center")).toDouble(), 0.9 * rim));
+                QTRY_COMPARE(pie->property("aimedIndex").toInt(), i);
+                auto *preview = findItem(findItem(look, QStringLiteral("slice-0-%1").arg(i)), QStringLiteral("preview"));
+                QVERIFY(preview);
+                QTRY_COMPARE(preview->opacity(), 1.0);
+                QTRY_VERIFY(plate->opacity() < 0.01);
+                auto *name = findItem(preview, QStringLiteral("previewName"));
+                QVERIFY(name && name->isVisible());
+                QCOMPARE(name->property("text").toString(), s.value(QStringLiteral("label")).toString());
+                const QRectF pill = preview->mapRectToScene(QRectF(0, 0, preview->width(), preview->height()));
+                QVERIFY2(QRectF(0, 0, window->width(), window->height()).contains(pill), qPrintable(QStringLiteral("slice %1 at top %2").arg(i).arg(top)));
+                // Clear of the rim's band: all of it outside, or all inside.
+                double nearest = 1e9, farthest = 0;
+                for (double x = pill.left(); x <= pill.right(); x += 2) {
+                    for (double y = pill.top(); y <= pill.bottom(); y += 2) {
+                        const double d = QLineF(middle, QPointF(x, y)).length();
+                        nearest = qMin(nearest, d);
+                        farthest = qMax(farthest, d);
+                    }
+                }
+                QVERIFY2(nearest >= rim || farthest <= opening, qPrintable(QStringLiteral("slice %1 at top %2: the pill from %3 to %4, the band %5 to %6").arg(i).arg(top).arg(nearest).arg(farthest).arg(opening).arg(rim)));
+            }
+            // Nothing aimed: the plate names the target again.
+            QTest::mouseMove(window, middle.toPoint() + QPoint(30, 0));
+            QTRY_COMPARE(pie->property("aimedIndex").toInt(), -1);
+            QTRY_VERIFY(plate->opacity() > 0.99);
+            QMetaObject::invokeMethod(pie, "dismiss");
+        }
     }
 
     // A hubless fan's name plate sits 14 px past the rim (looks spec), and
