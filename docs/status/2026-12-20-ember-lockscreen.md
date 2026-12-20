@@ -4,12 +4,12 @@ The maintainer asked for a lock screen for the default theme (2026-12-20). It is
 
 **Done**
 - `cmake/EmberLockScreen.cmake`: the login screen's files the lock screen is drawn with, for the shell's build to copy.
-- `EmberDial` can be a clock (`time`), with an hour hand.
-- `LoginField`: an eye to show the password, every key before the field has it, and where the focus goes. The login screen uses none of it and looks as before.
+- `EmberRing`: a ring of seconds with the hour and the minute on its rim; it is also the ring round the picture.
+- `LoginField`: an eye to show the password, every key before the field has it, where the focus goes, and how it looks while the password is checked and when it was wrong. The login screen uses none of it and looks as before.
 - `GlobalTheme` in `org.ticktock.themes`: which global theme is in use. Nothing of Plasma's tells QML.
 - Test: `plasma.lock_screen_parts`. Docs: `docs/login-screen.md`, "The lock screen".
 
-**Placeholders, for the design:** the clock's size, place and hour hand, the time and date lines, the eye, the dimming over a wallpaper (`Geometry.lock`).
+**Placeholders, for the design:** all of `Geometry.lock` (from the maintainer's plates of 2026-12-20), and the eye.
 
 **Merge order:** this first, then the pin in `tick-tock-shell`, then the shell's pull request.
 
