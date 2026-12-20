@@ -159,7 +159,7 @@ private Q_SLOTS:
             {SoundEvent::Flip, -28},   {SoundEvent::FlipOff, -28}, {SoundEvent::NotificationArrive, -20},
             // TH-17 (maintainer, 2026-12-08): soft sounds for the last three.
             {SoundEvent::NotificationFold, -28}, {SoundEvent::TimepieceDodge, -36}, {SoundEvent::TimepieceWake, -32},
-            {SoundEvent::Pull, -31}, // a loop (the maintainer, 2026-12-20)
+            {SoundEvent::Pull, -28}, // a loop (the maintainer, 2026-12-20)
         };
         for (const auto &[event, lufs] : loudness) {
             QVERIFY2(t.sounds.feedback.count(event), std::string(soundEventKey(event)).c_str());

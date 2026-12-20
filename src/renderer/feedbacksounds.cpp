@@ -222,13 +222,13 @@ void FeedbackSounds::endSlide()
 
 void FeedbackSounds::updateSlide()
 {
-    // How fast the hand moves, from still (0) to quick (1): half way at a
-    // quarter of the pull a second. It is heard within a frame or two of
+    // How fast the hand moves, from still (0) to quick (1): half way at an
+    // eighth of the pull a second. It is heard within a frame or two of
     // moving, and dies down over about a fifth of a second.
     const qreal ms = std::max<qint64>(1, m_slideClock.restart());
     const qreal perSecond = m_slideMoved * 1000 / ms;
     m_slideMoved = 0;
-    const qreal speed = perSecond / (perSecond + 0.25);
+    const qreal speed = perSecond / (perSecond + 0.125);
     m_slideSpeed += (speed - m_slideSpeed) * (1 - std::exp(-ms / (speed > m_slideSpeed ? 30 : 150)));
 
     auto *loops = ticktock::themes::soundLoops();

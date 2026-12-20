@@ -129,7 +129,7 @@ public:
     {
         return 4 * amount + 10 * amount * amount;
     }
-    static constexpr double SlideQuietDb = 12;
+    static constexpr double SlideQuietDb = 8;
     static constexpr double SlideRest = 0.2;
 
     /// The shortest gap between two plays of one event (other than "tick" and

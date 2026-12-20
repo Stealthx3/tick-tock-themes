@@ -374,7 +374,7 @@ def glass_rim():
     n = int(RATE * seconds)
     white = [rnd.uniform(-1, 1) for _ in range(n + fade)]
     skin = loop_crossfade(highpass(highpass(highpass(white, 9000), 9000), 9000), fade)
-    notes = [(990.0, 1.0), (992.5, 0.55), (1585.0, 0.32), (1588.5, 0.18), (5300.0, 0.05)]
+    notes = [(990.0, 1.0), (992.5, 0.2), (1585.0, 0.32), (1588.5, 0.07), (5300.0, 0.05)]
     out = []
     for i in range(n):
         t = i / RATE
@@ -578,7 +578,7 @@ def main():
     write_wav(os.path.join(ember, "glass-tick-high.wav"), glass_tick_high(), -30)
     write_wav(os.path.join(ember, "glass-tick-fine.wav"), glass_tick_fine(), -34)
     write_wav(os.path.join(ember, "glass-click.wav"), glass_click(), -27)
-    write_wav(os.path.join(ember, "glass-rim.wav"), glass_rim(), -31, integrated=True, loop=True)
+    write_wav(os.path.join(ember, "glass-rim.wav"), glass_rim(), -28, integrated=True, loop=True)
     write_wav(os.path.join(ember, "glass-tap-rising.wav"), glass_tap(True), -28)
     write_wav(os.path.join(ember, "glass-tap-falling.wav"), glass_tap(False), -28)
     write_wav(os.path.join(ember, "glass-chime-two-note.wav"), two_note_chime(), -20)
