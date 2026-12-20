@@ -29,10 +29,16 @@ Rectangle {
     readonly property var g: Geometry.login
     /// Ember Still, or Ember where SDDM's own settings have animations off.
     readonly property bool still: @TICKTOCK_STILL@ || (motion.item !== null && motion.item.off)
-    readonly property int deviceHeight: Math.round(height * Screen.devicePixelRatio)
-    readonly property real r: Geometry.radiusFor(deviceHeight) / Screen.devicePixelRatio
-    /// Pixels per unit of a dial 300 across.
-    readonly property real unit: r / Geometry.dial.radius
+    /// Pixels per unit of a dial 300 across. Pixels here are the display's own,
+    /// which its scale makes larger: so all of this is as large as on the
+    /// desktop, whatever the screen's height.
+    readonly property real unit: Geometry.unit
+    /// The same for the boot splash's dial, which knows device pixels only.
+    readonly property int deviceHeight: Math.round(height * deviceScale)
+    readonly property real bootUnit: Geometry.radiusFor(deviceHeight) / deviceScale / Geometry.dial.radius
+    /// Device pixels for one here. Screen's is a whole number on Wayland, rounded
+    /// up (2 at 125 %), so there it is measured before anything is shown.
+    property real deviceScale: Screen.devicePixelRatio
     /// 1 in the middle, where the boot splash leaves the dial; 0 in its place here.
     property real home: 1
     property real shown: 0
@@ -76,7 +82,7 @@ Rectangle {
             fill: 1
             x: root.width / 2
             y: root.height * (root.g.centerY + (Geometry.centerY - root.g.centerY) * root.home)
-            radius: root.r * (root.g.scale + (1 - root.g.scale) * root.home)
+            radius: Geometry.dial.radius * (root.unit * root.g.scale + (root.bootUnit - root.unit * root.g.scale) * root.home)
             Component.onCompleted: settle()
         }
     }
@@ -88,10 +94,10 @@ Rectangle {
         readonly property bool twice: Geometry.radiusFor(root.deviceHeight) > Geometry.dial.radius
         visible: root.main && systemName.status === Image.Ready && opacity > 0 // `status` alone is the text below
         source: "file://@TICKTOCK_PLYMOUTH_DIR@/ember/system-name" + (twice ? "@2x" : "") + ".png"
-        height: Geometry.systemName.height * root.unit
+        height: Geometry.systemName.height * root.bootUnit
         width: implicitHeight > 0 ? height * implicitWidth / implicitHeight : 0
         x: (root.width - width) / 2
-        y: root.height * Geometry.centerY + (Geometry.systemName.y - Geometry.systemName.baseline) * root.unit
+        y: root.height * Geometry.centerY + (Geometry.systemName.y - Geometry.systemName.baseline) * root.bootUnit
         opacity: root.still ? dial.opacity * root.home : Math.max(0, 2 * root.home - 1)
     }
 
@@ -486,9 +492,30 @@ Rectangle {
     // Not before a frame was on the screen: the first can take seconds to come
     // on a slow start, and the fade would be over by then.
     property bool opened: false
+    property bool measuring: false
     Connections {
-        target: root.opened ? null : root.Window.window
-        function onFrameSwapped() { root.begin(); }
+        target: root.opened || root.measuring ? null : root.Window.window
+        function onFrameSwapped() { root.measure(); }
+    }
+    // A picture of an item is as wide as the item in device pixels.
+    Item { id: ruler; width: 1000; height: 1 }
+    Image {
+        id: measured
+        property var picture: null // its address is good for as long as this is kept
+        visible: false
+        cache: false
+        source: picture ? picture.url : ""
+        onStatusChanged: {
+            if (measured.status === Image.Ready && !root.opened)
+                root.deviceScale = implicitWidth / ruler.width;
+            if (measured.status === Image.Ready || measured.status === Image.Error)
+                root.begin();
+        }
+    }
+    function measure() {
+        measuring = true;
+        if (Screen.devicePixelRatio === 1 || !ruler.grabToImage(result => measured.picture = result))
+            begin();
     }
     Timer {
         // Whatever happens, the login comes.

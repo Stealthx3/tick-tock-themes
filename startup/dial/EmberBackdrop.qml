@@ -9,7 +9,7 @@ import QtQuick
 import "Geometry.js" as Geometry
 
 Image {
-    readonly property bool twice: Geometry.radiusFor(Math.round(height * Screen.devicePixelRatio)) > Geometry.dial.radius
+    readonly property bool twice: Math.round(height * Screen.devicePixelRatio) >= Geometry.sharp
     source: Qt.resolvedUrl("images/wallpaper-dim" + (twice ? "@2x" : "") + ".png")
     fillMode: Image.Stretch
 }

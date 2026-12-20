@@ -219,6 +219,35 @@ private Q_SLOTS:
             QVERIFY2(sizes.size() > 4, qPrintable(QString::number(sizes.size())));
     }
 
+    // The dial comes as large as the boot splash's, which knows the screen's
+    // pixels only. The login itself is as large on every screen, and only the
+    // display's scale makes it larger.
+    void theHeightDoesNotChangeTheLogin_data()
+    {
+        QTest::addColumn<QSize>("size");
+        QTest::addColumn<double>("boot");
+        QTest::newRow("1920x1080") << QSize(1920, 1080) << 150.0;
+        QTest::newRow("2560x1440") << QSize(2560, 1440) << 150.0;
+        QTest::newRow("3440x1440") << QSize(3440, 1440) << 150.0;
+        QTest::newRow("3840x2160") << QSize(3840, 2160) << 300.0;
+    }
+    void theHeightDoesNotChangeTheLogin()
+    {
+        QFETCH(QSize, size);
+        QFETCH(double, boot);
+        Screen s(u"ticktock-ember"_s, size);
+        QVERIFY(s.show());
+        QCOMPARE(s.item(u"dial"_s)->property("radius").toDouble(), boot);
+        QVERIFY(s.open());
+        QCOMPARE(s.item(u"dial"_s)->property("radius").toDouble(), 70.0);
+        QCOMPARE(s.rect(u"password"_s).size(), QSizeF(440, 68));
+        // On a scaled display: the same here, the boot splash's in its pixels.
+        s.view.rootObject()->setProperty("deviceScale", 1.5);
+        s.view.rootObject()->setProperty("home", 1);
+        QCOMPARE(s.item(u"dial"_s)->property("radius").toDouble(), (size.height() * 1.5 >= 1620 ? 300 : 150) / 1.5);
+        QCOMPARE(s.rect(u"password"_s).size(), QSizeF(440, 68));
+    }
+
     // The system's name is under the dial while that is in the middle.
     void theNameLeavesWithTheDial_data() { versions(); }
     void theNameLeavesWithTheDial()

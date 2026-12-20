@@ -30,11 +30,18 @@ var dial = {
 var systemName = { y: 240, size: 40, least: 24, spacing: 2, color: "#e9edf3", height: 64, baseline: 46, width: 900 };
 var messages = { y: 284, second: 326, end: 386 };
 
+// How large all of this is where the display's scale is known (the login screen,
+// the Plasma splash, the lock screen): this many of the display's own pixels for
+// each unit, as everything on the desktop is sized. Never by the screen's height.
+var unit = 1;
 // Where the dial is: in the middle, a little above half the height. And how
-// large, in device pixels, as Plymouth picks its sprites: 300 across, 600 on
-// screens 1440 high and up.
+// large on the boot splash, which knows device pixels only: 300 across, 600 on
+// screens `twice` high and up, where Plymouth too takes a screen for a dense one.
 var centerY = 0.463;
-function radiusFor(deviceHeight) { return deviceHeight >= 1440 ? 300 : 150; }
+var twice = 1620;
+function radiusFor(deviceHeight) { return deviceHeight >= twice ? 300 : 150; }
+// The backdrop is stretched to the screen: its larger picture is for these.
+var sharp = 1440;
 // Its place on the login screen, as parts of the height and of its radius. What
 // is below it there has lengths for the same dial, from the top of the picture
 // down; `top` is that as a part of the height.

@@ -308,16 +308,16 @@ private Q_SLOTS:
         }
     }
 
-    // The dial is as large as Plymouth's, in device pixels: 300 across, and 600
-    // from 1440 high.
-    void theDialIsPlymouthsSize()
+    // The dial is as large as everything on the desktop: the screen's height
+    // does not change it, only the display's scale does.
+    void theHeightDoesNotChangeTheDial()
     {
         QQuickView view;
         QQuickItem *root = show(view, "org.ticktock.ember.still.desktop", QSize(2560, 1440));
         QVERIFY(root);
         if (view.height() != 1440)
             QSKIP("no room for a window this high here");
-        QCOMPARE(find(root, QStringLiteral("dial"))->property("radius").toDouble(), 300 / view.devicePixelRatio());
+        QCOMPARE(find(root, QStringLiteral("dial"))->property("radius").toDouble(), 150.0);
     }
 
     // Its amber is the theme's accent.

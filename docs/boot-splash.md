@@ -76,7 +76,7 @@ It writes `system-name.png` and `system-name@2x.png` into both folders, and noth
 
 ## Sizes
 
-The dial is 300 pixels across, and 600 on screens 1440 high and up, at the same place as on the Plasma splash. A prompt wider than the screen takes two lines. On screens lower than 720 the dial moves up, so the messages stay on the screen.
+The dial is 300 pixels across, and 600 on screens 1620 high and up, where Plymouth too takes a screen for a dense one. The splash knows pixels only, not the display's scale, so the login screen starts with the dial at this size and takes it to its own. A prompt wider than the screen takes two lines. On screens lower than 720 the dial moves up, so the messages stay on the screen.
 
 ## Where it comes from
 

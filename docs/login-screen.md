@@ -35,6 +35,17 @@ The study draws one person, the password and the session; the rest is a PLACEHOL
 
 **On Debian 13** (Qt 6.8.2) the login screen can crash when the screen it is on goes away and comes back, with Qt Virtual Keyboard installed. That is a fault in Qt, gone in 6.8.3: the keyboard keeps its state by the address of a QML engine that is gone. SDDM makes an engine for each screen. Any SDDM theme with that keyboard can meet it. Starting with several screens is safe.
 
+## Sizes
+
+Everything on it is as large as on the desktop: its lengths are the display's own (logical) pixels, so the display's scale makes it larger and the screen's height does not. The Plasma splash has the same rule. On a low or narrow screen the login gets smaller to fit.
+
+The scale is the one SDDM's window system has, not the desktop's:
+
+- **System Settings → Login Screen (SDDM) → Apply Plasma Settings** copies the desktop's display settings to SDDM (`kwinoutputconfig.json`), where SDDM runs on KWin. Do it again after the scale was changed.
+- Without it KWin chooses a scale from the screen's size in millimetres: the pixel density against 96 dpi for a monitor, 125 for a laptop, and 1 below 1.2 or where the screen does not say its size.
+
+The forced font DPI of Plasma's Fonts page has no effect there on Wayland.
+
 ## The way from one screen to the next
 
 The dial is at the same place and size at the end of each screen and the start of the next. Between them the screen is black for a moment, as SDDM starts its display server and then the session starts its own: about two seconds each in a virtual machine. Keeping Plymouth's last frame (`--retain-splash`) does not change that. So the login screen fades in from black, for a quarter of a second, before anything moves; the study has no such gap. The Plasma splash after it fades in the same way (Ember Still's is there at once).

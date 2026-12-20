@@ -16,7 +16,7 @@ SX = Window.GetX();
 SY = Window.GetY();
 U = 1;              // pixels per unit of a dial 300 across
 SUF = "";
-if (H >= 1440) {
+if (H >= @TWICE@) {
   U = 2;
   SUF = "@2x";
 }
@@ -39,7 +39,9 @@ fun centred(name, z) {
   if (image) sprite.SetPosition(CX - image.GetWidth() / 2, CY - image.GetHeight() / 2, z);
   return sprite;
 }
-wall_image = Image("wallpaper-dim" + SUF + ".png");
+wall_name = "wallpaper-dim";
+if (H >= @SHARP@) wall_name = "wallpaper-dim@2x"; // it is stretched, whatever the dial's size
+wall_image = Image(wall_name + ".png");
 if (wall_image) {
   wall = Sprite(wall_image.Scale(W, H));
   wall.SetPosition(SX, SY, -100);
