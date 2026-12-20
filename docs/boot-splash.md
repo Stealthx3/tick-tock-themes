@@ -76,7 +76,7 @@ It writes `system-name.png` and `system-name@2x.png` into both folders, and noth
 
 ## Sizes
 
-The dial is 300 pixels across, and 600 on screens 1620 high and up, where Plymouth too takes a screen for a dense one. The splash knows pixels only, not the display's scale, so the login screen starts with the dial at this size and takes it to its own. A prompt wider than the screen takes two lines. On screens lower than 720 the dial moves up, so the messages stay on the screen.
+The splash knows pixels only, not the display's scale. So it is a share of the screen's height: the dial is 300 pixels across at 1080, 400 at 1440 and 600 at 2160 and above, and no smaller than 200, its size at 720. Between its two sets of pictures (300 and 600) it makes the larger ones smaller; nothing is enlarged but the backdrop. Where the display has a scale, the login screen starts with the dial at this size and takes it to its own. A prompt wider than the screen takes two lines. On screens lower than 720 the dial moves up, so the messages stay on the screen.
 
 ## Where it comes from
 

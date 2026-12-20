@@ -37,7 +37,22 @@ The study draws one person, the password and the session; the rest is a PLACEHOL
 
 ## Sizes
 
-Everything on it is as large as on the desktop: its lengths are the display's own (logical) pixels, so the display's scale makes it larger and the screen's height does not. The Plasma splash has the same rule. On a low or narrow screen the login gets smaller to fit.
+One rule for the login screen and the Plasma splash (`unitFor` in `startup/dial/Geometry.js`), chosen by the maintainer on 2026-12-20:
+
+- **The display has a scale** (anything above 100 %): that decides, as for everything on the desktop. The lengths are the display's own (logical) pixels, whatever the screen's height.
+- **The scale is 100 %:** a share of the screen's height, as large as drawn at 1080. No smaller than at 720, so the smallest text is 15 pixels and the smallest button 32.
+
+How wide the password field is, in pixels:
+
+| Screen | 100 % | 125 % | 150 % | 200 % |
+| --- | --- | --- | --- | --- |
+| 1280x720 | 293 | | | |
+| 1280x800 | 326 | | | |
+| 1920x1080 | 440 | 550 | | |
+| 2560x1440, 3440x1440 | 587 | 550 | 660 | |
+| 3840x2160 | 880 | 550 | 660 | 880 |
+
+So on a high screen a small scale makes it smaller than no scale does. A scale of 100 % that somebody chose looks the same as one nobody set: KWin writes its display settings (`kwinoutputconfig.json`) by itself, with a scale of 1 in them, so the file proves nothing, and a theme can't read it. Both count as no scale. Below 100 % Qt tells the theme 100 %.
 
 The scale is the one SDDM's window system has, not the desktop's:
 
