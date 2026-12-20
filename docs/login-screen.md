@@ -60,6 +60,7 @@ What only the lock screen uses:
 - `EmberRing` (`startup/dial`): the dial's 60 ticks alone, as a ring of seconds with the hour and the minute marked on its rim, and as the ring round the picture. It draws only when something in it changes.
 - `LoginField`: `checking` and `wrong` (only how it looks), `insert()`, `revealable` (an eye that shows what is typed), `keyPressed` (every key before the field has it), `release()` and `focusText()`.
 - `Geometry.lock`, and the times `comesAt`, `goes` and `checking`: sizes and places. All of it is a PLACEHOLDER, as the study has no lock screen.
+- `LastCall` in `org.ticktock.themes`: one D-Bus call that is sure to have left before the program ends, which an asynchronous one is not.
 - `GlobalTheme` in `org.ticktock.themes`: which global theme is in use, and whether it is Ember or Ember Still.
 
 Test: `plasma.lock_screen_parts`.
