@@ -51,18 +51,40 @@ var login = {
     accent: dial.hand.color, text: "#e9edf3", muted: "#94e9edf3"
 };
 
-// The lock screen while nobody is there: the dial is a clock, larger than at the
-// start, with the time and the date on lines below its centre. When somebody
-// comes it goes to its place on the login screen. All of it is a PLACEHOLDER:
-// the study has no lock screen. Lengths are for the same dial on a screen
-// `least` high or more; on a lower one all of it is smaller.
+// The lock screen (tick-tock-shell, docs/lock-screen.md). All of it is a
+// PLACEHOLDER: the study has no lock screen; the maintainer's plates of
+// 2026-12-20 do. Lengths are for a screen 1080 high and `width` wide or more: on
+// another all of it is as much larger or smaller. `y` is from the top of the
+// screen, `up` from its bottom, `line` a text's baseline from the dial's centre.
 var lock = {
-    centerY: 0.42, scale: 1.4, least: 760,
-    time: { y: 306, size: 76, spacing: 2 }, date: { y: 360, size: 28 },
+    height: 1080, width: 1280,
+    // The clock while nobody is there: the dial with the time below it, or the
+    // ring of seconds with the time inside. `fit` is the widest the time may be.
+    dial: { y: 453.6, radius: 210, time: { line: 306, size: 76, spacing: 2 }, date: { line: 360, size: 28 } },
+    ring: { y: 400, radius: 302, minor: 14, major: 24, minorWidth: 2, majorWidth: 3.2, trail: 0.6, fit: 480,
+        time: { middle: -29, size: 220, capital: 0.727, suffix: 0.24 }, date: { line: 168, size: 33 },
+        hour: { width: 9, length: 44, out: 4 }, minute: { width: 6, length: 44, out: 4 } },
+    // The ring's time when somebody is there, over the picture.
+    top: { time: 228, size: 112, date: 290, dateSize: 24, fit: 360, below: 10 },
+    // Round the picture. The picture is as much higher than on the login screen
+    // as the ring reaches out from it, so the ring ends where the picture did.
+    picture: { radius: 100, minor: 9, major: 14, minorWidth: 1.8, majorWidth: 2.6 },
+    hint: { up: 135, size: 20, chevron: 170 },
+    // The locked Timepiece: its middle, and the halves of its band, which go to
+    // the corners. `reach` is how far each goes in under the middle.
+    band: { up: 58, height: 48, width: 160, side: 24, reach: 10, fill: "#f00e1118", edge: "#22ffffff",
+        core: { width: 120, height: 60, badge: 48, size: 24, fill: "#ff1b232e", edge: "#ff2c3644" } },
+    // Music and the weather: at the bottom left, then at the top left in the
+    // other order. `gap` is between them.
+    corner: { side: 60, up: 34, top: 40, gap: 32, music: { width: 400, height: 128 }, weather: { height: 50 } },
+    // Under the field, in the login's own lengths: the messages' room, then the buttons.
+    below: 16, chip: 34, message: 46, hintLine: 28, room: 118, button: { size: 52, apart: 110, caption: 14, height: 84 },
+    // The lock pie round the picture: how much larger than the engine's own, and
+    // how dark it is behind it.
+    pie: { scale: 1.63, dim: 0.55, name: { size: 22, height: 44 } },
+    wrong: "#f48b8b",
     // Over the person's own wallpaper.
-    dim: "#a60e1116",
-    // Under the field: the messages, then the rest, and what each takes.
-    below: 16, message: 46, hint: 32, media: 92
+    dim: "#a60e1116"
 };
 
 // The study's times, in milliseconds.
@@ -73,4 +95,4 @@ var ms = { appear: 480, ripple: 600, handLag: 143.6, flash: 1200, move: 560, sta
     fromBlack: 240,
     // The lock screen's (PLACEHOLDER): the login comes while the dial still
     // moves, and goes before it comes back.
-    comesAt: 340, goes: 200 };
+    comesAt: 340, goes: 200, checking: 1400 };

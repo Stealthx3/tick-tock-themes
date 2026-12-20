@@ -23,6 +23,9 @@ FocusScope {
     property bool revealable: false
     property bool revealed: false
     property string revealLabel: ""
+    /// An answer is awaited, or it was no (the lock screen): only how it looks.
+    property bool checking: false
+    property bool wrong: false
     signal accepted()
     /// Every key, before the field has it: one that is accepted never arrives.
     signal keyPressed(var event)
@@ -32,6 +35,8 @@ FocusScope {
     /// What is typed goes here. (The field's own forceActiveFocus() leaves the
     /// focus on the button where that had it.)
     function focusText() { input.forceActiveFocus(); }
+    /// Types it, where the cursor is.
+    function insert(text) { input.insert(input.cursorPosition, text); }
     /// The study's light for a password on its way.
     function flash() { light.restart(); }
 
@@ -39,7 +44,7 @@ FocusScope {
     width: g.width * unit
     height: g.height * unit
     activeFocusOnTab: true
-    opacity: enabled ? 1 : 0.6
+    opacity: enabled || wrong ? 1 : 0.6
 
     Rectangle {
         anchors.fill: parent
@@ -47,7 +52,7 @@ FocusScope {
         antialiasing: true
         color: field.g.fill
         border.width: 2 * field.unit
-        border.color: input.text !== "" ? Geometry.login.accent : field.g.edge
+        border.color: field.wrong ? Geometry.lock.wrong : (input.text !== "" && !field.checking ? Geometry.login.accent : field.g.edge)
     }
     Rectangle {
         id: glow
@@ -79,7 +84,7 @@ FocusScope {
         x: 45 * field.unit
         width: field.width - x - (field.button ? field.height : x) - (eye.visible ? eye.width : 0)
         anchors.verticalCenter: parent.verticalCenter
-        color: Geometry.login.text
+        color: field.checking ? Geometry.login.muted : Geometry.login.text
         selectionColor: Geometry.login.accent
         selectedTextColor: "#0e1116"
         selectByMouse: true
@@ -136,9 +141,10 @@ FocusScope {
         anchors.right: parent.right
         anchors.rightMargin: (field.height - height) / 2
         anchors.verticalCenter: parent.verticalCenter
-        color: input.text !== "" ? Geometry.login.accent : "transparent"
+        readonly property bool bright: input.text !== "" && !field.checking && !field.wrong
+        color: bright ? Geometry.login.accent : "transparent"
         border.width: 2 * field.unit
-        border.color: activeFocus ? Geometry.login.text : (input.text !== "" ? Geometry.login.accent : field.g.edge)
+        border.color: activeFocus ? Geometry.login.text : (bright || field.checking ? Geometry.login.accent : field.g.edge)
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: field.buttonLabel
@@ -151,7 +157,29 @@ FocusScope {
             width: 26 * field.unit
             height: width
             mipmap: true
-            source: input.text !== "" ? "images/arrow-dark.png" : "images/arrow.png"
+            visible: !field.checking
+            source: go.bright ? "images/arrow-dark.png" : "images/arrow.png"
+        }
+        Repeater {
+            // A small dial in its place while an answer is awaited.
+            model: field.checking ? 13 : 0
+            Rectangle {
+                required property int index
+                readonly property bool hand: index === 12
+                antialiasing: true
+                width: (hand ? 3 : 2) * field.unit
+                height: (hand ? 13 : 4) * field.unit
+                radius: width / 2
+                color: Geometry.login.accent
+                opacity: hand ? 1 : 0.6
+                x: go.width / 2 - width / 2
+                y: hand ? go.height / 2 - height + width / 2 : 6 * field.unit
+                transform: Rotation {
+                    origin.x: width / 2
+                    origin.y: go.height / 2 - y
+                    angle: hand ? 135 : 30 * index
+                }
+            }
         }
         MouseArea {
             anchors.fill: parent
