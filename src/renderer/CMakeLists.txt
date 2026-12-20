@@ -25,6 +25,7 @@ target_sources(TickTockThemesQml PRIVATE
     rcfilewatch.cpp rcfilewatch.h
     globaltheme.cpp globaltheme.h
     lastcall.cpp lastcall.h
+    busproperty.cpp busproperty.h
 )
 # ActiveTheme is the one active theme for every host (a singleton); ThemePalette
 # is SystemPalette in the active theme's colors.
