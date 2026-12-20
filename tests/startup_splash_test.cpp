@@ -16,6 +16,15 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <algorithm>
+#include <cmath>
+
+// Geometry.js's unitFor(): a share of the height at a scale of 1, else the scale.
+static double radiusIn(const QQuickView &view)
+{
+    return 150 * (view.devicePixelRatio() == 1 ? std::max(2 / 3.0, view.height() / 1080.0) : 1);
+}
+
 class StartupSplashTest : public QObject
 {
     Q_OBJECT
@@ -147,7 +156,7 @@ private Q_SLOTS:
         QVERIFY(dial->y() < 0.3 * view.height());
         QTRY_COMPARE(root->property("home").toDouble(), 1.0);
         QVERIFY(std::abs(dial->y() - 0.463 * view.height()) < 1);
-        QVERIFY(std::abs(dial->property("radius").toDouble() - 150 / view.devicePixelRatio()) < 0.01);
+        QVERIFY(std::abs(dial->property("radius").toDouble() - radiusIn(view)) < 0.01);
         QTRY_VERIFY(dial->property("fill").toDouble() >= 0.5);
         QTest::qWait(300);
         QVERIFY2(dial->property("fill").toDouble() < 3.8 / 6, qPrintable(QString::number(dial->property("fill").toDouble())));
@@ -249,7 +258,7 @@ private Q_SLOTS:
         root->setProperty("stage", 3);
         for (int i = 0; i < 20; ++i) {
             QVERIFY(std::abs(dial->y() - 0.463 * view.height()) < 1);
-            QVERIFY(std::abs(dial->property("radius").toDouble() - 150 / view.devicePixelRatio()) < 0.01);
+            QVERIFY(std::abs(dial->property("radius").toDouble() - radiusIn(view)) < 0.01);
             QTest::qWait(20);
         }
         QTRY_VERIFY(dial->property("fill").toDouble() >= 0.5);
@@ -308,16 +317,15 @@ private Q_SLOTS:
         }
     }
 
-    // The dial is as large as Plymouth's, in device pixels: 300 across, and 600
-    // from 1440 high.
-    void theDialIsPlymouthsSize()
+    // The dial has the login screen's rule: at a scale of 1 a share of the height.
+    void theDialIsAShareOfTheHeight()
     {
         QQuickView view;
         QQuickItem *root = show(view, "org.ticktock.ember.still.desktop", QSize(2560, 1440));
         QVERIFY(root);
         if (view.height() != 1440)
             QSKIP("no room for a window this high here");
-        QCOMPARE(find(root, QStringLiteral("dial"))->property("radius").toDouble(), 300 / view.devicePixelRatio());
+        QVERIFY(std::abs(find(root, QStringLiteral("dial"))->property("radius").toDouble() - radiusIn(view)) < 0.01);
     }
 
     // Its amber is the theme's accent.

@@ -13,7 +13,7 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 
 const root = path.join(__dirname, "..");
-const g = new Function(fs.readFileSync(path.join(root, "startup/dial/Geometry.js"), "utf8").replace(".pragma library", "") + "; return { ...dial, centerY, systemName, messages };")();
+const g = new Function(fs.readFileSync(path.join(root, "startup/dial/Geometry.js"), "utf8").replace(".pragma library", "") + "; return { ...dial, centerY, systemName, messages, least, sharp };")();
 const out = path.join(root, "startup/dial/images");
 fs.mkdirSync(out, { recursive: true });
 const f = n => +n.toFixed(1);
@@ -77,7 +77,7 @@ for (const u of [1, 2]) {
     }
     png("ticks-lit" + suffix + ".png", 60 * CELL * u, CELL * u, lit);
     png("ticks-hot" + suffix + ".png", 60 * CELL * u, CELL * u, hot);
-    places += `if (U == ${u}) {\n  CELL = ${CELL * u};\n${tx.map((x, k) => `  TX[${k}] = ${x}; TY[${k}] = ${ty[k]};`).join("\n")}\n}\n`;
+    places += `if (SET == ${u}) {\n  CELL = ${CELL * u};\n${tx.map((x, k) => `  TX[${k}] = ${x}; TY[${k}] = ${ty[k]};`).join("\n")}\n}\n`;
 }
 // REUSE-IgnoreStart
 fs.writeFileSync(path.join(boot, "numbers.cmake"), `# SPDX-FileCopyrightText: Tick-Tock contributors
@@ -92,6 +92,8 @@ set(NAME_SIZE ${g.systemName.size})
 set(NAME_LEAST ${g.systemName.least})
 set(NAME_SPACING ${g.systemName.spacing})
 set(NAME_COLOR ${g.systemName.color.replace("#", "0x")})
+set(LEAST ${g.least.toFixed(4)})
+set(SHARP ${g.sharp})
 set(MESSAGE_Y ${g.messages.y})
 set(MESSAGE_SECOND ${g.messages.second})
 set(MESSAGE_END ${g.messages.end})

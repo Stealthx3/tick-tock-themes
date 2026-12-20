@@ -17,6 +17,9 @@
 #include <QTemporaryFile>
 #include <QTest>
 
+#include <algorithm>
+#include <cmath>
+
 using namespace Qt::StringLiterals;
 
 class Sddm : public QObject
@@ -219,6 +222,44 @@ private Q_SLOTS:
             QVERIFY2(sizes.size() > 4, qPrintable(QString::number(sizes.size())));
     }
 
+    // Without a scale of the display's own all of it is a share of the screen's
+    // height, but no smaller than at 720; the dial comes as large as the boot
+    // splash's, whose pictures end at 2160. With a scale that decides, whatever
+    // the height, and the dial still comes at the boot splash's size in pixels.
+    void theSize_data()
+    {
+        QTest::addColumn<QSize>("size");
+        QTest::addColumn<double>("unit");
+        QTest::addColumn<double>("boot");
+        QTest::newRow("800x600") << QSize(800, 600) << 2 / 3.0 << 2 / 3.0;
+        QTest::newRow("1280x800") << QSize(1280, 800) << 800 / 1080.0 << 800 / 1080.0;
+        QTest::newRow("1920x1080") << QSize(1920, 1080) << 1.0 << 1.0;
+        QTest::newRow("3440x1440") << QSize(3440, 1440) << 4 / 3.0 << 4 / 3.0;
+        QTest::newRow("3840x2160") << QSize(3840, 2160) << 2.0 << 2.0;
+        QTest::newRow("5120x2880") << QSize(5120, 2880) << 8 / 3.0 << 2.0;
+    }
+    void theSize()
+    {
+        QFETCH(QSize, size);
+        QFETCH(double, unit);
+        QFETCH(double, boot);
+        Screen s(u"ticktock-ember"_s, size);
+        QVERIFY(s.show());
+        const auto radius = [&] { return s.item(u"dial"_s)->property("radius").toDouble(); };
+        const auto near = [](double a, double b) { return std::abs(a - b) < 0.01; };
+        QVERIFY2(near(radius(), 150 * boot), qPrintable(QString::number(radius())));
+        QVERIFY(s.open());
+        QVERIFY2(near(radius(), 70 * unit), qPrintable(QString::number(radius())));
+        QVERIFY2(near(s.rect(u"password"_s).width(), 440 * unit), qPrintable(QString::number(s.rect(u"password"_s).width())));
+        QObject *root = s.view.rootObject();
+        root->setProperty("deviceScale", 1.25);
+        QVERIFY2(near(radius(), 70), qPrintable(QString::number(radius())));
+        root->setProperty("home", 1);
+        QVERIFY2(near(radius(), 150 * std::clamp(size.height() * 1.25 / 1080, 2 / 3.0, 2.0) / 1.25), qPrintable(QString::number(radius())));
+        if (size.height() >= 800) // lower, it gets smaller to fit
+            QVERIFY2(near(s.rect(u"password"_s).width(), 440), qPrintable(QString::number(s.rect(u"password"_s).width())));
+    }
+
     // The system's name is under the dial while that is in the middle.
     void theNameLeavesWithTheDial_data() { versions(); }
     void theNameLeavesWithTheDial()
@@ -292,6 +333,27 @@ private Q_SLOTS:
         s.type(u"pw"_s);
         QTest::keyClick(&s.view, Qt::Key_Return);
         QCOMPARE(s.sddm.done.constLast(), u"login casey pw 0"_s);
+    }
+
+    // How large it is depends on the display alone, not on who is chosen.
+    void thePersonDoesNotChangeTheSize()
+    {
+        Screen s(u"ticktock-ember"_s, {3440, 1440});
+        QVERIFY(s.show() && s.open());
+        const auto sizes = [&] {
+            return QList<double>{s.view.rootObject()->property("unit").toDouble(), s.item(u"dial"_s)->property("radius").toDouble(), s.rect(u"password"_s).width(),
+                                 s.rect(u"password"_s).height(), s.rect(u"people"_s).height(), s.item(u"name"_s)->property("font").value<QFont>().pixelSize() * 1.0,
+                                 s.rect(u"session"_s).width(), s.rect(u"session"_s).height()};
+        };
+        const QList<double> first = sizes();
+        QSet<QString> names{s.item(u"name"_s)->property("text").toString()};
+        for (int i = 0; i < 2; ++i) {
+            QTest::keyClick(&s.view, Qt::Key_Right);
+            names << s.item(u"name"_s)->property("text").toString();
+            QTest::qWait(250); // the list moves
+            QCOMPARE(sizes(), first);
+        }
+        QCOMPARE(names.size(), 3);
     }
 
     // A photo fills the ring, round: nothing of it is outside.

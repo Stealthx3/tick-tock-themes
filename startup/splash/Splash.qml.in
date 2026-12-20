@@ -22,7 +22,7 @@ Rectangle {
     /// Ember Still, or Ember where the person has animations off: in Plasma
     /// (Animation speed at instant) or in Tick-Tock (All effects disabled).
     readonly property bool still: @TICKTOCK_STILL@ || Kirigami.Units.longDuration <= 1 || (tickTock.item !== null && tickTock.item.off)
-    readonly property real r: Geometry.radiusFor(Math.round(height * Screen.devicePixelRatio)) / Screen.devicePixelRatio
+    readonly property real r: Geometry.dial.radius * Geometry.unitFor(height, Screen.devicePixelRatio)
     /// 0 where the login screen leaves the dial, 1 in the middle.
     property real home: still ? 1 : 0
 
