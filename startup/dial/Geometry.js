@@ -30,16 +30,21 @@ var dial = {
 var systemName = { y: 240, size: 40, least: 24, spacing: 2, color: "#e9edf3", height: 64, baseline: 46, width: 900 };
 var messages = { y: 284, second: 326, end: 386 };
 
-// How large all of this is where the display's scale is known (the login screen,
-// the Plasma splash, the lock screen): this many of the display's own pixels for
-// each unit, as everything on the desktop is sized. Never by the screen's height.
-var unit = 1;
-// Where the dial is: in the middle, a little above half the height. And how
-// large on the boot splash, which knows device pixels only: 300 across, 600 on
-// screens `twice` high and up, where Plymouth too takes a screen for a dense one.
+// How large all of this is: pixels for each unit of the lengths here (maintainer,
+// 2026-12-20). Where the display has a scale of its own, that decides, as for
+// everything on the desktop: one of the display's own (logical) pixels. At a
+// scale of exactly 1, which is also what a display has that nobody set, it is a
+// share of the screen's height: 1 at 1080. `height` is in the display's own
+// pixels. `scale` may be Screen.devicePixelRatio: on Wayland that is rounded up to
+// a whole number, so it is 1 only where the scale is (or is less).
+function unitFor(height, scale) { return Math.abs(scale - 1) < 0.005 ? Math.max(least, height / 1080) : 1; }
+// No smaller on low screens: text of 15 pixels, buttons of 32.
+var least = 2 / 3;
+// The same for the boot splash, in device pixels: it knows nothing else. No
+// larger than its larger pictures, which are for 2160.
+function bootUnitFor(deviceHeight) { return Math.min(2, Math.max(least, deviceHeight / 1080)); }
+// Where the dial is: in the middle, a little above half the height.
 var centerY = 0.463;
-var twice = 1620;
-function radiusFor(deviceHeight) { return deviceHeight >= twice ? 300 : 150; }
 // The backdrop is stretched to the screen: its larger picture is for these.
 var sharp = 1440;
 // Its place on the login screen, as parts of the height and of its radius. What

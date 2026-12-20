@@ -29,16 +29,11 @@ Rectangle {
     readonly property var g: Geometry.login
     /// Ember Still, or Ember where SDDM's own settings have animations off.
     readonly property bool still: @TICKTOCK_STILL@ || (motion.item !== null && motion.item.off)
-    /// Pixels per unit of a dial 300 across. Pixels here are the display's own,
-    /// which its scale makes larger: so all of this is as large as on the
-    /// desktop, whatever the screen's height.
-    readonly property real unit: Geometry.unit
-    /// The same for the boot splash's dial, which knows device pixels only.
-    readonly property int deviceHeight: Math.round(height * deviceScale)
-    readonly property real bootUnit: Geometry.radiusFor(deviceHeight) / deviceScale / Geometry.dial.radius
-    /// Device pixels for one here. Screen's is a whole number on Wayland, rounded
-    /// up (2 at 125 %), so there it is measured before anything is shown.
-    property real deviceScale: Screen.devicePixelRatio
+    /// Pixels per unit of a dial 300 across, here and on the boot splash.
+    readonly property real unit: Geometry.unitFor(height, deviceScale)
+    readonly property real bootUnit: Geometry.bootUnitFor(Math.round(height * deviceScale)) / deviceScale
+    /// Device pixels for one here: measured under the black, before anything shows.
+    property real deviceScale: displayScale.value
     /// 1 in the middle, where the boot splash leaves the dial; 0 in its place here.
     property real home: 1
     property real shown: 0
@@ -91,7 +86,7 @@ Rectangle {
     Image {
         id: systemName
         objectName: "systemName"
-        readonly property bool twice: Geometry.radiusFor(root.deviceHeight) > Geometry.dial.radius
+        readonly property bool twice: root.bootUnit * root.deviceScale > 1
         visible: root.main && systemName.status === Image.Ready && opacity > 0 // `status` alone is the text below
         source: "file://@TICKTOCK_PLYMOUTH_DIR@/ember/system-name" + (twice ? "@2x" : "") + ".png"
         height: Geometry.systemName.height * root.bootUnit
@@ -492,30 +487,9 @@ Rectangle {
     // Not before a frame was on the screen: the first can take seconds to come
     // on a slow start, and the fade would be over by then.
     property bool opened: false
-    property bool measuring: false
-    Connections {
-        target: root.opened || root.measuring ? null : root.Window.window
-        function onFrameSwapped() { root.measure(); }
-    }
-    // A picture of an item is as wide as the item in device pixels.
-    Item { id: ruler; width: 1000; height: 1 }
-    Image {
-        id: measured
-        property var picture: null // its address is good for as long as this is kept
-        visible: false
-        cache: false
-        source: picture ? picture.url : ""
-        onStatusChanged: {
-            if (measured.status === Image.Ready && !root.opened)
-                root.deviceScale = implicitWidth / ruler.width;
-            if (measured.status === Image.Ready || measured.status === Image.Error)
-                root.begin();
-        }
-    }
-    function measure() {
-        measuring = true;
-        if (Screen.devicePixelRatio === 1 || !ruler.grabToImage(result => measured.picture = result))
-            begin();
+    DisplayScale {
+        id: displayScale
+        onReadyChanged: root.begin()
     }
     Timer {
         // Whatever happens, the login comes.
