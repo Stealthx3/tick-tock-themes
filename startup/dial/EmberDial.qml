@@ -6,8 +6,6 @@
 // study's rules, in real time instead of 50 steps a second). The login screen
 // and the Plasma splash draw it; Plymouth has the same rules in its script.
 // `still` is Ember Still: no hand, no ripple, no glow; the hub breathes.
-// With a `time` it is a clock, as on the lock screen: the hand is the minute
-// hand, an hour hand joins it, and nothing in it moves by itself.
 // Centred on its own (0, 0).
 
 import QtQuick
@@ -21,9 +19,6 @@ Item {
     /// How much of the ring is lit, 0 to 1. Set it, or animate it.
     property real fill: 0
     property bool still: false
-    /// Minutes since midnight, where it is a clock; else -1.
-    property real time: -1
-    readonly property bool clock: time >= 0
     /// Where the hand points, 0 to 1 of a turn.
     readonly property alias shown: state.shown
 
@@ -143,27 +138,9 @@ Item {
         }
     }
     Rectangle {
-        id: hourHand
-        objectName: "hourHand"
-        antialiasing: true
-        visible: dial.clock
-        width: dial.g.hour.width * dial.unit
-        height: dial.g.hour.length * dial.unit + width
-        radius: width / 2
-        x: -width / 2
-        y: -height + width / 2
-        color: dial.g.hour.color
-        transform: Rotation {
-            origin.x: hourHand.width / 2
-            origin.y: hourHand.height - hourHand.width / 2
-            angle: dial.time / 2 % 360
-        }
-    }
-    Rectangle {
         id: hand
-        objectName: "hand"
         antialiasing: true
-        visible: !dial.still || dial.clock
+        visible: !dial.still
         width: dial.g.hand.width * dial.unit
         height: dial.g.hand.length * dial.unit + width
         radius: width / 2
@@ -173,7 +150,7 @@ Item {
         transform: Rotation {
             origin.x: hand.width / 2
             origin.y: hand.height - hand.width / 2
-            angle: dial.clock ? dial.time * 6 % 360 : 360 * state.shown
+            angle: 360 * state.shown
         }
     }
     Rectangle {
@@ -184,7 +161,7 @@ Item {
         color: dial.g.hub.color
         // Drawn by the render thread, so it goes on while the login works.
         SequentialAnimation on opacity {
-            running: dial.still && dial.visible && !dial.clock
+            running: dial.still && dial.visible
             loops: Animation.Infinite
             OpacityAnimator { from: 0.8; to: 1; duration: Geometry.ms.breath / 4; easing.type: Easing.OutSine }
             OpacityAnimator { from: 1; to: 0.6; duration: Geometry.ms.breath / 2; easing.type: Easing.InOutSine }

@@ -17,9 +17,6 @@ var dial = {
         rest: "#4dffffff", lit: "#ffb23f", hot: "#ffe2a8", glow: 2.2 // the blur round a hot tick
     },
     hand: { length: 93, width: 7.5, color: "#ffb23f" },
-    // The hour hand, where the dial is a clock (the lock screen): the timepiece's
-    // light hand beside its amber minute hand. Its size is a PLACEHOLDER.
-    hour: { length: 62, width: 7.5, color: "#e9edf3" },
     hub: { radius: 9, color: "#ffb23f" },
     // The word under the dial: a name, never translated (maintainer, 2026-12-16).
     label: { text: "Tick-Tock", y: 240, size: 40, spacing: 2 }
@@ -55,17 +52,17 @@ var login = {
 // PLACEHOLDER: the study has no lock screen; the maintainer's plates of
 // 2026-12-20 do. Lengths are for a screen 1080 high and `width` wide or more: on
 // another all of it is as much larger or smaller. `y` is from the top of the
-// screen, `up` from its bottom, `line` a text's baseline from the dial's centre.
+// screen, `up` from its bottom.
 var lock = {
     height: 1080, width: 1280,
-    // The clock while nobody is there: the dial with the time below it, or the
-    // ring of seconds with the time inside. `fit` is the widest the time may be.
-    dial: { y: 453.6, radius: 210, time: { line: 306, size: 76, spacing: 2 }, date: { line: 360, size: 28 } },
-    ring: { y: 400, radius: 302, minor: 14, major: 24, minorWidth: 2, majorWidth: 3.2, trail: 0.6, fit: 480,
+    // The clock while nobody is there: a ring of seconds with the time inside.
+    // `fit` is the widest the time may be, `fitSuffix` with AM or PM, twice its
+    // wider side; `line` is the date's baseline from the ring's middle.
+    ring: { y: 400, radius: 302, minor: 14, major: 24, minorWidth: 2, majorWidth: 3.2, trail: 0.6, fit: 480, fitSuffix: 510,
         time: { middle: -29, size: 220, capital: 0.727, suffix: 0.24 }, date: { line: 168, size: 33 },
-        hour: { width: 9, length: 44, out: 4 }, minute: { width: 6, length: 44, out: 4 } },
+        hour: { width: 9, length: 44, out: 4, color: "#e9edf3" }, minute: { width: 6, length: 44, out: 4, color: dial.hand.color } },
     // The ring's time when somebody is there, over the picture.
-    top: { time: 228, size: 112, date: 290, dateSize: 24, fit: 360, below: 26 },
+    top: { time: 228, size: 112, date: 290, dateSize: 24, fit: 420, below: 26 },
     // Round the picture. The picture is as much higher than on the login screen
     // as the ring reaches out from it, so the ring ends where the picture did.
     picture: { radius: 100, minor: 9, major: 14, minorWidth: 1.8, majorWidth: 2.6 },
@@ -78,7 +75,7 @@ var lock = {
     // other order. `gap` is between them.
     corner: { side: 60, up: 34, top: 40, gap: 32, music: { width: 400, height: 128 }, weather: { height: 50 } },
     // Under the field, in the login's own lengths: the messages' room, then the buttons.
-    below: 16, chip: 34, message: 46, hintLine: 28, room: 118, button: { size: 52, apart: 110, caption: 14, height: 84 },
+    below: 16, chip: 34, message: 46, hintLine: 28, room: 126, button: { size: 52, apart: 110, caption: 14, height: 84 },
     // The lock pie round the picture: how much larger than the engine's own, and
     // how dark it is behind it.
     pie: { scale: 1.63, dim: 0.55, name: { size: 22, height: 44 } },

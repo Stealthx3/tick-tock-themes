@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 // What the lock screen (tick-tock-shell) takes from here, as that build copies
-// it: the dial as a clock, the field's additions, and which global theme is in use.
+// it: the ring of seconds, the field's additions, and which global theme is in use.
 
 #include <QQmlComponent>
 #include <QQmlEngine>
@@ -34,18 +34,18 @@ class LockScreenPartsTest : public QObject
         view->requestActivate();
         return QTest::qWaitForWindowActive(view.get()) ? std::move(view) : nullptr;
     }
-    static qreal angle(QQuickItem *dial, const QString &hand)
+    static qreal angle(QQuickItem *ring, const QString &mark)
     {
-        auto *item = dial->findChild<QQuickItem *>(hand);
-        // From the centre to the far end of the hand, clockwise from 12.
-        const QPointF end = item->mapToItem(dial, QPointF(item->width() / 2, item->width() / 2));
+        auto *item = ring->findChild<QQuickItem *>(mark);
+        // From the centre outward, clockwise from 12.
+        const QPointF end = item->mapToItem(ring, QPointF(0, -100));
         return std::fmod(qRadiansToDegrees(std::atan2(end.x(), -end.y())) + 360, 360);
     }
 
 private Q_SLOTS:
     void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
-    void theDialIsAClock_data()
+    void theRingIsAClock_data()
     {
         QTest::addColumn<int>("time");
         QTest::addColumn<qreal>("hour");
@@ -54,28 +54,26 @@ private Q_SLOTS:
         QTest::newRow("10:10") << 610 << 305.0 << 60.0;
         QTest::newRow("15:45") << 945 << 112.5 << 270.0;
     }
-    void theDialIsAClock()
+    void theRingIsAClock()
     {
         QFETCH(int, time);
         QFETCH(qreal, hour);
         QFETCH(qreal, minute);
-        for (const bool still : {false, true}) {
-            auto view = show("Item { width: 400; height: 400; EmberDial { objectName: \"dial\"; x: 200; y: 200 } }");
-            QVERIFY(view);
-            auto *dial = view->rootObject()->findChild<QQuickItem *>(u"dial"_s);
-            QVERIFY(!dial->findChild<QQuickItem *>(u"hourHand"_s)->isVisible()); // not a clock elsewhere
-            dial->setProperty("still", still);
-            dial->setProperty("time", time);
-            QVERIFY(dial->findChild<QQuickItem *>(u"hourHand"_s)->isVisible());
-            QVERIFY(dial->findChild<QQuickItem *>(u"hand"_s)->isVisible());
-            QVERIFY(qAbs(angle(dial, u"hourHand"_s) - hour) < 0.01);
-            QVERIFY(qAbs(angle(dial, u"hand"_s) - minute) < 0.01);
-            // It draws nothing while nothing changes, in Ember Still either.
-            QTest::qWait(300);
-            QSignalSpy frames(view.get(), &QQuickWindow::frameSwapped);
-            QTest::qWait(300);
-            QCOMPARE(frames.count(), 0);
-        }
+        auto view = show("Item { width: 700; height: 700; EmberRing { objectName: \"ring\"; x: 350; y: 350; radius: 300 } }");
+        QVERIFY(view);
+        auto *ring = view->rootObject()->findChild<QQuickItem *>(u"ring"_s);
+        QVERIFY(!ring->findChild<QQuickItem *>(u"hourMark"_s)->isVisible()); // round a picture it is only a ring
+        ring->setProperty("marks", 1);
+        ring->setProperty("time", time);
+        QVERIFY(ring->findChild<QQuickItem *>(u"hourMark"_s)->isVisible());
+        QVERIFY(qAbs(angle(ring, u"hourMark"_s) - hour) < 0.01);
+        QVERIFY(qAbs(angle(ring, u"minuteMark"_s) - minute) < 0.01);
+        // It draws nothing while nothing changes.
+        ring->setProperty("lit", 30);
+        QTest::qWait(300);
+        QSignalSpy frames(view.get(), &QQuickWindow::frameSwapped);
+        QTest::qWait(300);
+        QCOMPARE(frames.count(), 0);
     }
 
     void theField()

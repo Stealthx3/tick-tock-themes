@@ -61,13 +61,13 @@ Item {
     component Mark: Item {
         id: mark
         required property var place
-        property alias color: bar.color
         visible: ring.marks > 0
         opacity: ring.marks
         Rectangle {
             id: bar
             readonly property real k: ring.radius / Geometry.lock.ring.radius
             antialiasing: true
+            color: mark.place.color
             width: mark.place.width * k
             height: mark.place.length * k
             radius: width / 2
@@ -78,13 +78,11 @@ Item {
     Mark {
         objectName: "hourMark"
         place: Geometry.lock.ring.hour
-        color: Geometry.dial.hour.color
         rotation: ring.time / 2 % 360
     }
     Mark {
         objectName: "minuteMark"
         place: Geometry.lock.ring.minute
-        color: Geometry.dial.hand.color
         rotation: ring.time * 6 % 360
     }
 }
