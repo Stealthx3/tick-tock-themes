@@ -60,4 +60,9 @@ SoundLoops *soundLoops()
     return qobject_cast<SoundLoops *>(found().instance);
 }
 
+SoundLoopPitch *soundLoopPitch()
+{
+    return qobject_cast<SoundLoopPitch *>(found().instance);
+}
+
 } // namespace ticktock::themes

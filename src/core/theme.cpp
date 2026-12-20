@@ -365,6 +365,8 @@ std::string_view soundEventKey(SoundEvent event)
         return "flipOff";
     case SoundEvent::Tick:
         return "tick";
+    case SoundEvent::Pull:
+        return "pull";
     }
     return {};
 }

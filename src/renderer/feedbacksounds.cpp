@@ -8,6 +8,7 @@
 #include "themesettings.h"
 
 #include <QElapsedTimer>
+#include <QTimerEvent>
 #include <algorithm>
 #include <cmath>
 #include <QtGlobal>
@@ -30,6 +31,12 @@ qreal perceived(qreal level)
     level = qBound(0.0, level, 1.0);
     return level > 0.99 ? 1.0 : -std::log(1 - level) / std::log(100.0);
 }
+
+const QString PullEvent = QStringLiteral("pull");
+constexpr int SlideFrameMs = 16;
+/// Longer than the longest cycle of the graph (8192 frames, 171 ms): the loop
+/// is faded out before it is given back.
+constexpr int SlideReleaseMs = 250;
 } // namespace
 
 FeedbackSounds::FeedbackSounds(QObject *parent)
@@ -62,7 +69,11 @@ bool FeedbackSounds::tick(const QString &category)
     return play(QStringLiteral("tick"), category);
 }
 
-FeedbackSounds::~FeedbackSounds() = default;
+FeedbackSounds::~FeedbackSounds()
+{
+    if (m_slideLoop >= 0)
+        ticktock::themes::soundLoops()->stopLoop(m_slideLoop);
+}
 
 bool FeedbackSounds::audioAvailable()
 {
@@ -71,7 +82,7 @@ bool FeedbackSounds::audioAvailable()
 
 bool FeedbackSounds::play(const QString &event, const QString &category)
 {
-    if (!m_theme)
+    if (!m_theme || event == PullEvent) // a loop: slide()
         return false;
     // A theme with no "tick" of its own ticks with its aim sound.
     const QString from = event == QLatin1String("tick") && !m_theme->sounds().contains(event) ? QStringLiteral("aim") : event;
@@ -99,18 +110,7 @@ bool FeedbackSounds::play(const QString &event, const QString &category)
         last.start();
     }
     const QUrl url(sound.value(QStringLiteral("url")).toString());
-    const qreal level = m_levels.contains(event) ? qBound(0.0, m_levels.value(event).toReal(), 1.0) : 1.0;
-    // The All sounds master, the category's volume, the old Feedback volume
-    // (still read, no longer shown) and the event's own level.
-    const qreal own = !m_followSettings ? 1.0
-        : m_settings->themeSounds() ? m_settings->allSounds() * m_settings->categoryVolumes().value(categoryOf(event, category), 1.0).toReal()
-            * m_settings->feedbackVolume() * m_settings->soundLevels().value(event, 1.0).toReal()
-                                    : 0.0;
-    SoundGate *gate = SoundGate::instance();
-    const qreal duck = m_gated && gate->mediaPlaying() ? SoundGate::DuckLevel : 1.0;
-    // The person's levels are perceptual; the theme's own volume and the duck
-    // are gains.
-    const qreal volume = perceived(own * qBound(0.0, m_volume, 1.0) * level) * sound.value(QStringLiteral("volume")).toReal() * duck * speed;
+    const qreal volume = volumeOf(event, category, sound) * speed;
     const bool silenced = isSilent();
     bool audible = false;
     if (m_backend) {
@@ -159,8 +159,119 @@ bool FeedbackSounds::play(const QString &event, const QString &category)
     return true;
 }
 
+qreal FeedbackSounds::volumeOf(const QString &event, const QString &category, const QVariantMap &sound) const
+{
+    const qreal level = m_levels.contains(event) ? qBound(0.0, m_levels.value(event).toReal(), 1.0) : 1.0;
+    // The All sounds master, the category's volume, the old Feedback volume
+    // (still read, no longer shown) and the event's own level.
+    const qreal own = !m_followSettings ? 1.0
+        : m_settings->themeSounds() ? m_settings->allSounds() * m_settings->categoryVolumes().value(categoryOf(event, category), 1.0).toReal()
+            * m_settings->feedbackVolume() * m_settings->soundLevels().value(event == PullEvent ? QStringLiteral("notch") : event, 1.0).toReal()
+                                    : 0.0;
+    SoundGate *gate = SoundGate::instance();
+    const qreal duck = m_gated && gate->mediaPlaying() ? SoundGate::DuckLevel : 1.0;
+    // The person's levels are perceptual; the theme's own volume and the duck
+    // are gains.
+    return perceived(own * qBound(0.0, m_volume, 1.0) * level) * sound.value(QStringLiteral("volume")).toReal() * duck;
+}
+
+bool FeedbackSounds::isSliding() const
+{
+    return m_sliding;
+}
+
+bool FeedbackSounds::slide(qreal amount, const QString &category)
+{
+    if (!m_theme || !std::isfinite(amount))
+        return false;
+    amount = qBound(0.0, amount, 1.0);
+    if (!m_sliding) {
+        m_sliding = true;
+        m_slideAmount = amount; // it may begin near the notch: brought back out of it
+        m_slideMoved = 0;
+        m_slideSpeed = 0;
+        m_slideStep = int(slideSteps(amount));
+        m_slideClock.start();
+        m_slideTimer.start(SlideFrameMs, Qt::PreciseTimer, this);
+    }
+    m_slideCategory = category;
+    m_slideMoved += std::abs(amount - m_slideAmount);
+    m_slideAmount = amount;
+    const QVariantMap sound = m_theme->sounds().value(PullEvent).toMap();
+    if (!sound.isEmpty() && m_backendSounds.contains(PullEvent) && ticktock::themes::soundLoops())
+        return true; // the timer follows it, at a steady pace however fast the moves come
+    const int step = int(slideSteps(amount));
+    if (step != m_slideStep) {
+        m_slideStep = step;
+        tick(category);
+    }
+    return true;
+}
+
+void FeedbackSounds::endSlide()
+{
+    if (!m_sliding)
+        return;
+    m_sliding = false;
+    m_slideTimer.stop();
+    if (m_slideLoop >= 0) {
+        ticktock::themes::soundLoops()->setLoopVolume(m_slideLoop, 0);
+        m_slideRelease.start(SlideReleaseMs, this);
+    }
+}
+
+void FeedbackSounds::updateSlide()
+{
+    // How fast the hand moves, from still (0) to quick (1): half way at a
+    // quarter of the pull a second. It is heard within a frame or two of
+    // moving, and dies down over about a fifth of a second.
+    const qreal ms = std::max<qint64>(1, m_slideClock.restart());
+    const qreal perSecond = m_slideMoved * 1000 / ms;
+    m_slideMoved = 0;
+    const qreal speed = perSecond / (perSecond + 0.25);
+    m_slideSpeed += (speed - m_slideSpeed) * (1 - std::exp(-ms / (speed > m_slideSpeed ? 30 : 150)));
+
+    auto *loops = ticktock::themes::soundLoops();
+    const int id = m_backendSounds.value(PullEvent, -1);
+    if (!loops || id < 0 || !m_theme)
+        return;
+    const QVariantMap sound = m_theme->sounds().value(PullEvent).toMap();
+    const qreal full = isSilent() ? 0 : volumeOf(PullEvent, m_slideCategory, sound);
+    const qreal volume = full * std::pow(10, -SlideQuietDb * (1 - m_slideAmount) / 20) * (SlideRest + (1 - SlideRest) * m_slideSpeed);
+    if (m_slideLoop < 0) {
+        if (volume <= 0)
+            return; // silent: nothing to start (it starts when that ends)
+        m_slideLoop = loops->startLoop(id);
+        if (m_slideLoop < 0)
+            return; // every loop is taken for now
+        Q_EMIT played(PullEvent, QUrl(sound.value(QStringLiteral("url")).toString()), full, true);
+    }
+    m_slideRelease.stop();
+    if (auto *pitch = ticktock::themes::soundLoopPitch())
+        pitch->setLoopRate(m_slideLoop, float(std::pow(2, m_slideAmount - 1)));
+    loops->setLoopVolume(m_slideLoop, float(volume));
+}
+
+void FeedbackSounds::timerEvent(QTimerEvent *event)
+{
+    if (event->timerId() == m_slideTimer.timerId()) {
+        updateSlide();
+    } else if (event->timerId() == m_slideRelease.timerId()) {
+        m_slideRelease.stop();
+        ticktock::themes::soundLoops()->stopLoop(m_slideLoop);
+        m_slideLoop = -1;
+    } else {
+        QObject::timerEvent(event);
+    }
+}
+
 void FeedbackSounds::reload()
 {
+    if (m_slideLoop >= 0) { // another theme's sound from here on
+        ticktock::themes::soundLoops()->stopLoop(m_slideLoop);
+        m_slideLoop = -1;
+        m_slideRelease.stop();
+    }
     qDeleteAll(m_effects);
     m_effects.clear();
     m_waiting.clear();
@@ -191,7 +302,7 @@ void FeedbackSounds::reload()
     const QVariantMap sounds = m_theme->sounds();
     for (auto it = sounds.begin(); it != sounds.end(); ++it) {
         const QUrl url(it.value().toMap().value(QStringLiteral("url")).toString());
-        if (!url.isEmpty())
+        if (!url.isEmpty() && it.key() != PullEvent) // only a backend loops it (slide())
             m_waiting.insert(it.key(), url);
     }
     const QSet<QUrl> files(m_waiting.cbegin(), m_waiting.cend()); // events can share one
@@ -289,7 +400,7 @@ QString FeedbackSounds::categoryOf(const QString &event, const QString &category
         return category;
     if (!m_category.isEmpty())
         return m_category;
-    if (event == QLatin1String("detent") || event == QLatin1String("notch") || event == QLatin1String("flip") || event == QLatin1String("flipOff"))
+    if (event == QLatin1String("detent") || event == QLatin1String("notch") || event == PullEvent || event == QLatin1String("flip") || event == QLatin1String("flipOff"))
         return QStringLiteral("controls");
     if (event.startsWith(QLatin1String("notification")))
         return QStringLiteral("notifications");

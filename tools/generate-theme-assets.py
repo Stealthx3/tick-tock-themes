@@ -358,6 +358,32 @@ def two_note_chime():
     return out
 
 
+def glass_rim():
+    """pull: a finger drawn round the rim of a glass, for a destructive slice
+    sliding out (the maintainer, 2026-12-20). A loop of 2 s, recorded as it
+    sounds just before the notch: FeedbackSounds::slide() plays it an octave
+    lower at the start and brings it up. There its two notes are the notch
+    click's own body (990 and 1585 Hz), so the tension ends in the click.
+    Each note is a pair a little apart, which shimmers; the finger's catch and
+    slip is a ripple of 26 Hz, half as fast at the start. The skin on the glass
+    is a little noise above 9 kHz (played an octave lower, 4.5 kHz). Every
+    part makes whole cycles in 2 s; the noise loops by a crossfade."""
+    rnd = random.Random(1220)
+    seconds = 2.0
+    fade = int(RATE * 0.25)
+    n = int(RATE * seconds)
+    white = [rnd.uniform(-1, 1) for _ in range(n + fade)]
+    skin = loop_crossfade(highpass(highpass(highpass(white, 9000), 9000), 9000), fade)
+    notes = [(990.0, 1.0), (992.5, 0.55), (1585.0, 0.32), (1588.5, 0.18), (5300.0, 0.05)]
+    out = []
+    for i in range(n):
+        t = i / RATE
+        slip = 0.5 - 0.5 * math.cos(2 * math.pi * 26 * t)
+        tone = sum(a * math.sin(2 * math.pi * f * t) for f, a in notes)
+        out.append(tone * (0.62 + 0.38 * slip) + 0.22 * skin[i] * (0.35 + 0.65 * slip))
+    return out
+
+
 # ---- TH-17 (maintainer, 2026-12-08): soft Ember sounds for the three events
 # that had none. PLACEHOLDER voices and levels, in the glass family. ----
 
@@ -552,6 +578,7 @@ def main():
     write_wav(os.path.join(ember, "glass-tick-high.wav"), glass_tick_high(), -30)
     write_wav(os.path.join(ember, "glass-tick-fine.wav"), glass_tick_fine(), -34)
     write_wav(os.path.join(ember, "glass-click.wav"), glass_click(), -27)
+    write_wav(os.path.join(ember, "glass-rim.wav"), glass_rim(), -31, integrated=True, loop=True)
     write_wav(os.path.join(ember, "glass-tap-rising.wav"), glass_tap(True), -28)
     write_wav(os.path.join(ember, "glass-tap-falling.wav"), glass_tap(False), -28)
     write_wav(os.path.join(ember, "glass-chime-two-note.wav"), two_note_chime(), -20)

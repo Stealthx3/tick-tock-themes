@@ -288,6 +288,54 @@ private Q_SLOTS:
             QVERIFY(g.heard[i] > 0 && g.heard[i] <= 0.5f / 1024 * float(i + 1) * 1.01f);
     }
 
+    // At another rate the loop is heard at that pitch, round its seam too,
+    // and a change of rate on every cycle never clicks: no step from one
+    // sample to the next is larger than the tone's own.
+    void aLoopsRateGlides()
+    {
+        constexpr double Hz = 480; // 100 frames a period: the loop holds 48
+        SoundMixer::Clip sine;
+        sine.frames = 4800;
+        sine.samples.resize(4800 * 2);
+        for (size_t i = 0; i < 4800; ++i)
+            sine.samples[i * 2] = sine.samples[i * 2 + 1] = 0.5f * float(std::sin(2 * M_PI * Hz * double(i) / SoundMixer::Rate));
+        Graph g;
+        g.quantum = 256;
+        const int loop = g.mixer.startLoop(&sine);
+        g.mixer.setLoopRate(loop, 0.5f);
+        g.mixer.setLoopGain(loop, 1);
+        const auto rising = [&g](size_t from) { // zero crossings upward
+            int n = 0;
+            for (size_t i = from + 1; i < g.heard.size(); ++i)
+                n += g.heard[i - 1] < 0 && g.heard[i] >= 0;
+            return n;
+        };
+        g.until(1000 * Ms);
+        const int low = rising(0);
+        QVERIFY2(std::abs(low - 240) <= 3, qPrintable(QString::number(low))); // an octave down
+        for (int i = 0; i <= 100; ++i) {
+            g.mixer.setLoopRate(loop, 0.5f + 0.005f * float(i));
+            g.cycle();
+        }
+        const size_t at = g.heard.size();
+        g.until(g.now() + 1000 * Ms);
+        const int high = rising(at);
+        QVERIFY2(std::abs(high - 480) <= 3, qPrintable(QString::number(high))); // the file's own pitch
+        const float most = 0.5f * float(2 * M_PI * Hz / SoundMixer::Rate) * 1.02f;
+        for (size_t i = 1; i < g.heard.size(); ++i)
+            QVERIFY2(std::abs(g.heard[i] - g.heard[i - 1]) <= most, qPrintable(QString::number(i)));
+        // The slot's next loop starts at its own pitch again.
+        QVERIFY(g.mixer.stopLoop(loop));
+        g.cycle();
+        QCOMPARE(g.mixer.startLoop(&sine), loop);
+        g.mixer.setLoopGain(loop, 1);
+        const size_t again = g.heard.size();
+        g.cycle();
+        g.cycle();
+        for (size_t i = again + 256; i < g.heard.size(); ++i)
+            QCOMPARE(g.heard[i], sine.samples[((i - again) % sine.frames) * 2]);
+    }
+
     // At gain 0 a loop is quiet: the stream may rest, and the loop goes on
     // where it stopped when its gain comes back (as a paused player).
     void aQuietLoopRestsAndKeepsItsPlace()

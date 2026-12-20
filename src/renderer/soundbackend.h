@@ -72,6 +72,21 @@ public:
     virtual void stopLoop(int loop) = 0;
 };
 
+/// The pitch of those loops, for a sound that follows a movement (the slide of
+/// a pulled slice, FeedbackSounds::slide()). A third interface of the same
+/// plugin, so a backend with loops and no pitch (the shell's sound harness)
+/// still loops, at the file's own pitch.
+class SoundLoopPitch
+{
+public:
+    virtual ~SoundLoopPitch() = default;
+
+    /// How fast the loop is played (0.25 to 4; 1, the default, is the file as
+    /// it is), and so its pitch. Reached within one cycle of the graph, as the
+    /// volume is.
+    virtual void setLoopRate(int loop, float rate) = 0;
+};
+
 /// The process's sound backend, found once: the plugin named by
 /// TICKTOCK_SOUND_PLUGIN, else ticktock/ticktock_sound_pipewire in Qt's plugin
 /// paths. Null when none is installed or none reaches its server, or when
@@ -81,9 +96,14 @@ SoundBackend *soundBackend();
 /// The same backend's loops: null without a backend, or when it has none.
 SoundLoops *soundLoops();
 
+/// The pitch of its loops: null without a backend, or when it has none.
+SoundLoopPitch *soundLoopPitch();
+
 } // namespace ticktock::themes
 
 #define TickTockSoundBackend_iid "org.ticktock.themes.SoundBackend/1"
 Q_DECLARE_INTERFACE(ticktock::themes::SoundBackend, TickTockSoundBackend_iid)
 #define TickTockSoundLoops_iid "org.ticktock.themes.SoundLoops/1"
 Q_DECLARE_INTERFACE(ticktock::themes::SoundLoops, TickTockSoundLoops_iid)
+#define TickTockSoundLoopPitch_iid "org.ticktock.themes.SoundLoopPitch/1"
+Q_DECLARE_INTERFACE(ticktock::themes::SoundLoopPitch, TickTockSoundLoopPitch_iid)

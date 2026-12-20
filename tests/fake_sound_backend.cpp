@@ -11,11 +11,11 @@
 #include <QObject>
 #include <QUrl>
 
-class FakeSoundBackend : public QObject, public ticktock::themes::SoundBackend, public ticktock::themes::SoundLoops
+class FakeSoundBackend : public QObject, public ticktock::themes::SoundBackend, public ticktock::themes::SoundLoops, public ticktock::themes::SoundLoopPitch
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID TickTockSoundBackend_iid)
-    Q_INTERFACES(ticktock::themes::SoundBackend ticktock::themes::SoundLoops)
+    Q_INTERFACES(ticktock::themes::SoundBackend ticktock::themes::SoundLoops ticktock::themes::SoundLoopPitch)
     Q_PROPERTY(QStringList calls READ calls)
 
 public:
@@ -62,6 +62,10 @@ public:
     void stopLoop(int loop) override
     {
         m_calls << QStringLiteral("loop %1 stop").arg(loop);
+    }
+    void setLoopRate(int loop, float rate) override
+    {
+        m_calls << QStringLiteral("loop %1 rate %2").arg(loop).arg(double(rate), 0, 'f', 3);
     }
     QStringList calls() const
     {
