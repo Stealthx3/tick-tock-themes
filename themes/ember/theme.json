@@ -111,6 +111,7 @@
       "submenu": { "file": "sounds/glass-tick-high.wav", "loudness": -30 },
       "detent": { "file": "sounds/glass-tick-fine.wav", "loudness": -34 },
       "notch": { "file": "sounds/glass-click.wav", "loudness": -27 },
+      "pull": { "file": "sounds/glass-rim.wav", "loudness": -28 },
       "flip": { "file": "sounds/glass-tap-rising.wav", "loudness": -28 },
       "flipOff": { "file": "sounds/glass-tap-falling.wav", "loudness": -28 },
       "notificationArrive": { "file": "sounds/glass-chime-two-note.wav", "loudness": -20 },

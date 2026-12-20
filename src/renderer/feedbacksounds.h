@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <QBasicTimer>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
@@ -104,6 +105,33 @@ public:
     static constexpr int TickIntervalMs = 28;
     static constexpr int QuietFromMs = 150;
     static constexpr double QuietPerHalvingDb = 1.5;
+    /// The sound of a slide: a destructive slice being pulled toward its notch
+    /// (the maintainer, 2026-12-20), a sound that follows the hand. `amount` is
+    /// how far it is, 0 at the rim to 1 at the notch; call it on every move.
+    /// The theme's "pull" sound loops while it lasts:
+    /// - its pitch rises an octave on the way, to the file's own at 1, and it
+    ///   is SlideQuietDb louder there than at the start; both go back down
+    ///   with the hand;
+    /// - a hand that stops leaves it at SlideRest of its level.
+    /// Every volume rule of play() holds, at every moment (a level, Do not
+    /// disturb coming on), with the notch's own level. Where nothing loops (no
+    /// PipeWire backend), or with a theme without a "pull", the theme's ticks
+    /// follow the hand instead, denser toward the notch (slideSteps()).
+    /// False without a theme.
+    Q_INVOKABLE bool slide(qreal amount, const QString &category = QString());
+    /// The slide is over: snapped, let go, or back at the rim. Silent from the
+    /// next cycle of the graph on; nothing rings on. Nothing without a slide.
+    Q_INVOKABLE void endSlide();
+    /// A slide is under way.
+    bool isSliding() const;
+    /// How many of the ratchet's ticks lie between the rim and `amount`.
+    static constexpr double slideSteps(double amount)
+    {
+        return 4 * amount + 10 * amount * amount;
+    }
+    static constexpr double SlideQuietDb = 8;
+    static constexpr double SlideRest = 0.2;
+
     /// The shortest gap between two plays of one event (other than "tick" and
     /// "detent", which follow the hand step by step: TickIntervalMs).
     static constexpr int EventGapMs = 150;
@@ -144,7 +172,15 @@ Q_SIGNALS:
     /// under media, when gated).
     void played(const QString &event, const QUrl &url, qreal volume, bool audible);
 
+protected:
+    void timerEvent(QTimerEvent *event) override;
+
 private:
+    /// The linear volume `event` gets now from the person's settings, the
+    /// host, the theme's `sound` and the ducking; not the silences.
+    qreal volumeOf(const QString &event, const QString &category, const QVariantMap &sound) const;
+    /// The slide's volume and pitch as they are now, handed to its loop.
+    void updateSlide();
     void reload();
     /// The file is decoded: its events get their voices (QSoundEffect only).
     void addVoices(const QUrl &url, bool ok);
@@ -178,4 +214,16 @@ private:
     ticktock::themes::SoundBackend *m_backend = nullptr;
     QHash<QString, int> m_backendSounds;
     bool m_noOutput = false;
+
+    /// The slide (slide()).
+    bool m_sliding = false;
+    QString m_slideCategory;
+    qreal m_slideAmount = 0;
+    qreal m_slideMoved = 0; ///< Since the last frame.
+    qreal m_slideSpeed = 0; ///< 0 still to 1 quick, eased.
+    int m_slideStep = 0; ///< The ratchet's.
+    int m_slideLoop = -1; ///< Taken for one slide at a time.
+    QBasicTimer m_slideTimer;
+    QElapsedTimer m_slideClock;
+    QBasicTimer m_slideRelease; ///< The loop is given back once it has faded.
 };

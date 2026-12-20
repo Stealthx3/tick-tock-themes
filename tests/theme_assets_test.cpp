@@ -241,7 +241,7 @@ private Q_SLOTS:
                     << file << loop << s.value(QLatin1String("loudness")).toDouble(std::nan(""));
             };
             for (auto it = feedback.begin(); it != feedback.end(); ++it)
-                add(it.key(), it.value().toObject(), false);
+                add(it.key(), it.value().toObject(), it.key() == QLatin1String("pull")); // a loop too
             if (sounds.contains(QLatin1String("ambiance")))
                 add(QStringLiteral("ambiance"), sounds.value(QLatin1String("ambiance")).toObject(), true);
         }
@@ -295,6 +295,12 @@ private Q_SLOTS:
             // Heard on laptop speakers too, not only as rumble (TH-01).
             const double high = share(x, true, 150);
             QVERIFY2(high >= 0.30, qPrintable(QStringLiteral("only %1 % of the power above 150 Hz").arg(100 * high)));
+            // No seam: the step from the last sample to the first is no larger
+            // than the largest inside.
+            double most = 0;
+            for (size_t i = 1; i < x.size(); ++i)
+                most = std::max(most, std::abs(x[i] - x[i - 1]));
+            QVERIFY(std::abs(x.front() - x.back()) <= most);
         }
 
         if (!std::isnan(loudness)) {

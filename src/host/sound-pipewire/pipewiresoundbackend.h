@@ -46,11 +46,11 @@ struct spa_loop;
 namespace ticktock::themes
 {
 
-class PipeWireSoundBackend : public QObject, public SoundBackend, public SoundLoops
+class PipeWireSoundBackend : public QObject, public SoundBackend, public SoundLoops, public SoundLoopPitch
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID TickTockSoundBackend_iid)
-    Q_INTERFACES(ticktock::themes::SoundBackend ticktock::themes::SoundLoops)
+    Q_INTERFACES(ticktock::themes::SoundBackend ticktock::themes::SoundLoops ticktock::themes::SoundLoopPitch)
 
 public:
     PipeWireSoundBackend();
@@ -64,6 +64,7 @@ public:
     int startLoop(int sound) override;
     bool setLoopVolume(int loop, float volume) override;
     void stopLoop(int loop) override;
+    void setLoopRate(int loop, float rate) override;
 
     /// For tests: a loaded sound's length in frames at 48 kHz (-1 if none).
     Q_INVOKABLE int frames(int sound) const;

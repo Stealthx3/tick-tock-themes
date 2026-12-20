@@ -223,6 +223,12 @@ void PipeWireSoundBackend::stopLoop(int loop)
         m_mixer.stopLoop(loop);
 }
 
+void PipeWireSoundBackend::setLoopRate(int loop, float rate)
+{
+    if (isAvailable())
+        m_mixer.setLoopRate(loop, rate);
+}
+
 void PipeWireSoundBackend::reconnectForLoops()
 {
     if (m_retrying || !m_mixer.loopsAudible())

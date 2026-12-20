@@ -58,6 +58,10 @@ public:
     /// cycle, so a change never clicks. At 0 the loop keeps its place and
     /// counts as quiet: the stream may rest.
     void setLoopGain(int loop, float gain);
+    /// How fast the loop is read (0.25 to 4; 1 to start with), and so its
+    /// pitch. Moved to over one cycle, as the gain. Never changed, every sample
+    /// heard is the file's own; else it is a cubic through the four around.
+    void setLoopRate(int loop, float rate);
     /// Ends the loop at once (set its gain to 0 first for a soft end) and
     /// frees its slot. False when the real-time side is far behind.
     bool stopLoop(int loop);
@@ -92,6 +96,8 @@ private:
         const Clip *clip = nullptr;
         uint32_t at = 0;
         float gain = 0; // reached at the end of the last cycle
+        float rate = 1; // likewise
+        double part = 0; // how far past frame `at` it is (0 at rate 1)
     };
     struct Voice {
         const Clip *clip = nullptr;
@@ -121,6 +127,7 @@ private:
     // started and stopped through the ring, their gains read each cycle.
     std::array<bool, MaxLoops> m_loopTaken{};
     std::array<std::atomic<float>, MaxLoops> m_loopGain{};
+    std::array<std::atomic<float>, MaxLoops> m_loopRate{};
     std::array<Loop, MaxLoops> m_loops; // mix() only
     std::atomic<bool> m_loopsSounding{false}; // written by mix()
 };
