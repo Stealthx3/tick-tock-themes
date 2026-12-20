@@ -18,7 +18,20 @@ FocusScope {
     property string buttonLabel: ""
     /// Waiting for an answer: nothing can be typed.
     property bool busy: false
+    /// What is typed can be shown: an eye beside it, once there is something
+    /// (the lock screen; a PLACEHOLDER).
+    property bool revealable: false
+    property bool revealed: false
+    property string revealLabel: ""
     signal accepted()
+    /// Every key, before the field has it: one that is accepted never arrives.
+    signal keyPressed(var event)
+    /// The button takes the focus: the field must not have it when the program
+    /// ends (QTBUG-55460).
+    function release() { go.forceActiveFocus(); }
+    /// What is typed goes here. (The field's own forceActiveFocus() leaves the
+    /// focus on the button where that had it.)
+    function focusText() { input.forceActiveFocus(); }
     /// The study's light for a password on its way.
     function flash() { light.restart(); }
 
@@ -26,6 +39,7 @@ FocusScope {
     width: g.width * unit
     height: g.height * unit
     activeFocusOnTab: true
+    opacity: enabled ? 1 : 0.6
 
     Rectangle {
         anchors.fill: parent
@@ -63,13 +77,13 @@ FocusScope {
         readOnly: field.busy
         clip: true
         x: 45 * field.unit
-        width: field.width - x - (field.button ? field.height : x)
+        width: field.width - x - (field.button ? field.height : x) - (eye.visible ? eye.width : 0)
         anchors.verticalCenter: parent.verticalCenter
         color: Geometry.login.text
         selectionColor: Geometry.login.accent
         selectedTextColor: "#0e1116"
         selectByMouse: true
-        echoMode: field.secret ? TextInput.Password : TextInput.Normal
+        echoMode: field.secret && !field.revealed ? TextInput.Password : TextInput.Normal
         passwordCharacter: "\u25cf"
         passwordMaskDelay: 0
         inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | (field.secret ? Qt.ImhSensitiveData | Qt.ImhHiddenText : 0)
@@ -80,11 +94,40 @@ FocusScope {
             visible: input.activeFocus && !input.readOnly
         }
         onAccepted: field.accepted()
+        onTextChanged: if (text === "") field.revealed = false
+        Keys.onPressed: event => field.keyPressed(event)
         Accessible.role: Accessible.EditableText
         Accessible.name: field.hint
         Accessible.passwordEdit: field.secret
     }
+    Item {
+        id: eye
+        visible: field.revealable && input.text !== ""
+        width: 44 * field.unit
+        height: field.height
+        anchors.right: go.left
+        activeFocusOnTab: true
+        Accessible.role: Accessible.CheckBox
+        Accessible.name: field.revealLabel
+        Accessible.checked: field.revealed
+        Accessible.onPressAction: toggle()
+        Keys.onSpacePressed: toggle()
+        function toggle() { field.revealed = !field.revealed; }
+        Image {
+            anchors.centerIn: parent
+            width: 28 * field.unit
+            height: width
+            mipmap: true
+            opacity: eye.activeFocus ? 1 : 0.6
+            source: field.revealed ? "images/eye-off.png" : "images/eye.png"
+        }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: eye.toggle()
+        }
+    }
     Rectangle {
+        id: go
         visible: field.button
         width: 48 * field.unit
         height: width

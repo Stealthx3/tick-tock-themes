@@ -17,6 +17,9 @@ var dial = {
         rest: "#4dffffff", lit: "#ffb23f", hot: "#ffe2a8", glow: 2.2 // the blur round a hot tick
     },
     hand: { length: 93, width: 7.5, color: "#ffb23f" },
+    // The hour hand, where the dial is a clock (the lock screen): the timepiece's
+    // light hand beside its amber minute hand. Its size is a PLACEHOLDER.
+    hour: { length: 62, width: 7.5, color: "#e9edf3" },
     hub: { radius: 9, color: "#ffb23f" },
     // The word under the dial: a name, never translated (maintainer, 2026-12-16).
     label: { text: "Tick-Tock", y: 240, size: 40, spacing: 2 }
@@ -48,9 +51,26 @@ var login = {
     accent: dial.hand.color, text: "#e9edf3", muted: "#94e9edf3"
 };
 
+// The lock screen while nobody is there: the dial is a clock, larger than at the
+// start, with the time and the date on lines below its centre. When somebody
+// comes it goes to its place on the login screen. All of it is a PLACEHOLDER:
+// the study has no lock screen. Lengths are for the same dial on a screen
+// `least` high or more; on a lower one all of it is smaller.
+var lock = {
+    centerY: 0.42, scale: 1.4, least: 760,
+    time: { y: 306, size: 76, spacing: 2 }, date: { y: 360, size: 28 },
+    // Over the person's own wallpaper.
+    dim: "#a60e1116",
+    // Under the field: the messages, then the rest, and what each takes.
+    below: 16, message: 46, hint: 32, media: 92
+};
+
 // The study's times, in milliseconds.
 var ms = { appear: 480, ripple: 600, handLag: 143.6, flash: 1200, move: 560, stage: 200, breath: 4000, login: 400, accept: 300, reject: 360,
     // Not in the study: the login screen fades in from black (maintainer,
     // 2026-12-16), and the Plasma splash the same way (2026-12-17), linearly.
     // How long is a PLACEHOLDER.
-    fromBlack: 240 };
+    fromBlack: 240,
+    // The lock screen's (PLACEHOLDER): the login comes while the dial still
+    // moves, and goes before it comes back.
+    comesAt: 340, goes: 200 };

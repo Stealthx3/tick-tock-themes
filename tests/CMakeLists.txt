@@ -364,6 +364,21 @@ if(TICKTOCK_THEMES_PLASMA AND TICKTOCK_BUILD_RENDERER)
     set_tests_properties(tick-tock-themes.plasma.login_screen PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
 endif()
 
+# What the lock screen in tick-tock-shell takes from here, copied as it does.
+if(TICKTOCK_BUILD_RENDERER)
+    include("${PROJECT_SOURCE_DIR}/cmake/EmberLockScreen.cmake")
+    ticktock_ember_lock_screen_parts("${CMAKE_CURRENT_BINARY_DIR}/lock-screen-parts")
+    add_executable(lock_screen_parts_test lock_screen_parts_test.cpp)
+    target_link_libraries(lock_screen_parts_test PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+    target_compile_definitions(lock_screen_parts_test PRIVATE
+        QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
+        PARTS="${CMAKE_CURRENT_BINARY_DIR}/lock-screen-parts"
+        HAVE_KCONFIG=$<BOOL:${KF6Config_FOUND}>)
+    add_test(NAME tick-tock-themes.plasma.lock_screen_parts COMMAND lock_screen_parts_test)
+    set_tests_properties(tick-tock-themes.plasma.lock_screen_parts PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+    add_dependencies(lock_screen_parts_test TickTockThemesQml)
+endif()
+
 # Themes' settings schema (src/renderer/settings/ticktock-themes.kcfg), read at
 # run time with KConfigLoader as the settings pies read every group's schema.
 # Where KDE Frameworks' KConfigGui is installed.
