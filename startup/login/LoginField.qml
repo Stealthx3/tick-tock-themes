@@ -144,7 +144,7 @@ FocusScope {
         readonly property bool bright: input.text !== "" && !field.checking && !field.wrong
         color: bright ? Geometry.login.accent : "transparent"
         border.width: 2 * field.unit
-        border.color: activeFocus ? Geometry.login.text : (bright || field.checking ? Geometry.login.accent : field.g.edge)
+        border.color: activeFocus && !field.checking ? Geometry.login.text : (bright || field.checking ? Geometry.login.accent : field.g.edge)
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: field.buttonLabel

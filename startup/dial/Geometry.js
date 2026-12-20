@@ -65,7 +65,7 @@ var lock = {
         time: { middle: -29, size: 220, capital: 0.727, suffix: 0.24 }, date: { line: 168, size: 33 },
         hour: { width: 9, length: 44, out: 4 }, minute: { width: 6, length: 44, out: 4 } },
     // The ring's time when somebody is there, over the picture.
-    top: { time: 228, size: 112, date: 290, dateSize: 24, fit: 360, below: 10 },
+    top: { time: 228, size: 112, date: 290, dateSize: 24, fit: 360, below: 26 },
     // Round the picture. The picture is as much higher than on the login screen
     // as the ring reaches out from it, so the ring ends where the picture did.
     picture: { radius: 100, minor: 9, major: 14, minorWidth: 1.8, majorWidth: 2.6 },
