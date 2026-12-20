@@ -54,10 +54,12 @@ How wide the password field is, in pixels:
 
 So on a high screen a small scale makes it smaller than no scale does. A scale of 100 % that somebody chose looks the same as one nobody set: KWin writes its display settings (`kwinoutputconfig.json`) by itself, with a scale of 1 in them, so the file proves nothing, and a theme can't read it. Both count as no scale. Below 100 % Qt tells the theme 100 %.
 
+**Whose settings.** The login screen has one set of display settings for everybody, and who is chosen in the list changes nothing. "Apply Plasma Settings" puts the settings of the person who presses it there in place of the earlier ones; it asks for an administrator's password, and the last one applied counts. A scale that is only changed on the desktop, an administrator's too, isn't picked up until it is applied there.
+
 The scale is the one SDDM's window system has, not the desktop's:
 
-- **System Settings → Login Screen (SDDM) → Apply Plasma Settings** copies the desktop's display settings to SDDM (`kwinoutputconfig.json`), where SDDM runs on KWin. Do it again after the scale was changed.
-- Without it KWin chooses a scale from the screen's size in millimetres: the pixel density against 96 dpi for a monitor, 125 for a laptop, and 1 below 1.2 or where the screen does not say its size.
+- **System Settings → Login Screen (SDDM) → Apply Plasma Settings** copies the desktop's display settings to SDDM (`kwinoutputconfig.json`), where SDDM runs on KWin. KWin keeps it for every screen it names, also when one is plugged in again.
+- Without it, and for a screen those settings don't have, KWin chooses a scale from the screen's size in millimetres: the pixel density against 96 dpi for a monitor, 125 for a laptop, and 1 below 1.2 or where the screen does not say its size.
 
 The forced font DPI of Plasma's Fonts page has no effect there on Wayland.
 

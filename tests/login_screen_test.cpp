@@ -335,6 +335,27 @@ private Q_SLOTS:
         QCOMPARE(s.sddm.done.constLast(), u"login casey pw 0"_s);
     }
 
+    // How large it is depends on the display alone, not on who is chosen.
+    void thePersonDoesNotChangeTheSize()
+    {
+        Screen s(u"ticktock-ember"_s, {3440, 1440});
+        QVERIFY(s.show() && s.open());
+        const auto sizes = [&] {
+            return QList<double>{s.view.rootObject()->property("unit").toDouble(), s.item(u"dial"_s)->property("radius").toDouble(), s.rect(u"password"_s).width(),
+                                 s.rect(u"password"_s).height(), s.rect(u"people"_s).height(), s.item(u"name"_s)->property("font").value<QFont>().pixelSize() * 1.0,
+                                 s.rect(u"session"_s).width(), s.rect(u"session"_s).height()};
+        };
+        const QList<double> first = sizes();
+        QSet<QString> names{s.item(u"name"_s)->property("text").toString()};
+        for (int i = 0; i < 2; ++i) {
+            QTest::keyClick(&s.view, Qt::Key_Right);
+            names << s.item(u"name"_s)->property("text").toString();
+            QTest::qWait(250); // the list moves
+            QCOMPARE(sizes(), first);
+        }
+        QCOMPARE(names.size(), 3);
+    }
+
     // A photo fills the ring, round: nothing of it is outside.
     void aPhotoIsRound()
     {
