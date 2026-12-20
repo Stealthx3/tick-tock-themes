@@ -35,6 +35,34 @@ The study draws one person, the password and the session; the rest is a PLACEHOL
 
 **On Debian 13** (Qt 6.8.2) the login screen can crash when the screen it is on goes away and comes back, with Qt Virtual Keyboard installed. That is a fault in Qt, gone in 6.8.3: the keyboard keeps its state by the address of a QML engine that is gone. SDDM makes an engine for each screen. Any SDDM theme with that keyboard can meet it. Starting with several screens is safe.
 
+## Sizes
+
+One rule for the login screen and the Plasma splash (`unitFor` in `startup/dial/Geometry.js`), chosen by the maintainer on 2026-12-20:
+
+- **The display has a scale** (anything above 100 %): that decides, as for everything on the desktop. The lengths are the display's own (logical) pixels, whatever the screen's height.
+- **The scale is 100 %:** a share of the screen's height, as large as drawn at 1080. No smaller than at 720, so the smallest text is 15 pixels and the smallest button 32.
+
+How wide the password field is, in pixels:
+
+| Screen | 100 % | 125 % | 150 % | 200 % |
+| --- | --- | --- | --- | --- |
+| 1280x720 | 293 | | | |
+| 1280x800 | 326 | | | |
+| 1920x1080 | 440 | 550 | | |
+| 2560x1440, 3440x1440 | 587 | 550 | 660 | |
+| 3840x2160 | 880 | 550 | 660 | 880 |
+
+So on a high screen a small scale makes it smaller than no scale does. A scale of 100 % that somebody chose looks the same as one nobody set: KWin writes its display settings (`kwinoutputconfig.json`) by itself, with a scale of 1 in them, so the file proves nothing, and a theme can't read it. Both count as no scale. Below 100 % Qt tells the theme 100 %.
+
+**Whose settings.** The login screen has one set of display settings for everybody, and who is chosen in the list changes nothing. "Apply Plasma Settings" puts the settings of the person who presses it there in place of the earlier ones; it asks for an administrator's password, and the last one applied counts. A scale that is only changed on the desktop, an administrator's too, isn't picked up until it is applied there.
+
+The scale is the one SDDM's window system has, not the desktop's:
+
+- **System Settings → Login Screen (SDDM) → Apply Plasma Settings** copies the desktop's display settings to SDDM (`kwinoutputconfig.json`), where SDDM runs on KWin. KWin keeps it for every screen it names, also when one is plugged in again.
+- Without it, and for a screen those settings don't have, KWin chooses a scale from the screen's size in millimetres: the pixel density against 96 dpi for a monitor, 125 for a laptop, and 1 below 1.2 or where the screen does not say its size.
+
+The forced font DPI of Plasma's Fonts page has no effect there on Wayland.
+
 ## The way from one screen to the next
 
 The dial is at the same place and size at the end of each screen and the start of the next. Between them the screen is black for a moment, as SDDM starts its display server and then the session starts its own: about two seconds each in a virtual machine. Keeping Plymouth's last frame (`--retain-splash`) does not change that. So the login screen fades in from black, for a quarter of a second, before anything moves; the study has no such gap. The Plasma splash after it fades in the same way (Ember Still's is there at once).

@@ -14,12 +14,21 @@ W = Window.GetWidth();
 H = Window.GetHeight();
 SX = Window.GetX();
 SY = Window.GetY();
-U = 1;              // pixels per unit of a dial 300 across
+// Pixels per unit of a dial 300 across: a share of the screen's height, 1 at
+// 1080. (Geometry.js's bootUnitFor; the display's scale is not known here.)
+U = H / 1080;
+if (U < @LEAST@) U = @LEAST@;
+if (U > 2) U = 2;
+// The pictures are for 1 and 2. Between, the larger ones are made smaller.
+SET = 1;
 SUF = "";
-if (H >= 1440) {
-  U = 2;
+if (U > 1) {
+  SET = 2;
   SUF = "@2x";
 }
+// The dial is a whole, even number of pixels across; all else goes by it.
+U = Math.Int(150 * U + 0.5) / 150;
+S = U / SET;
 CX = SX + Math.Int(W / 2);
 CY = SY + Math.Int(H * @CENTER_Y@);
 // A very low screen: higher up, so both lines of messages stay on it.
@@ -32,14 +41,21 @@ fun wrap60(i) {
 }
 
 // ---- sprites
+// A picture at the dial's size, an even number of pixels across.
+fun sized(image) {
+  if (!image || S == 1) return image;
+  return image.Scale(2 * Math.Int(image.GetWidth() * S / 2 + 0.5), 2 * Math.Int(image.GetHeight() * S / 2 + 0.5));
+}
 // Each is a square picture with the dial's centre in its middle.
 fun centred(name, z) {
-  image = Image(name + SUF + ".png");
+  image = sized(Image(name + SUF + ".png"));
   sprite = Sprite(image);
   if (image) sprite.SetPosition(CX - image.GetWidth() / 2, CY - image.GetHeight() / 2, z);
   return sprite;
 }
-wall_image = Image("wallpaper-dim" + SUF + ".png");
+wall_name = "wallpaper-dim";
+if (H >= @SHARP@) wall_name = "wallpaper-dim@2x"; // it is stretched, whatever the dial's size
+wall_image = Image(wall_name + ".png");
 if (wall_image) {
   wall = Sprite(wall_image.Scale(W, H));
   wall.SetPosition(SX, SY, -100);
@@ -51,22 +67,43 @@ disc = centred("disc", 0);
 @TICK_PLACES@
 lit_strip = Image("ticks-lit" + SUF + ".png");
 hot_strip = Image("ticks-hot" + SUF + ".png");
+// Made smaller, a cell's middle comes between pixels, and beside the disc's own
+// tick. It may be a pixel larger, so that it is never more than a quarter off.
+fun fit(place) {
+  twice = Math.Int((2 * place + CELL) * S + 20000.5) - 20000; // the middle, in half pixels
+  size = Math.Int(CELL * S);
+  if ((twice - size) % 2 != 0) size = size + 1;
+  fitted.size = size;
+  fitted.at = (twice - size) / 2;
+  return fitted;
+}
 for (k = 0; k < 60; k++) {
-  lit[k] = Sprite(lit_strip.Crop(k * CELL, 0, CELL, CELL));
-  hot[k] = Sprite(hot_strip.Crop(k * CELL, 0, CELL, CELL));
+  lit_cell = lit_strip.Crop(k * CELL, 0, CELL, CELL);
+  hot_cell = hot_strip.Crop(k * CELL, 0, CELL, CELL);
+  if (S != 1) {
+    across = fit(TX[k]);
+    TX[k] = across.at;
+    cell_width = across.size;
+    down = fit(TY[k]);
+    TY[k] = down.at;
+    lit_cell = lit_cell.Scale(cell_width, down.size);
+    hot_cell = hot_cell.Scale(cell_width, down.size);
+  }
+  lit[k] = Sprite(lit_cell);
+  hot[k] = Sprite(hot_cell);
   lit[k].SetPosition(CX + TX[k], CY + TY[k], 1);
   hot[k].SetPosition(CX + TX[k], CY + TY[k], 2);
   lit[k].SetOpacity(0);
   hot[k].SetOpacity(0);
   flash[k] = 0;
 }
-hand_base = Image("hand" + SUF + ".png");
+hand_base = sized(Image("hand" + SUF + ".png"));
 HANDX = CX - hand_base.GetWidth() / 2;
 HANDY = CY - hand_base.GetHeight() / 2;
 hand = Sprite(hand_base);
 hand.SetPosition(HANDX, HANDY, 3);
-hub_image = Image("hub" + SUF + ".png");
-lock_image = Image("lock" + SUF + ".png");
+hub_image = sized(Image("hub" + SUF + ".png"));
+lock_image = sized(Image("lock" + SUF + ".png"));
 HUBX = CX - hub_image.GetWidth() / 2;
 hub = Sprite(hub_image);
 hub.SetPosition(HUBX, CY - hub_image.GetHeight() / 2, 4);
@@ -77,13 +114,11 @@ DISCX = CX - 150 * U;
 name_image = Image("system-name" + SUF + ".png");
 if (name_image) {
   // Wider than a small screen: smaller, on the same line.
-  name_scale = 1;
-  if (name_image.GetWidth() > W * 0.92) {
-    name_scale = W * 0.92 / name_image.GetWidth();
-    name_image = name_image.Scale(name_image.GetWidth() * name_scale, name_image.GetHeight() * name_scale);
-  }
+  name_scale = S;
+  if (name_image.GetWidth() * S > W * 0.92) name_scale = W * 0.92 / name_image.GetWidth();
+  if (name_scale != 1) name_image = name_image.Scale(name_image.GetWidth() * name_scale, name_image.GetHeight() * name_scale);
   name = Sprite(name_image);
-  name.SetPosition(CX - name_image.GetWidth() / 2, CY + @NAME_Y@ * U - @NAME_BASELINE@ * U * name_scale, 5);
+  name.SetPosition(CX - name_image.GetWidth() / 2, CY + @NAME_Y@ * U - @NAME_BASELINE@ * SET * name_scale, 5);
   name.SetOpacity(0);
 }
 
@@ -93,8 +128,8 @@ sub = Sprite();
 // The initramfs has only the system's default fonts, and without one of their
 // names the monospace one is taken.
 FAMILIES = "Inter,Noto Sans,Ubuntu Sans,Ubuntu,Cantarell,DejaVu Sans,Liberation Sans,Sans ";
-FONT = FAMILIES + 22 * U;
-SMALL = FAMILIES + 18 * U;
+FONT = FAMILIES + Math.Int(22 * U + 0.5);
+SMALL = FAMILIES + Math.Int(18 * U + 0.5);
 // In two lines, at the space nearest the middle.
 fun broken(text) {
   string = String(text);

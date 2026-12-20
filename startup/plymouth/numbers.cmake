@@ -10,11 +10,13 @@ set(NAME_SIZE 40)
 set(NAME_LEAST 24)
 set(NAME_SPACING 2)
 set(NAME_COLOR 0xe9edf3)
+set(LEAST 0.6667)
+set(SHARP 1440)
 set(MESSAGE_Y 284)
 set(MESSAGE_SECOND 326)
 set(MESSAGE_END 386)
 set(TICK_PLACES [[
-if (U == 1) {
+if (SET == 1) {
   CELL = 44;
   TX[0] = -22; TY[0] = -158;
   TX[1] = -7; TY[1] = -162;
@@ -77,7 +79,7 @@ if (U == 1) {
   TX[58] = -51; TY[58] = -160;
   TX[59] = -37; TY[59] = -162;
 }
-if (U == 2) {
+if (SET == 2) {
   CELL = 88;
   TX[0] = -44; TY[0] = -315;
   TX[1] = -15; TY[1] = -324;
