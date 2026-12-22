@@ -6,7 +6,7 @@
 # other icon is Breeze Dark's) and the splash. Cursors, the widget style and
 # the window decoration are Breeze's until the artbook draws Ember's
 # (PLACEHOLDERS, docs/status.md, open point 24).
-# Every screen this package does not carry (lock screen, logout) comes
+# Every screen this package does not carry (logout) comes
 # from Breeze's global theme, its fallback, as for Breeze Dark. The sound
 # theme cannot be set here: the session sets kdeglobals [Sounds] Theme.
 #
