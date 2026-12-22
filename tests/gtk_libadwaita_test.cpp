@@ -9,7 +9,8 @@
 // controls (artbook p. 60, 104): a chosen radio a solid amber dot, a switch
 // on amber with a dark knob.
 // Usage: gtk_libadwaita_test <colors.css> <TickTockEmber.colors>
-// It needs a display (run under xvfb-run); without one it skips (77).
+// It needs a display (run under xvfb-run); without one it skips (77), and
+// under GTK older than 4.16 too.
 
 #include <adwaita.h>
 
@@ -101,6 +102,14 @@ int main(int argc, char **argv)
     if (argc != 3) {
         std::fprintf(stderr, "usage: %s <colors.css> <scheme.colors>\n", argv[0]);
         return 2;
+    }
+    // GTK older than 4.16 cannot read the file's CSS variables (:root;
+    // docs/gtk-theme.md, "Not covered"): KDE neon's nightly image, on Ubuntu
+    // 24.04, has GTK 4.14.
+    if (gtk_get_minor_version() < 16) {
+        std::printf("SKIP: GTK %u.%u is older than 4.16, the oldest GTK the file is written for\n", gtk_get_major_version(),
+                    gtk_get_minor_version());
+        return 77;
     }
     if (!gtk_init_check()) {
         std::printf("SKIP: no display\n");

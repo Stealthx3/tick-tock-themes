@@ -13,7 +13,10 @@
 //      outlined in amber, an aimed menu row solid amber with dark text (and,
 //      in GTK 4, a menu separator as a row of ticks).
 // Usage: gtk_theme_test <theme> <TickTockEmber.colors> <sheet.css>...
-// It needs a display (run under xvfb-run); without one it skips (77).
+// It needs a display (run under xvfb-run); without one it skips (77). The
+// GTK 4 build also skips under GTK older than 4.16, which cannot read the
+// sheet's color-mix() (docs/gtk-theme.md, "Not covered"): KDE neon's
+// nightly image, on Ubuntu 24.04, has GTK 4.14.
 
 #include <gtk/gtk.h>
 
@@ -375,6 +378,13 @@ int main(int argc, char **argv)
         std::fprintf(stderr, "usage: %s <theme> <scheme.colors> <sheet.css>...\n", argv[0]);
         return 2;
     }
+#if GTK_MAJOR_VERSION == 4
+    if (gtk_get_minor_version() < 16) {
+        std::printf("SKIP: GTK %u.%u is older than 4.16, the oldest GTK the sheet is written for\n", gtk_get_major_version(),
+                    gtk_get_minor_version());
+        return 77;
+    }
+#endif
 #if GTK_MAJOR_VERSION == 3
     if (!gtk_init_check(&argc, &argv)) {
 #else
