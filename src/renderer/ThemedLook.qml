@@ -683,6 +683,10 @@ Item {
     property var _control: null
     readonly property bool morphing: _morph !== null
     readonly property bool ringDrawn: _morph !== null && _morph.ring
+    /// MorphRing is on screen now. It goes when its last motion ends, a turn
+    /// before the engine settles the morph (ringDrawn): a control that draws
+    /// its own ring (controlDrawsRing) takes it over from this, in one frame.
+    readonly property bool morphRingShown: morphRing.visible
     /// How much of a held pie the cross-fade has left.
     property real holdFade: 1
     /// The cross-fade's length: the motion study's, at any speed, since it is
