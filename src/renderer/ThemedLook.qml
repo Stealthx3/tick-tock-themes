@@ -502,6 +502,11 @@ Item {
     /// set by whoever draws it, for a reel opened from within another control
     /// (the music control's players). A reel in the pie's place has it anyway.
     property bool controlRingShown: false
+    /// The open control draws the tick ring round itself, as one object with
+    /// the rest of it (tick-tock-controls' reel, 2026-12-22): the look draws
+    /// none round it, and the ring folds, fades and glides with the control.
+    /// While MorphRing has the ring (ringDrawn) the control draws none.
+    property bool controlDrawsRing: false
     /// The newest level and the zoom as the controller has them (until the
     /// closed pie is gone), read once per change in sync(). Reading `controller.levels` converts every item
     /// of every level, over 200 in the Apps reel: nothing else here reads it.
@@ -2822,6 +2827,7 @@ Item {
             readonly property var lv: look._live ? look._live.level : null
             readonly property bool wanted: lv !== null && lv.hidden !== true && look.disc === "glass-disc"
                 && (lv.form === PieController.Reel || (look.controlRingShown && lv.form === PieController.Control))
+                && !look.controlDrawsRing
             /// The control's own place, size and zoom where the engine has
             /// them (no radius with no control open); else the level's, at the pie's
             /// zoom. One value: a size is never seen with another zoom.
