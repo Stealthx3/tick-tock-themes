@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Tick-Tock → The Table (shell settings list, "Wallpaper
+// System Settings → Workspace → Table (shell settings list, "Wallpaper
 // scope"; rules 5.8, 5.9). Virtual desktops and screens are KDE's modules.
 
 import QtQuick
@@ -13,7 +13,7 @@ import org.kde.kcmutils as KCM
 KCM.SimpleKCM {
     id: root
     Accessible.role: Accessible.Pane
-    Accessible.name: i18n("The Table")
+    Accessible.name: i18n("Table")
 
     readonly property var table: kcm.settings("table.kcfg")
     readonly property bool installed: kcm.has("table.kcfg", "WallpaperPerDesktop")
@@ -61,22 +61,21 @@ KCM.SimpleKCM {
                 wrapMode: Text.Wrap
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             }
-            // The widget overlay's summons (shell settings list, Input).
-            Repeater {
-                model: [
-                    { entry: "OverlaySummonPieSlice", label: i18n("The Table pie's Widgets slice") },
-                    { entry: "OverlaySummonKey", label: i18n("The keyboard shortcut") },
-                    { entry: "OverlaySummonGesture", label: i18n("A four-finger pinch out") }
-                ].filter(e => kcm.has("table.kcfg", e.entry))
-                delegate: QQC2.CheckBox {
-                    Accessible.name: text
-                    required property var modelData
-                    required property int index
-                    Kirigami.FormData.label: index === 0 ? i18n("Open widgets over windows with:") : ""
-                    text: modelData.label
-                    checked: root.table[modelData.entry]
-                    onToggled: root.table[modelData.entry] = checked
-                }
+            // The widget overlay's summons (shell settings list, Input) moved
+            // on 2026-12-25: the key is Plasma's shortcut (unbinding it turns it
+            // off), the slice and the gesture are on Input & Output → Pie input.
+            QQC2.Button {
+                Accessible.name: i18n("Change the widget overlay's keyboard shortcut, in Shortcuts")
+                Kirigami.FormData.label: i18n("Widgets over windows:")
+                text: i18n("Shortcuts…")
+                icon.name: "preferences-desktop-keyboard-shortcut"
+                onClicked: KCM.KCMLauncher.openSystemSettings("kcm_keys")
+            }
+            QQC2.Button {
+                Accessible.name: i18n("Choose the slice and gesture that open widgets over windows, in Pie input")
+                text: i18n("Pie Input…")
+                icon.name: "input-mouse"
+                onClicked: KCM.KCMLauncher.openSystemSettings("kcm_ticktock_input")
             }
             QQC2.Button {
                 Accessible.name: text

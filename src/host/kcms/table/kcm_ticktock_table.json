@@ -1,8 +1,8 @@
 {
     "KPlugin": {
-        "Description": "The Table's wallpaper scope and how the widget overlay opens",
+        "Description": "One Table card or one per screen, and the wallpaper's scope",
         "Icon": "preferences-desktop-wallpaper",
-        "Name": "The Table"
+        "Name": "Table"
     },
     "X-KDE-FormFactors": [
         "desktop",
@@ -11,7 +11,7 @@
         "mediacenter"
     ],
     "X-KDE-Keywords": "tick-tock,table,desktop,wallpaper,virtual desktops",
-    "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-System-Settings-Parent-Category": "workspace",
     "X-KDE-System-Settings-Uses-ModuleData": true,
-    "X-KDE-Weight": 50
+    "X-KDE-Weight": 32
 }

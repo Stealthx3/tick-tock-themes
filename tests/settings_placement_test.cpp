@@ -11,6 +11,7 @@
 #include <KPluginMetaData>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QHash>
 #include <QJsonObject>
 #include <QTest>
 
@@ -54,7 +55,17 @@ private Q_SLOTS:
             factors << v.toString();
         factors.sort();
         QCOMPARE(factors, (QStringList{QStringLiteral("desktop"), QStringLiteral("handset"), QStringLiteral("mediacenter"), QStringLiteral("tablet")}));
-        QVERIFY(!raw.value(QLatin1String("X-KDE-System-Settings-Parent-Category")).toString().isEmpty());
+        // Each page's place in Plasma's categories (docs/settings-map.md).
+        static const QHash<QString, QString> category{
+            {QStringLiteral("kcm_ticktock_look"), QStringLiteral("ticktock")},
+            {QStringLiteral("kcm_ticktock_notifications"), QStringLiteral("ticktock")},
+            {QStringLiteral("kcm_ticktock_pies"), QStringLiteral("workspace")},
+            {QStringLiteral("kcm_ticktock_timepiece"), QStringLiteral("workspace")},
+            {QStringLiteral("kcm_ticktock_table"), QStringLiteral("workspace")},
+            {QStringLiteral("kcm_ticktock_input"), QStringLiteral("input-devices")},
+        };
+        QVERIFY2(category.contains(data.pluginId()), qPrintable(data.pluginId()));
+        QCOMPARE(raw.value(QLatin1String("X-KDE-System-Settings-Parent-Category")).toString(), category.value(data.pluginId()));
     }
 
     void relevance_data()

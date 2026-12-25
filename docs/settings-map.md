@@ -22,12 +22,12 @@ Animation speed, the notification hide delay and Do not disturb move to Plasma's
 
 | Setting | Owner | Reached from | Key | Moves to (category id) | State |
 |---|---|---|---|---|---|
-| Home pie slices (rearrange, replace, add) | tick-tock-home-search (the pie), tick-tock-themes (the editor) | System Settings → Tick-Tock → Pies, with a live preview | `[Layouts] home` | Workspace → Pies (`workspace`) | Built |
-| Context menu style (pie or classic list) | tick-tock-context-pies | System Settings → Tick-Tock → Pies (once context pies installs its `.kcfg`); Shift with a right-click shows the list once (rule 2.43) | `[ContextMenus] Style` | Workspace → Pies (`workspace`) | Built (shown when installed) |
-| Forget a context pie's slot positions (never, after N openings, after N days) | tick-tock-context-pies | System Settings → Tick-Tock → Pies | `[ContextMenus] ForgetSlices`, `ForgetAfterOpenings`, `ForgetAfterDays` | Workspace → Pies (`workspace`) | Built (F-09) |
-| Classic list scope (per app or system-wide) | tick-tock-context-pies | System Settings → Tick-Tock → Pies (the apps list, picked from the installed apps) | `[ContextMenus] ListApps`, `Style` | Workspace → Pies (`workspace`) | Built (shown when installed) |
-| Pie size (zoom) | tick-tock-pie-engine | Any open pie: Ctrl and scroll, pinch, controller triggers; remembered per pie. System Settings → Tick-Tock → Pies forgets the remembered sizes | `[Pie][Zoom]` | Workspace → Pies (`workspace`): forget sizes; the gesture stays in place | Built |
-| Typing in a pie (system index search) | tick-tock-home-search, tick-tock-context-pies | System Settings → Tick-Tock → Pies | `[Home] TypeToSearch` | Workspace → Pies (`workspace`), linking Search (`search`) | Built |
+| Home pie slices (rearrange, replace, add) | tick-tock-home-search (the pie), tick-tock-themes (the editor) | System Settings → Workspace → Pies, with a live preview | `[Layouts] home` | Workspace → Pies (`workspace`) | Built |
+| Context menu style (pie or classic list) | tick-tock-context-pies | System Settings → Workspace → Pies (once context pies installs its `.kcfg`); Shift with a right-click shows the list once (rule 2.43) | `[ContextMenus] Style` | Workspace → Pies (`workspace`) | Built (shown when installed) |
+| Forget a context pie's slot positions (never, after N openings, after N days) | tick-tock-context-pies | System Settings → Workspace → Pies | `[ContextMenus] ForgetSlices`, `ForgetAfterOpenings`, `ForgetAfterDays` | Workspace → Pies (`workspace`) | Built (F-09) |
+| Classic list scope (per app or system-wide) | tick-tock-context-pies | System Settings → Workspace → Pies (the apps list, picked from the installed apps) | `[ContextMenus] ListApps`, `Style` | Workspace → Pies (`workspace`) | Built (shown when installed) |
+| Pie size (zoom) | tick-tock-pie-engine | Any open pie: Ctrl and scroll, pinch, controller triggers; remembered per pie. System Settings → Workspace → Pies forgets the remembered sizes | `[Pie][Zoom]` | Workspace → Pies (`workspace`): forget sizes; the gesture stays in place | Built |
+| Typing in a pie (system index search) | tick-tock-home-search, tick-tock-context-pies | System Settings → Workspace → Pies | `[Home] TypeToSearch` | Workspace → Pies (`workspace`), linking Search (`search`) | Built |
 | Quick-selects (shown outside the rim) | tick-tock-pie-engine | Assigned per slice | none | — | By design (remapping is Proposed) |
 | Watch entry | | | | — | Not release 1 |
 | Pie mode per device | tick-tock-input | The approved matrix | none | — | By design ("design defaults, not user settings yet") |
@@ -37,9 +37,9 @@ Animation speed, the notification hide delay and Do not disturb move to Plasma's
 | Setting | Owner | Reached from | Key | Moves to (category id) | State |
 |---|---|---|---|---|---|
 | Gaze dwell (XR) | | | | — | Not release 1 |
-| Widget overlay summon (each summon on or off) | tick-tock-table | System Settings → Tick-Tock → The Table | `[Table] OverlaySummonPieSlice`, `OverlaySummonKey`, `OverlaySummonGesture` | Key: Plasma's Shortcuts (`keyboard`, Meta+Space unbound is off). Slice and gesture: Input & Output → Pie input (`input-devices`) | Built |
+| Widget overlay summon (each summon on or off) | tick-tock-table | System Settings → Input & Output → Pie Input (the slice, the gesture); System Settings → Shortcuts, Meta+Space (the key: unbound is off; Table and Pie Input link there) | `[Table] OverlaySummonPieSlice`, `OverlaySummonKey`, `OverlaySummonGesture` | Key: Plasma's Shortcuts (`keyboard`, Meta+Space unbound is off). Slice and gesture: Input & Output → Pie input (`input-devices`) | Built |
 | Overlay scope (tap: this screen; hold: every screen) | tick-tock-table | Both always available | none | — | By design |
-| Pie size input (each zoom input on or off) | tick-tock-input | System Settings → Tick-Tock → Pies | `[Input] ZoomWheel`, `ZoomPinch`, `ZoomKeys` (`ZoomTriggers` is release 2) | Input & Output → Pie input (`input-devices`) | Built |
+| Pie size input (each zoom input on or off) | tick-tock-input | System Settings → Input & Output → Pie Input | `[Input] ZoomWheel`, `ZoomPinch`, `ZoomKeys` (`ZoomTriggers` is release 2) | Input & Output → Pie input (`input-devices`) | Built |
 
 ## Looks
 
@@ -49,10 +49,10 @@ Animation speed, the notification hide delay and Do not disturb move to Plasma's
 | App colors from the Tick-Tock theme | tick-tock-themes | System Settings → Tick-Tock → Look and Sound: "Ember also sets dark colors for apps" | `[Theme] AppColors` (on by default; applied when the person picks the theme, never at login; docs/theme-format.md, "appearance") | Colors (`themes`); the global theme sets them | Built |
 | App icons from the Tick-Tock theme | tick-tock-themes | System Settings → Tick-Tock → Look and Sound: "Ember's app icons" | `[Theme] AppIcons` (on by default; docs/app-icons.md) | Icons (`themes`); the global theme sets them | Built |
 | Theme packs (install) | tick-tock-themes | | | — | Not release 1 (decided: theme packs wait for IceTheme; release 1 has Ember and any installed Plasma global theme) |
-| Clock face | tick-tock-timepiece | Timepiece → Clock face; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Face` | Workspace → Timepiece (`workspace`) | Built |
+| Clock face | tick-tock-timepiece | Timepiece → Clock face; System Settings → Workspace → Timepiece | `[Timepiece] Face` | Workspace → Timepiece (`workspace`) | Built |
 | Wallpaper | tick-tock-table | Table → Wallpaper (Next, Choose…, Dial, Slideshow) | Plasma's wallpaper config | — (Plasma's) | Built |
-| Wallpaper scope | tick-tock-table | Table → Settings (the Table's page); System Settings → Tick-Tock → The Table | `[Table] WallpaperPerDesktop` | Workspace → Table (`workspace`); the containment dialog's repeat is dropped | Built |
-| One shared Table card | tick-tock-table | System Settings → Tick-Tock → The Table | `[Table] TableCardShared` | Workspace → Table (`workspace`) | Built (C-01) |
+| Wallpaper scope | tick-tock-table | Table → Settings (the Table's page); System Settings → Workspace → Table | `[Table] WallpaperPerDesktop` | Workspace → Table (`workspace`); the containment dialog's repeat is dropped | Built |
+| One shared Table card | tick-tock-table | System Settings → Workspace → Table | `[Table] TableCardShared` | Workspace → Table (`workspace`) | Built (C-01) |
 
 ### Animation speed
 
@@ -86,11 +86,11 @@ Every speed offers Disabled, 0.5×, 1×, 1.5× and 2× (maintainer, 2026-12-16; 
 
 | Setting | Owner | Reached from | Key | Moves to (category id) | State |
 |---|---|---|---|---|---|
-| Timepiece placement | tick-tock-timepiece | Timepiece → Move; dragging (an exception: in place); System Settings → Tick-Tock → The Timepiece, with the drag modifier (read when the Timepiece starts, so a change waits for a restart) | `[Timepiece] Placement`, `MoveModifier` | Workspace → Timepiece (`workspace`) | Built |
-| Always-shown icons | tick-tock-timepiece | Timepiece → Always show (flip slices); System Settings → Tick-Tock → The Timepiece (the status glyphs) | `[Timepiece] AlwaysShow` | Workspace → Timepiece (`workspace`) | Built |
+| Timepiece placement | tick-tock-timepiece | Timepiece → Move; dragging (an exception: in place); System Settings → Workspace → Timepiece, with the drag modifier (read when the Timepiece starts, so a change waits for a restart) | `[Timepiece] Placement`, `MoveModifier` | Workspace → Timepiece (`workspace`) | Built |
+| Always-shown icons | tick-tock-timepiece | Timepiece → Always show (flip slices); System Settings → Workspace → Timepiece (the status glyphs) | `[Timepiece] AlwaysShow` | Workspace → Timepiece (`workspace`) | Built |
 | Tray app visibility | tick-tock-timepiece | Timepiece → Configure… | `[Timepiece][TrayApps][<app>]` | Workspace → Timepiece → Tray apps, a sub-page (`workspace`, answer 8); Configure… opens it | Built (the window) |
-| Icon order | tick-tock-timepiece | Timepiece → Order; System Settings → Tick-Tock → The Timepiece (status glyphs; tray apps from the Timepiece pie) | `[Timepiece] IconOrder` | Workspace → Timepiece (`workspace`) | Built |
-| Timepiece size | tick-tock-timepiece | Timepiece → Size; System Settings → Tick-Tock → The Timepiece | `[Timepiece] Size` | Workspace → Timepiece (`workspace`) | Built |
+| Icon order | tick-tock-timepiece | Timepiece → Order; System Settings → Workspace → Timepiece (status glyphs; tray apps from the Timepiece pie) | `[Timepiece] IconOrder` | Workspace → Timepiece (`workspace`) | Built |
+| Timepiece size | tick-tock-timepiece | Timepiece → Size; System Settings → Workspace → Timepiece | `[Timepiece] Size` | Workspace → Timepiece (`workspace`) | Built |
 | Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list; System Settings → Tick-Tock → Notifications | `[Notifications] DoNotDisturb` | Plasma's Do Not Disturb (plasmanotifyrc `[DoNotDisturb] Until`), shared with the Plasma session (answer 2) | Built |
 | Do not disturb hours | tick-tock-notifications | System Settings → Tick-Tock → Notifications; Timepiece → Notifications | `[Notifications] DoNotDisturbHours` | Apps & Windows → Tick-Tock notifications (`applications`, answer 4) | Built |
 | Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Tick-Tock → Notifications (for all, and per app); Timepiece → Notifications opens that page | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | All: Plasma's Notifications → Hide after (`applications`, plasmanotifyrc `PopupTimeout`, answer 2). Per app: Tick-Tock notifications (`applications`, answer 4) | Built |
@@ -109,7 +109,7 @@ Every speed offers Disabled, 0.5×, 1×, 1.5× and 2× (maintainer, 2026-12-16; 
 | XR selection, XR pinboards, XR mode | | | | — | Not release 1 |
 | Watch | | | | — | Not release 1 |
 | High contrast (the Signal theme) | tick-tock-themes | Shell → Accessibility (planned) | `[Theme]` | A global theme (`themes`) when it comes | Not release 1 (decided: Signal waits) |
-| Screen readers (classic list system-wide) | tick-tock-context-pies | System Settings → Tick-Tock → Pies ("The classic list, in every app") | `[ContextMenus] Style=list` | Workspace → Pies (`workspace`) | Built (shown when installed) |
+| Screen readers (classic list system-wide) | tick-tock-context-pies | System Settings → Workspace → Pies ("The classic list, in every app") | `[ContextMenus] Style=list` | Workspace → Pies (`workspace`) | Built (shown when installed) |
 | Keyboard only | tick-tock-pie-engine, tick-tock-input | Always on | none | — | By design |
 
 ## For the components

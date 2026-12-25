@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Tick-Tock → Pies, driven as System Settings drives it
+// System Settings → Workspace → Pies, driven as System Settings drives it
 // (docs/settings-map.md): the context menu style and classic-list apps go
 // through context pies' schema, remembered pie sizes ([Pie][Zoom], a
 // subgroup) are forgotten with KConfigGroup on Apply, and the home pie's
@@ -60,7 +60,7 @@ private Q_SLOTS:
         QVERIFY(QDir().mkpath(m_data.filePath(QStringLiteral("config.kcfg"))));
         for (const auto &[from, to] : {std::pair{STUB_MENUS_KCFG, "contextmenusettings.kcfg"},
                                        std::pair{STUB_PIE_KCFG, "ticktock-pie.kcfg"},
-                                       std::pair{STUB_INPUT_KCFG, "ticktock-input.kcfg"},
+                                       std::pair{STUB_INPUT_KCFG, "ticktock-input.kcfg"}, // installed, not loaded here
                                        std::pair{STUB_HOME_KCFG, "homesettings.kcfg"}})
             QVERIFY(QFile::copy(QString::fromUtf8(from), m_data.filePath(QLatin1String("config.kcfg/") + QLatin1String(to))));
         qputenv("XDG_DATA_DIRS", m_data.path().toLocal8Bit());
@@ -141,14 +141,11 @@ private Q_SLOTS:
         QVERIFY(!m_module->needsSave());
     }
 
-    void zoomInputs()
+    void zoomInputsAreOnPieInput()
     {
-        QObject *input = settings(QStringLiteral("ticktock-input.kcfg"));
-        QVERIFY(input);
-        QCOMPARE(input->property("ZoomPinch").toBool(), true);
-        input->setProperty("ZoomPinch", false);
-        m_module->save();
-        QVERIFY2(rc().contains("[Input]") && rc().contains("ZoomPinch=false"), rc().constData());
+        // Which inputs zoom moved to Input & Output → Pie input (2026-12-25):
+        // this page no longer loads the input layer's schema.
+        QVERIFY(!settings(QStringLiteral("ticktock-input.kcfg")));
     }
 
     void typingInAPie()

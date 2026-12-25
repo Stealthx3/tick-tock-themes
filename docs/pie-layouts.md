@@ -1,6 +1,6 @@
 # Pie layouts: editing every static pie
 
-**Decided (maintainer, 2026-12-04):** every static pie is edited in System Settings (Tick-Tock → Pies), with a live preview in the real look: Move, Replace, Remove and Add slices. Context pies built from app menus are not static and are not edited, except the category slots of the file, folder, image, text, link, app icon and game tile pies (added the same day). The in-pie edit mode is no longer planned. This replaces `[Home] Slices` and `homelayout.h`.
+**Decided (maintainer, 2026-12-04):** every static pie is edited in System Settings (Workspace → Pies since 2026-12-25; Tick-Tock → Pies before), with a live preview in the real look: Move, Replace, Remove and Add slices. Context pies built from app menus are not static and are not edited, except the category slots of the file, folder, image, text, link, app icon and game tile pies (added the same day). The in-pie edit mode is no longer planned. This replaces `[Home] Slices` and `homelayout.h`.
 
 ## The stored layout
 

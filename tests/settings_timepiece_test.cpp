@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Tick-Tock → The Timepiece, driven as System Settings
+// System Settings → Workspace → Timepiece, driven as System Settings
 // drives it: placement, clock face, always-shown glyphs and the move
 // modifier go through the Timepiece's schema on Apply; the [Animation]
 // entry it declares to read is never written from here.
