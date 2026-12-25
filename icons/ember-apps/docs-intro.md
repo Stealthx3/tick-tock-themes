@@ -9,7 +9,7 @@ Ember's line glyphs for apps (maintainer, 2026-12-16): the icon theme **`org.tic
 **Which app gets one**
 - **An app with a drawing of its own** (VLC, KeePassXC, Steam, the LibreOffice programs) always has it.
 - **A kind of app** has one drawing: the browser, the mail app, the file manager and the others below. It goes to the person's default app of that kind, whichever it is, and follows a change of it at once. The others of the kind keep the icon they came with, so two browsers side by side are easy to tell apart. Where the default app has a drawing of its own, that wins.
-- **Every other app keeps its own icon,** and so does every single game (launchers, stores and emulators have drawings). Tray pictures and status icons an app sends are its own.
+- **Every app Breeze draws gets an Ember drawing** (the maintainer, 2026-12-22: "Draw all 330. We can narrow down what's actually used later if needed."). This replaces the rule of 2026-12-16, under which every other app kept its own icon. The drawings come on contact sheets of their own, so a later narrowing can take out whole sheets. Until an app's drawing ships, it keeps its own icon. Games without a drawing keep theirs. Tray pictures and status icons an app sends are its own.
 
 **The default apps** are Plasma's (System Settings → Default Applications): the handlers in `mimeapps.list`, and the terminal in `kdeglobals`, which is Konsole where nothing is set. With no default set for a kind, no app has its drawing.
 

@@ -7,7 +7,6 @@
 actions/16/archive-insert-directory
 actions/16/bookmark-new-list
 actions/16/bookmarks-bookmarked
-actions/16/bookmarks-organize
 actions/16/chronometer-lap
 actions/16/chronometer-pause
 actions/16/chronometer-reset
@@ -19,6 +18,8 @@ actions/16/code-function
 actions/16/code-typedef
 actions/16/code-variable
 actions/16/configure-toolbars
+actions/16/delete-comment
+actions/16/delete-table-row
 actions/16/document-edit-decrypt
 actions/16/document-edit-decrypt-verify
 actions/16/document-edit-encrypt
@@ -47,7 +48,6 @@ actions/16/folder-edit-sign-encrypt
 actions/16/folder-open-recent
 actions/16/folder-stash
 actions/16/folder-sync
-actions/16/go-home-large
 actions/16/kdenlive-add-slide-clip
 actions/16/kdenlive-add-text-clip
 actions/16/kdenlive-ripple
@@ -128,7 +128,6 @@ actions/16/tag-recents
 actions/16/tag-reset
 actions/16/view-calendar-agenda
 actions/16/view-calendar-birthday
-actions/16/view-calendar-day
 actions/16/view-calendar-holiday
 actions/16/view-calendar-journal
 actions/16/view-calendar-list
@@ -145,13 +144,11 @@ actions/16/view-calendar-whatsnext
 actions/16/view-calendar-workweek
 actions/16/view-sort-ascending-name
 actions/16/view-sort-descending-name
-actions/16/view-visible-off
 actions/16/window-minimize-pip
 actions/16/window-restore-pip
 actions/22/archive-insert-directory
 actions/22/bookmark-new-list
 actions/22/bookmarks-bookmarked
-actions/22/bookmarks-organize
 actions/22/chronometer-lap
 actions/22/chronometer-pause
 actions/22/chronometer-reset
@@ -163,6 +160,8 @@ actions/22/code-function
 actions/22/code-typedef
 actions/22/code-variable
 actions/22/configure-toolbars
+actions/22/delete-comment
+actions/22/delete-table-row
 actions/22/document-edit-decrypt
 actions/22/document-edit-decrypt-verify
 actions/22/document-edit-encrypt
@@ -188,7 +187,6 @@ actions/22/folder-edit-sign-encrypt
 actions/22/folder-open-recent
 actions/22/folder-stash
 actions/22/folder-sync
-actions/22/go-home-large
 actions/22/input-keyboard-virtual-hide
 actions/22/input-keyboard-virtual-show
 actions/22/kdenlive-add-clip
@@ -281,7 +279,6 @@ actions/22/tag-recents
 actions/22/tag-reset
 actions/22/view-calendar-agenda
 actions/22/view-calendar-birthday
-actions/22/view-calendar-day
 actions/22/view-calendar-holiday
 actions/22/view-calendar-journal
 actions/22/view-calendar-list
@@ -298,7 +295,6 @@ actions/22/view-calendar-whatsnext
 actions/22/view-calendar-workweek
 actions/22/view-sort-ascending-name
 actions/22/view-sort-descending-name
-actions/22/view-visible-off
 actions/22/window-minimize-pip
 actions/22/window-restore-pip
 actions/32/archive-insert-directory
@@ -589,6 +585,7 @@ places/16/folder-yellow
 places/16/mail-folder-inbox
 places/16/mail-folder-outbox
 places/16/mail-folder-sent
+places/16/start-here-kde-plasma
 places/22/folder-activities
 places/22/folder-android
 places/22/folder-appimage
@@ -680,6 +677,7 @@ places/22/folder-yellow
 places/22/mail-folder-inbox
 places/22/mail-folder-outbox
 places/22/mail-folder-sent
+places/22/start-here-kde-plasma
 places/32/folder-activities
 places/32/folder-android
 places/32/folder-appimage
@@ -913,6 +911,7 @@ places/64/folder-videos
 places/64/folder-violet
 places/64/folder-windows
 places/64/folder-yellow
+places/64/start-here-kde-plasma
 places/96/folder-activities
 places/96/folder-android
 places/96/folder-appimage
@@ -1001,10 +1000,9 @@ places/96/folder-videos
 places/96/folder-violet
 places/96/folder-windows
 places/96/folder-yellow
+places/96/start-here-kde-plasma
 preferences/22/preferences-desktop-display-color
 preferences/22/preferences-desktop-keyboard-shortcut
-preferences/22/preferences-desktop-notification-bell
-preferences/22/preferences-desktop-theme-applications
 preferences/22/preferences-desktop-theme-windowdecorations
 preferences/22/preferences-system-disks
 preferences/22/preferences-system-linux
@@ -1029,8 +1027,6 @@ preferences/22/preferences-system-windows-move
 preferences/32/preferences-desktop-display-color
 preferences/32/preferences-desktop-display-randr
 preferences/32/preferences-desktop-keyboard-shortcut
-preferences/32/preferences-desktop-notification-bell
-preferences/32/preferences-desktop-theme-applications
 preferences/32/preferences-desktop-theme-windowdecorations
 preferences/32/preferences-system-backup
 preferences/32/preferences-system-disks
@@ -1077,6 +1073,7 @@ status/16/audio-volume-high-danger
 status/16/audio-volume-high-warning
 status/16/kdeconnect-tray
 status/16/user-away-extended
+status/22/audio-off-rtl
 status/22/audio-volume-high-danger
 status/22/audio-volume-high-danger-rtl
 status/22/audio-volume-high-rtl
@@ -1096,7 +1093,6 @@ status/22/network-bluetooth-activated-locked
 status/22/network-wired-activated-limited
 status/22/network-wired-activated-locked
 status/22/network-wired-available
-status/22/network-wired-disconnected
 status/22/network-wired-unavailable
 status/22/network-wireless-0-limited
 status/22/network-wireless-0-locked

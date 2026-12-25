@@ -37,6 +37,9 @@ option(TICKTOCK_BUILD_RENDERER "Build the renderer layer (QML module on Qt Quick
 option(TICKTOCK_BUILD_HOST "Build the Plasma host layer where a component has one" ON)
 option(TICKTOCK_THEMES_SOUND "Play feedback sounds with Qt Multimedia when it is installed" ON)
 option(TICKTOCK_THEMES_PLASMA "Install Ember as a Plasma theme (color scheme and the packages in plasma/)" ON)
+# Sora, Ember's display face (fonts/, docs/fonts.md), for distributions that
+# do not package it. Off: Debian and Ubuntu have fonts-sora.
+option(TICKTOCK_THEMES_SORA "Install the Sora faces Ember's lock screen uses (fonts/sora)" OFF)
 # Ember for GTK apps (gtk/): needs sassc and Python's cairo module to build.
 # AUTO builds it where they are installed; ON requires them (packages).
 set(TICKTOCK_THEMES_GTK "AUTO" CACHE STRING "Build Ember's GTK theme and its follower: AUTO, ON or OFF")
@@ -106,6 +109,10 @@ endif()
 # (docs/plasma-theme.md).
 if(TICKTOCK_THEMES_PLASMA)
     add_subdirectory(plasma)
+endif()
+
+if(TICKTOCK_THEMES_SORA)
+    add_subdirectory(fonts)
 endif()
 
 # Ember for GTK apps, from the color scheme above (docs/gtk-theme.md).
