@@ -5,8 +5,8 @@
 # (docs/icons.md): a file in the icon theme, tab, the tt- glyph it is. Only names whose
 # meaning the glyph has. Levels take the nearest picture (docs/icons.md). Names that
 # mean more than the glyph (folder-red, network-wireless-60-locked) stay Breeze's:
-# icons/breeze-names.txt. So do all folders but the plain name and Desktop (the
-# maintainer, 2026-12-18: a solid folder is easier to spot in a file list).
+# icons/breeze-names.txt. Folders were all Breeze's but the plain name and Desktop
+# (2026-12-18); from 2026-12-22 Ember draws every picture Breeze has, folders too.
 # A name an app glyph has (icons/ember-apps/aliases.txt) is the app's, never here.
 # The build makes each one from icons/hicolor/scalable/actions/tt-<glyph>.svg.
 actions/scalable/applications-all	apps
@@ -368,3 +368,83 @@ status/scalable/dialog-question	ask
 actions/scalable/system-users	friends
 places/scalable/start-here-kde	apps
 preferences/scalable/preferences-desktop-virtual	alldesktops
+# Coverage sheet 1 (icons/breeze-sheets.json; approved by the maintainer 2026-12-25).
+preferences/scalable/preferences-desktop	desktopsettings
+actions/scalable/system-run	run
+actions/scalable/gtk-execute	run
+actions/scalable/go-next	gonext
+actions/scalable/arrow-right	gonext
+actions/scalable/go-next-view	gonext
+actions/scalable/go-next-view-page	gonext
+actions/scalable/go-previous	goprevious
+actions/scalable/arrow-left	goprevious
+actions/scalable/go-previous-view	goprevious
+actions/scalable/go-previous-view-page	goprevious
+status/scalable/dialog-error	error
+actions/scalable/arrow	pointer
+actions/scalable/cursor-arrow	pointer
+actions/scalable/edit-select	pointer
+actions/scalable/pointer	pointer
+actions/scalable/tool-pointer	pointer
+actions/scalable/view-preview	preview
+actions/scalable/fileview-preview	preview
+actions/scalable/edit-clear	clear
+actions/scalable/gtk-clear	clear
+preferences/scalable/preferences-system-power-management	powersettings
+actions/scalable/document-open-folder	openfolder
+actions/scalable/document-revert	revert
+actions/scalable/network-connect	connect
+actions/scalable/gtk-connect	connect
+actions/scalable/tools-report-bug	bug
+actions/scalable/zoom-in	zoomin
+actions/scalable/file-zoom-in	zoomin
+actions/scalable/zoom-in-large	zoomin
+devices/scalable/drive	harddisk
+devices/scalable/drive-harddisk	harddisk
+actions/scalable/help-contents	handbook
+actions/scalable/network-disconnect	disconnect
+actions/scalable/gtk-disconnect	disconnect
+actions/scalable/view-filter	filter
+actions/scalable/dialog-filters	filter
+actions/scalable/view-list-icons	iconview
+actions/scalable/edit-clear-locationbar-ltr	clearfield
+categories/scalable/applications-other	otherapps
+preferences/scalable/preferences-desktop-font	fonts
+actions/scalable/document-import	import
+preferences/scalable/preferences-desktop-plasma	workspace
+preferences/scalable/plasmashell	workspace
+actions/scalable/appointment-new	newappointment
+actions/scalable/dialog-transform	transform
+actions/scalable/transform-scale	transform
+actions/scalable/document-send	send
+actions/scalable/edit-clear-all	clearall
+actions/scalable/edit-clear-history	clearall
+actions/scalable/folder-sync	foldersync
+actions/scalable/dirsync	foldersync
+actions/scalable/go-jump	jump
+actions/scalable/go-jump-locationbar	jump
+actions/scalable/mail-send	mailsend
+actions/scalable/show-menu	menu
+devices/scalable/audio-card	soundcard
+devices/scalable/input-mouse	mouse
+preferences/scalable/drive-removable-media	usbstick
+actions/scalable/dialog-text-and-font	fontface
+actions/scalable/font-face	fontface
+actions/scalable/gtk-select-font	fontface
+actions/scalable/document-export	export
+actions/scalable/view-group	group
+actions/scalable/view-list-details	detailsview
+actions/scalable/view-process-all	detailsview
+categories/scalable/applications-system	system
+devices/scalable/input-keyboard-virtual	virtualkeyboard
+places/scalable/network-server	server
+places/scalable/network-workgroup	server
+preferences/scalable/device-notifier	disksdevices
+preferences/scalable/preferences-desktop-display-color	displaycolor
+preferences/scalable/preferences-desktop-display-randr	displays
+preferences/scalable/preferences-desktop-user	account
+preferences/scalable/preferences-gtk-config	gtkstyle
+preferences/scalable/kde-gtk-config	gtkstyle
+preferences/scalable/gtkconfig	gtkstyle
+preferences/scalable/window-duplicate	duplicatewindow
+status/scalable/data-error	error

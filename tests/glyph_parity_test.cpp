@@ -145,11 +145,31 @@ private Q_SLOTS:
             sortBy = sortBy || (row.at(0) == u"actions/scalable/view-sort"_s && row.at(1) == u"sort"_s);
         }
         QVERIFY(sortBy);
-        // Folders keep Breeze's solid look (2026-12-18); only the plain name
-        // and the Desktop are Ember's.
+    }
+
+    // The coverage sheets' glyphs (icons/breeze-sheets.json) are drawn as
+    // approved, each sheet numbered from 1 with no gaps and none over 48, and
+    // each glyph has at least one of Breeze's names.
+    void theCoverageSheetsAreDrawnAsApproved()
+    {
+        const QJsonObject drawn = QJsonDocument::fromJson(read(QStringLiteral(SOURCE_DIR) + u"/icons/breeze-sheets.json"_s)).object().value(u"drawn"_s).toObject();
+        QVERIFY(drawn.size() >= 48);
+        QSet<QString> named;
         for (const QStringList &row : list(u"freedesktop.txt"_s)) {
-            const QString name = row.at(0).section(u'/', -1);
-            QVERIFY2(!name.startsWith(u"folder-"_s) || name == u"folder-new"_s, qPrintable(name));
+            named << row.at(1);
+        }
+        QHash<int, QSet<int>> numbers;
+        for (auto it = drawn.begin(); it != drawn.end(); ++it) {
+            const QJsonObject glyph = it.value().toObject();
+            QCOMPARE(drawing(read(m_glyphs + u"tt-"_s + it.key() + u".svg"_s)), glyph.value(u"body"_s).toString());
+            QVERIFY2(named.contains(it.key()), qPrintable(it.key()));
+            const int number = glyph.value(u"number"_s).toInt();
+            QVERIFY2(number >= 1 && number <= 48, qPrintable(it.key()));
+            QVERIFY2(!numbers[glyph.value(u"sheet"_s).toInt()].contains(number), qPrintable(it.key()));
+            numbers[glyph.value(u"sheet"_s).toInt()] << number;
+        }
+        for (int sheet = 1; sheet <= numbers.size(); ++sheet) {
+            QVERIFY2(numbers.contains(sheet), qPrintable(QString::number(sheet)));
         }
     }
 
@@ -281,7 +301,7 @@ private Q_SLOTS:
             QVERIFY2(link.symLinkTarget().endsWith(u"/breeze/"_s + row.at(0) + u".svg"_s), qPrintable(link.symLinkTarget()));
         }
         for (const QString &name : {u"folder-red"_s, u"folder-documents"_s, u"edit-find-replace"_s, u"configure-toolbars"_s, u"network-wireless-20-locked"_s,
-                                    u"preferences-system-power-management"_s}) {
+                                    u"go-next-context"_s}) {
             QVERIFY2(kept.contains(name), qPrintable(name));
         }
         // Ember's folders come first: where both have a name, Ember's wins.

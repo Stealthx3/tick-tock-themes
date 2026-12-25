@@ -57,6 +57,15 @@ for (const [key, { label, body }] of Object.entries(next)) {
     I[key] = body;
     ICON_FOR[`${label} (for the next edition)`] = key;
 }
+// Pictures Breeze has that Ember lacked, from the coverage sheets the
+// maintainer approves (icons/breeze-sheets.json, from 2026-12-22).
+const sheets = JSON.parse(fs.readFileSync(path.join(root, "icons/breeze-sheets.json"), "utf8")).drawn;
+for (const [key, { label, body }] of Object.entries(sheets)) {
+    if (key in I)
+        throw new Error(`breeze-sheets.json: tt-${key} is drawn already; take it out there`);
+    I[key] = body;
+    ICON_FOR[`${label} (coverage sheet)`] = key;
+}
 for (const [label, , key] of [...book.inventory, ...book.plates]) {
     if (!(key in I))
         throw new Error(`artbook-ed517.json: ${label} names tt-${key}, which is not drawn`);
@@ -125,6 +134,14 @@ The artbook does not draw these ${Object.keys(next).length} glyphs. The maintain
 ${Object.entries(next).map(([key, { label }]) => `| ${label} | \`tt-${key}\` | ${(themeNames[key] ?? ["—"]).join(", ")} | ${(styleNames[key] ?? ["—"]).join(", ")} |`).join("\n")}
 
 **Levels.** A reading between two pictures takes the nearer one: Wi-Fi \`tt-wifi-0\`, \`-1\`, \`-2\`, \`tt-wifi\`; volume \`tt-volume-low\`, \`tt-volume\`, \`tt-volume-high\`; battery \`tt-battery-empty\`, \`-25\`, \`-50\`, \`tt-battery\`, \`tt-battery-full\`. Breeze's names that say more than the level (a locked or limited network, volume over 100%) stay Breeze's. The Plasma style's battery is drawn from parts and stays Breeze's too.
+
+## Breeze's other pictures
+
+Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE pictures first, a sheet of up to 48 at a time; each sheet is approved before it ships. These ${Object.keys(sheets).length} come from those sheets, in \`icons/breeze-sheets.json\`. Folders are Ember's too from now on: the choice of 2026-12-18 to keep Breeze's solid folders is replaced.
+
+| Glyph | Sheet | Tick-Tock | Icon theme \`org.ticktock.ember\` |
+|---|---|---|---|
+${Object.entries(sheets).map(([key, { sheet, number, label }]) => `| ${label} | ${sheet}, no. ${number} | \`tt-${key}\` | ${(themeNames[key] ?? ["—"]).join(", ")} |`).join("\n")}
 
 ## Every icon
 
