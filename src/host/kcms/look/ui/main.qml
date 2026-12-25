@@ -59,7 +59,7 @@ KCM.SimpleKCM {
         { schema: "ticktock-pie.kcfg", entry: "SubmenuSpeed", label: i18n("Child rings and node chains") },
         { schema: "ticktock-pie.kcfg", entry: "ZoomSpeed", label: i18n("Pie zoom") },
         { schema: "controlssettings.kcfg", entry: "ControlsSpeed", label: i18n("Controls") },
-        { schema: "timepiecesettings.kcfg", entry: "TimepieceSpeed", label: i18n("The Timepiece") },
+        { schema: "timepiecesettings.kcfg", entry: "TimepieceSpeed", label: i18n("Timepiece") },
         { schema: "windowssettings.kcfg", entry: "OverviewSpeed", label: i18n("Window overview") },
         { schema: "windowssettings.kcfg", entry: "CardFlipSpeed", label: i18n("Alt+Tab card flip") },
         { schema: "notificationssettings.kcfg", entry: "NotificationSpeed", label: i18n("Notifications") },
@@ -104,7 +104,7 @@ KCM.SimpleKCM {
                 Accessible.name: i18n("Change the global animation speed, in Animations")
                 Kirigami.FormData.label: i18n("Global speed:")
                 text: i18n("Animations…")
-                icon.name: "preferences-desktop-effects"
+                icon.name: "preferences-desktop-animations"
                 onClicked: KCM.KCMLauncher.openSystemSettings("kcm_animations")
             }
             QQC2.Label {

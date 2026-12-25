@@ -19,7 +19,7 @@ Phase 5: the Timepiece's Tray apps sub-page; the links from the Timepiece and no
 ## Open points
 
 - Names in title case, as KDE's pages are: "Pie Animations", "Tick-Tock Sounds", "Tick-Tock Notifications".
-- In the podman pictures some link buttons show a black icon: the container's icon theme lacks those sizes (today's page shows the same).
+- In the podman pictures some link buttons show a black icon: the container's icon theme lacks those sizes (today's page shows the same). The Animations link uses `preferences-desktop-animations`, which draws there (integration review, 2026-12-25).
 
 ## Interface needs
 
