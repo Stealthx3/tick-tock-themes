@@ -1,16 +1,16 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Tick-Tock → Look and Sound (docs/settings-map.md, "Looks"):
-// the theme source, the sound levels and the animation speeds. The theme
-// itself is KDE's Global Theme module (Ember is a global theme, decision 14),
-// and the sound theme is KDE's System Sounds; this page links to both.
+// System Settings → Appearance & Style → Pie Animations (docs/settings-map.md,
+// "Animation speed"; plan of 2026-12-23, answered 2026-12-25): each effect's
+// own speed, in its owner's group. The global speed is Plasma's Animations
+// page (kdeglobals AnimationDurationFactor); this page links to it. The plugin
+// id stays kcm_ticktock_look, so links to the old Look and Sound page land
+// here. Sounds moved to Tick-Tock Sounds; the theme to Plasma's Global Theme,
+// Colors and Icons.
 
-#include "appappearance.h"
 #include "settingsmodule.h"
 
-#include <KConfig>
-#include <KConfigGroup>
 #include <KPluginFactory>
 
 namespace
@@ -30,49 +30,11 @@ QStringList otherSpeeds()
 class LookModule : public TickTockSettingsModule
 {
     Q_OBJECT
-    /// The color scheme the Tick-Tock theme on the page asks apps to use (its
-    /// theme format `appearance`), set by the page from the theme it loads;
-    /// empty when it asks for none.
-    Q_PROPERTY(QString appColorScheme MEMBER m_appColorScheme NOTIFY appColorSchemeChanged)
 public:
     LookModule(QObject *parent, const KPluginMetaData &data)
-        : TickTockSettingsModule(parent,
-                                 data,
-                                 QStringList{QStringLiteral("ticktock-themes.kcfg")} + otherSpeeds(),
-                                 otherSpeeds())
+        : TickTockSettingsModule(parent, data, otherSpeeds(), otherSpeeds())
     {
     }
-
-    /// Saves, then applies or restores the theme's app colors when the
-    /// person changed the theme or the box: on a pick in settings, never at
-    /// login (appappearance.h).
-    void save() override
-    {
-        const Choice before = choice();
-        TickTockSettingsModule::save();
-        const Choice after = choice();
-        if (before != after)
-            ticktock::themes::updateAppAppearance(after.ticktock ? m_appColorScheme : QString(), after.appColors);
-    }
-
-Q_SIGNALS:
-    void appColorSchemeChanged();
-
-private:
-    struct Choice {
-        bool ticktock = true;
-        QString name;
-        bool appColors = true;
-        bool operator==(const Choice &) const = default;
-    };
-    static Choice choice()
-    {
-        const KConfig rc(QStringLiteral("ticktockrc"));
-        const KConfigGroup theme = rc.group(QStringLiteral("Theme"));
-        return {theme.readEntry("Source", QString()) != QLatin1String("plasma"), theme.readEntry("Name", QString()), theme.readEntry("AppColors", true)};
-    }
-
-    QString m_appColorScheme;
 };
 
 // The module, and its data: System Settings hides the page outside the

@@ -57,8 +57,9 @@ private Q_SLOTS:
         QCOMPARE(factors, (QStringList{QStringLiteral("desktop"), QStringLiteral("handset"), QStringLiteral("mediacenter"), QStringLiteral("tablet")}));
         // Each page's place in Plasma's categories (docs/settings-map.md).
         static const QHash<QString, QString> category{
-            {QStringLiteral("kcm_ticktock_look"), QStringLiteral("ticktock")},
-            {QStringLiteral("kcm_ticktock_notifications"), QStringLiteral("ticktock")},
+            {QStringLiteral("kcm_ticktock_look"), QStringLiteral("appearance")},
+            {QStringLiteral("kcm_ticktock_notifications"), QStringLiteral("applications")},
+            {QStringLiteral("kcm_ticktock_sounds"), QStringLiteral("themes")},
             {QStringLiteral("kcm_ticktock_pies"), QStringLiteral("workspace")},
             {QStringLiteral("kcm_ticktock_timepiece"), QStringLiteral("workspace")},
             {QStringLiteral("kcm_ticktock_table"), QStringLiteral("workspace")},

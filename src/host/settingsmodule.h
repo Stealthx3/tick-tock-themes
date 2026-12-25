@@ -39,7 +39,16 @@ public:
     /// per-effect speeds (entries ending in "Speed"): nothing else of theirs
     /// is loaded, so Defaults and Apply cannot touch it. Of every other
     /// component's schema, the speeds are left out for the same reason.
-    TickTockSettingsModule(QObject *parent, const KPluginMetaData &data, const QStringList &schemas, const QStringList &speedsOnly = {});
+    ///
+    /// `keepOnly` narrows a schema to some of its groups or entries ("Group"
+    /// or "Group/Entry"): nothing else of it is loaded, so the page's Defaults
+    /// and Apply leave the rest alone (Tick-Tock Sounds keeps only themes'
+    /// [Sound]).
+    TickTockSettingsModule(QObject *parent,
+                           const KPluginMetaData &data,
+                           const QStringList &schemas,
+                           const QStringList &speedsOnly = {},
+                           const QHash<QString, QStringList> &keepOnly = {});
 
     QStringList missingSchemas() const;
 

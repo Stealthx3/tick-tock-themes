@@ -1,8 +1,12 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Tick-Tock → Notifications (shell settings list,
-// "Notification hide delay", "Do not disturb"; rules 6.2, 6.3, 6.8).
+// System Settings → Apps & Windows → Tick-Tock Notifications, beside Plasma's
+// Notifications (shell settings list, "Do not disturb", "Notification hide
+// delay"; rules 6.2, 6.3, 6.8). The hide delay for every app, Do not disturb
+// and each app's popups are Plasma's own since 2026-12-25 (shared with the
+// Plasma session); this page keeps what Plasma has no setting for: the daily
+// Do not disturb hours and a hide delay per app.
 
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -13,10 +17,10 @@ import org.kde.kcmutils as KCM
 KCM.SimpleKCM {
     id: root
     Accessible.role: Accessible.Pane
-    Accessible.name: i18n("Notifications")
+    Accessible.name: i18n("Tick-Tock Notifications")
 
     readonly property var notifications: kcm.settings("notificationssettings.kcfg")
-    readonly property bool installed: kcm.has("notificationssettings.kcfg", "HideDelay")
+    readonly property bool installed: kcm.has("notificationssettings.kcfg", "DoNotDisturbHours")
 
     /// The settings list's choices (rule 6.2).
     readonly property var delays: [
@@ -51,27 +55,20 @@ KCM.SimpleKCM {
             Layout.fillWidth: true
             visible: root.installed
 
-            QQC2.ComboBox {
-                Accessible.name: i18n("Hide after")
-                Kirigami.FormData.label: i18n("Hide after:")
-                model: root.delays.map(d => d.label)
-                implicitContentWidthPolicy: QQC2.ComboBox.WidestText
-                currentIndex: root.installed ? Math.max(0, root.delays.findIndex(d => d.id === String(root.notifications.HideDelay))) : 0
-                onActivated: index => root.notifications.HideDelay = root.delays[index].id
+            // Plasma's own: the hide delay for every app, Do not disturb, and
+            // whether each app shows popups.
+            QQC2.Button {
+                Accessible.name: i18n("Change the hide delay, Do not disturb and each app's popups, in Notifications")
+                Kirigami.FormData.label: i18n("Hide after, Do not disturb:")
+                text: i18n("Notifications…")
+                icon.name: "preferences-desktop-notification-bell"
+                onClicked: KCM.KCMLauncher.openSystemSettings("kcm_notifications")
             }
             QQC2.Label {
                 text: i18n("Aiming at a notification, or an open pie, pauses the countdown. Calls stay until answered.")
                 opacity: 0.7
                 wrapMode: Text.Wrap
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
-            }
-            QQC2.Switch {
-                Accessible.name: i18n("Do not disturb")
-                Accessible.description: text
-                Kirigami.FormData.label: i18n("Do not disturb:")
-                text: checked ? i18n("On: new notifications go straight to recall") : i18n("Off")
-                checked: root.installed && root.notifications.DoNotDisturb
-                onToggled: root.notifications.DoNotDisturb = checked
             }
 
             // Do not disturb hours: "HH:MM-HH:MM" daily; empty is off.
@@ -105,25 +102,6 @@ KCM.SimpleKCM {
                 }
             }
 
-            // Apps muted from the notification pie (Mute app), so they can be
-            // unmuted (live walk LW-17).
-            ColumnLayout {
-                Kirigami.FormData.label: i18n("Muted apps:")
-                visible: kcm.appMutes.length > 0
-                Repeater {
-                    model: kcm.appMutes
-                    delegate: QQC2.Switch {
-                        id: mute
-                        required property var modelData
-                        readonly property string appName: kcm.application(modelData.id).name ?? modelData.id
-                        Accessible.name: i18n("Mute %1", appName)
-                        text: appName
-                        checked: modelData.muted
-                        onToggled: kcm.setAppMuted(modelData.id, checked)
-                    }
-                }
-            }
-
             // An app's own delay (rule 6.2: "an override per app").
             ColumnLayout {
                 Kirigami.FormData.label: i18n("Per app:")
@@ -145,7 +123,7 @@ KCM.SimpleKCM {
                             Accessible.name: text
                             icon.name: "list-remove"
                             display: QQC2.AbstractButton.IconOnly
-                            text: i18n("Use the general delay for %1", row.appName)
+                            text: i18n("Use Plasma's delay for %1", row.appName)
                             QQC2.ToolTip.text: text
                             QQC2.ToolTip.visible: hovered
                             onClicked: kcm.setAppDelay(row.modelData.id, "")
@@ -159,7 +137,7 @@ KCM.SimpleKCM {
                     implicitContentWidthPolicy: QQC2.ComboBox.WidestText
                     onActivated: index => {
                         if (index > 0)
-                            kcm.setAppDelay(apps[index - 1].id, String(root.notifications.HideDelay));
+                            kcm.setAppDelay(apps[index - 1].id, "5"); // Plasma's default delay
                         currentIndex = 0;
                     }
                 }

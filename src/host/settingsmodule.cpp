@@ -38,7 +38,11 @@ QSet<QString> subgroupsOf(const QString &path)
 }
 } // namespace
 
-TickTockSettingsModule::TickTockSettingsModule(QObject *parent, const KPluginMetaData &data, const QStringList &schemas, const QStringList &speedsOnly)
+TickTockSettingsModule::TickTockSettingsModule(QObject *parent,
+                                               const KPluginMetaData &data,
+                                               const QStringList &schemas,
+                                               const QStringList &speedsOnly,
+                                               const QHash<QString, QStringList> &keepOnly)
     : KQuickManagedConfigModule(parent, data)
 {
     setButtons(Help | Apply | Default);
@@ -56,8 +60,9 @@ TickTockSettingsModule::TickTockSettingsModule(QObject *parent, const KPluginMet
         // a schema's subgroups, which KConfigLoader cannot place.
         const QSet<QString> subgroups = subgroupsOf(path);
         const auto items = l.loader->items();
+        const QStringList keep = keepOnly.value(schema);
         for (KConfigSkeletonItem *item : items) {
-            if ((schema != ThemesSchema && item->group() == QLatin1String("Animation")) || subgroups.contains(item->group())
+            if ((!keep.isEmpty() && !keep.contains(item->group()) && !keep.contains(item->group() + QLatin1Char('/') + item->name())) || (schema != ThemesSchema && item->group() == QLatin1String("Animation")) || subgroups.contains(item->group())
                 // Speeds belong to the one page that shows them (Look and Sound,
                 // which names its schemas in speedsOnly); elsewhere they are
                 // left alone.
