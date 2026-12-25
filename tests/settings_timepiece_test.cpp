@@ -11,7 +11,9 @@
 #include <KQuickConfigModuleLoader>
 #include <QDir>
 #include <QFile>
+#include <QQmlContext>
 #include <QQmlEngine>
+#include <QQmlProperty>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QScopeGuard>
@@ -99,6 +101,94 @@ private Q_SLOTS:
                      && text.contains("AlwaysShow=volume,battery") && text.contains("MoveModifier=alt") && text.contains("Size=large") && text.contains("IconOrder=battery,volume"),
                  text.constData());
         QVERIFY2(!text.contains("[Animation]"), text.constData());
+    }
+
+    // The Tray Apps sub-page (answer 8, 2026-12-25): the apps as the running
+    // Timepiece lists them (tick-tock-timepiece docs/dbus.md), staged and
+    // written on Apply into [Timepiece][TrayApps][<key>].
+    void trayAppsOnApply()
+    {
+        QObject *tray = m_module->property("trayApps").value<QObject *>();
+        QVERIFY(tray);
+        QMetaObject::invokeMethod(tray, "useTimepieceAnswer",
+                                  Q_ARG(QString, QStringLiteral(R"([{"defaultSource":"hardware","defaultVisibility":"always","icon":"","key":"status:battery","label":"Battery","running":true,"status":true},)"
+                                                                R"({"defaultSource":"app-shown","defaultVisibility":"always","icon":"chat-icon","key":"chat","label":"Chat","running":true,"status":false}])")),
+                                  Q_ARG(QStringList, QStringList({QStringLiteral("DP-1"), QStringLiteral("eDP-1")})));
+        const QVariantList apps = tray->property("apps").toList();
+        QCOMPARE(apps.size(), 2);
+        QCOMPARE(apps.at(1).toMap().value(QStringLiteral("label")).toString(), QStringLiteral("Chat"));
+        QVERIFY(!m_module->needsSave());
+        QMetaObject::invokeMethod(tray, "setVisibility", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(QString, QStringLiteral("never")));
+        QMetaObject::invokeMethod(tray, "setFullScreen", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(bool, true));
+        QMetaObject::invokeMethod(tray, "setWhen", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(QString, QStringLiteral("screens")));
+        QMetaObject::invokeMethod(tray, "setScreenChosen", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(QString, QStringLiteral("eDP-1")), Q_ARG(bool, false));
+        QVERIFY(m_module->needsSave());
+        QVERIFY2(!rc().contains("TrayApps"), rc().constData()); // not before Apply
+        m_module->save();
+        QByteArray text = rc();
+        QVERIFY2(text.contains("[Timepiece][TrayApps][chat]") && text.contains("Visibility=never") && text.contains("FullScreen=true")
+                     && text.contains("Screens=DP-1"),
+                 text.constData());
+
+        // When is one choice: a schedule replaces the screens.
+        QMetaObject::invokeMethod(tray, "setWhen", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(QString, QStringLiteral("schedule")));
+        QMetaObject::invokeMethod(tray, "editRange", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(int, 1),
+                                  Q_ARG(QVariantMap, QVariantMap({{QStringLiteral("days"), QVariantList{6, 7}}, {QStringLiteral("from"), QStringLiteral("10:00")}, {QStringLiteral("to"), QStringLiteral("12:00")}})));
+        QMetaObject::invokeMethod(tray, "editRange", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(int, 1), Q_ARG(QVariantMap, QVariantMap({{QStringLiteral("to"), QStringLiteral("25:00")}}))); // not a time: ignored
+        m_module->save();
+        text = rc();
+        QVERIFY2(text.contains("Schedule=Mon,Tue,Wed,Thu,Fri 09:00-17:00; Sat,Sun 10:00-12:00") && !text.contains("Screens="), text.constData());
+        // A range left with no weekday goes; with none left, the schedule goes.
+        QMetaObject::invokeMethod(tray, "editRange", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(int, 0), Q_ARG(QVariantMap, QVariantMap({{QStringLiteral("days"), QVariantList{}}})));
+        QMetaObject::invokeMethod(tray, "editRange", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(int, 0), Q_ARG(QVariantMap, QVariantMap({{QStringLiteral("days"), QVariantList{}}})));
+        QString when;
+        QMetaObject::invokeMethod(tray, "when", Q_RETURN_ARG(QString, when), Q_ARG(QString, QStringLiteral("chat")));
+        QCOMPARE(when, QStringLiteral("always"));
+        // Back to the app's default: its group goes.
+        QMetaObject::invokeMethod(tray, "setVisibility", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(QString, QString()));
+        QMetaObject::invokeMethod(tray, "setFullScreen", Q_ARG(QString, QStringLiteral("chat")), Q_ARG(bool, false));
+        m_module->save();
+        QVERIFY2(!rc().contains("[Timepiece][TrayApps][chat]"), rc().constData());
+    }
+
+    void schedulesAreReadAsTheTimepieceWritesThem()
+    {
+        QObject *tray = m_module->property("trayApps").value<QObject *>();
+        QFile f(m_config.filePath(QStringLiteral("ticktockrc")));
+        QVERIFY(f.open(QIODevice::Append));
+        f.write("\n[Timepiece][TrayApps][gone-app]\nSchedule=Mon-Wed 22:00-06:00; Sat 00:00-00:00\nVisibility=attention\n");
+        f.close();
+        m_module->load();
+        // Known only from the file (no Timepiece answer after load here).
+        bool listed = false;
+        for (const QVariant &a : tray->property("apps").toList())
+            listed = listed || a.toMap().value(QStringLiteral("key")).toString() == QLatin1String("gone-app");
+        QVERIFY(listed);
+        QVariantList ranges;
+        QMetaObject::invokeMethod(tray, "ranges", Q_RETURN_ARG(QVariantList, ranges), Q_ARG(QString, QStringLiteral("gone-app")));
+        QCOMPARE(ranges.size(), 2);
+        QCOMPARE(ranges.at(0).toMap().value(QStringLiteral("days")).toList(), (QVariantList{1, 2, 3}));
+        QCOMPARE(ranges.at(0).toMap().value(QStringLiteral("from")).toString(), QStringLiteral("22:00"));
+        QCOMPARE(ranges.at(1).toMap().value(QStringLiteral("days")).toList(), (QVariantList{6}));
+        QVERIFY(!m_module->needsSave());
+    }
+
+    // Configure… in the Timepiece pie: systemsettings --args tray-apps.
+    void opensAtTrayAppsWithItsArgument()
+    {
+        QVERIFY(!m_module->property("openTrayApps").toBool());
+        const KPluginMetaData data(QStringLiteral(TIMEPIECE_KCM));
+        auto result = KQuickConfigModuleLoader::loadModule(data, this, {QStringLiteral("tray-apps")}, m_engine);
+        QVERIFY2(result, qPrintable(result.errorString));
+        QVERIFY(result.plugin->property("openTrayApps").toBool());
+        result.plugin->load();
+        QQuickItem *main = result.plugin->mainUi();
+        QVERIFY2(main, qPrintable(result.plugin->errorString()));
+        QTRY_COMPARE(result.plugin->depth(), 2);
+        QQuickItem *sub = result.plugin->subPage(0);
+        QVERIFY(sub);
+        QCOMPARE(QQmlProperty::read(sub, QStringLiteral("Accessible.name"), qmlContext(sub)).toString(), QStringLiteral("Tray Apps"));
+        delete result.plugin;
     }
 
     void thePageLoads()

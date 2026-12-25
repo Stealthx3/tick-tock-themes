@@ -72,6 +72,11 @@ KCM.SimpleKCM {
         root.timepiece.IconOrder = order.concat(ids.slice(next));
     }
 
+    Component.onCompleted: {
+        if (kcm.openTrayApps)
+            kcm.push("TrayApps.qml");
+    }
+
     function indexOf(list, id) {
         return Math.max(0, list.findIndex(e => e.id === id));
     }
@@ -197,10 +202,20 @@ KCM.SimpleKCM {
                 }
             }
             QQC2.Label {
-                text: i18n("Other icons show only when they are off, in use or need attention. Tray apps are set from Configure… in the Timepiece pie.")
+                text: i18n("Other icons show only when they are off, in use or need attention.")
                 opacity: 0.7
                 wrapMode: Text.Wrap
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+            }
+            // Each tray app's settings (plate p. 98), the Tray settings window
+            // until 2026-12-25 (answer 8). Configure… in the Timepiece pie opens
+            // this page at it (the module's argument "tray-apps").
+            QQC2.Button {
+                Accessible.name: i18n("Choose when each tray app shows, in Tray Apps")
+                Kirigami.FormData.label: i18n("Tray apps:")
+                text: i18n("Tray Apps…")
+                icon.name: "configure"
+                onClicked: kcm.push("TrayApps.qml")
             }
         }
     }
