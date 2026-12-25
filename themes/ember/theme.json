@@ -29,6 +29,12 @@
     "clockShadow": { "blur": 0.22, "offsetY": 0.06 },
     "flashBand": { "from": 3, "to": 16 }
   },
+  "fonts": {
+    "display": { "family": "Sora", "style": "Light", "weight": 300 },
+    "hub": { "family": "Sora", "style": "SemiBold", "weight": 600 },
+    "label": { "family": "Figtree", "style": "Bold", "weight": 700 },
+    "detail": { "family": "Figtree", "style": "Medium", "weight": 500 }
+  },
   "colors": {
     "surface": "#0e1118",
     "surfaceEdge": "#ffffff1a",

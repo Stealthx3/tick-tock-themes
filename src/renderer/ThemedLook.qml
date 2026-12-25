@@ -185,6 +185,21 @@ Item {
         return { half: (maxY - minY) / 2, across: (maxX - minX) / 2 };
     }
     readonly property var labelSpec: shapeSpec.labels ?? null
+    /// The theme's faces for its own text (docs/theme-format.md, "fonts";
+    /// Ember: Sora SemiBold for the hub's name, Figtree Bold for slice labels,
+    /// Figtree Medium for the line under a name), each only where its family
+    /// is installed; otherwise null, and the text keeps the system font as
+    /// before. The style name picks the face: fonts-sora's weights are wrong.
+    readonly property var _installedFamilies: Qt.fontFamilies()
+    readonly property string systemFamily: Qt.application.font.family
+    readonly property int systemWeight: Qt.application.font.weight
+    function themeFace(role) {
+        const f = activeTheme.fonts ? activeTheme.fonts[role] : undefined;
+        return f && _installedFamilies.indexOf(f.family) >= 0 ? f : null;
+    }
+    readonly property var hubFace: themeFace("hub")
+    readonly property var labelFace: themeFace("label")
+    readonly property var detailFace: themeFace("detail")
     readonly property var handArc: shapeSpec.handArc ?? null
     /// The zoom the drawn geometry is built at. During a zoom it stays where
     /// the zoom started: the stage scales the drawn pie about its hub to the
@@ -1928,7 +1943,9 @@ Item {
                                     text: slice.s.label ?? ""
                                     color: look.colors.label
                                     font.pixelSize: 17 * look.perceivedScale
-                                    font.weight: 650
+                                    font.family: look.labelFace ? look.labelFace.family : look.systemFamily
+                                    font.styleName: look.labelFace ? look.labelFace.style : ""
+                                    font.weight: look.labelFace ? look.labelFace.weight : 650
                                     textFormat: Text.PlainText
                                 }
                                 Text {
@@ -1938,6 +1955,9 @@ Item {
                                     text: slice.s.aimed === true ? look.controller.hubDescription : ""
                                     color: Qt.alpha(look.colors.label, 0.7)
                                     font.pixelSize: 12 * look.perceivedScale
+                                    font.family: look.detailFace ? look.detailFace.family : look.systemFamily
+                                    font.styleName: look.detailFace ? look.detailFace.style : ""
+                                    font.weight: look.detailFace ? look.detailFace.weight : look.systemWeight
                                     textFormat: Text.PlainText
                                 }
                             }
@@ -2185,6 +2205,9 @@ Item {
                         }
                         FontMetrics {
                             id: metrics
+                            font.family: look.labelFace ? look.labelFace.family : look.systemFamily
+                            font.styleName: look.labelFace ? look.labelFace.style : ""
+                            font.weight: look.labelFace ? look.labelFace.weight : look.systemWeight
                             font.pixelSize: mark.textPx
                         }
                         objectName: "mark"
@@ -2292,6 +2315,9 @@ Item {
                             text: mark.labelText
                             color: slice.labelColor
                             size: mark.fit.size
+                            font.family: look.labelFace ? look.labelFace.family : look.systemFamily
+                            font.styleName: look.labelFace ? look.labelFace.style : ""
+                            font.weight: look.labelFace ? look.labelFace.weight : look.systemWeight
                         }
                     }
                         }
@@ -3183,11 +3209,15 @@ Item {
                     elide: Text.ElideRight
                     text: look.morphing && look._morph.slice ? look._morph.slice.label : look.controller.hubLabel
                     color: hub.offersHome ? look.colors.accentLabel : look.colors.hubLabel
-                    font.bold: true
+                    font.family: look.hubFace ? look.hubFace.family : look.systemFamily
+                    font.styleName: look.hubFace ? look.hubFace.style : ""
+                    font.weight: look.hubFace ? look.hubFace.weight : Font.Bold
                     font.pixelSize: fit.size
                     FontMetrics {
                         id: nameMetrics
-                        font.bold: true
+                        font.family: look.hubFace ? look.hubFace.family : look.systemFamily
+                        font.styleName: look.hubFace ? look.hubFace.style : ""
+                        font.weight: look.hubFace ? look.hubFace.weight : Font.Bold
                         font.pixelSize: hubName.full
                     }
                 }
@@ -3228,8 +3258,14 @@ Item {
                     text: look.morphing && look._morph.slice ? look._morph.slice.description ?? "" : look.controller.hubDescription
                     color: look.colors.labelMuted
                     font.pixelSize: fit.size
+                    font.family: look.detailFace ? look.detailFace.family : look.systemFamily
+                    font.styleName: look.detailFace ? look.detailFace.style : ""
+                    font.weight: look.detailFace ? look.detailFace.weight : look.systemWeight
                     FontMetrics {
                         id: subMetrics
+                        font.family: look.detailFace ? look.detailFace.family : look.systemFamily
+                        font.styleName: look.detailFace ? look.detailFace.style : ""
+                        font.weight: look.detailFace ? look.detailFace.weight : look.systemWeight
                         font.pixelSize: hubSub.full
                     }
                 }
@@ -3309,7 +3345,9 @@ Item {
                     text: look.morphing && look._morph.slice ? look._morph.slice.label : look.controller.hubLabel
                     color: look.colors.label
                     font.pixelSize: 22 * plate.z1
-                    font.weight: 650
+                    font.family: look.hubFace ? look.hubFace.family : look.systemFamily
+                    font.styleName: look.hubFace ? look.hubFace.style : ""
+                    font.weight: look.hubFace ? look.hubFace.weight : 650
                 }
                 Text {
                     renderType: look.textRenderType
@@ -3318,6 +3356,9 @@ Item {
                     text: look.controller.hubDescription
                     color: Qt.alpha(look.colors.label, 0.7)
                     font.pixelSize: 14 * plate.z1
+                    font.family: look.detailFace ? look.detailFace.family : look.systemFamily
+                    font.styleName: look.detailFace ? look.detailFace.style : ""
+                    font.weight: look.detailFace ? look.detailFace.weight : look.systemWeight
                 }
             }
         }

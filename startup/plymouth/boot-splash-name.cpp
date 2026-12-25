@@ -198,8 +198,13 @@ public:
 private:
     static QFont font(qreal size, qreal scale)
     {
-        // Inter, as the Plasma splash's word; else the system's own font.
-        QFont font(QStringLiteral("Inter"));
+        // Sora Light, Ember's display face (artbook 5.20 p. 33: the boot
+        // name), as the Plasma splash's word; else Inter Light, else the
+        // system's own font. By style name: fonts-sora's weights are wrong
+        // (docs/fonts.md), and Inter's Light face has the same name.
+        QFont font;
+        font.setFamilies({QStringLiteral("Sora"), QStringLiteral("Inter")});
+        font.setStyleName(QStringLiteral("Light"));
         font.setPixelSize(qRound(size * scale));
         font.setWeight(QFont::Light);
         font.setLetterSpacing(QFont::AbsoluteSpacing, NAME_SPACING * scale * size / NAME_SIZE);

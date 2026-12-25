@@ -272,6 +272,7 @@ void Theme::load()
     m_ambiance.clear();
     m_appearance.clear();
     m_icons.clear();
+    m_fonts.clear();
 
     if (m_source.isEmpty() && m_document.isEmpty()) {
         Q_EMIT loaded();
@@ -525,6 +526,19 @@ void Theme::load()
     }
     if (t.icons && !t.icons->apps.empty())
         m_icons = {{QStringLiteral("apps"), QString::fromStdString(t.icons->apps)}};
+    if (t.fonts) {
+        const auto add = [this](const char *role, const std::optional<ticktock::themes::FontFace> &f) {
+            if (f)
+                m_fonts.insert(QLatin1String(role),
+                               QVariantMap{{QStringLiteral("family"), QString::fromStdString(f->family)},
+                                           {QStringLiteral("style"), QString::fromStdString(f->style)},
+                                           {QStringLiteral("weight"), f->weight}});
+        };
+        add("display", t.fonts->display);
+        add("hub", t.fonts->hub);
+        add("label", t.fonts->label);
+        add("detail", t.fonts->detail);
+    }
     m_status = Ready;
     Q_EMIT loaded();
 }
@@ -606,6 +620,11 @@ QVariantMap Theme::sounds() const
 QVariantMap Theme::appearance() const
 {
     return m_appearance;
+}
+
+QVariantMap Theme::fonts() const
+{
+    return m_fonts;
 }
 
 QVariantMap Theme::icons() const

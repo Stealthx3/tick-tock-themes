@@ -39,7 +39,10 @@ option(TICKTOCK_THEMES_SOUND "Play feedback sounds with Qt Multimedia when it is
 option(TICKTOCK_THEMES_PLASMA "Install Ember as a Plasma theme (color scheme and the packages in plasma/)" ON)
 # Sora, Ember's display face (fonts/, docs/fonts.md), for distributions that
 # do not package it. Off: Debian and Ubuntu have fonts-sora.
-option(TICKTOCK_THEMES_SORA "Install the Sora faces Ember's lock screen uses (fonts/sora)" OFF)
+option(TICKTOCK_THEMES_SORA "Install the Sora faces Ember uses (fonts/sora)" OFF)
+# Figtree, Ember's text face (fonts/figtree, docs/fonts.md): no supported
+# distribution packages it, so it is on by default.
+option(TICKTOCK_THEMES_FIGTREE "Install the Figtree faces Ember uses (fonts/figtree)" ON)
 # Ember for GTK apps (gtk/): needs sassc and Python's cairo module to build.
 # AUTO builds it where they are installed; ON requires them (packages).
 set(TICKTOCK_THEMES_GTK "AUTO" CACHE STRING "Build Ember's GTK theme and its follower: AUTO, ON or OFF")
@@ -111,7 +114,7 @@ if(TICKTOCK_THEMES_PLASMA)
     add_subdirectory(plasma)
 endif()
 
-if(TICKTOCK_THEMES_SORA)
+if(TICKTOCK_THEMES_SORA OR TICKTOCK_THEMES_FIGTREE)
     add_subdirectory(fonts)
 endif()
 

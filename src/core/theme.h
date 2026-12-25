@@ -331,6 +331,24 @@ struct Icons {
     std::string apps;
 };
 
+/// The faces a theme sets its own text in (optional, version 2 on; Ember's
+/// font set, artbook 5.20 pp. 33-34). Each role names a family, the face's
+/// style name and its weight. The style name is what picks the face: some
+/// distributions' files carry wrong weights (fonts-sora, docs/fonts.md).
+/// A role that is not set, or whose family is not installed, keeps the
+/// system's font (docs/theme-format.md, "fonts").
+struct FontFace {
+    std::string family;
+    std::string style; ///< The face's style name, such as "SemiBold"; empty: by weight only.
+    int weight = 400; ///< CSS weight, 100 to 900.
+};
+struct Fonts {
+    std::optional<FontFace> display; ///< Display text: headings and names shown large.
+    std::optional<FontFace> hub; ///< The hub's name of the aimed slice.
+    std::optional<FontFace> label; ///< Slice labels.
+    std::optional<FontFace> detail; ///< The hub's or a preview's line under the name.
+};
+
 struct Theme {
     int formatVersion = ThemeFormatVersion; ///< The document's format version.
     // Pack metadata (artbook p. 30: name, author, version and license).
@@ -349,6 +367,7 @@ struct Theme {
     Sounds sounds;
     std::optional<Appearance> appearance;
     std::optional<Icons> icons;
+    std::optional<Fonts> fonts;
 };
 
 struct ThemeReadResult {

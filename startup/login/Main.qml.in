@@ -208,7 +208,7 @@ Rectangle {
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                         color: root.g.muted
-                        font { family: "Inter"; pixelSize: Math.max(1, 22 * root.childUnit) }
+                        font { family: Qt.fontFamilies().indexOf("Figtree") >= 0 ? "Figtree" : "Inter"; pixelSize: Math.max(1, 22 * root.childUnit) }
                         Accessible.ignored: true
                     }
                     MouseArea {
@@ -238,7 +238,7 @@ Rectangle {
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: Math.max(1, 20 * login.u)
                 color: root.g.text
-                font { family: "Inter"; weight: Font.Bold; pixelSize: Math.max(1, root.g.name.size * login.u) }
+                font { family: Qt.fontFamilies().indexOf("Figtree") >= 0 ? "Figtree" : "Inter"; weight: Font.Bold; pixelSize: Math.max(1, root.g.name.size * login.u) }
                 Accessible.ignored: true
             }
 
@@ -282,7 +282,7 @@ Rectangle {
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 color: message.text !== "" ? root.g.accent : root.g.text
-                font { family: "Inter"; pixelSize: Math.max(1, 22 * login.u) }
+                font { family: Qt.fontFamilies().indexOf("Figtree") >= 0 ? "Figtree" : "Inter"; pixelSize: Math.max(1, 22 * login.u) }
                 Accessible.role: Accessible.AlertMessage
                 Accessible.name: text
                 Accessible.ignored: text === ""

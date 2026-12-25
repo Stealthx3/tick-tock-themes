@@ -3,7 +3,7 @@
 //
 // Ember's fonts go when Ember goes (gtk/follower/emberfonts.h): Plasma keeps a
 // global theme's fonts as defaults, and Breeze's global theme sets none, so
-// leaving Ember must take Inter out of the defaults; a font the person picked,
+// leaving Ember must take its fonts out of the defaults; a font the person picked,
 // and another theme's fonts, stay.
 
 #include "emberfonts.h"
@@ -59,7 +59,7 @@ private Q_SLOTS:
         QVERIFY(m_dir.isValid());
         QVERIFY(QDir().mkpath(path(QStringLiteral("config/kdedefaults"))));
         qputenv("XDG_CONFIG_HOME", path(QStringLiteral("config")).toLocal8Bit());
-        QVERIFY(emberFont("General", "font").startsWith(QLatin1String("Inter,")));
+        QVERIFY(emberFont("General", "font").startsWith(QLatin1String("Figtree,")));
     }
 
     void init()
@@ -78,9 +78,9 @@ private Q_SLOTS:
         QCOMPARE(inDefaults("General", "font"), emberFont("General", "font"));
     }
 
-    // Breeze after Ember: Inter goes, Plasma's own fonts come back; the
+    // Breeze after Ember: Ember's fonts go, Plasma's own fonts come back; the
     // rest of the defaults stay.
-    void leavingEmberTakesInterAway()
+    void leavingEmberTakesItsFontsAway()
     {
         chosen(QStringLiteral("org.kde.breezedark.desktop"), true);
         QVERIFY(!EmberFonts::emberChosen());

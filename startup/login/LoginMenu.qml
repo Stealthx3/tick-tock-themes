@@ -88,7 +88,7 @@ FocusScope {
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: entry.index === menu.current ? Geometry.login.accent : Geometry.login.text
-                    font { family: "Inter"; pixelSize: Math.max(1, Geometry.login.pill.size * menu.unit) }
+                    font { family: Qt.fontFamilies().indexOf("Figtree") >= 0 ? "Figtree" : "Inter"; pixelSize: Math.max(1, Geometry.login.pill.size * menu.unit) }
                     Accessible.ignored: true
                 }
                 MouseArea {

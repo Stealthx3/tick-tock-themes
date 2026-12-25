@@ -34,7 +34,7 @@ precedence = "override"
 SPDX-FileCopyrightText = ["2015 The KDE development team", "BreezyGTK contributors"]
 SPDX-License-Identifier = "LGPL-2.1-or-later"
 
-# Sora (fonts/sora/): two faces, unchanged, from Ubuntu 26.04's fonts-sora
+# Sora (fonts/sora/): four faces, unchanged, from Ubuntu 26.04's fonts-sora
 # (0+git20201221+ds-5), built from https://github.com/sora-xor/sora-font.
 # Under the SIL Open Font License 1.1 (docs/fonts.md).
 [[annotations]]

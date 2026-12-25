@@ -15,7 +15,7 @@ namespace
 {
 // The keys a global theme's fonts are written to (Plasma's KLookAndFeelManager).
 const QList<std::pair<QString, QStringList>> kFontKeys = {
-    {QStringLiteral("General"), {QStringLiteral("font"), QStringLiteral("menuFont"), QStringLiteral("toolBarFont"), QStringLiteral("smallestReadableFont")}},
+    {QStringLiteral("General"), {QStringLiteral("font"), QStringLiteral("fixed"), QStringLiteral("menuFont"), QStringLiteral("toolBarFont"), QStringLiteral("smallestReadableFont")}},
     {QStringLiteral("WM"), {QStringLiteral("activeFont")}},
 };
 } // namespace
