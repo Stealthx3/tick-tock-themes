@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Tick-Tock → Notifications, → Workspace → Table and
+// System Settings → Apps & Windows → Tick-Tock Notifications, → Workspace → Table and
 // → Input & Output → Pie input, driven as System Settings drives them: each writes its owner's group through the
 // owner's schema on Apply, and its page loads.
 
@@ -101,16 +101,24 @@ private Q_SLOTS:
 
     void notifications()
     {
+        // Tick-Tock Notifications (2026-12-25): only what Plasma's own page
+        // has no setting for. The hide delay for every app, Do not disturb
+        // and muting are Plasma's, linked from here.
+        {
+            QFile f(m_config.filePath(QStringLiteral("ticktockrc")));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("[Notifications]\nHideDelay=8\nDoNotDisturb=true\n\n[Notifications][Applications][Walk test]\nMute=true\n");
+        }
         KQuickConfigModule *m = load(NOTIFICATIONS_KCM);
         QVERIFY(m);
+        QCOMPARE(KPluginMetaData(QStringLiteral(NOTIFICATIONS_KCM)).value(QStringLiteral("X-KDE-System-Settings-Parent-Category")), QStringLiteral("applications"));
         QObject *n = settings(m, "notificationssettings.kcfg");
         QVERIFY(n);
-        QCOMPARE(n->property("HideDelay").toString(), QStringLiteral("5"));
-        n->setProperty("HideDelay", QStringLiteral("until-dismissed"));
-        n->setProperty("DoNotDisturb", true);
+        QVERIFY(!n->property("HideDelay").isValid());
+        QVERIFY(!n->property("DoNotDisturb").isValid());
         n->setProperty("DoNotDisturbHours", QStringLiteral("22:00-07:00"));
         m->save();
-        QVERIFY2(rc().contains("[Notifications]") && rc().contains("HideDelay=until-dismissed") && rc().contains("DoNotDisturb=true") && rc().contains("DoNotDisturbHours=22:00-07:00"), rc().constData());
+        QVERIFY2(rc().contains("[Notifications]") && rc().contains("DoNotDisturbHours=22:00-07:00"), rc().constData());
         // Per-app delays: staged, written on Apply, other keys kept.
         QMetaObject::invokeMethod(m, "setAppDelay", Q_ARG(QString, QStringLiteral("org.kde.kate")), Q_ARG(QString, QStringLiteral("30")));
         QVERIFY(m->needsSave());
@@ -121,26 +129,16 @@ private Q_SLOTS:
         QMetaObject::invokeMethod(m, "setAppDelay", Q_ARG(QString, QStringLiteral("org.kde.kate")), Q_ARG(QString, QString()));
         m->save();
         QVERIFY2(!rc().contains("HideDelay=30"), rc().constData());
-
-        // A muted app (Mute app in the notification pie) is listed with its
-        // switch on, and unmuting it removes the key (live walk LW-17).
-        {
-            QFile f(m_config.filePath(QStringLiteral("ticktockrc")));
-            QVERIFY(f.open(QIODevice::Append));
-            f.write("\n[Notifications][Applications][Walk test]\nMute=true\n");
-        }
-        m->load();
-        const QVariantList mutes = m->property("appMutes").toList();
-        QCOMPARE(mutes.size(), 1);
-        QCOMPARE(mutes.at(0).toMap().value(QStringLiteral("id")).toString(), QStringLiteral("Walk test"));
-        QVERIFY(mutes.at(0).toMap().value(QStringLiteral("muted")).toBool());
-        QMetaObject::invokeMethod(m, "setAppMuted", Q_ARG(QString, QStringLiteral("Walk test")), Q_ARG(bool, false));
-        QVERIFY(m->needsSave());
-        QCOMPARE(m->property("appMutes").toList().size(), 1); // still listed until Apply, switch off
+        // Defaults clears the hours and the per-app delays, never the moved
+        // keys (tick-tock-notifications copies them into Plasma's once).
+        m->defaults();
         m->save();
-        QVERIFY2(!rc().contains("Mute=true"), rc().constData());
-        m->load();
-        QVERIFY(m->property("appMutes").toList().isEmpty());
+        QVERIFY2(!rc().contains("DoNotDisturbHours=22"), rc().constData());
+        QVERIFY2(rc().contains("HideDelay=8") && rc().contains("DoNotDisturb=true") && rc().contains("Mute=true"), rc().constData());
+        QQuickItem *page = m->mainUi();
+        QVERIFY2(page, qPrintable(m->errorString()));
+        QVERIFY(offers(page, QStringLiteral("Notifications…")));
+        QVERIFY(!offers(page, QStringLiteral("Walk test")));
         snapshot(m, QStringLiteral("kcm-notifications.png"));
     }
 

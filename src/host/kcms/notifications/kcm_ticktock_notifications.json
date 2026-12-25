@@ -1,8 +1,8 @@
 {
     "KPlugin": {
-        "Description": "How long notifications stay, and Do not disturb",
+        "Description": "Daily Do not disturb hours, and a hide delay for each app",
         "Icon": "preferences-desktop-notification",
-        "Name": "Notifications"
+        "Name": "Tick-Tock Notifications"
     },
     "X-KDE-FormFactors": [
         "desktop",
@@ -10,8 +10,8 @@
         "tablet",
         "mediacenter"
     ],
-    "X-KDE-Keywords": "tick-tock,notifications,hide delay,do not disturb,bead,pill",
-    "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-Keywords": "tick-tock,notifications,hide delay,do not disturb,hours,schedule,bead,pill",
+    "X-KDE-System-Settings-Parent-Category": "applications",
     "X-KDE-System-Settings-Uses-ModuleData": true,
-    "X-KDE-Weight": 40
+    "X-KDE-Weight": 21
 }

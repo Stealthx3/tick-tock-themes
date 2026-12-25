@@ -275,9 +275,7 @@ What the theme is and asks of applications (maintainer, 2026-12-13):
 
 Ember: dark, `TickTockEmber`. A theme without the key asks for nothing. In version 3 it is the one section never taken from Ember: a theme says itself whether it is dark or light.
 
-**When it applies.** Only when the person picks the theme in System Settings → Tick-Tock → Look and Sound and applies, with "Ember also sets dark colors for apps" on (`[Theme] AppColors`, on by default). Never at login. Then:
-- **On a pick:** `plasma-apply-colorscheme` sets the scheme, and the scheme it replaced is remembered (`ticktockstaterc [AppAppearance]`).
-- **On a switch away** (to a theme without the key, to the Plasma theme, or with the box turned off): the replaced scheme comes back. This happens only while the scheme Tick-Tock applied is still the one in use. A scheme the person chose in System Settings since stays, and the record is dropped.
+**When it applies.** Through Plasma's Global Theme (maintainer, 2026-12-25: the app colors row on Look and Sound went with the move into Plasma's categories). The Ember global theme's defaults set `ColorScheme=TickTockEmber` (`plasma/look-and-feel/ember/contents/defaults.in`), so picking Ember in System Settings → Global Theme gives apps its dark colors, and Colors changes them. Tick-Tock no longer runs `plasma-apply-colorscheme` itself; `[Theme] AppColors` and `ticktockstaterc [AppAppearance]` are no longer read. The key stays in the format, for the front end of the later reskin.
 
 **What applications hear.** Tick-Tock keeps its own configured mode; whatever mode is configured is what is reported. Applications that follow the system learn the system theme's real mode through the color scheme:
 - the portal's `org.freedesktop.appearance color-scheme` (xdg-desktop-portal-kde);

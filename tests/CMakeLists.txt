@@ -407,17 +407,11 @@ if(TICKTOCK_BUILD_RENDERER)
     add_dependencies(tick-tock-themes.settings.binding TickTockThemesQml)
 endif()
 
-# System Settings → Tick-Tock → Look and Sound, driven as System Settings
-# drives it (the host layer).
+# System Settings → Appearance & Style → Pie Animations (kcm_ticktock_look),
+# driven as System Settings drives it (the host layer).
 if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
     find_package(KF6KCMUtils ${KF_MIN_VERSION} REQUIRED)
     find_package(KF6CoreAddons ${KF_MIN_VERSION} REQUIRED)
-    # The theme's app colors, applied on a pick and restored (Look settings).
-    ecm_add_test(app_appearance_test.cpp ${PROJECT_SOURCE_DIR}/src/host/kcms/look/appappearance.cpp
-        TEST_NAME tick-tock-themes.host.app_appearance
-        LINK_LIBRARIES KF6::ConfigCore Qt6::Test)
-    target_include_directories(tick-tock-themes.host.app_appearance PRIVATE ${PROJECT_SOURCE_DIR}/src/host/kcms/look)
-
     ecm_add_test(settings_module_test.cpp
         TEST_NAME tick-tock-themes.host.settings_module
         LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
@@ -430,6 +424,19 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
         QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(tick-tock-themes.host.settings_module PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_dependencies(tick-tock-themes.host.settings_module kcm_ticktock_look TickTockThemesQml)
+endif()
+
+# System Settings → Colors & Themes → Tick-Tock Sounds.
+if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_sounds)
+    ecm_add_test(settings_sounds_test.cpp
+        TEST_NAME tick-tock-themes.host.settings_sounds
+        LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
+    target_compile_definitions(tick-tock-themes.host.settings_sounds PRIVATE
+        SOUNDS_KCM="$<TARGET_FILE:kcm_ticktock_sounds>"
+        THEMES_KCFG="${PROJECT_SOURCE_DIR}/src/renderer/settings/ticktock-themes.kcfg"
+        QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(tick-tock-themes.host.settings_sounds PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_dependencies(tick-tock-themes.host.settings_sounds kcm_ticktock_sounds TickTockThemesQml)
 endif()
 
 # System Settings → Workspace → Pies.
@@ -461,8 +468,8 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_timepiece)
     add_dependencies(tick-tock-themes.host.settings_timepiece kcm_ticktock_timepiece)
 endif()
 
-# System Settings → Tick-Tock → Notifications, → Workspace → Table and
-# → Input & Output → Pie input.
+# System Settings → Apps & Windows → Tick-Tock Notifications, → Workspace →
+# Table and → Input & Output → Pie input.
 if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_notifications AND TARGET kcm_ticktock_table AND TARGET kcm_ticktock_input)
     ecm_add_test(settings_small_modules_test.cpp
         TEST_NAME tick-tock-themes.host.settings_small_modules
@@ -481,7 +488,7 @@ endif()
 # Where System Settings shows every module: four form factors, and hidden
 # outside the Tick-Tock session (docs/settings-conventions.md).
 if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
-    set(_ticktock_kcms kcm_ticktock_look kcm_ticktock_pies kcm_ticktock_timepiece kcm_ticktock_notifications kcm_ticktock_table kcm_ticktock_input)
+    set(_ticktock_kcms kcm_ticktock_look kcm_ticktock_pies kcm_ticktock_timepiece kcm_ticktock_notifications kcm_ticktock_table kcm_ticktock_input kcm_ticktock_sounds)
     set(_ticktock_kcm_files "")
     foreach(_kcm IN LISTS _ticktock_kcms)
         list(APPEND _ticktock_kcm_files "$<TARGET_FILE:${_kcm}>")

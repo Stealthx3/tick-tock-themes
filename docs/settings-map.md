@@ -4,7 +4,7 @@ The checklist for release 1 plan task 6.3 and its exit check 6.4 ("every setting
 
 **States:** **Built**: reachable now. **Missing**: no path yet, to build. **Disabled**: the slice exists but is dimmed. **By design**: not a setting in release 1 (fixed, automatic or always on). **Not release 1**: a platform or pie that comes later (XR, watch, TV, the video pie). **Waits**: on a decision. Items the SL marks *Proposed* are not listed: they are not decided.
 
-Paths: **Home** is the home pie, **Timepiece** the Timepiece pie (named the Tray pie until 2026-12-04), **Status** its status pie, **Table** the Table pie. **System Settings → Tick-Tock** is where every Tick-Tock setting lives (maintainer, 2026-12-02: modules in KDE's System Settings, reusing KDE's own where they cover a setting, with the pies as shortcuts). Its modules: **Look and Sound** (built), **Pies**, **Input** and **Accessibility** (planned), and links to the Timepiece's, Notifications' and the Table's pages. "Shell → …" below is planned. Home → Settings → Shell will open the Tick-Tock category.
+Paths: **Home** is the home pie, **Timepiece** the Timepiece pie (named the Tray pie until 2026-12-04), **Status** its status pie, **Table** the Table pie. **System Settings → Tick-Tock** was where every Tick-Tock setting lived until 2026-12-25 (see below) (maintainer, 2026-12-02: modules in KDE's System Settings, reusing KDE's own where they cover a setting, with the pies as shortcuts). Its modules: **Look and Sound** (built), **Pies**, **Input** and **Accessibility** (planned), and links to the Timepiece's, Notifications' and the Table's pages. "Shell → …" below is planned. Home → Settings → Shell will open the Tick-Tock category.
 
 **Moving into Plasma's categories (maintainer, 2026-12-23 and 2026-12-25).** The Tick-Tock category goes: each page moves into the Plasma category that fits it, and settings Plasma already has go back to Plasma (tick-tock-shell's plan, `Settings-into-System-Settings-plan-2026-12-23`, answered 2026-12-25). The **Moves to** column names the destination and its category id (`X-KDE-System-Settings-Parent-Category`). "—" means the item is not a System Settings page. Until a page has moved, **Reached from** shows today's path; each move rewrites it. The pages:
 
@@ -45,9 +45,9 @@ Animation speed, the notification hide delay and Do not disturb move to Plasma's
 
 | Setting | Owner | Reached from | Key | Moves to (category id) | State |
 |---|---|---|---|---|---|
-| Theme | tick-tock-themes | System Settings → Global Theme (Ember among the installed global themes); System Settings → Tick-Tock → Look and Sound: which theme the pies follow | `[Theme] Source` (and Plasma's global theme, decision 14) | Global Theme and Plasma Style (`themes`); "Pies follow" is dropped, `[Theme] Source` stays for development (answer 3) | Built |
-| App colors from the Tick-Tock theme | tick-tock-themes | System Settings → Tick-Tock → Look and Sound: "Ember also sets dark colors for apps" | `[Theme] AppColors` (on by default; applied when the person picks the theme, never at login; docs/theme-format.md, "appearance") | Colors (`themes`); the global theme sets them | Built |
-| App icons from the Tick-Tock theme | tick-tock-themes | System Settings → Tick-Tock → Look and Sound: "Ember's app icons" | `[Theme] AppIcons` (on by default; docs/app-icons.md) | Icons (`themes`); the global theme sets them | Built |
+| Theme | tick-tock-themes | System Settings → Global Theme (Ember among the installed global themes); the pies follow the Plasma Style ("Pies follow" dropped 2026-12-25; `[Theme] Source` stays for development) | `[Theme] Source` (and Plasma's global theme, decision 14) | Global Theme and Plasma Style (`themes`); "Pies follow" is dropped, `[Theme] Source` stays for development (answer 3) | Built |
+| App colors from the Tick-Tock theme | tick-tock-themes | System Settings → Global Theme (Ember's defaults set the color scheme); Colors | `[Theme] AppColors` (on by default; applied when the person picks the theme, never at login; docs/theme-format.md, "appearance") | Colors (`themes`); the global theme sets them | Built |
+| App icons from the Tick-Tock theme | tick-tock-themes | System Settings → Global Theme and Icons (no Tick-Tock row since 2026-12-25; `[Theme] AppIcons` stays at its default) | `[Theme] AppIcons` (on by default; docs/app-icons.md) | Icons (`themes`); the global theme sets them | Built |
 | Theme packs (install) | tick-tock-themes | | | — | Not release 1 (decided: theme packs wait for IceTheme; release 1 has Ember and any installed Plasma global theme) |
 | Clock face | tick-tock-timepiece | Timepiece → Clock face; System Settings → Workspace → Timepiece | `[Timepiece] Face` | Workspace → Timepiece (`workspace`) | Built |
 | Wallpaper | tick-tock-table | Table → Wallpaper (Next, Choose…, Dial, Slideshow) | Plasma's wallpaper config | — (Plasma's) | Built |
@@ -60,27 +60,27 @@ Every speed offers Disabled, 0.5×, 1×, 1.5× and 2× (maintainer, 2026-12-16; 
 
 | Setting | Owner | Reached from | Key | Moves to (category id) | State |
 |---|---|---|---|---|---|
-| All effects | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Animation] AllEffects` | Plasma's Animations → Global animation speed (`appearance`, kdeglobals `AnimationDurationFactor`), shared with the Plasma session (answer 2) | Built |
-| Pie opening, closing, aim highlight, hub label, home and context swap, child rings and node chains, pie zoom | tick-tock-pie-engine | System Settings → Tick-Tock → Look and Sound | `[Pie] OpeningSpeed`, `ClosingSpeed`, `AimHighlightSpeed`, `HubLabelSpeed`, `SwapSpeed`, `SubmenuSpeed`, `ZoomSpeed` | Appearance → Pie animations (`appearance`, answer 5) | Built |
-| Controls | tick-tock-controls | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Controls] ControlsSpeed` | Appearance → Pie animations (`appearance`) | Built (shown when installed) |
-| The Timepiece | tick-tock-timepiece | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Timepiece] TimepieceSpeed` | Appearance → Pie animations (`appearance`) | Built (shown when installed) |
-| Window overview, Alt+Tab card flip | tick-tock-windows | System Settings → Tick-Tock → Look and Sound (once the owner installs its `.kcfg`) | `[Windows] OverviewSpeed`, `CardFlipSpeed` | Appearance → Pie animations (`appearance`) | Built (shown when installed) |
-| Notifications, recall list | tick-tock-notifications | System Settings → Tick-Tock → Look and Sound | `[Notifications] NotificationSpeed`, `RecallSpeed` | Appearance → Pie animations (`appearance`) | Built |
-| Widget overlay, wallpaper change | tick-tock-table | System Settings → Tick-Tock → Look and Sound | `[Table] WidgetOverlaySpeed`, `WallpaperChangeSpeed` | Appearance → Pie animations (`appearance`) | Built |
-| Window tiling, virtual desktop switch | KWin | System Settings → Animations (Plasma's animation speed), linked from Look and Sound | KWin's own (`kdeglobals` `AnimationDurationFactor`) | Plasma's Animations (`appearance`) | By design: KWin's own animations |
+| All effects | tick-tock-themes | System Settings → Appearance & Style → Animations (Plasma's global speed; linked from Pie Animations) | `[Animation] AllEffects` | Plasma's Animations → Global animation speed (`appearance`, kdeglobals `AnimationDurationFactor`), shared with the Plasma session (answer 2) | Built |
+| Pie opening, closing, aim highlight, hub label, home and context swap, child rings and node chains, pie zoom | tick-tock-pie-engine | System Settings → Appearance & Style → Pie Animations | `[Pie] OpeningSpeed`, `ClosingSpeed`, `AimHighlightSpeed`, `HubLabelSpeed`, `SwapSpeed`, `SubmenuSpeed`, `ZoomSpeed` | Appearance → Pie animations (`appearance`, answer 5) | Built |
+| Controls | tick-tock-controls | System Settings → Appearance & Style → Pie Animations (once the owner installs its `.kcfg`) | `[Controls] ControlsSpeed` | Appearance → Pie animations (`appearance`) | Built (shown when installed) |
+| The Timepiece | tick-tock-timepiece | System Settings → Appearance & Style → Pie Animations (once the owner installs its `.kcfg`) | `[Timepiece] TimepieceSpeed` | Appearance → Pie animations (`appearance`) | Built (shown when installed) |
+| Window overview, Alt+Tab card flip | tick-tock-windows | System Settings → Appearance & Style → Pie Animations (once the owner installs its `.kcfg`) | `[Windows] OverviewSpeed`, `CardFlipSpeed` | Appearance → Pie animations (`appearance`) | Built (shown when installed) |
+| Notifications, recall list | tick-tock-notifications | System Settings → Appearance & Style → Pie Animations | `[Notifications] NotificationSpeed`, `RecallSpeed` | Appearance → Pie animations (`appearance`) | Built |
+| Widget overlay, wallpaper change | tick-tock-table | System Settings → Appearance & Style → Pie Animations | `[Table] WidgetOverlaySpeed`, `WallpaperChangeSpeed` | Appearance → Pie animations (`appearance`) | Built |
+| Window tiling, virtual desktop switch | KWin | System Settings → Animations (Plasma's animation speed), linked from Pie Animations | KWin's own (`kdeglobals` `AnimationDurationFactor`) | Plasma's Animations (`appearance`) | By design: KWin's own animations |
 | Video pie peek, XR clusters | | | | — | Not release 1 |
 
 ### Sound
 
 | Setting | Owner | Reached from | Key | Moves to (category id) | State |
 |---|---|---|---|---|---|
-| Theme sounds (the pack's sound layer, or None) | tick-tock-themes | System Settings → Tick-Tock → Look and Sound; the sound theme in System Settings → System Sounds | `[Sound] ThemeSounds` | Appearance → Tick-Tock sounds (`themes`), beside System Sounds | Built |
-| All sounds | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] AllSounds` | Tick-Tock sounds (`themes`) | Built (maintainer, 2026-12-08) |
-| Pies, Controls, Notifications, The Timepiece volumes | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] PiesVolume`, `ControlsVolume`, `NotificationsVolume`, `TimepieceVolume` | Tick-Tock sounds (`themes`) | Built (maintainer, 2026-12-08) |
+| Theme sounds (the pack's sound layer, or None) | tick-tock-themes | System Settings → Colors & Themes → Tick-Tock Sounds; the sound theme in System Settings → System Sounds | `[Sound] ThemeSounds` | Appearance → Tick-Tock sounds (`themes`), beside System Sounds | Built |
+| All sounds | tick-tock-themes | System Settings → Colors & Themes → Tick-Tock Sounds | `[Sound] AllSounds` | Tick-Tock sounds (`themes`) | Built (maintainer, 2026-12-08) |
+| Pies, Controls, Notifications, The Timepiece volumes | tick-tock-themes | System Settings → Colors & Themes → Tick-Tock Sounds | `[Sound] PiesVolume`, `ControlsVolume`, `NotificationsVolume`, `TimepieceVolume` | Tick-Tock sounds (`themes`) | Built (maintainer, 2026-12-08) |
 | Feedback volume (before the categories) | tick-tock-themes | not shown | `[Sound] FeedbackVolume` | — | Read only |
-| Ambiance volume | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] AmbianceVolume` | Tick-Tock sounds (`themes`) | Built |
-| Aim and step ticks (their level) | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] TickLevel` | Tick-Tock sounds (`themes`) | Built |
-| Per-sound levels | tick-tock-themes | System Settings → Tick-Tock → Look and Sound | `[Sound] <Event>Level` | Tick-Tock sounds (`themes`) | Built |
+| Ambiance volume | tick-tock-themes | System Settings → Colors & Themes → Tick-Tock Sounds | `[Sound] AmbianceVolume` | Tick-Tock sounds (`themes`) | Built |
+| Aim and step ticks (their level) | tick-tock-themes | System Settings → Colors & Themes → Tick-Tock Sounds | `[Sound] TickLevel` | Tick-Tock sounds (`themes`) | Built |
+| Per-sound levels | tick-tock-themes | System Settings → Colors & Themes → Tick-Tock Sounds | `[Sound] <Event>Level` | Tick-Tock sounds (`themes`) | Built |
 
 ## The Timepiece, notifications, the Table and windows
 
@@ -91,9 +91,9 @@ Every speed offers Disabled, 0.5×, 1×, 1.5× and 2× (maintainer, 2026-12-16; 
 | Tray app visibility | tick-tock-timepiece | Timepiece → Configure… | `[Timepiece][TrayApps][<app>]` | Workspace → Timepiece → Tray apps, a sub-page (`workspace`, answer 8); Configure… opens it | Built (the window) |
 | Icon order | tick-tock-timepiece | Timepiece → Order; System Settings → Workspace → Timepiece (status glyphs; tray apps from the Timepiece pie) | `[Timepiece] IconOrder` | Workspace → Timepiece (`workspace`) | Built |
 | Timepiece size | tick-tock-timepiece | Timepiece → Size; System Settings → Workspace → Timepiece | `[Timepiece] Size` | Workspace → Timepiece (`workspace`) | Built |
-| Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list; System Settings → Tick-Tock → Notifications | `[Notifications] DoNotDisturb` | Plasma's Do Not Disturb (plasmanotifyrc `[DoNotDisturb] Until`), shared with the Plasma session (answer 2) | Built |
-| Do not disturb hours | tick-tock-notifications | System Settings → Tick-Tock → Notifications; Timepiece → Notifications | `[Notifications] DoNotDisturbHours` | Apps & Windows → Tick-Tock notifications (`applications`, answer 4) | Built |
-| Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Tick-Tock → Notifications (for all, and per app); Timepiece → Notifications opens that page | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | All: Plasma's Notifications → Hide after (`applications`, plasmanotifyrc `PopupTimeout`, answer 2). Per app: Tick-Tock notifications (`applications`, answer 4) | Built |
+| Do not disturb | tick-tock-notifications | Status → Do not disturb (flip); the recall list; System Settings → Apps & Windows → Notifications (Plasma's Do Not Disturb, shared with the Plasma session) | `[Notifications] DoNotDisturb` | Plasma's Do Not Disturb (plasmanotifyrc `[DoNotDisturb] Until`), shared with the Plasma session (answer 2) | Built |
+| Do not disturb hours | tick-tock-notifications | System Settings → Apps & Windows → Tick-Tock Notifications; Timepiece → Notifications | `[Notifications] DoNotDisturbHours` | Apps & Windows → Tick-Tock notifications (`applications`, answer 4) | Built |
+| Notification hide delay (all, and per app) | tick-tock-notifications | System Settings → Apps & Windows → Notifications, Hide after (all apps, Plasma's); → Tick-Tock Notifications (per app); Timepiece → Notifications opens that page | `[Notifications] HideDelay`; `[Notifications][Applications][<app>]` | All: Plasma's Notifications → Hide after (`applications`, plasmanotifyrc `PopupTimeout`, answer 2). Per app: Tick-Tock notifications (`applications`, answer 4) | Built |
 | Widgets | tick-tock-table | Table → Widgets → Add widget… | Plasma's containment | — (Plasma's) | Built |
 | Per widget | tick-tock-table | The widget pie | Plasma's applet config | — (Plasma's) | Built |
 | Desktop folder card | tick-tock-table | Added on the first drop on bare wallpaper | | — | By design (automatic, rule 5.6) |

@@ -48,6 +48,7 @@ add_subdirectory(kcms/timepiece)
 add_subdirectory(kcms/notifications)
 add_subdirectory(kcms/table)
 add_subdirectory(kcms/input)
+add_subdirectory(kcms/sounds)
 
 # The Tick-Tock category in System Settings.
 install(FILES categories/settings-ticktock.desktop DESTINATION "${KDE_INSTALL_DATADIR}/systemsettings/categories")

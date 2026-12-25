@@ -1,0 +1,17 @@
+{
+    "KPlugin": {
+        "Description": "Tick-Tock's feedback sounds: on or off, their volumes and each sound's level",
+        "Icon": "preferences-desktop-sound",
+        "Name": "Tick-Tock Sounds"
+    },
+    "X-KDE-FormFactors": [
+        "desktop",
+        "handset",
+        "tablet",
+        "mediacenter"
+    ],
+    "X-KDE-Keywords": "tick-tock,sound,volume,feedback,ambiance,ember,pies",
+    "X-KDE-System-Settings-Parent-Category": "themes",
+    "X-KDE-System-Settings-Uses-ModuleData": true,
+    "X-KDE-Weight": 91
+}
