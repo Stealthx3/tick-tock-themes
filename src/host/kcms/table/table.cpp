@@ -20,6 +20,8 @@ public:
     }
 };
 
-K_PLUGIN_CLASS_WITH_JSON(TableModule, "kcm_ticktock_table.json")
+// The module, and its data: System Settings hides the page outside the
+// Tick-Tock session (TickTockModuleData, docs/settings-conventions.md).
+K_PLUGIN_FACTORY_WITH_JSON(TableModuleFactory, "kcm_ticktock_table.json", registerPlugin<TableModule>(); registerPlugin<TickTockModuleData>();)
 
 #include "table.moc"

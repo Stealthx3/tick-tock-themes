@@ -113,6 +113,8 @@ private:
     bool m_forgetZooms = false;
 };
 
-K_PLUGIN_CLASS_WITH_JSON(PiesModule, "kcm_ticktock_pies.json")
+// The module, and its data: System Settings hides the page outside the
+// Tick-Tock session (TickTockModuleData, docs/settings-conventions.md).
+K_PLUGIN_FACTORY_WITH_JSON(PiesModuleFactory, "kcm_ticktock_pies.json", registerPlugin<PiesModule>(); registerPlugin<TickTockModuleData>();)
 
 #include "pies.moc"

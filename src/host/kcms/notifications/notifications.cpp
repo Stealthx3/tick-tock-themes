@@ -164,6 +164,8 @@ private:
     QSet<QString> m_mutedSaved, m_muted;
 };
 
-K_PLUGIN_CLASS_WITH_JSON(NotificationsModule, "kcm_ticktock_notifications.json")
+// The module, and its data: System Settings hides the page outside the
+// Tick-Tock session (TickTockModuleData, docs/settings-conventions.md).
+K_PLUGIN_FACTORY_WITH_JSON(NotificationsModuleFactory, "kcm_ticktock_notifications.json", registerPlugin<NotificationsModule>(); registerPlugin<TickTockModuleData>();)
 
 #include "notifications.moc"

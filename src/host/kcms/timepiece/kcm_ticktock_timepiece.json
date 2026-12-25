@@ -4,7 +4,14 @@
         "Icon": "preferences-system-time",
         "Name": "The Timepiece"
     },
+    "X-KDE-FormFactors": [
+        "desktop",
+        "handset",
+        "tablet",
+        "mediacenter"
+    ],
     "X-KDE-Keywords": "tick-tock,timepiece,clock,face,placement,tray,status,icons",
     "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-System-Settings-Uses-ModuleData": true,
     "X-KDE-Weight": 30
 }

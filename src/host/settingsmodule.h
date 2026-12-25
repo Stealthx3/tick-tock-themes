@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <KCModuleData>
 #include <KQuickManagedConfigModule>
 #include <QHash>
 #include <QStringList>
@@ -70,4 +71,21 @@ private:
     };
     QHash<QString, Loaded> m_loaded;
     QStringList m_missing;
+};
+
+/// Every Tick-Tock module's data (docs/settings-conventions.md; maintainer,
+/// 2026-12-25): its page is relevant only in the Tick-Tock session, so a plain
+/// Plasma session's System Settings hides it. Search and "Show irrelevant
+/// modules" still reach it. The modules' metadata sets
+/// "X-KDE-System-Settings-Uses-ModuleData", which makes System Settings ask.
+class TickTockModuleData : public KCModuleData
+{
+    Q_OBJECT
+
+public:
+    explicit TickTockModuleData(QObject *parent = nullptr);
+
+    /// Whether this process runs in the Tick-Tock session: tick-tock-session
+    /// exports TICKTOCK_SESSION=1, and its end empties it.
+    static bool inTickTockSession();
 };

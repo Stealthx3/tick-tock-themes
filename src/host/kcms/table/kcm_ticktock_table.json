@@ -4,7 +4,14 @@
         "Icon": "preferences-desktop-wallpaper",
         "Name": "The Table"
     },
+    "X-KDE-FormFactors": [
+        "desktop",
+        "handset",
+        "tablet",
+        "mediacenter"
+    ],
     "X-KDE-Keywords": "tick-tock,table,desktop,wallpaper,virtual desktops",
     "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-System-Settings-Uses-ModuleData": true,
     "X-KDE-Weight": 50
 }

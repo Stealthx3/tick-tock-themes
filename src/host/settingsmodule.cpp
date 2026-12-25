@@ -156,3 +156,14 @@ void TickTockSettingsModule::defaults()
 }
 
 #include "moc_settingsmodule.cpp"
+
+TickTockModuleData::TickTockModuleData(QObject *parent)
+    : KCModuleData(parent)
+{
+    setRelevant(inTickTockSession());
+}
+
+bool TickTockModuleData::inTickTockSession()
+{
+    return qgetenv("TICKTOCK_SESSION") == "1";
+}
