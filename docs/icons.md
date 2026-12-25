@@ -265,6 +265,61 @@ The artbook does not draw these 50 glyphs. The maintainer chose them on 2026-12-
 
 **Levels.** A reading between two pictures takes the nearer one: Wi-Fi `tt-wifi-0`, `-1`, `-2`, `tt-wifi`; volume `tt-volume-low`, `tt-volume`, `tt-volume-high`; battery `tt-battery-empty`, `-25`, `-50`, `tt-battery`, `tt-battery-full`. Breeze's names that say more than the level (a locked or limited network, volume over 100%) stay Breeze's. The Plasma style's battery is drawn from parts and stays Breeze's too.
 
+## Breeze's other pictures
+
+Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE pictures first, a sheet of up to 48 at a time; each sheet is approved before it ships. These 48 come from those sheets, in `icons/breeze-sheets.json`. Folders are Ember's too from now on: the choice of 2026-12-18 to keep Breeze's solid folders is replaced.
+
+| Glyph | Sheet | Tick-Tock | Icon theme `org.ticktock.ember` |
+|---|---|---|---|
+| Desktop settings | 1, no. 1 | `tt-desktopsettings` | `preferences/preferences-desktop` |
+| Run | 1, no. 2 | `tt-run` | `actions/system-run`, `actions/gtk-execute` |
+| Next (go) | 1, no. 3 | `tt-gonext` | `actions/go-next`, `actions/arrow-right`, `actions/go-next-view`, `actions/go-next-view-page` |
+| Previous (go) | 1, no. 4 | `tt-goprevious` | `actions/go-previous`, `actions/arrow-left`, `actions/go-previous-view`, `actions/go-previous-view-page` |
+| Error | 1, no. 5 | `tt-error` | `status/dialog-error`, `status/data-error` |
+| Pointer, select | 1, no. 6 | `tt-pointer` | `actions/arrow`, `actions/cursor-arrow`, `actions/edit-select`, `actions/pointer`, `actions/tool-pointer` |
+| Preview | 1, no. 7 | `tt-preview` | `actions/view-preview`, `actions/fileview-preview` |
+| Clear | 1, no. 8 | `tt-clear` | `actions/edit-clear`, `actions/gtk-clear` |
+| Power management | 1, no. 9 | `tt-powersettings` | `preferences/preferences-system-power-management` |
+| Open folder | 1, no. 10 | `tt-openfolder` | `actions/document-open-folder` |
+| Revert | 1, no. 11 | `tt-revert` | `actions/document-revert` |
+| Connect | 1, no. 12 | `tt-connect` | `actions/network-connect`, `actions/gtk-connect` |
+| Report a bug | 1, no. 13 | `tt-bug` | `actions/tools-report-bug` |
+| Zoom in | 1, no. 14 | `tt-zoomin` | `actions/zoom-in`, `actions/file-zoom-in`, `actions/zoom-in-large` |
+| Hard disk | 1, no. 15 | `tt-harddisk` | `devices/drive`, `devices/drive-harddisk` |
+| Handbook | 1, no. 16 | `tt-handbook` | `actions/help-contents` |
+| Disconnect | 1, no. 17 | `tt-disconnect` | `actions/network-disconnect`, `actions/gtk-disconnect` |
+| Filter | 1, no. 18 | `tt-filter` | `actions/view-filter`, `actions/dialog-filters` |
+| Icons view | 1, no. 19 | `tt-iconview` | `actions/view-list-icons` |
+| Clear the field | 1, no. 20 | `tt-clearfield` | `actions/edit-clear-locationbar-ltr` |
+| Other apps | 1, no. 21 | `tt-otherapps` | `categories/applications-other` |
+| Fonts | 1, no. 22 | `tt-fonts` | `preferences/preferences-desktop-font` |
+| Import | 1, no. 23 | `tt-import` | `actions/document-import` |
+| Plasma workspace | 1, no. 24 | `tt-workspace` | `preferences/preferences-desktop-plasma`, `preferences/plasmashell` |
+| New appointment | 1, no. 25 | `tt-newappointment` | `actions/appointment-new` |
+| Transform, scale | 1, no. 26 | `tt-transform` | `actions/dialog-transform`, `actions/transform-scale` |
+| Send | 1, no. 27 | `tt-send` | `actions/document-send` |
+| Clear all, clear history | 1, no. 28 | `tt-clearall` | `actions/edit-clear-all`, `actions/edit-clear-history` |
+| Sync folder | 1, no. 29 | `tt-foldersync` | `actions/folder-sync`, `actions/dirsync` |
+| Go to, jump | 1, no. 30 | `tt-jump` | `actions/go-jump`, `actions/go-jump-locationbar` |
+| Send mail | 1, no. 31 | `tt-mailsend` | `actions/mail-send` |
+| Menu | 1, no. 32 | `tt-menu` | `actions/show-menu` |
+| Sound card | 1, no. 33 | `tt-soundcard` | `devices/audio-card` |
+| Mouse | 1, no. 34 | `tt-mouse` | `devices/input-mouse` |
+| Removable drive | 1, no. 35 | `tt-usbstick` | `preferences/drive-removable-media` |
+| Font, text style | 1, no. 36 | `tt-fontface` | `actions/dialog-text-and-font`, `actions/font-face`, `actions/gtk-select-font` |
+| Export | 1, no. 37 | `tt-export` | `actions/document-export` |
+| Group | 1, no. 38 | `tt-group` | `actions/view-group` |
+| Details view | 1, no. 39 | `tt-detailsview` | `actions/view-list-details`, `actions/view-process-all` |
+| System | 1, no. 40 | `tt-system` | `categories/applications-system` |
+| On-screen keyboard | 1, no. 41 | `tt-virtualkeyboard` | `devices/input-keyboard-virtual` |
+| Server | 1, no. 42 | `tt-server` | `places/network-server`, `places/network-workgroup` |
+| Disks and devices | 1, no. 43 | `tt-disksdevices` | `preferences/device-notifier` |
+| Display color | 1, no. 44 | `tt-displaycolor` | `preferences/preferences-desktop-display-color` |
+| Displays | 1, no. 45 | `tt-displays` | `preferences/preferences-desktop-display-randr` |
+| User account | 1, no. 46 | `tt-account` | `preferences/preferences-desktop-user` |
+| GNOME/GTK app style | 1, no. 47 | `tt-gtkstyle` | `preferences/preferences-gtk-config`, `preferences/kde-gtk-config`, `preferences/gtkconfig` |
+| Duplicate window | 1, no. 48 | `tt-duplicatewindow` | `preferences/window-duplicate` |
+
 ## Every icon
 
 | Icon name | Slice labels in the artbook |
@@ -514,6 +569,54 @@ The artbook does not draw these 50 glyphs. The maintainer chose them on 2026-12-
 | `tt-bluetooth-connected` | Bluetooth connected (for the next edition) |
 | `tt-sort` | Sort by (for the next edition) |
 | `tt-view` | View (for the next edition) |
+| `tt-desktopsettings` | Desktop settings (coverage sheet) |
+| `tt-run` | Run (coverage sheet) |
+| `tt-gonext` | Next (go) (coverage sheet) |
+| `tt-goprevious` | Previous (go) (coverage sheet) |
+| `tt-error` | Error (coverage sheet) |
+| `tt-pointer` | Pointer, select (coverage sheet) |
+| `tt-preview` | Preview (coverage sheet) |
+| `tt-clear` | Clear (coverage sheet) |
+| `tt-powersettings` | Power management (coverage sheet) |
+| `tt-openfolder` | Open folder (coverage sheet) |
+| `tt-revert` | Revert (coverage sheet) |
+| `tt-connect` | Connect (coverage sheet) |
+| `tt-bug` | Report a bug (coverage sheet) |
+| `tt-zoomin` | Zoom in (coverage sheet) |
+| `tt-harddisk` | Hard disk (coverage sheet) |
+| `tt-handbook` | Handbook (coverage sheet) |
+| `tt-disconnect` | Disconnect (coverage sheet) |
+| `tt-filter` | Filter (coverage sheet) |
+| `tt-iconview` | Icons view (coverage sheet) |
+| `tt-clearfield` | Clear the field (coverage sheet) |
+| `tt-otherapps` | Other apps (coverage sheet) |
+| `tt-fonts` | Fonts (coverage sheet) |
+| `tt-import` | Import (coverage sheet) |
+| `tt-workspace` | Plasma workspace (coverage sheet) |
+| `tt-newappointment` | New appointment (coverage sheet) |
+| `tt-transform` | Transform, scale (coverage sheet) |
+| `tt-send` | Send (coverage sheet) |
+| `tt-clearall` | Clear all, clear history (coverage sheet) |
+| `tt-foldersync` | Sync folder (coverage sheet) |
+| `tt-jump` | Go to, jump (coverage sheet) |
+| `tt-mailsend` | Send mail (coverage sheet) |
+| `tt-menu` | Menu (coverage sheet) |
+| `tt-soundcard` | Sound card (coverage sheet) |
+| `tt-mouse` | Mouse (coverage sheet) |
+| `tt-usbstick` | Removable drive (coverage sheet) |
+| `tt-fontface` | Font, text style (coverage sheet) |
+| `tt-export` | Export (coverage sheet) |
+| `tt-group` | Group (coverage sheet) |
+| `tt-detailsview` | Details view (coverage sheet) |
+| `tt-system` | System (coverage sheet) |
+| `tt-virtualkeyboard` | On-screen keyboard (coverage sheet) |
+| `tt-server` | Server (coverage sheet) |
+| `tt-disksdevices` | Disks and devices (coverage sheet) |
+| `tt-displaycolor` | Display color (coverage sheet) |
+| `tt-displays` | Displays (coverage sheet) |
+| `tt-account` | User account (coverage sheet) |
+| `tt-gtkstyle` | GNOME/GTK app style (coverage sheet) |
+| `tt-duplicatewindow` | Duplicate window (coverage sheet) |
 
 # App icons
 
