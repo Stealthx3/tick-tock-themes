@@ -1,0 +1,293 @@
+{
+ "about": "Ember's drawings for pictures Breeze has and Ember lacked, from the coverage sheets the maintainer approves one at a time (2026-12-22: everything Breeze draws, everyday KDE pictures first). sheet and number: where each is on its sheet. tools/generate-glyphs.js draws them; the artbook's own glyphs and artbook-next.json's win on a clash, and a key may be in only one of them.",
+ "drawn": {
+  "desktopsettings": {
+   "sheet": 1,
+   "number": 1,
+   "label": "Desktop settings",
+   "body": "<rect x=\"2.5\" y=\"3.5\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M8 20.5h8M12 16.5v4\"/><path d=\"M6.5 8h6M15.5 8h2M6.5 12h2M11.5 12h6\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"14\" cy=\"8\" r=\"1.6\"/><circle cx=\"10\" cy=\"12\" r=\"1.6\"/></g>"
+  },
+  "run": {
+   "sheet": 1,
+   "number": 2,
+   "label": "Run",
+   "body": "<rect x=\"2.5\" y=\"4\" width=\"19\" height=\"16\" rx=\"2\"/><g fill=\"currentColor\" stroke=\"none\"><path d=\"M9.5 8.5v7l6-3.5Z\"/></g>"
+  },
+  "gonext": {
+   "sheet": 1,
+   "number": 3,
+   "label": "Next (go)",
+   "body": "<path d=\"M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5\"/>"
+  },
+  "goprevious": {
+   "sheet": 1,
+   "number": 4,
+   "label": "Previous (go)",
+   "body": "<path d=\"M19.5 12h-15M11 5.5 4.5 12l6.5 6.5\"/>"
+  },
+  "error": {
+   "sheet": 1,
+   "number": 5,
+   "label": "Error",
+   "body": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9l6 6M15 9l-6 6\"/>"
+  },
+  "pointer": {
+   "sheet": 1,
+   "number": 6,
+   "label": "Pointer, select",
+   "body": "<path d=\"M6.5 3.5v15.5l4.2-4 2.8 5.8 2.7-1.3-2.8-5.7h5.6Z\"/>"
+  },
+  "preview": {
+   "sheet": 1,
+   "number": 7,
+   "label": "Preview",
+   "body": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"M6.5 12S8.5 8.5 12 8.5s5.5 3.5 5.5 3.5-2 3.5-5.5 3.5-5.5-3.5-5.5-3.5Z\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"12\" cy=\"12\" r=\"1.5\"/></g>"
+  },
+  "clear": {
+   "sheet": 1,
+   "number": 8,
+   "label": "Clear",
+   "body": "<path d=\"M8.5 5.5H20a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H8.5L2.5 12Z\"/><path d=\"M11.5 9.5l5 5M16.5 9.5l-5 5\"/>"
+  },
+  "powersettings": {
+   "sheet": 1,
+   "number": 9,
+   "label": "Power management",
+   "body": "<path d=\"M9 3v4M15 3v4M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0ZM12 16v5\"/>"
+  },
+  "openfolder": {
+   "sheet": 1,
+   "number": 10,
+   "label": "Open folder",
+   "body": "<path d=\"M3.5 18.5V6.5A1.5 1.5 0 0 1 5 5h4l2 2h6.5A1.5 1.5 0 0 1 19 8.5V10\"/><path d=\"M3.5 18.5 6.3 11h15.2l-2.8 7.5Z\"/>"
+  },
+  "revert": {
+   "sheet": 1,
+   "number": 11,
+   "label": "Revert",
+   "body": "<path d=\"M6 3.5h8.5l4 4v13H6Z\"/><path d=\"M14.5 3.5v4h4\"/><path d=\"M9 13.5h4.5a2.5 2.5 0 0 1 0 5H12M11 11.5l-2 2 2 2\"/>"
+  },
+  "connect": {
+   "sheet": 1,
+   "number": 12,
+   "label": "Connect",
+   "body": "<rect x=\"5.5\" y=\"3\" width=\"13\" height=\"5\" rx=\"1.5\"/><path d=\"M9.5 8v3M14.5 8v3M6.5 11h11v2.5a5.5 5.5 0 0 1-11 0ZM12 19v2.5\"/>"
+  },
+  "bug": {
+   "sheet": 1,
+   "number": 13,
+   "label": "Report a bug",
+   "body": "<path d=\"M9 7.5a3 3 0 0 1 6 0M8 9.5h8v5a4 4 0 0 1-8 0ZM12 10v8.5M4 10l4 1.5M20 10l-4 1.5M4 18.5l4-2M20 18.5l-4-2M3.5 14h4.5M16 14h4.5\"/>"
+  },
+  "zoomin": {
+   "sheet": 1,
+   "number": 14,
+   "label": "Zoom in",
+   "body": "<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.3 15.3l5.2 5.2M8 10.5h5M10.5 8v5\"/>"
+  },
+  "harddisk": {
+   "sheet": 1,
+   "number": 15,
+   "label": "Hard disk",
+   "body": "<rect x=\"3\" y=\"6.5\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M3 13h18\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"17\" cy=\"15.3\" r=\"1.1\"/></g>"
+  },
+  "handbook": {
+   "sheet": 1,
+   "number": 16,
+   "label": "Handbook",
+   "body": "<path d=\"M5 19.5V4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5 1.5 1.5 0 0 0 6.5 21H19\"/><path d=\"M10 8.5a2 2 0 1 1 2.6 1.9c-.6.2-.6.6-.6 1.3\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"12\" cy=\"14.3\" r=\"1.1\"/></g>"
+  },
+  "disconnect": {
+   "sheet": 1,
+   "number": 17,
+   "label": "Disconnect",
+   "body": "<rect x=\"5.5\" y=\"1.5\" width=\"13\" height=\"4\" rx=\"1.5\"/><path d=\"M9.5 11V8.5M14.5 11V8.5M6.5 11h11v2.5a5.5 5.5 0 0 1-11 0ZM12 19v2.5\"/>"
+  },
+  "filter": {
+   "sheet": 1,
+   "number": 18,
+   "label": "Filter",
+   "body": "<path d=\"M3.5 5h17l-6.5 7.5v6l-4 2v-8Z\"/>"
+  },
+  "iconview": {
+   "sheet": 1,
+   "number": 19,
+   "label": "Icons view",
+   "body": "<rect x=\"4\" y=\"3.5\" width=\"6\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"3.5\" width=\"6\" height=\"5\" rx=\"1\"/><rect x=\"4\" y=\"13\" width=\"6\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"13\" width=\"6\" height=\"5\" rx=\"1\"/><path d=\"M4.5 10.8h5M14.5 10.8h5M4.5 20.3h5M14.5 20.3h5\"/>"
+  },
+  "clearfield": {
+   "sheet": 1,
+   "number": 20,
+   "label": "Clear the field",
+   "body": "<rect x=\"2.5\" y=\"7\" width=\"19\" height=\"10\" rx=\"2\"/><path d=\"M14.5 10l4 4M18.5 10l-4 4M6 10v4\"/>"
+  },
+  "otherapps": {
+   "sheet": 1,
+   "number": 21,
+   "label": "Other apps",
+   "body": "<rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"3\"/><path d=\"M8 12h.01M12 12h.01M16 12h.01\" stroke-width=\"2.6\"/>"
+  },
+  "fonts": {
+   "sheet": 1,
+   "number": 22,
+   "label": "Fonts",
+   "body": "<path d=\"M3 19 8.3 5h1.4L15 19M5 14h8\"/><circle cx=\"18.3\" cy=\"16\" r=\"2.7\"/><path d=\"M21 12.8V19\"/>"
+  },
+  "import": {
+   "sheet": 1,
+   "number": 23,
+   "label": "Import",
+   "body": "<path d=\"M8 7.5V3.5h8.5l4 4v13H8V16.5\"/><path d=\"M16.5 3.5v4h4\"/><path d=\"M2.5 12h9M8.5 9l3 3-3 3\"/>"
+  },
+  "workspace": {
+   "sheet": 1,
+   "number": 24,
+   "label": "Plasma workspace",
+   "body": "<rect x=\"2.5\" y=\"3.5\" width=\"19\" height=\"15\" rx=\"2\"/><path d=\"M2.5 14.5h19\"/><path d=\"M6 16.5h.01M9 16.5h.01\" stroke-width=\"2.4\"/><path d=\"M8 21h8\"/>"
+  },
+  "newappointment": {
+   "sheet": 1,
+   "number": 25,
+   "label": "New appointment",
+   "body": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2\"/><path d=\"M3.5 10h17M8 3v4M16 3v4M12 12.5v5.5M9.2 15.2h5.6\"/>"
+  },
+  "transform": {
+   "sheet": 1,
+   "number": 26,
+   "label": "Transform, scale",
+   "body": "<rect x=\"3.5\" y=\"10.5\" width=\"10\" height=\"10\" rx=\"1.5\"/><path d=\"M12 12l8.5-8.5M15 3.5h5.5V9\"/>"
+  },
+  "send": {
+   "sheet": 1,
+   "number": 27,
+   "label": "Send",
+   "body": "<path d=\"M21 3 3 10.5l7 2.5 2.5 7.5Z\"/><path d=\"M21 3 10 13\"/>"
+  },
+  "clearall": {
+   "sheet": 1,
+   "number": 28,
+   "label": "Clear all, clear history",
+   "body": "<path d=\"M4 6.5h12M4 11.5h8M4 16.5h6M15 13.5l5 5M20 13.5l-5 5\"/>"
+  },
+  "foldersync": {
+   "sheet": 1,
+   "number": 29,
+   "label": "Sync folder",
+   "body": "<path d=\"M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/><path d=\"M9 13.5a3 3 0 0 1 5.4-1.8M15 13.5a3 3 0 0 1-5.4 1.8M14.6 10v1.8h-1.8M9.4 17v-1.8h1.8\"/>"
+  },
+  "jump": {
+   "sheet": 1,
+   "number": 30,
+   "label": "Go to, jump",
+   "body": "<path d=\"M4 19c0-7 4.5-12 11.5-12h4M16 3.5 19.5 7 16 10.5M15.5 20h5\"/>"
+  },
+  "mailsend": {
+   "sheet": 1,
+   "number": 31,
+   "label": "Send mail",
+   "body": "<rect x=\"2.5\" y=\"5\" width=\"14\" height=\"11\" rx=\"1.5\"/><path d=\"M2.5 6.5l7 5 7-5M14.5 19.5h7M19 17l2.5 2.5L19 22\"/>"
+  },
+  "menu": {
+   "sheet": 1,
+   "number": 32,
+   "label": "Menu",
+   "body": "<path d=\"M4 6.5h16M4 12h16M4 17.5h16\"/>"
+  },
+  "soundcard": {
+   "sheet": 1,
+   "number": 33,
+   "label": "Sound card",
+   "body": "<rect x=\"2.5\" y=\"6.5\" width=\"19\" height=\"10.5\" rx=\"1.5\"/><circle cx=\"16\" cy=\"11.8\" r=\"2.3\"/><path d=\"M6 10h4v3.5H6ZM5.5 17v2.5M8.5 17v2.5M11.5 17v2.5\"/>"
+  },
+  "mouse": {
+   "sheet": 1,
+   "number": 34,
+   "label": "Mouse",
+   "body": "<rect x=\"6.5\" y=\"3\" width=\"11\" height=\"18\" rx=\"5.5\"/><path d=\"M12 6.5v3\"/>"
+  },
+  "usbstick": {
+   "sheet": 1,
+   "number": 35,
+   "label": "Removable drive",
+   "body": "<path d=\"M8 8.5h8v11a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 19.5ZM9.5 8.5v-5h5v5\"/><path d=\"M11 6h.01M13 6h.01\" stroke-width=\"1.8\"/>"
+  },
+  "fontface": {
+   "sheet": 1,
+   "number": 36,
+   "label": "Font, text style",
+   "body": "<path d=\"M5.5 5.5h13M12 5.5v13M9.5 18.5h5\"/>"
+  },
+  "export": {
+   "sheet": 1,
+   "number": 37,
+   "label": "Export",
+   "body": "<path d=\"M16.5 10.5v-3l-4-4H4v17h12.5V16.5\"/><path d=\"M12.5 3.5v4h4\"/><path d=\"M10.5 13.5h10M17.5 10.5l3 3-3 3\"/>"
+  },
+  "group": {
+   "sheet": 1,
+   "number": 38,
+   "label": "Group",
+   "body": "<path d=\"M4 4.5v15M4 4.5h2.5M4 19.5h2.5M10 7.5h10M10 12h10M10 16.5h10\"/>"
+  },
+  "detailsview": {
+   "sheet": 1,
+   "number": 39,
+   "label": "Details view",
+   "body": "<path d=\"M3.5 6h2.5M3.5 12h2.5M3.5 18h2.5M9.5 6h11M9.5 12h11M9.5 18h11\"/>"
+  },
+  "system": {
+   "sheet": 1,
+   "number": 40,
+   "label": "System",
+   "body": "<rect x=\"6.5\" y=\"6.5\" width=\"11\" height=\"11\" rx=\"1.5\"/><rect x=\"9.5\" y=\"9.5\" width=\"5\" height=\"5\" rx=\".5\"/><path d=\"M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3\"/>"
+  },
+  "virtualkeyboard": {
+   "sheet": 1,
+   "number": 41,
+   "label": "On-screen keyboard",
+   "body": "<rect x=\"2.5\" y=\"9\" width=\"19\" height=\"11\" rx=\"2\"/><path d=\"M7 16.8h10\"/><path d=\"M8.5 5.5a5 5 0 0 1 7 0\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"6.5\" cy=\"12.8\" r=\"1\"/><circle cx=\"10\" cy=\"12.8\" r=\"1\"/><circle cx=\"13.5\" cy=\"12.8\" r=\"1\"/><circle cx=\"17\" cy=\"12.8\" r=\"1\"/></g>"
+  },
+  "server": {
+   "sheet": 1,
+   "number": 42,
+   "label": "Server",
+   "body": "<rect x=\"4\" y=\"3.5\" width=\"16\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13.5\" width=\"16\" height=\"7\" rx=\"1.5\"/><path d=\"M7.5 7h.01M7.5 17h.01\" stroke-width=\"2.6\"/><path d=\"M12 7h4.5M12 17h4.5\"/>"
+  },
+  "disksdevices": {
+   "sheet": 1,
+   "number": 43,
+   "label": "Disks and devices",
+   "body": "<rect x=\"3\" y=\"13\" width=\"18\" height=\"7.5\" rx=\"2\"/><path d=\"M12 3.5 17 9H7Z\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"17\" cy=\"16.8\" r=\"1.1\"/></g>"
+  },
+  "displaycolor": {
+   "sheet": 1,
+   "number": 44,
+   "label": "Display color",
+   "body": "<rect x=\"2.5\" y=\"3.5\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M8 20.5h8M12 16.5v4\"/><circle cx=\"12\" cy=\"10\" r=\"3.5\"/><g fill=\"currentColor\" stroke=\"none\"><path d=\"M12 6.5a3.5 3.5 0 0 1 0 7Z\"/></g>"
+  },
+  "displays": {
+   "sheet": 1,
+   "number": 45,
+   "label": "Displays",
+   "body": "<rect x=\"2\" y=\"4.5\" width=\"11.5\" height=\"8.5\" rx=\"1.5\"/><path d=\"M7.75 13v3M5 16h5.5\"/><rect x=\"15\" y=\"7.5\" width=\"7\" height=\"6\" rx=\"1.5\"/><path d=\"M18.5 13.5v2.5M16.5 16h4\"/>"
+  },
+  "account": {
+   "sheet": 1,
+   "number": 46,
+   "label": "User account",
+   "body": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M6.5 18.3a6.5 6.5 0 0 1 11 0\"/>"
+  },
+  "gtkstyle": {
+   "sheet": 1,
+   "number": 47,
+   "label": "GNOME/GTK app style",
+   "body": "<rect x=\"2.5\" y=\"4\" width=\"19\" height=\"16\" rx=\"2\"/><path d=\"M2.5 8h19M17.5 10.5l-4.5 4.5M13 15c-1.6-.5-3.2.5-3.2 2 0 .6-.4 1-.9 1.3 1.6.5 3.7 0 4.1-1.8Z\"/>"
+  },
+  "duplicatewindow": {
+   "sheet": 1,
+   "number": 48,
+   "label": "Duplicate window",
+   "body": "<rect x=\"7.5\" y=\"7.5\" width=\"13\" height=\"12\" rx=\"1.5\"/><path d=\"M7.5 11h13M4 15.5v-10A1.5 1.5 0 0 1 5.5 4h10\"/>"
+  }
+ }
+}
