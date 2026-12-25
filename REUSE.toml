@@ -42,3 +42,12 @@ path = ["fonts/sora/**.otf"]
 precedence = "override"
 SPDX-FileCopyrightText = ["2019-2020 The Sora Project Authors", "2020 Jonathan Barnbrook", "2020 Julián Moncada"]
 SPDX-License-Identifier = "OFL-1.1"
+
+# Figtree (fonts/figtree/): unchanged from https://github.com/erikdkennedy/figtree
+# at v2.0.3 (fonts/ttf, fonts/variable, OFL.txt). Under the SIL Open Font
+# License 1.1 (docs/fonts.md, fonts/figtree/README.md).
+[[annotations]]
+path = ["fonts/figtree/**.ttf", "fonts/figtree/OFL.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2022 The Figtree Project Authors"
+SPDX-License-Identifier = "OFL-1.1"
