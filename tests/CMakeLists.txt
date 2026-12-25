@@ -432,7 +432,7 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
     add_dependencies(tick-tock-themes.host.settings_module kcm_ticktock_look TickTockThemesQml)
 endif()
 
-# System Settings → Tick-Tock → Pies.
+# System Settings → Workspace → Pies.
 if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_pies)
     ecm_add_test(settings_pies_test.cpp
         TEST_NAME tick-tock-themes.host.settings_pies
@@ -449,7 +449,7 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_pies)
     add_dependencies(tick-tock-themes.host.settings_pies kcm_ticktock_pies TickTockThemesQml TickTockPieEngineQml)
 endif()
 
-# System Settings → Tick-Tock → The Timepiece.
+# System Settings → Workspace → Timepiece.
 if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_timepiece)
     ecm_add_test(settings_timepiece_test.cpp
         TEST_NAME tick-tock-themes.host.settings_timepiece
@@ -461,24 +461,27 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_timepiece)
     add_dependencies(tick-tock-themes.host.settings_timepiece kcm_ticktock_timepiece)
 endif()
 
-# System Settings → Tick-Tock → Notifications and → The Table.
-if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_notifications AND TARGET kcm_ticktock_table)
+# System Settings → Tick-Tock → Notifications, → Workspace → Table and
+# → Input & Output → Pie input.
+if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_notifications AND TARGET kcm_ticktock_table AND TARGET kcm_ticktock_input)
     ecm_add_test(settings_small_modules_test.cpp
         TEST_NAME tick-tock-themes.host.settings_small_modules
         LINK_LIBRARIES KF6::KCMUtilsQuick KF6::CoreAddons Qt6::Quick Qt6::Test)
     target_compile_definitions(tick-tock-themes.host.settings_small_modules PRIVATE
         NOTIFICATIONS_KCM="$<TARGET_FILE:kcm_ticktock_notifications>"
         TABLE_KCM="$<TARGET_FILE:kcm_ticktock_table>"
+        INPUT_KCM="$<TARGET_FILE:kcm_ticktock_input>"
         STUB_NOTIFICATIONS_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-notificationssettings.kcfg"
+        STUB_INPUT_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-ticktock-input.kcfg"
         STUB_TABLE_KCFG="${CMAKE_CURRENT_SOURCE_DIR}/data/stub-table.kcfg")
     set_tests_properties(tick-tock-themes.host.settings_small_modules PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    add_dependencies(tick-tock-themes.host.settings_small_modules kcm_ticktock_notifications kcm_ticktock_table)
+    add_dependencies(tick-tock-themes.host.settings_small_modules kcm_ticktock_notifications kcm_ticktock_table kcm_ticktock_input)
 endif()
 
 # Where System Settings shows every module: four form factors, and hidden
 # outside the Tick-Tock session (docs/settings-conventions.md).
 if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
-    set(_ticktock_kcms kcm_ticktock_look kcm_ticktock_pies kcm_ticktock_timepiece kcm_ticktock_notifications kcm_ticktock_table)
+    set(_ticktock_kcms kcm_ticktock_look kcm_ticktock_pies kcm_ticktock_timepiece kcm_ticktock_notifications kcm_ticktock_table kcm_ticktock_input)
     set(_ticktock_kcm_files "")
     foreach(_kcm IN LISTS _ticktock_kcms)
         list(APPEND _ticktock_kcm_files "$<TARGET_FILE:${_kcm}>")

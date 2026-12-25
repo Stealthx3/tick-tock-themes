@@ -1,0 +1,17 @@
+{
+    "KPlugin": {
+        "Description": "The inputs that zoom pies, and the slice and gesture that open widgets over windows",
+        "Icon": "input-mouse",
+        "Name": "Pie Input"
+    },
+    "X-KDE-FormFactors": [
+        "desktop",
+        "handset",
+        "tablet",
+        "mediacenter"
+    ],
+    "X-KDE-Keywords": "tick-tock,pie,zoom,size,pinch,scroll,wheel,widgets,overlay,gesture,input",
+    "X-KDE-System-Settings-Parent-Category": "input-devices",
+    "X-KDE-System-Settings-Uses-ModuleData": true,
+    "X-KDE-Weight": 71
+}

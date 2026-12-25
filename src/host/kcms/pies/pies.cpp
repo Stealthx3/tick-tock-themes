@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Tick-Tock → Pies (docs/settings-map.md, "Pies and
+// System Settings → Workspace → Pies (docs/settings-map.md, "Pies and
 // navigation"): the context menu style and the apps that keep the classic
 // list (tick-tock-context-pies' [ContextMenus]), the remembered pie sizes
 // (tick-tock-pie-engine's [Pie][Zoom], a subgroup, edited with KConfigGroup)
@@ -28,7 +28,7 @@ public:
     PiesModule(QObject *parent, const KPluginMetaData &data)
         : TickTockSettingsModule(parent,
                                  data,
-                                 {QStringLiteral("contextmenusettings.kcfg"), QStringLiteral("ticktock-pie.kcfg"), QStringLiteral("ticktock-input.kcfg"), QStringLiteral("homesettings.kcfg")})
+                                 {QStringLiteral("contextmenusettings.kcfg"), QStringLiteral("ticktock-pie.kcfg"), QStringLiteral("homesettings.kcfg")})
         , m_editor(new PieEditor(applications(), this))
     {
         connect(m_editor, &PieEditor::edited, this, [this] {

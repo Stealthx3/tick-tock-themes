@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Tick-Tock → Pies. Every value is written through its
+// System Settings → Workspace → Pies. Every value is written through its
 // owner's installed schema (kcm.settings(<schema>), docs/settings-map.md).
 
 import QtQuick
@@ -21,7 +21,6 @@ KCM.SimpleKCM {
     readonly property var componentNames: ({
         "contextmenusettings.kcfg": i18n("context pies"),
         "ticktock-pie.kcfg": i18n("the pie engine"),
-        "ticktock-input.kcfg": i18n("input"),
         "homesettings.kcfg": i18n("the home pie")
     })
 
@@ -172,6 +171,13 @@ KCM.SimpleKCM {
                 checked: visible && kcm.settings("homesettings.kcfg").TypeToSearch
                 onToggled: kcm.settings("homesettings.kcfg").TypeToSearch = checked
             }
+            QQC2.Button {
+                Accessible.name: i18n("Choose what search finds, in Plasma Search")
+                visible: kcm.has("homesettings.kcfg", "TypeToSearch")
+                text: i18n("Plasma Search…")
+                icon.name: "search"
+                onClicked: KCM.KCMLauncher.openSystemSettings("kcm_plasmasearch")
+            }
 
             // ---- Pie sizes (rule 1.15) ----
             Kirigami.Separator {
@@ -192,25 +198,18 @@ KCM.SimpleKCM {
                 onClicked: kcm.forgetZooms = true
             }
             QQC2.Label {
-                text: i18n("Grow or shrink an open pie, the Timepiece's clock or a list with the inputs below.")
+                text: i18n("Grow or shrink an open pie, the Timepiece's clock or a list with Ctrl and the scroll wheel, a pinch, or Ctrl with plus and minus.")
                 opacity: 0.7
+                wrapMode: Text.Wrap
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             }
-            // Which inputs zoom ([Input]; controller triggers are release 2).
-            Repeater {
-                model: [
-                    { entry: "ZoomWheel", label: i18n("Ctrl and the scroll wheel") },
-                    { entry: "ZoomPinch", label: i18n("A pinch (touchpad or touch screen)") },
-                    { entry: "ZoomKeys", label: i18n("Ctrl with plus and minus") }
-                ].filter(e => kcm.has("ticktock-input.kcfg", e.entry))
-                delegate: QQC2.CheckBox {
-                    Accessible.name: text
-                    required property var modelData
-                    required property int index
-                    Kirigami.FormData.label: index === 0 ? i18n("Zoom pies, the clock and lists with:") : ""
-                    text: modelData.label
-                    checked: kcm.settings("ticktock-input.kcfg")[modelData.entry]
-                    onToggled: kcm.settings("ticktock-input.kcfg")[modelData.entry] = checked
-                }
+            // Which inputs zoom moved to Input & Output → Pie input (2026-12-25).
+            QQC2.Button {
+                Accessible.name: i18n("Choose the inputs that zoom, in Pie input")
+                Kirigami.FormData.label: i18n("Zoom inputs:")
+                text: i18n("Pie Input…")
+                icon.name: "input-mouse"
+                onClicked: KCM.KCMLauncher.openSystemSettings("kcm_ticktock_input")
             }
 
         }

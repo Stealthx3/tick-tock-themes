@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Tick-Tock → Notifications and → The Table, driven as
-// System Settings drives them: each writes its owner's group through the
+// System Settings → Tick-Tock → Notifications, → Workspace → Table and
+// → Input & Output → Pie input, driven as System Settings drives them: each writes its owner's group through the
 // owner's schema on Apply, and its page loads.
 
 #include <KPluginMetaData>
@@ -73,6 +73,19 @@ class SettingsSmallModulesTest : public QObject
         page->setParentItem(nullptr);
     }
 
+    /// Whether a page shows a control or label with this text.
+    static bool offers(QQuickItem *item, const QString &text)
+    {
+        if (item->property("text").toString() == text)
+            return true;
+        const auto children = item->childItems();
+        for (QQuickItem *child : children) {
+            if (offers(child, text))
+                return true;
+        }
+        return false;
+    }
+
 private Q_SLOTS:
     void initTestCase()
     {
@@ -81,6 +94,7 @@ private Q_SLOTS:
         QVERIFY(QDir().mkpath(m_data.filePath(QStringLiteral("config.kcfg"))));
         QVERIFY(QFile::copy(QStringLiteral(STUB_NOTIFICATIONS_KCFG), m_data.filePath(QStringLiteral("config.kcfg/notificationssettings.kcfg"))));
         QVERIFY(QFile::copy(QStringLiteral(STUB_TABLE_KCFG), m_data.filePath(QStringLiteral("config.kcfg/table.kcfg"))));
+        QVERIFY(QFile::copy(QStringLiteral(STUB_INPUT_KCFG), m_data.filePath(QStringLiteral("config.kcfg/ticktock-input.kcfg"))));
         qputenv("XDG_DATA_DIRS", m_data.path().toLocal8Bit());
         m_engine = std::make_shared<QQmlEngine>();
     }
@@ -138,16 +152,40 @@ private Q_SLOTS:
         QVERIFY(t);
         QCOMPARE(t->property("WallpaperPerDesktop").toBool(), false);
         t->setProperty("WallpaperPerDesktop", true);
-        QCOMPARE(t->property("OverlaySummonGesture").toBool(), true);
-        t->setProperty("OverlaySummonGesture", false);
         // One shared Table card (C-01): per screen by default.
         QCOMPARE(t->property("TableCardShared").toBool(), false);
         t->setProperty("TableCardShared", true);
         m->save();
-        QVERIFY2(rc().contains("[Table]") && rc().contains("WallpaperPerDesktop=true") && rc().contains("OverlaySummonGesture=false")
-                     && rc().contains("TableCardShared=true"),
-                 rc().constData());
+        QVERIFY2(rc().contains("[Table]") && rc().contains("WallpaperPerDesktop=true") && rc().contains("TableCardShared=true"), rc().constData());
+        // The overlay's summons are no longer here (2026-12-25): the key is
+        // Plasma's shortcut, the slice and gesture are on Pie input.
+        QQuickItem *page = m->mainUi();
+        QVERIFY2(page, qPrintable(m->errorString()));
+        QVERIFY(!offers(page, QStringLiteral("A four-finger pinch out")));
+        QVERIFY(!offers(page, QStringLiteral("The keyboard shortcut")));
+        QVERIFY(offers(page, QStringLiteral("Shortcuts…")));
         snapshot(m, QStringLiteral("kcm-table.png"));
+    }
+
+    void pieInput()
+    {
+        KQuickConfigModule *m = load(INPUT_KCM);
+        QVERIFY(m);
+        QObject *input = settings(m, "ticktock-input.kcfg");
+        QObject *t = settings(m, "table.kcfg");
+        QVERIFY(input && t);
+        QCOMPARE(input->property("ZoomPinch").toBool(), true);
+        input->setProperty("ZoomPinch", false);
+        QCOMPARE(t->property("OverlaySummonGesture").toBool(), true);
+        t->setProperty("OverlaySummonGesture", false);
+        m->save();
+        QVERIFY2(rc().contains("[Input]") && rc().contains("ZoomPinch=false") && rc().contains("OverlaySummonGesture=false"), rc().constData());
+        QQuickItem *page = m->mainUi();
+        QVERIFY2(page, qPrintable(m->errorString()));
+        for (const char *text : {"Ctrl and the scroll wheel", "A pinch (touchpad or touch screen)", "Ctrl with plus and minus",
+                                 "The Table pie's Widgets slice", "A four-finger pinch out", "Shortcuts…"})
+            QVERIFY2(offers(page, QString::fromUtf8(text)), text);
+        snapshot(m, QStringLiteral("kcm-input.png"));
     }
 };
 

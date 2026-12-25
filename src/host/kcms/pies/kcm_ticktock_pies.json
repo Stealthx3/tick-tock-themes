@@ -1,6 +1,6 @@
 {
     "KPlugin": {
-        "Description": "Context menus, remembered pie sizes and the home pie",
+        "Description": "The home pie, context menus and remembered pie sizes",
         "Icon": "preferences-desktop",
         "Name": "Pies"
     },
@@ -11,7 +11,7 @@
         "mediacenter"
     ],
     "X-KDE-Keywords": "tick-tock,pie,context menu,classic list,zoom,size,home pie,slices",
-    "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-System-Settings-Parent-Category": "workspace",
     "X-KDE-System-Settings-Uses-ModuleData": true,
-    "X-KDE-Weight": 20
+    "X-KDE-Weight": 30
 }
