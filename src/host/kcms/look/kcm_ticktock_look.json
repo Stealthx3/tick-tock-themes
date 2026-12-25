@@ -4,7 +4,14 @@
         "Icon": "preferences-desktop-theme-global",
         "Name": "Look and Sound"
     },
+    "X-KDE-FormFactors": [
+        "desktop",
+        "handset",
+        "tablet",
+        "mediacenter"
+    ],
     "X-KDE-Keywords": "tick-tock,theme,ember,sound,volume,animation,speed,motion",
     "X-KDE-System-Settings-Parent-Category": "ticktock",
+    "X-KDE-System-Settings-Uses-ModuleData": true,
     "X-KDE-Weight": 10
 }

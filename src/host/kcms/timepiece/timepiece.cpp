@@ -20,6 +20,8 @@ public:
     }
 };
 
-K_PLUGIN_CLASS_WITH_JSON(TimepieceModule, "kcm_ticktock_timepiece.json")
+// The module, and its data: System Settings hides the page outside the
+// Tick-Tock session (TickTockModuleData, docs/settings-conventions.md).
+K_PLUGIN_FACTORY_WITH_JSON(TimepieceModuleFactory, "kcm_ticktock_timepiece.json", registerPlugin<TimepieceModule>(); registerPlugin<TickTockModuleData>();)
 
 #include "timepiece.moc"

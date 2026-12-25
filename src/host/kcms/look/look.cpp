@@ -75,6 +75,8 @@ private:
     QString m_appColorScheme;
 };
 
-K_PLUGIN_CLASS_WITH_JSON(LookModule, "kcm_ticktock_look.json")
+// The module, and its data: System Settings hides the page outside the
+// Tick-Tock session (TickTockModuleData, docs/settings-conventions.md).
+K_PLUGIN_FACTORY_WITH_JSON(LookModuleFactory, "kcm_ticktock_look.json", registerPlugin<LookModule>(); registerPlugin<TickTockModuleData>();)
 
 #include "look.moc"
