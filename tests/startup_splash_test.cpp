@@ -37,6 +37,12 @@ class StartupSplashTest : public QObject
         QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
         file.write(ticktockrc);
     }
+    void writeGlobals(const QByteArray &kdeglobals)
+    {
+        QFile file(m_config.filePath(QStringLiteral("kdeglobals")));
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write(kdeglobals);
+    }
     static QQuickItem *find(QQuickItem *item, const QString &name)
     {
         if (item->objectName() == name)
@@ -264,17 +270,32 @@ private Q_SLOTS:
         QTRY_VERIFY(dial->property("fill").toDouble() >= 0.5);
     }
 
-    // Ember keeps still too where Tick-Tock's animations are disabled.
+    // Ember keeps still too where animations are disabled: Plasma's global
+    // animation speed at 0, or before the move Tick-Tock's old
+    // [Animation] AllEffects off (which is then copied into Plasma's).
+    void emberFollowsTheReducedMotionSetting_data()
+    {
+        QTest::addColumn<QByteArray>("ticktockrc");
+        QTest::addColumn<QByteArray>("kdeglobals");
+        QTest::newRow("plasma") << QByteArray() << QByteArray("[KDE]\nAnimationDurationFactor=0\n");
+        QTest::newRow("before the move") << QByteArray("[Animation]\nAllEffects=off\n") << QByteArray();
+    }
     void emberFollowsTheReducedMotionSetting()
     {
-        write("[Animation]\nAllEffects=off\n");
-        QQuickView view;
-        QQuickItem *root = show(view, "org.ticktock.ember.desktop");
-        QVERIFY(root);
-        if (!HAVE_KCONFIG)
-            QSKIP("ThemeSettings reads ticktockrc with KConfig, not in this build");
-        QVERIFY(root->property("still").toBool());
+        QFETCH(QByteArray, ticktockrc);
+        QFETCH(QByteArray, kdeglobals);
+        write(ticktockrc);
+        writeGlobals(kdeglobals);
+        {
+            QQuickView view;
+            QQuickItem *root = show(view, "org.ticktock.ember.desktop");
+            QVERIFY(root);
+            if (!HAVE_KCONFIG)
+                QSKIP("ThemeSettings reads ticktockrc with KConfig, not in this build");
+            QVERIFY(root->property("still").toBool());
+        }
         write("");
+        writeGlobals("");
     }
 
     // The word under the dial: its letters, centred under it, on one line.
