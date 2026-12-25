@@ -393,6 +393,15 @@ else()
     message(STATUS "tick-tock-themes: KF6ConfigGui not found; the settings schema test is skipped")
 endif()
 
+# The global animation speed is Plasma's: the order it is read in, and the
+# one-time copy of [Animation] AllEffects (src/renderer/plasmaspeed.h).
+if(TARGET KF6::ConfigCore)
+    ecm_add_test(plasma_speed_test.cpp ${PROJECT_SOURCE_DIR}/src/renderer/plasmaspeed.cpp
+        TEST_NAME tick-tock-themes.renderer.plasma_speed
+        LINK_LIBRARIES KF6::ConfigCore Qt6::Test)
+    target_include_directories(tick-tock-themes.renderer.plasma_speed PRIVATE ${PROJECT_SOURCE_DIR}/src/renderer)
+endif()
+
 # SettingBinding: one ticktockrc key as a control binding, through its
 # owner's schema (docs/settings-map.md).
 if(TICKTOCK_BUILD_RENDERER)

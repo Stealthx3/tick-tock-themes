@@ -4,6 +4,9 @@
 #include "themesettings.h"
 #include "iconsource.h"
 #include "rcfilewatch.h"
+#if TICKTOCK_THEMES_HAVE_KDE
+#include "plasmaspeed.h"
+#endif
 
 #if TICKTOCK_THEMES_HAVE_KDE
 #include <KConfigGroup>
@@ -33,6 +36,8 @@ struct ThemeSettings::Private {
 #if TICKTOCK_THEMES_HAVE_KDE
     KSharedConfigPtr config;
     KConfigWatcher::Ptr watcher;
+    KSharedConfigPtr kdeglobals; // Plasma's animation speed
+    KConfigWatcher::Ptr kdeglobalsWatcher;
 #endif
 };
 
@@ -53,6 +58,17 @@ ThemeSettings::ThemeSettings(QObject *parent)
     // reload() only emits on a real change, so a write seen both ways is
     // applied once.
     connect(new ticktock::themes::RcFileWatch(QStringLiteral("ticktockrc"), this), &ticktock::themes::RcFileWatch::changed, this, &ThemeSettings::reload);
+    // The global animation speed is Plasma's (plasmaspeed.h): follow it, and
+    // copy a changed [Animation] AllEffects into it once.
+    d->kdeglobals = KSharedConfig::openConfig(QStringLiteral("kdeglobals"));
+    d->kdeglobalsWatcher = KConfigWatcher::create(d->kdeglobals);
+    connect(d->kdeglobalsWatcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
+        if (group.name() == QLatin1String("KDE"))
+            reload();
+    });
+    d->config->reparseConfiguration();
+    d->kdeglobals->reparseConfiguration();
+    ticktock::themes::moveAllEffectsToPlasma(d->config, d->kdeglobals);
 #endif
     reload();
 }
@@ -72,9 +88,8 @@ void ThemeSettings::reload()
     if (isSource(fromFile))
         source = fromFile;
     name = theme.readEntry("Name", QString());
-    // The schema's Enum stores the choice's name, or its index.
-    const QString speed = KConfigGroup(d->config, QStringLiteral("Animation")).readEntry("AllEffects", QString());
-    animationsOff = speed == QLatin1String("off") || speed == QLatin1String("0");
+    d->kdeglobals->reparseConfiguration();
+    animationsOff = qFuzzyIsNull(ticktock::themes::allEffectsFactor(d->config, d->kdeglobals));
     appIcons = theme.readEntry("AppIcons", true);
 
     const KConfigGroup sound(d->config, QStringLiteral("Sound"));

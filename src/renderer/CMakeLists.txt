@@ -38,6 +38,7 @@ target_link_libraries(TickTockThemesQml PRIVATE Qt6::Qml Qt6::Quick Qt6::DBus Ti
 # file, its Tick-Tock extras) with KDE Frameworks' KConfig and KColorScheme
 # when they are there; without them it follows the application palette only.
 if(TARGET KF6::ConfigCore AND TARGET KF6::ColorScheme)
+    target_sources(TickTockThemesQml PRIVATE plasmaspeed.cpp plasmaspeed.h) # Plasma's animation speed
     target_link_libraries(TickTockThemesQml PRIVATE KF6::ConfigCore KF6::ColorScheme)
     target_compile_definitions(TickTockThemesQml PRIVATE TICKTOCK_THEMES_HAVE_KDE=1)
 else()
