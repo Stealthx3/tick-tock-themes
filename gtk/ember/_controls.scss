@@ -567,3 +567,22 @@ $tick-short: gtkalpha(gtk("@theme_fg_color"), 0.15);
 		margin-bottom: -8px;
 	}
 }
+
+// ---- Ember's font set (artbook 5.20 pp. 33-34, 45) -------------------------
+// Window titles in Sora SemiBold, as KWin draws Qt apps' titles from Plasma's
+// window title font; menu shortcuts in the fixed-width face, as the Qt style
+// draws them (emberstyle.cpp, shortcutFont()). Sora by the family name of its
+// SemiBold face, at normal weight: fonts-sora's files carry wrong weights, so
+// a weight would pick the wrong face or make Pango embolden it (docs/fonts.md).
+headerbar .title,
+.titlebar .title,
+windowtitle .title {
+	font-family: "Sora SemiBold", "Sora";
+	font-weight: normal;
+}
+menu menuitem accelerator,
+.menu menuitem accelerator,
+popover.menu accelerator,
+popover.menu .accelerator {
+	font-family: "IBM Plex Mono", monospace;
+}

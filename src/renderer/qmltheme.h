@@ -73,6 +73,9 @@ class Theme : public QObject
     /// The icon sets it brings (docs/theme-format.md, "icons"): `apps`, an icon
     /// theme's name. Empty when the theme has none.
     Q_PROPERTY(QVariantMap icons READ icons NOTIFY loaded)
+    /// The faces of its own text (docs/theme-format.md, "fonts"): per role
+    /// (display, hub, label, detail) a map of family, style and weight.
+    Q_PROPERTY(QVariantMap fonts READ fonts NOTIFY loaded)
 
 public:
     enum Status { Null, Ready, Error };
@@ -115,6 +118,7 @@ public:
     QVariantMap ambiance() const;
     QVariantMap appearance() const;
     QVariantMap icons() const;
+    QVariantMap fonts() const;
 
 Q_SIGNALS:
     void sourceChanged();
@@ -142,5 +146,5 @@ private:
     QStringList m_warnings;
     QVariantMap m_info;
     QVariantMap m_overview;
-    QVariantMap m_shape, m_colors, m_texture, m_animation, m_sounds, m_ambiance, m_appearance, m_icons;
+    QVariantMap m_shape, m_colors, m_texture, m_animation, m_sounds, m_ambiance, m_appearance, m_icons, m_fonts;
 };

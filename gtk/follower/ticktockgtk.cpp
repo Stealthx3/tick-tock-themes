@@ -180,6 +180,16 @@ private:
     // a choice, once Plasma has finished writing.
     void syncFonts()
     {
+        switch (ticktock::themes::EmberFonts::syncKonsole()) {
+        case ticktock::themes::EmberFonts::KonsoleChange::Set:
+            qCInfo(TICKTOCK_GTK) << "Konsole's default profile is Ember's (IBM Plex Mono)";
+            break;
+        case ticktock::themes::EmberFonts::KonsoleChange::Removed:
+            qCInfo(TICKTOCK_GTK) << "Ember is no longer the global theme: Konsole's default profile is its own again";
+            break;
+        default:
+            break;
+        }
         const QHash<QString, QStringList> removed = m_fonts.sync();
         if (!removed.isEmpty()) {
             qCInfo(TICKTOCK_GTK) << "Ember is no longer the global theme: its fonts are taken out of the defaults" << removed;

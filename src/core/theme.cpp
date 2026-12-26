@@ -509,7 +509,7 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
 {
     r.scanForBehavior(root, "");
     r.checkKeys(root, "", {"format", "version", "id", "name", "author", "themeVersion", "license", "description", "shape", "colors", "texture", "animation", "sounds"},
-                {"overview", "appearance", "icons"});
+                {"overview", "appearance", "icons", "fonts"});
 
     Theme t;
     t.formatVersion = r.version;
@@ -728,6 +728,37 @@ static Theme parseBody(Reader &r, const QJsonObject &root)
             r.error("icons.apps", "must be an icon theme's name: letters, digits, '-', '_' and '.', at most 64");
         else
             t.icons = i;
+    }
+
+    // The faces of its own text (optional, version 2 on).
+    if (r.version >= 2 && root.contains(QLatin1String("fonts"))) {
+        const QJsonObject o = r.object(root, "fonts", "");
+        r.checkKeys(o, "fonts", {}, {"display", "hub", "label", "detail"});
+        Fonts f;
+        bool ok = true;
+        const auto face = [&](const char *role, std::optional<FontFace> &out) {
+            if (!o.contains(QLatin1String(role)))
+                return;
+            const std::string at = std::string("fonts.") + role;
+            const QJsonObject j = r.object(o, role, "fonts.");
+            r.checkKeys(j, at, {"family"}, {"style", "weight"});
+            FontFace v;
+            v.family = r.text(j, "family", at + ".", true);
+            v.style = r.text(j, "style", at + ".", false);
+            v.weight = int(std::lround(r.number(j, "weight", at + ".", 100, 900, 400.0)));
+            if (v.family.empty() || v.family.size() > 64 || v.style.size() > 64) {
+                r.error(at, "family must be given, and family and style at most 64 characters");
+                ok = false;
+                return;
+            }
+            out = v;
+        };
+        face("display", f.display);
+        face("hub", f.hub);
+        face("label", f.label);
+        face("detail", f.detail);
+        if (ok)
+            t.fonts = f;
     }
 
     // Texture.

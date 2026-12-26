@@ -3,7 +3,7 @@
 //
 // Ember's fonts go when Ember goes (gtk/follower/emberfonts.h): Plasma keeps a
 // global theme's fonts as defaults, and Breeze's global theme sets none, so
-// leaving Ember must take Inter out of the defaults; a font the person picked,
+// leaving Ember must take its fonts out of the defaults; a font the person picked,
 // and another theme's fonts, stay.
 
 #include "emberfonts.h"
@@ -41,7 +41,7 @@ class EmberFontsTest : public QObject
         KConfig defaults(path(QStringLiteral("config/kdedefaults/kdeglobals")), KConfig::SimpleConfig);
         defaults.group(QStringLiteral("General")).writeEntry("ColorScheme", QStringLiteral("TickTockEmber"));
         if (emberFontsInDefaults) {
-            for (const char *key : {"font", "menuFont", "toolBarFont", "smallestReadableFont"})
+            for (const char *key : {"font", "fixed", "menuFont", "toolBarFont", "smallestReadableFont"})
                 defaults.group(QStringLiteral("General")).writeEntry(key, emberFont("General", key));
             defaults.group(QStringLiteral("WM")).writeEntry("activeFont", emberFont("WM", "activeFont"));
         }
@@ -59,11 +59,12 @@ private Q_SLOTS:
         QVERIFY(m_dir.isValid());
         QVERIFY(QDir().mkpath(path(QStringLiteral("config/kdedefaults"))));
         qputenv("XDG_CONFIG_HOME", path(QStringLiteral("config")).toLocal8Bit());
-        QVERIFY(emberFont("General", "font").startsWith(QLatin1String("Inter,")));
+        QVERIFY(emberFont("General", "font").startsWith(QLatin1String("Figtree,")));
     }
 
     void init()
     {
+        QFile::remove(path(QStringLiteral("config/konsolerc")));
         QFile::remove(path(QStringLiteral("config/kdeglobals")));
         QFile::remove(path(QStringLiteral("config/kdedefaults/kdeglobals")));
     }
@@ -78,16 +79,16 @@ private Q_SLOTS:
         QCOMPARE(inDefaults("General", "font"), emberFont("General", "font"));
     }
 
-    // Breeze after Ember: Inter goes, Plasma's own fonts come back; the
+    // Breeze after Ember: Ember's fonts go, Plasma's own fonts come back; the
     // rest of the defaults stay.
-    void leavingEmberTakesInterAway()
+    void leavingEmberTakesItsFontsAway()
     {
         chosen(QStringLiteral("org.kde.breezedark.desktop"), true);
         QVERIFY(!EmberFonts::emberChosen());
         const QHash<QString, QStringList> removed = EmberFonts(QStringLiteral(EMBER_DEFAULTS)).sync();
-        QCOMPARE(removed.value(QStringLiteral("General")).size(), 4);
+        QCOMPARE(removed.value(QStringLiteral("General")).size(), 5);
         QCOMPARE(removed.value(QStringLiteral("WM")), QStringList{QStringLiteral("activeFont")});
-        for (const char *key : {"font", "menuFont", "toolBarFont", "smallestReadableFont"})
+        for (const char *key : {"font", "fixed", "menuFont", "toolBarFont", "smallestReadableFont"})
             QVERIFY2(inDefaults("General", key).isEmpty(), key);
         QVERIFY(inDefaults("WM", "activeFont").isEmpty());
         QCOMPARE(inDefaults("General", "ColorScheme"), QStringLiteral("TickTockEmber"));
@@ -115,6 +116,36 @@ private Q_SLOTS:
         defaults.sync();
         QVERIFY(EmberFonts(QStringLiteral(EMBER_DEFAULTS)).sync().isEmpty());
         QCOMPARE(inDefaults("General", "font"), QStringLiteral("Inter,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"));
+    }
+
+    QString konsoleDefault() const
+    {
+        const KConfig konsole(path(QStringLiteral("config/konsolerc")), KConfig::SimpleConfig);
+        return KConfigGroup(&konsole, QStringLiteral("Desktop Entry")).readEntry("DefaultProfile", QString());
+    }
+
+    // Konsole: Ember's profile is the default while Ember is chosen, and goes
+    // with it; a profile the person chose stays, with Ember and after it.
+    void konsoleFollowsEmber()
+    {
+        chosen(QStringLiteral("org.ticktock.ember.desktop"), true);
+        QCOMPARE(EmberFonts::syncKonsole(), EmberFonts::KonsoleChange::Set);
+        QCOMPARE(konsoleDefault(), QLatin1String(EmberFonts::KonsoleProfile));
+        QCOMPARE(EmberFonts::syncKonsole(), EmberFonts::KonsoleChange::None);
+        chosen(QStringLiteral("org.kde.breezedark.desktop"), true);
+        QCOMPARE(EmberFonts::syncKonsole(), EmberFonts::KonsoleChange::Removed);
+        QVERIFY(konsoleDefault().isEmpty());
+    }
+    void thePersonsKonsoleProfileStays()
+    {
+        KConfig konsole(path(QStringLiteral("config/konsolerc")), KConfig::SimpleConfig);
+        konsole.group(QStringLiteral("Desktop Entry")).writeEntry("DefaultProfile", QStringLiteral("Mine.profile"));
+        konsole.sync();
+        chosen(QStringLiteral("org.ticktock.ember.desktop"), true);
+        QCOMPARE(EmberFonts::syncKonsole(), EmberFonts::KonsoleChange::None);
+        chosen(QStringLiteral("org.kde.breeze.desktop"), true);
+        QCOMPARE(EmberFonts::syncKonsole(), EmberFonts::KonsoleChange::None);
+        QCOMPARE(konsoleDefault(), QStringLiteral("Mine.profile"));
     }
 
     // Plain Plasma that never had Ember: nothing to do.

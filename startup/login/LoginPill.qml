@@ -45,7 +45,7 @@ Rectangle {
         elide: Text.ElideRight
         horizontalAlignment: implicitWidth < width ? Text.AlignHCenter : Text.AlignLeft
         color: Geometry.login.text
-        font { family: "Inter"; pixelSize: Math.max(1, pill.g.size * pill.unit) }
+        font { family: Qt.fontFamilies().indexOf("Figtree") >= 0 ? "Figtree" : "Inter"; pixelSize: Math.max(1, pill.g.size * pill.unit) }
         Accessible.ignored: true
     }
     Image {

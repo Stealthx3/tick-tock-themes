@@ -67,25 +67,28 @@ private Q_SLOTS:
         QCOMPARE(entry(QStringLiteral("ksplashrc"), QStringLiteral("KSplash"), "Theme"), id);
     }
 
-    // Inter, the artbook's typeface (p. 41), at the plates' size and Medium
-    // (the maintainer, 2026-12-17): 11.5 pt, and 9 pt for the smallest
-    // readable text. The fixed-width font stays Plasma's.
-    void defaultsSetInter_data() { packages(); }
-    void defaultsSetInter()
+    // Ember's font set (artbook 5.20 pp. 33-34): Figtree for what is read,
+    // Sora SemiBold for window titles, IBM Plex Mono for fixed width; sizes
+    // and weight as the maintainer chose them (11.5 pt Medium, small 9 pt). Each
+    // also names its style: fonts-sora's weights are wrong (docs/fonts.md).
+    void defaultsSetEmberFonts_data() { packages(); }
+    void defaultsSetEmberFonts()
     {
         KConfig config(package().filePath("defaults"), KConfig::SimpleConfig);
         const KConfigGroup globals(&config, QStringLiteral("kdeglobals"));
-        // QFont::toString(): family, point size, pixel size, style hint, weight, ...
+        // QFont::toString(): family, point size, pixel size, style hint, weight, ..., style name
         const QString general = QStringLiteral("General"), wm = QStringLiteral("WM");
-        for (const auto &[group, key, size] : {std::tuple{general, "font", 11.5}, {general, "menuFont", 11.5}, {general, "toolBarFont", 11.5},
-                                               {general, "smallestReadableFont", 9.0}, {wm, "activeFont", 11.5}}) {
-            const QStringList f = globals.group(group).readEntry(key).split(QLatin1Char(','));
-            QVERIFY2(f.size() >= 16, key);
-            QCOMPARE(f.at(0), QStringLiteral("Inter"));
-            QCOMPARE(f.at(1).toDouble(), size);
-            QCOMPARE(f.at(4).toInt(), 500); // Medium
+        struct Role { QString group; const char *key; const char *family; double size; int weight; const char *style; };
+        for (const Role &r : {Role{general, "font", "Figtree", 11.5, 500, "Medium"}, Role{general, "menuFont", "Figtree", 11.5, 500, "Medium"},
+                              Role{general, "toolBarFont", "Figtree", 11.5, 500, "Medium"}, Role{general, "smallestReadableFont", "Figtree", 9.0, 500, "Medium"},
+                              Role{general, "fixed", "IBM Plex Mono", 10.0, 400, "Regular"}, Role{wm, "activeFont", "Sora", 11.5, 600, "SemiBold"}}) {
+            const QStringList f = globals.group(r.group).readEntry(r.key).split(QLatin1Char(','));
+            QVERIFY2(f.size() == 17, r.key);
+            QCOMPARE(f.at(0), QLatin1String(r.family));
+            QCOMPARE(f.at(1).toDouble(), r.size);
+            QCOMPARE(f.at(4).toInt(), r.weight);
+            QCOMPARE(f.at(16), QLatin1String(r.style));
         }
-        QVERIFY(!globals.group(general).hasKey("fixed"));
         // Plasma 6.6 and 6.7 look for this key under [General] before they apply a
         // global theme's fonts at all.
         QCOMPARE(globals.group(general).readEntry("activeFont"), globals.group(wm).readEntry("activeFont"));

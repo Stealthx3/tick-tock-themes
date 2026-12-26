@@ -25,6 +25,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QDialogButtonBox>
+#include <QFontDatabase>
 #include <QLoggingCategory>
 #include <QPainter>
 #include <QPainterPath>
@@ -403,6 +404,20 @@ void EmberStyle::drawTicks(QPainter *painter, const QRect &rect, const QPalette 
     painter->restore();
 }
 
+// A menu item's shortcut, in the fixed-width font (artbook 5.20 p. 45:
+// "shortcuts and fixed text are IBM Plex Mono"; Ember's global theme sets
+// that as Plasma's fixed-width font) at the item's own size.
+static QFont shortcutFont(const QFont &font)
+{
+    QFont fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    if (font.pixelSize() > 0) {
+        fixed.setPixelSize(font.pixelSize());
+    } else {
+        fixed.setPointSizeF(font.pointSizeF());
+    }
+    return fixed;
+}
+
 static QFont sectionFont(const QFont &font)
 {
     // The list's amber section names (p. 60, "VIEW"): small capitals.
@@ -523,7 +538,9 @@ void EmberStyle::drawMenuItem(const QStyleOptionMenuItem *option, QPainter *pain
     const QRect textRect = visualRect(option->direction, rect, contents);
     if (!shortcutText.isEmpty()) {
         painter->setPen(shortcut);
+        painter->setFont(shortcutFont(option->font));
         painter->drawText(textRect, int(visualAlignment(option->direction, Qt::AlignRight)) | Qt::AlignVCenter | Qt::TextSingleLine, shortcutText);
+        painter->setFont(font);
     }
     // Through the base style's drawItemText: Breeze underlines the mnemonics
     // only while Alt is held (its setting).
@@ -555,7 +572,14 @@ QSize EmberStyle::menuItemSize(const QStyleOptionMenuItem *option, const QSize &
 
     QString text = option->text;
     const qsizetype tab = text.indexOf(QLatin1Char('\t'));
+    // Qt adds room for the widest shortcut measured in the menu's font; the
+    // shortcut is drawn in the fixed-width font, so this item adds what its
+    // own shortcut needs beyond that.
+    int shortcutExtra = 0;
     if (tab >= 0) {
+        const QString shortcutText = text.mid(tab + 1);
+        shortcutExtra = std::max(0, QFontMetrics(shortcutFont(option->font)).horizontalAdvance(shortcutText)
+                                        - QFontMetrics(option->font).horizontalAdvance(shortcutText));
         text = text.left(tab);
     }
     // Measured semi-bold, so a label fits when its row is aimed. Qt adds the
@@ -571,7 +595,7 @@ QSize EmberStyle::menuItemSize(const QStyleOptionMenuItem *option, const QSize &
         width += option->maxIconWidth + RowSpacing;
     }
     if (tab >= 0) {
-        width += ShortcutGap;
+        width += ShortcutGap + shortcutExtra;
     }
     const int height = std::max({RowHeight, metrics.height() + 8, option->maxIconWidth + 6});
     return QSize(width, height + RowGap);

@@ -59,7 +59,13 @@ Rectangle {
             text: Geometry.dial.label.text
             textFormat: Text.PlainText
             color: "#e9edf3"
-            font.family: "Inter"
+            // Sora Light, Ember's display face (artbook 5.20 p. 33, plate
+            // em-fonts-1: "boot name, headings"), where installed; else Inter
+            // Light as before. Sora is picked by its style name: fonts-sora's
+            // weights are wrong (tick-tock-themes docs/fonts.md).
+            readonly property bool sora: Qt.fontFamilies().indexOf("Sora") >= 0
+            font.family: sora ? "Sora" : "Inter"
+            font.styleName: sora ? "Light" : ""
             font.pixelSize: Geometry.dial.label.size * unit
             font.weight: Font.Light
             font.letterSpacing: Geometry.dial.label.spacing * unit

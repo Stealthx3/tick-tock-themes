@@ -296,6 +296,23 @@ Applications with their own explicit setting are left alone: Tick-Tock provides 
 
 Ember: `org.ticktock.ember`. A theme without the key changes no icon. Like `appearance`, it is never taken from Ember in version 3. The `plasma` source never uses it. The person can turn it off ("Ember's app icons", `[Theme] AppIcons`).
 
+### `fonts`: the faces of the theme's own text (optional, version 2 on)
+
+The faces the pie's own text is set in, by role. Each role is an object with `family` (required), `style` (the face's style name, such as `"SemiBold"`) and `weight` (100 to 900, default 400):
+
+| Role | Where |
+| --- | --- |
+| `display` | display text drawn large (Ember: Sora Light) |
+| `hub` | the hub's name of the aimed slice, and a hubless pie's plate (Ember: Sora SemiBold) |
+| `label` | slice labels, and the aimed slice's preview pill (Ember: Figtree Bold) |
+| `detail` | the line under a name: the hub's, the preview's and the plate's (Ember: Figtree Medium) |
+
+```json
+"fonts": { "hub": { "family": "Sora", "style": "SemiBold", "weight": 600 } }
+```
+
+A role applies only where its family is installed; a role that is not set, or not installed, keeps the system font and the weights the look uses without it. Give `style` where the family's files may carry wrong weights: the renderer picks the face by its style name (`docs/fonts.md`, Sora's case). A theme sets faces, never sizes: sizes follow the look and the zoom.
+
 ## Reading rules and versions
 
 - `format` must be `"org.ticktock.theme"`; `version` must be a whole number from 1. A **newer version is refused whole**, never half read: a version 1 reader refuses a version 2 document.

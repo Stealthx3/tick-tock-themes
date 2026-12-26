@@ -92,7 +92,7 @@ FocusScope {
         passwordCharacter: "\u25cf"
         passwordMaskDelay: 0
         inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | (field.secret ? Qt.ImhSensitiveData | Qt.ImhHiddenText : 0)
-        font { family: "Inter"; pixelSize: Math.max(1, field.g.size * field.unit) }
+        font { family: Qt.fontFamilies().indexOf("Figtree") >= 0 ? "Figtree" : "Inter"; pixelSize: Math.max(1, field.g.size * field.unit) }
         cursorDelegate: Rectangle {
             width: Math.max(1, 2 * field.unit)
             color: Geometry.login.accent

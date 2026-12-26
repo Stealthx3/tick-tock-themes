@@ -15,7 +15,7 @@ namespace
 {
 // The keys a global theme's fonts are written to (Plasma's KLookAndFeelManager).
 const QList<std::pair<QString, QStringList>> kFontKeys = {
-    {QStringLiteral("General"), {QStringLiteral("font"), QStringLiteral("menuFont"), QStringLiteral("toolBarFont"), QStringLiteral("smallestReadableFont")}},
+    {QStringLiteral("General"), {QStringLiteral("font"), QStringLiteral("fixed"), QStringLiteral("menuFont"), QStringLiteral("toolBarFont"), QStringLiteral("smallestReadableFont")}},
     {QStringLiteral("WM"), {QStringLiteral("activeFont")}},
 };
 } // namespace
@@ -66,6 +66,26 @@ QHash<QString, QStringList> EmberFonts::sync()
     if (!removed.isEmpty())
         defaults.sync();
     return removed;
+}
+
+EmberFonts::KonsoleChange EmberFonts::syncKonsole()
+{
+    KSharedConfig::Ptr konsole = KSharedConfig::openConfig(QStringLiteral("konsolerc"), KConfig::NoGlobals);
+    konsole->reparseConfiguration();
+    KConfigGroup entry = konsole->group(QStringLiteral("Desktop Entry"));
+    const QString current = entry.readEntry("DefaultProfile", QString());
+    const QString ours = QLatin1String(KonsoleProfile);
+    if (emberChosen() && current.isEmpty()) {
+        entry.writeEntry("DefaultProfile", ours);
+        konsole->sync();
+        return KonsoleChange::Set;
+    }
+    if (!emberChosen() && current == ours) {
+        entry.deleteEntry("DefaultProfile");
+        konsole->sync();
+        return KonsoleChange::Removed;
+    }
+    return KonsoleChange::None;
 }
 
 } // namespace ticktock::themes
