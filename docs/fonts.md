@@ -2,13 +2,12 @@
 
 Ember's font set (approved 2026-12-16, artbook edition 5.19): **Sora** for display text, the clock at its lightest weight the plates show (ExtraLight); **Figtree** for text; **IBM Plex Mono** for fixed width. All three are under the SIL Open Font License 1.1.
 
-What uses which (draft, branch `feat/font-plates`, from the font plates: artbook 5.20 pp. 33, 34, 37, 45, 56 and the hand-off plates em-fonts-1/2; awaiting the maintainer's approval):
+What uses which (draft, branch `feat/font-plates`, from the font plates: artbook 5.20 pp. 33, 34, 37, 45, 56 and the hand-off plates em-fonts-1/2; direction approved by the maintainer on 2026-12-26):
 
 | Where | Font |
 | --- | --- |
 | The lock screen's large time, and its AM or PM | Sora ExtraLight; AM or PM in Sora Regular (the maintainer, 2026-12-22) |
-| Plasma's general and menu fonts | Figtree Regular 11.5 pt |
-| Plasma's toolbar font; small font | Figtree Medium 11.5 pt; 9 pt |
+| Plasma's general, menu and toolbar fonts; small font | Figtree Medium 11.5 pt; 9 pt (the maintainer, 2026-12-26: "11.5 pt Medium") |
 | Window titles (KWin; GTK header bars) | Sora SemiBold 11.5 pt |
 | Fixed width (Konsole; Qt and GTK menu shortcuts) | IBM Plex Mono Regular 10 pt |
 | The hub's name of the aimed slice; the lock pie's | Sora SemiBold (`theme.json` `fonts.hub`) |

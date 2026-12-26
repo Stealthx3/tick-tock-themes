@@ -11,10 +11,10 @@
 # theme cannot be set here: the session sets kdeglobals [Sounds] Theme.
 #
 # Fonts: Ember's font set (docs/fonts.md; artbook 5.20 pp. 33-34, plates
-# em-fonts-1/2): Figtree for what is read (general and menu Regular, toolbar
-# and small Medium), Sora SemiBold for window titles, IBM Plex Mono for fixed
-# width. Sizes stay the maintainer's of 2026-12-17: 11.5 pt, small 9 pt; the
-# fixed-width font keeps Plasma's 10 pt. Sora is named with its style name as
+# em-fonts-1/2): Figtree Medium for what is read, Sora SemiBold for window
+# titles, IBM Plex Mono for fixed width. Size and weight are the maintainer's
+# (2026-12-17, again 2026-12-26: "11.5 pt Medium"): 11.5 pt, small 9 pt, all
+# Medium; the fixed-width font keeps Plasma's 10 pt. Sora is named with its style name as
 # well (the last field): fonts-sora's files carry wrong weights, so a weight
 # alone picks the wrong face (docs/fonts.md). kde-gtk-config passes whole
 # points to GTK (12 pt); the GTK theme follower writes 11.5 after it, so GTK
@@ -27,9 +27,9 @@ widgetStyle=TickTockEmber
 
 [kdeglobals][General]
 ColorScheme=TickTockEmber
-font=Figtree,11.5,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,Regular
+font=Figtree,11.5,-1,5,500,0,0,0,0,0,0,0,0,0,0,1,Medium
 fixed=IBM Plex Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,Regular
-menuFont=Figtree,11.5,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,Regular
+menuFont=Figtree,11.5,-1,5,500,0,0,0,0,0,0,0,0,0,0,1,Medium
 toolBarFont=Figtree,11.5,-1,5,500,0,0,0,0,0,0,0,0,0,0,1,Medium
 smallestReadableFont=Figtree,9,-1,5,500,0,0,0,0,0,0,0,0,0,0,1,Medium
 # Not a setting of its own: Plasma 6.6 and 6.7 look for the window title font
