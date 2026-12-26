@@ -186,7 +186,7 @@ private Q_SLOTS:
     }
 
     // "Printers" names its app; "Paper" has the same icon name and no app, so
-    // it keeps the desktop's printer. Aimed, the hub's mark (and, for an app
+    // it keeps the desktop's printer (Ember draws one since icon sheet 2). Aimed, the hub's mark (and, for an app
     // slice, its icon) is the app's too.
     void aSliceThatStartsAnAppDrawsTheAppsIcon()
     {
@@ -215,7 +215,7 @@ private Q_SLOTS:
         QCOMPARE(printers->property("app").toString(), u"org.example.Printers"_s);
         QCOMPARE(paper->property("app").toString(), QString());
         QCOMPARE(kind(printers), Glyph);
-        QCOMPARE(kind(paper), Own);
+        QVERIFY(kind(paper) != Glyph); // the desktop's printer, Ember's line or Breeze's colours, never the app's
         QCOMPARE(kind(openWith), Glyph); // ".desktop" or not
         // One icon name, two apps: the id tells which has the theme's drawing.
         QQuickItem *smsIcon = sliceIcon(u"Send SMS"_s);
@@ -233,7 +233,7 @@ private Q_SLOTS:
         QCOMPARE(kind(mark), Glyph);
         QMetaObject::invokeMethod(m_pie, "step", Q_ARG(int, 1));
         QTRY_COMPARE(mark->property("app").toString(), QString());
-        QCOMPARE(kind(mark), Own);
+        QVERIFY(kind(mark) != Glyph); // Paper's: the desktop's printer, never the app's
 
         // An app slice previews its icon in the hub: the app's.
         QMetaObject::invokeMethod(m_pie, "step", Q_ARG(int, 1));

@@ -199,7 +199,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Water lock | 19 | `tt-water` | — | — |
 | Online | 19 | `tt-online` (drawn for 5.17) | `status/user-online`, `status/user-available` | — |
 | Play/Pause | 19 | `tt-pause` | `actions/media-playback-pause` | `media:media-playback-paused` |
-| End | 19 | `tt-stop` | `actions/media-playback-stop` | `media:media-playback-stopped` |
+| End | 19 | `tt-stop` | `actions/media-playback-stop`, `actions/process-stop` | `media:media-playback-stopped` |
 | Messages (the recall button) | 94 (plate) | `tt-messages` | `actions/dialog-messages` | — |
 | Cloud (status band) | 94 (plate) | `tt-cloud` | — | — |
 | Gamepad (tray app) | 94 (plate) | `tt-gamepad` | `categories/applications-games`, `devices/input-gamepad`, `devices/input-gaming` | — |
@@ -235,12 +235,12 @@ The artbook does not draw these 50 glyphs. The maintainer chose them on 2026-12-
 | Tags | `tt-tag` | `actions/tag` | — |
 | Undo | `tt-undo` | `actions/edit-undo` | — |
 | Redo | `tt-redo` | `actions/edit-redo` | — |
-| OK, Keep | `tt-check` | `actions/dialog-ok`, `actions/dialog-ok-apply`, `actions/checkmark`, `actions/gtk-apply`, `actions/gtk-ok`, `actions/gtk-yes` | — |
+| OK, Keep | `tt-check` | `actions/dialog-ok`, `actions/dialog-ok-apply`, `actions/checkmark`, `actions/gtk-apply`, `actions/gtk-ok`, `actions/gtk-yes`, `status/data-success`, `status/task-complete` | — |
 | Add | `tt-add` | `actions/list-add`, `actions/gtk-add`, `actions/value-increase`, `actions/spinbox-increase` | — |
-| Remove from a list | `tt-remove` | `actions/list-remove` | — |
+| Remove from a list | `tt-remove` | `actions/list-remove`, `actions/value-decrease`, `actions/spinbox-decrease` | — |
 | Refresh | `tt-refresh` | `actions/view-refresh` | — |
 | New document | `tt-newdocument` | `actions/document-new` | — |
-| Restore a window | `tt-restore` | `actions/window-restore` | — |
+| Restore a window | `tt-restore` | `actions/window-restore`, `actions/view-restore` | — |
 | No border | `tt-noborder` | — | — |
 | Menu bar | `tt-menubar` | — | — |
 | Keep below | `tt-keepbelow` | `actions/window-keep-below` | — |
@@ -249,7 +249,7 @@ The artbook does not draw these 50 glyphs. The maintainer chose them on 2026-12-
 | Bottom left quarter | `tt-tilebottomleft` | — | — |
 | Bottom right quarter | `tt-tilebottomright` | — | — |
 | Force close | `tt-forceclose` | — | — |
-| Shortcut… | `tt-shortcut` | `actions/configure-shortcuts`, `actions/help-keybord-shortcuts` | — |
+| Shortcut… | `tt-shortcut` | `actions/configure-shortcuts`, `actions/help-keybord-shortcuts`, `preferences/preferences-desktop-keyboard-shortcut` | — |
 | Window rules… | `tt-windowrules` | `preferences/preferences-system-windows-actions` | — |
 | Switch user | `tt-switchuser` | `actions/system-switch-user` | — |
 | More | `tt-more` | `actions/overflow-menu`, `actions/view-more-symbolic` | — |
@@ -267,7 +267,7 @@ The artbook does not draw these 50 glyphs. The maintainer chose them on 2026-12-
 
 ## Breeze's other pictures
 
-Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE pictures first, a sheet of up to 48 at a time; each sheet is approved before it ships. These 48 come from those sheets, in `icons/breeze-sheets.json`. Folders are Ember's too from now on: the choice of 2026-12-18 to keep Breeze's solid folders is replaced.
+Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE pictures first, a sheet of up to 48 at a time; each sheet is approved before it ships. These 96 come from those sheets, in `icons/breeze-sheets.json`. Folders are Ember's too from now on: the choice of 2026-12-18 to keep Breeze's solid folders is replaced.
 
 | Glyph | Sheet | Tick-Tock | Icon theme `org.ticktock.ember` |
 |---|---|---|---|
@@ -281,7 +281,7 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | Clear | 1, no. 8 | `tt-clear` | `actions/edit-clear`, `actions/gtk-clear` |
 | Power management | 1, no. 9 | `tt-powersettings` | `preferences/preferences-system-power-management` |
 | Open folder | 1, no. 10 | `tt-openfolder` | `actions/document-open-folder` |
-| Revert | 1, no. 11 | `tt-revert` | `actions/document-revert` |
+| Revert | 1, no. 11 | `tt-revert` | `actions/document-revert`, `actions/edit-reset` |
 | Connect | 1, no. 12 | `tt-connect` | `actions/network-connect`, `actions/gtk-connect` |
 | Report a bug | 1, no. 13 | `tt-bug` | `actions/tools-report-bug` |
 | Zoom in | 1, no. 14 | `tt-zoomin` | `actions/zoom-in`, `actions/file-zoom-in`, `actions/zoom-in-large` |
@@ -304,14 +304,14 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | Send mail | 1, no. 31 | `tt-mailsend` | `actions/mail-send` |
 | Menu | 1, no. 32 | `tt-menu` | `actions/show-menu` |
 | Sound card | 1, no. 33 | `tt-soundcard` | `devices/audio-card` |
-| Mouse | 1, no. 34 | `tt-mouse` | `devices/input-mouse` |
-| Removable drive | 1, no. 35 | `tt-usbstick` | `preferences/drive-removable-media` |
+| Mouse | 1, no. 34 | `tt-mouse` | `devices/input-mouse`, `preferences/preferences-desktop-mouse` |
+| Removable drive | 1, no. 35 | `tt-usbstick` | `preferences/drive-removable-media`, `devices/drive-removable-media-usb`, `devices/drive-removable-media-usb-pendrive` |
 | Font, text style | 1, no. 36 | `tt-fontface` | `actions/dialog-text-and-font`, `actions/font-face`, `actions/gtk-select-font` |
 | Export | 1, no. 37 | `tt-export` | `actions/document-export` |
 | Group | 1, no. 38 | `tt-group` | `actions/view-group` |
 | Details view | 1, no. 39 | `tt-detailsview` | `actions/view-list-details`, `actions/view-process-all` |
 | System | 1, no. 40 | `tt-system` | `categories/applications-system` |
-| On-screen keyboard | 1, no. 41 | `tt-virtualkeyboard` | `devices/input-keyboard-virtual` |
+| On-screen keyboard | 1, no. 41 | `tt-virtualkeyboard` | `devices/input-keyboard-virtual`, `status/input-keyboard-virtual-on` |
 | Server | 1, no. 42 | `tt-server` | `places/network-server`, `places/network-workgroup` |
 | Disks and devices | 1, no. 43 | `tt-disksdevices` | `preferences/device-notifier` |
 | Display color | 1, no. 44 | `tt-displaycolor` | `preferences/preferences-desktop-display-color` |
@@ -319,6 +319,54 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | User account | 1, no. 46 | `tt-account` | `preferences/preferences-desktop-user` |
 | GNOME/GTK app style | 1, no. 47 | `tt-gtkstyle` | `preferences/preferences-gtk-config`, `preferences/kde-gtk-config`, `preferences/gtkconfig` |
 | Duplicate window | 1, no. 48 | `tt-duplicatewindow` | `preferences/window-duplicate` |
+| Airplane mode | 2, no. 1 | `tt-airplane` | `status/flightmode-on` |
+| Pen tablet | 2, no. 2 | `tt-pentablet` | `devices/input-tablet` |
+| Touchpad | 2, no. 3 | `tt-touchpad` | `devices/input-touchpad`, `status/input-touchpad-on`, `status/touchpad_enabled` |
+| Remote control | 2, no. 4 | `tt-remote` | `devices/input-tvremote` |
+| Battery (a device's) | 2, no. 5 | `tt-batterydevice` | `devices/battery` |
+| No battery | 2, no. 6 | `tt-nobattery` | `status/battery-missing` |
+| Keep awake | 2, no. 7 | `tt-keepawake` | `status/system-suspend-inhibited` |
+| External drive | 2, no. 8 | `tt-externaldrive` | — |
+| SD card | 2, no. 9 | `tt-sdcard` | `devices/media-flash`, `devices/media-flash-sd-mmc`, `devices/media-flash-memory-stick`, `devices/media-flash-smart-media` |
+| Disc | 2, no. 10 | `tt-disc` | `devices/media-optical`, `devices/drive-optical` |
+| Audio CD | 2, no. 11 | `tt-audiocd` | `devices/media-optical-audio` |
+| Partition | 2, no. 12 | `tt-partition` | `devices/drive-partition` |
+| Mount | 2, no. 13 | `tt-mount` | `actions/media-mount` |
+| Eject | 2, no. 14 | `tt-eject` | `actions/media-eject` |
+| Removable devices | 2, no. 15 | `tt-removable` | — |
+| Accessibility | 2, no. 16 | `tt-accessibility` | `preferences/preferences-desktop-accessibility`, `preferences/kaccess` |
+| Keyboard layout | 2, no. 17 | `tt-keyboardlayout` | `status/keyboard-layout` |
+| Printer | 2, no. 18 | `tt-printer` | `devices/printer`, `devices/printer-laser`, `devices/cupsprinter`, `preferences/preferences-devices-printer`, `actions/document-print` |
+| Vault | 2, no. 19 | `tt-vault` | — |
+| On-screen keyboard off | 2, no. 20 | `tt-virtualkeyboardoff` | `status/input-keyboard-virtual-off` |
+| Updates available | 2, no. 21 | `tt-updates` | `status/update-low` |
+| Up to date | 2, no. 22 | `tt-uptodate` | `status/update-none`, `status/system-software-update` |
+| Presentation | 2, no. 23 | `tt-presentation` | `actions/view-presentation` |
+| Split view, add pane | 2, no. 24 | `tt-splitnew` | `actions/view-right-new` |
+| Split view, close pane | 2, no. 25 | `tt-splitclose` | `actions/view-right-close` |
+| Zoom out | 2, no. 26 | `tt-zoomout` | `actions/zoom-out`, `actions/file-zoom-out`, `actions/zoom-out-large` |
+| Actual size | 2, no. 27 | `tt-zoomoriginal` | `actions/zoom-original` |
+| Development | 2, no. 28 | `tt-development` | `categories/applications-development` |
+| Webcam | 2, no. 29 | `tt-webcam` | `devices/camera-web` |
+| Animations | 2, no. 30 | `tt-animations` | `preferences/preferences-desktop-animations` |
+| Cursors | 2, no. 31 | `tt-cursors` | `preferences/preferences-desktop-cursors` |
+| Desktop effects | 2, no. 32 | `tt-effects` | `preferences/preferences-desktop-effects` |
+| Icons (settings) | 2, no. 33 | `tt-iconsettings` | `preferences/preferences-desktop-icons` |
+| Window decorations | 2, no. 34 | `tt-windowdecorations` | `preferences/preferences-desktop-theme-windowdecorations` |
+| Thunderbolt | 2, no. 35 | `tt-thunderbolt` | `preferences/preferences-desktop-thunderbolt` |
+| Disk health | 2, no. 36 | `tt-diskhealth` | `preferences/preferences-smart-status` |
+| Select none | 2, no. 37 | `tt-selectnone` | `actions/edit-select-none` |
+| Keep above others | 2, no. 38 | `tt-keepabove` | `actions/window-keep-above` |
+| Attachment | 2, no. 39 | `tt-attachment` | `actions/mail-attachment` |
+| Grid | 2, no. 40 | `tt-grid` | `actions/view-grid`, `actions/show-grid` |
+| Touchscreen | 2, no. 41 | `tt-touchscreen` | `devices/input-touchscreen` |
+| Identity | 2, no. 42 | `tt-identity` | `places/user-identity` |
+| Activities | 2, no. 43 | `tt-activities` | `preferences/preferences-desktop-activities` |
+| File associations | 2, no. 44 | `tt-filetypes` | `preferences/preferences-desktop-filetype-association` |
+| Up | 2, no. 45 | `tt-goup` | `actions/go-up`, `actions/arrow-up` |
+| Down | 2, no. 46 | `tt-godown` | `actions/go-down`, `actions/arrow-down` |
+| Replace | 2, no. 47 | `tt-replace` | `actions/document-replace` |
+| Screen saver | 2, no. 48 | `tt-screensaver` | `preferences/preferences-desktop-screensaver` |
 
 ## Every icon
 
@@ -617,6 +665,54 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | `tt-account` | User account (coverage sheet) |
 | `tt-gtkstyle` | GNOME/GTK app style (coverage sheet) |
 | `tt-duplicatewindow` | Duplicate window (coverage sheet) |
+| `tt-airplane` | Airplane mode (coverage sheet) |
+| `tt-pentablet` | Pen tablet (coverage sheet) |
+| `tt-touchpad` | Touchpad (coverage sheet) |
+| `tt-remote` | Remote control (coverage sheet) |
+| `tt-batterydevice` | Battery (a device's) (coverage sheet) |
+| `tt-nobattery` | No battery (coverage sheet) |
+| `tt-keepawake` | Keep awake (coverage sheet) |
+| `tt-externaldrive` | External drive (coverage sheet) |
+| `tt-sdcard` | SD card (coverage sheet) |
+| `tt-disc` | Disc (coverage sheet) |
+| `tt-audiocd` | Audio CD (coverage sheet) |
+| `tt-partition` | Partition (coverage sheet) |
+| `tt-mount` | Mount (coverage sheet) |
+| `tt-eject` | Eject (coverage sheet) |
+| `tt-removable` | Removable devices (coverage sheet) |
+| `tt-accessibility` | Accessibility (coverage sheet) |
+| `tt-keyboardlayout` | Keyboard layout (coverage sheet) |
+| `tt-printer` | Printer (coverage sheet) |
+| `tt-vault` | Vault (coverage sheet) |
+| `tt-virtualkeyboardoff` | On-screen keyboard off (coverage sheet) |
+| `tt-updates` | Updates available (coverage sheet) |
+| `tt-uptodate` | Up to date (coverage sheet) |
+| `tt-presentation` | Presentation (coverage sheet) |
+| `tt-splitnew` | Split view, add pane (coverage sheet) |
+| `tt-splitclose` | Split view, close pane (coverage sheet) |
+| `tt-zoomout` | Zoom out (coverage sheet) |
+| `tt-zoomoriginal` | Actual size (coverage sheet) |
+| `tt-development` | Development (coverage sheet) |
+| `tt-webcam` | Webcam (coverage sheet) |
+| `tt-animations` | Animations (coverage sheet) |
+| `tt-cursors` | Cursors (coverage sheet) |
+| `tt-effects` | Desktop effects (coverage sheet) |
+| `tt-iconsettings` | Icons (settings) (coverage sheet) |
+| `tt-windowdecorations` | Window decorations (coverage sheet) |
+| `tt-thunderbolt` | Thunderbolt (coverage sheet) |
+| `tt-diskhealth` | Disk health (coverage sheet) |
+| `tt-selectnone` | Select none (coverage sheet) |
+| `tt-keepabove` | Keep above others (coverage sheet) |
+| `tt-attachment` | Attachment (coverage sheet) |
+| `tt-grid` | Grid (coverage sheet) |
+| `tt-touchscreen` | Touchscreen (coverage sheet) |
+| `tt-identity` | Identity (coverage sheet) |
+| `tt-activities` | Activities (coverage sheet) |
+| `tt-filetypes` | File associations (coverage sheet) |
+| `tt-goup` | Up (coverage sheet) |
+| `tt-godown` | Down (coverage sheet) |
+| `tt-replace` | Replace (coverage sheet) |
+| `tt-screensaver` | Screen saver (coverage sheet) |
 
 # App icons
 
