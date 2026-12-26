@@ -68,4 +68,24 @@ QHash<QString, QStringList> EmberFonts::sync()
     return removed;
 }
 
+EmberFonts::KonsoleChange EmberFonts::syncKonsole()
+{
+    KSharedConfig::Ptr konsole = KSharedConfig::openConfig(QStringLiteral("konsolerc"), KConfig::NoGlobals);
+    konsole->reparseConfiguration();
+    KConfigGroup entry = konsole->group(QStringLiteral("Desktop Entry"));
+    const QString current = entry.readEntry("DefaultProfile", QString());
+    const QString ours = QLatin1String(KonsoleProfile);
+    if (emberChosen() && current.isEmpty()) {
+        entry.writeEntry("DefaultProfile", ours);
+        konsole->sync();
+        return KonsoleChange::Set;
+    }
+    if (!emberChosen() && current == ours) {
+        entry.deleteEntry("DefaultProfile");
+        konsole->sync();
+        return KonsoleChange::Removed;
+    }
+    return KonsoleChange::None;
+}
+
 } // namespace ticktock::themes

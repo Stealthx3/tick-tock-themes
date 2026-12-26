@@ -2605,6 +2605,11 @@ Item {
                             opacity: row.ownOpacity
                             color: row.s.aimed ? row.ink : (look.colors.labelMuted ?? look.colors.label)
                             font.pixelSize: Math.max(9, (look.labelSpec ? look.labelSpec.size : 13) * 0.87 * look.zoom)
+                            // In the system's fixed-width font, as menus'
+                            // shortcuts in the Qt style (Ember: IBM Plex Mono;
+                            // the maintainer, 2026-12-26).
+                            font.family: SystemFonts.fixed.family
+                            font.styleName: SystemFonts.fixed.styleName
                         }
                         // A submenu's chevron at the row's right edge, as the
                         // themed list's plate draws it (artbook ed. 5.17 p. 60).

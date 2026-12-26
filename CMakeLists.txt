@@ -112,6 +112,7 @@ endif()
 # (docs/plasma-theme.md).
 if(TICKTOCK_THEMES_PLASMA)
     add_subdirectory(plasma)
+    add_subdirectory(konsole)
 endif()
 
 if(TICKTOCK_THEMES_SORA OR TICKTOCK_THEMES_FIGTREE)

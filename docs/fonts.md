@@ -9,12 +9,14 @@ What uses which (draft, branch `feat/font-plates`, from the font plates: artbook
 | The lock screen's large time, and its AM or PM | Sora ExtraLight; AM or PM in Sora Regular (the maintainer, 2026-12-22) |
 | Plasma's general, menu and toolbar fonts; small font | Figtree Medium 11.5 pt; 9 pt (the maintainer, 2026-12-26: "11.5 pt Medium") |
 | Window titles (KWin; GTK header bars) | Sora SemiBold 11.5 pt |
-| Fixed width (Konsole; Qt and GTK menu shortcuts) | IBM Plex Mono Regular 10 pt |
+| Fixed width: Plasma's fixed-width font; Qt and GTK menu shortcuts; the list form's shortcuts and Tick-Tock's other fixed text (`SystemFonts.fixed`) | IBM Plex Mono Regular 10 pt |
+| Konsole | IBM Plex Mono, through Ember's Konsole profile (`konsole/TickTockEmber.profile`): Konsole's built-in profile asks fontconfig for "Monospace", not for Plasma's fixed-width font. The GTK theme follower makes it Konsole's default while Ember is chosen, unless the person chose a profile; no fontconfig rule (the maintainer, 2026-12-26) |
 | The hub's name of the aimed slice; the lock pie's | Sora SemiBold (`theme.json` `fonts.hub`) |
-| Slice labels; the preview pill's name | Figtree Bold (`fonts.label`) |
+| Slice labels; the preview pill's name | Figtree Bold (`fonts.label`); icon slices stay uncaptioned (rule 1.3) |
 | The line under a name | Figtree Medium (`fonts.detail`) |
 | The session splash word, the boot splash name | Sora Light |
-| The Timepiece's digital faces | Sora Light |
+| The Timepiece's digital faces (tick-tock-timepiece) | Sora Light (the maintainer, 2026-12-26) |
+| The window overview's group names (tick-tock-windows) | Sora Light (the maintainer, 2026-12-26); the list form's header and Tray settings' titles stay in the text face |
 | Everything else Tick-Tock draws, the lock and login screens | Figtree, through Plasma's general font or by name |
 
 Everywhere: where Figtree or Sora is not installed, the text keeps Inter (or the system font) as before.
