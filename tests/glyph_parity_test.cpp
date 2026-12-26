@@ -149,7 +149,7 @@ private Q_SLOTS:
 
     // The coverage sheets' glyphs (icons/breeze-sheets.json) are drawn as
     // approved, each sheet numbered from 1 with no gaps and none over 48, and
-    // each glyph has at least one of Breeze's names.
+    // each glyph has at least one of Breeze's names or says why it has none.
     void theCoverageSheetsAreDrawnAsApproved()
     {
         const QJsonObject drawn = QJsonDocument::fromJson(read(QStringLiteral(SOURCE_DIR) + u"/icons/breeze-sheets.json"_s)).object().value(u"drawn"_s).toObject();
@@ -162,7 +162,8 @@ private Q_SLOTS:
         for (auto it = drawn.begin(); it != drawn.end(); ++it) {
             const QJsonObject glyph = it.value().toObject();
             QCOMPARE(drawing(read(m_glyphs + u"tt-"_s + it.key() + u".svg"_s)), glyph.value(u"body"_s).toString());
-            QVERIFY2(named.contains(it.key()), qPrintable(it.key()));
+            // A glyph only Tick-Tock asks for says why it has no Breeze name.
+            QVERIFY2(named.contains(it.key()) != glyph.contains(u"unnamed"_s), qPrintable(it.key()));
             const int number = glyph.value(u"number"_s).toInt();
             QVERIFY2(number >= 1 && number <= 48, qPrintable(it.key()));
             QVERIFY2(!numbers[glyph.value(u"sheet"_s).toInt()].contains(number), qPrintable(it.key()));
