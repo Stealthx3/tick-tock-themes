@@ -1077,6 +1077,12 @@ private Q_SLOTS:
             auto *plate = findItem(look, QStringLiteral("hublessPlate"));
             QVERIFY(plate);
             QTRY_VERIFY(plate->isVisible() && plate->opacity() > 0.99);
+            // The pointer rests on the content the ring was summoned on (the
+            // file's icon) first. At the top the ring is moved off it to fit,
+            // and the pie engine aims nothing until the pointer moves from
+            // there (the maintainer, 2026-12-25; its aimWaitsForMotion()), so
+            // a first jump onto slice 0, over the content, aimed nothing.
+            QTest::mouseMove(window, QPoint(340, top));
             const QVariantList slices = lv.value(QStringLiteral("slices")).toList();
             for (int i = 0; i < slices.size(); ++i) {
                 const QVariantMap s = slices.at(i).toMap();
