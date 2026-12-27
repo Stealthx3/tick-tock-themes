@@ -9,6 +9,7 @@
 #include <KService>
 #include <KCoreConfigSkeleton>
 #include <KSharedConfig>
+#include <kcmutils_version.h>
 #include <QFile>
 #include <QSet>
 #include <QStandardPaths>
@@ -165,7 +166,11 @@ void TickTockSettingsModule::defaults()
 TickTockModuleData::TickTockModuleData(QObject *parent)
     : KCModuleData(parent)
 {
+    // KCMUtils 6.18 added relevance. Older Frameworks (Debian 13, outside
+    // the supported range) show the pages in every session.
+#if KCMUTILS_VERSION >= QT_VERSION_CHECK(6, 18, 0)
     setRelevant(inTickTockSession());
+#endif
 }
 
 bool TickTockModuleData::inTickTockSession()
