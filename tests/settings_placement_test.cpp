@@ -14,6 +14,7 @@
 #include <QHash>
 #include <QJsonObject>
 #include <QTest>
+#include <kcmutils_version.h>
 
 class SettingsPlacementTest : public QObject
 {
@@ -26,6 +27,10 @@ class SettingsPlacementTest : public QObject
 
     static bool relevant(const KPluginMetaData &data)
     {
+#if KCMUTILS_VERSION < QT_VERSION_CHECK(6, 18, 0)
+        Q_UNUSED(data);
+        return true;
+#else
         auto result = KPluginFactory::instantiatePlugin<KCModuleData>(data, nullptr);
         if (!result.plugin) {
             qWarning("%s", qPrintable(result.errorString));
@@ -34,6 +39,7 @@ class SettingsPlacementTest : public QObject
         const bool r = result.plugin->isRelevant();
         delete result.plugin;
         return r;
+#endif
     }
 
 private Q_SLOTS:
@@ -76,6 +82,9 @@ private Q_SLOTS:
     void relevance()
     {
         QFETCH(QString, plugin);
+#if KCMUTILS_VERSION < QT_VERSION_CHECK(6, 18, 0)
+        QSKIP("KCMUtils before 6.18 has no relevance; pages show in every session");
+#endif
         const KPluginMetaData data(plugin);
         qputenv("TICKTOCK_SESSION", "1");
         QVERIFY2(relevant(data), "hidden in the Tick-Tock session");
