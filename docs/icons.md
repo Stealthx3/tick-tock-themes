@@ -21,7 +21,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Settings | 18 | `tt-settings` | `actions/configure`, `actions/settings-configure`, `actions/gtk-preferences` | `configure:configure` |
 | Music | 18 | `tt-music` | — | — |
 | Favorites | 18 | `tt-favorite` | `actions/emblem-favorite`, `actions/starred` | — |
-| Search | 18 | `tt-search` | `actions/edit-find`, `actions/system-search`, `actions/search` | `system:system-search`, `search:search` |
+| Search | 18 | `tt-search` | `actions/edit-find`, `actions/system-search`, `actions/search`, `preferences/plasma-search`, `preferences/krunner` | `system:system-search`, `search:search` |
 | Home | 18 | `tt-home` | `actions/go-home`, `places/user-home`, `actions/go-home-large` | `go:go-home` |
 | Lock | 18 | `tt-lockscreen` (drawn for 5.17) | `actions/system-lock-screen` | `system:system-lock-screen` |
 | Log out | 18 | `tt-logout` (drawn for 5.17) | `actions/system-log-out` | `system:system-log-out` |
@@ -34,7 +34,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Files | 18 | `tt-files` | `places/folder`, `places/stock_folder` | — |
 | Internet | 18 | `tt-web` | `actions/globe`, `categories/applications-internet` | — |
 | Office | 18 | `tt-office` (drawn for 5.17) | `categories/applications-office` | — |
-| Games | 18 | `tt-gamepad` | `categories/applications-games`, `devices/input-gamepad`, `devices/input-gaming` | — |
+| Games | 18 | `tt-gamepad` | `categories/applications-games`, `devices/input-gamepad`, `devices/input-gaming`, `preferences/preferences-desktop-gaming` | — |
 | Tools | 18 | `tt-tools` (drawn for 5.17) | `categories/applications-utilities`, `categories/applications-accessories` | — |
 | Terminal | 18 | `tt-terminal` (drawn for 5.17) | — | — |
 | Browser | 18 | `tt-browser` | — | — |
@@ -75,7 +75,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Select all | 18 | `tt-selectall` (drawn for 5.17) | `actions/edit-select-all` | — |
 | Translate | 18 | `tt-translate` | `preferences/preferences-desktop-locale` | — |
 | Define | 18 | `tt-define` | — | — |
-| Open in new tab | 18 | `tt-newtab` (drawn for 5.17) | `actions/tab-new`, `actions/gtk-tab-new` | — |
+| Open in new tab | 18 | `tt-newtab` (drawn for 5.17) | `actions/tab-new`, `actions/gtk-tab-new`, `actions/tab-new-background` | — |
 | New window | 18 | `tt-newwindow` | `actions/window-new` | — |
 | Private window | 18 | `tt-privatewindow` (drawn for 5.17) | `actions/view-private` | — |
 | Save link as… | 18 | `tt-save` | `actions/download`, `actions/document-save`, `actions/document-save-as`, `actions/document-save-all`, `actions/gtk-floppy` | — |
@@ -94,7 +94,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Keep on top | 18 | `tt-pin` | `actions/window-pin`, `actions/pin` | — |
 | Tile right | 18 | `tt-snapright` | — | — |
 | Move to… | 18 | `tt-moveto` | — | — |
-| Close | 18 | `tt-close` | `actions/window-close`, `actions/dialog-close`, `actions/tab-close`, `actions/dialog-cancel`, `actions/gtk-cancel`, `actions/gtk-close`, `actions/gtk-no` | — |
+| Close | 18 | `tt-close` | `actions/window-close`, `actions/dialog-close`, `actions/tab-close`, `actions/dialog-cancel`, `actions/gtk-cancel`, `actions/gtk-close`, `actions/gtk-no`, `actions/view-close`, `actions/document-close` | — |
 | Minimize | 18 | `tt-minimize` | `actions/window-minimize` | — |
 | Tile left | 18 | `tt-snapleft` | — | — |
 | All desktops | 18 | `tt-alldesktops` (drawn for 5.17) | `preferences/preferences-desktop-virtual` | — |
@@ -122,9 +122,9 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Extend | 18 | `tt-extend` (drawn for 5.17) | — | — |
 | Arrange | 18 | `tt-arrange` (drawn for 5.17) | — | — |
 | Only this | 18 | `tt-onlythis` (drawn for 5.17) | — | — |
-| Media | 18 | `tt-play` | `actions/media-playback-start`, `categories/applications-multimedia` | `media:media-playback-playing` |
-| Play | 18 | `tt-play` | `actions/media-playback-start`, `categories/applications-multimedia` | `media:media-playback-playing` |
-| Pause | 18 | `tt-pause` | `actions/media-playback-pause` | `media:media-playback-paused` |
+| Media | 18 | `tt-play` | `actions/media-playback-start`, `categories/applications-multimedia`, `status/media-playback-playing` | `media:media-playback-playing` |
+| Play | 18 | `tt-play` | `actions/media-playback-start`, `categories/applications-multimedia`, `status/media-playback-playing` | `media:media-playback-playing` |
+| Pause | 18 | `tt-pause` | `actions/media-playback-pause`, `status/media-playback-paused` | `media:media-playback-paused` |
 | Wi-Fi | 19 | `tt-wifi` | `preferences/preferences-system-network`, `status/network-wireless`, `status/network-wireless-80`, `status/network-wireless-100`, `status/network-wireless-connected-75`, `status/network-wireless-connected-80`, `status/network-wireless-connected-100`, `status/network-wireless-signal-good`, `status/network-wireless-signal-excellent`, `status/nm-signal-75`, `status/nm-signal-100` | `network:network-wireless-80`, `network:network-wireless-100`, `network:network-wireless-connected-80`, `network:network-wireless-connected-100` |
 | Bluetooth | 19 | `tt-bluetooth` | `preferences/preferences-system-bluetooth`, `status/network-bluetooth` | `preferences:preferences-system-bluetooth` |
 | Brightness | 19 | `tt-sun` | `status/brightness-high`, `actions/high-brightness` | — |
@@ -143,8 +143,8 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | React | 19 | `tt-react` | — | — |
 | Snooze | 19 | `tt-timer` | `actions/chronometer` | — |
 | Mute app | 19 | `tt-mute` | `status/audio-volume-muted`, `status/audio-off` | `audio:audio-volume-muted` |
-| Dismiss | 19 | `tt-close` | `actions/window-close`, `actions/dialog-close`, `actions/tab-close`, `actions/dialog-cancel`, `actions/gtk-cancel`, `actions/gtk-close`, `actions/gtk-no` | — |
-| Away | 19 | `tt-away` (drawn for 5.17) | `status/user-away` | — |
+| Dismiss | 19 | `tt-close` | `actions/window-close`, `actions/dialog-close`, `actions/tab-close`, `actions/dialog-cancel`, `actions/gtk-cancel`, `actions/gtk-close`, `actions/gtk-no`, `actions/view-close`, `actions/document-close` | — |
+| Away | 19 | `tt-away` (drawn for 5.17) | `status/user-away`, `status/user-idle`, `status/user-away-extended` | — |
 | Busy | 19 | `tt-busy` (drawn for 5.17) | `status/user-busy` | — |
 | Offline | 19 | `tt-off` | `status/user-offline` | — |
 | Call | 19 | `tt-call` | `actions/call-start` | — |
@@ -168,7 +168,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Screenshot | 19 | `tt-screenshot` | — | — |
 | Record clip | 19 | `tt-record` | `actions/media-record` | — |
 | Quit game | 19 | `tt-quit` | — | — |
-| Friends | 19 | `tt-friends` | `preferences/preferences-system-users`, `actions/system-users` | — |
+| Friends | 19 | `tt-friends` | `preferences/preferences-system-users`, `actions/system-users`, `actions/system-user-list` | — |
 | Go here | 19 | `tt-gohere` (drawn for 5.17) | — | — |
 | Add stop | 19 | `tt-addstop` (drawn for 5.17) | — | — |
 | Save place | 19 | `tt-saveplace` (drawn for 5.17) | — | — |
@@ -198,11 +198,11 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Lap | 19 | `tt-lap` | — | — |
 | Water lock | 19 | `tt-water` | — | — |
 | Online | 19 | `tt-online` (drawn for 5.17) | `status/user-online`, `status/user-available` | — |
-| Play/Pause | 19 | `tt-pause` | `actions/media-playback-pause` | `media:media-playback-paused` |
-| End | 19 | `tt-stop` | `actions/media-playback-stop`, `actions/process-stop` | `media:media-playback-stopped` |
+| Play/Pause | 19 | `tt-pause` | `actions/media-playback-pause`, `status/media-playback-paused` | `media:media-playback-paused` |
+| End | 19 | `tt-stop` | `actions/media-playback-stop`, `actions/process-stop`, `status/media-playback-stopped` | `media:media-playback-stopped` |
 | Messages (the recall button) | 94 (plate) | `tt-messages` | `actions/dialog-messages` | — |
 | Cloud (status band) | 94 (plate) | `tt-cloud` | — | — |
-| Gamepad (tray app) | 94 (plate) | `tt-gamepad` | `categories/applications-games`, `devices/input-gamepad`, `devices/input-gaming` | — |
+| Gamepad (tray app) | 94 (plate) | `tt-gamepad` | `categories/applications-games`, `devices/input-gamepad`, `devices/input-gaming`, `preferences/preferences-desktop-gaming` | — |
 | Muted (status band) | 102 (plate) | `tt-mute` | `status/audio-volume-muted`, `status/audio-off` | `audio:audio-volume-muted` |
 | Key (tray app) | 102 (plate) | `tt-key` | `status/dialog-password` | — |
 
@@ -235,7 +235,7 @@ The artbook does not draw these 50 glyphs. The maintainer chose them on 2026-12-
 | Tags | `tt-tag` | `actions/tag` | — |
 | Undo | `tt-undo` | `actions/edit-undo` | — |
 | Redo | `tt-redo` | `actions/edit-redo` | — |
-| OK, Keep | `tt-check` | `actions/dialog-ok`, `actions/dialog-ok-apply`, `actions/checkmark`, `actions/gtk-apply`, `actions/gtk-ok`, `actions/gtk-yes`, `status/data-success`, `status/task-complete` | — |
+| OK, Keep | `tt-check` | `actions/dialog-ok`, `actions/dialog-ok-apply`, `actions/checkmark`, `actions/gtk-apply`, `actions/gtk-ok`, `actions/gtk-yes`, `status/data-success`, `status/task-complete`, `status/dialog-positive` | — |
 | Add | `tt-add` | `actions/list-add`, `actions/gtk-add`, `actions/value-increase`, `actions/spinbox-increase` | — |
 | Remove from a list | `tt-remove` | `actions/list-remove`, `actions/value-decrease`, `actions/spinbox-decrease` | — |
 | Refresh | `tt-refresh` | `actions/view-refresh` | — |
@@ -267,7 +267,7 @@ The artbook does not draw these 50 glyphs. The maintainer chose them on 2026-12-
 
 ## Breeze's other pictures
 
-Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE pictures first, a sheet of up to 48 at a time; each sheet is approved before it ships. These 96 come from those sheets, in `icons/breeze-sheets.json`. Folders are Ember's too from now on: the choice of 2026-12-18 to keep Breeze's solid folders is replaced.
+Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE pictures first, a sheet of up to 48 at a time; each sheet is approved before it ships. These 144 come from those sheets, in `icons/breeze-sheets.json`. Folders are Ember's too from now on: the choice of 2026-12-18 to keep Breeze's solid folders is replaced.
 
 | Glyph | Sheet | Tick-Tock | Icon theme `org.ticktock.ember` |
 |---|---|---|---|
@@ -321,7 +321,7 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | Duplicate window | 1, no. 48 | `tt-duplicatewindow` | `preferences/window-duplicate` |
 | Airplane mode | 2, no. 1 | `tt-airplane` | `status/flightmode-on` |
 | Pen tablet | 2, no. 2 | `tt-pentablet` | `devices/input-tablet` |
-| Touchpad | 2, no. 3 | `tt-touchpad` | `devices/input-touchpad`, `status/input-touchpad-on`, `status/touchpad_enabled` |
+| Touchpad | 2, no. 3 | `tt-touchpad` | `devices/input-touchpad`, `status/input-touchpad-on`, `status/touchpad_enabled`, `preferences/preferences-desktop-touchpad` |
 | Remote control | 2, no. 4 | `tt-remote` | `devices/input-tvremote` |
 | Battery (a device's) | 2, no. 5 | `tt-batterydevice` | `devices/battery` |
 | No battery | 2, no. 6 | `tt-nobattery` | `status/battery-missing` |
@@ -359,7 +359,7 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | Keep above others | 2, no. 38 | `tt-keepabove` | `actions/window-keep-above` |
 | Attachment | 2, no. 39 | `tt-attachment` | `actions/mail-attachment` |
 | Grid | 2, no. 40 | `tt-grid` | `actions/view-grid`, `actions/show-grid` |
-| Touchscreen | 2, no. 41 | `tt-touchscreen` | `devices/input-touchscreen` |
+| Touchscreen | 2, no. 41 | `tt-touchscreen` | `devices/input-touchscreen`, `preferences/preferences-desktop-touchscreen` |
 | Identity | 2, no. 42 | `tt-identity` | `places/user-identity` |
 | Activities | 2, no. 43 | `tt-activities` | `preferences/preferences-desktop-activities` |
 | File associations | 2, no. 44 | `tt-filetypes` | `preferences/preferences-desktop-filetype-association` |
@@ -367,6 +367,54 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | Down | 2, no. 46 | `tt-godown` | `actions/go-down`, `actions/arrow-down` |
 | Replace | 2, no. 47 | `tt-replace` | `actions/document-replace` |
 | Screen saver | 2, no. 48 | `tt-screensaver` | `preferences/preferences-desktop-screensaver` |
+| Wizard | 3, no. 1 | `tt-wizard` | `actions/tools-wizard`, `actions/quickwizard` |
+| Upgrade the system | 3, no. 2 | `tt-upgrade` | `actions/system-upgrade` |
+| Week | 3, no. 3 | `tt-calendarweek` | `actions/view-calendar-week`, `actions/view-calendar-workweek` |
+| Upcoming days | 3, no. 4 | `tt-upcoming` | `actions/view-calendar-upcoming-days` |
+| Add pane on the left | 3, no. 5 | `tt-splitnewleft` | `actions/view-left-new` |
+| Close the left pane | 3, no. 6 | `tt-splitcloseleft` | `actions/view-left-close` |
+| Other settings | 3, no. 7 | `tt-otherprefs` | `preferences/preferences-other` |
+| Windows network shares | 3, no. 8 | `tt-smbshare` | `preferences/preferences-system-network-share-windows` |
+| Printer, error | 3, no. 9 | `tt-printererror` | `status/printer-error` |
+| Printer, needs attention | 3, no. 10 | `tt-printerwarning` | `status/printer-warning` |
+| Security, low | 3, no. 11 | `tt-securitylow` | `status/security-low` |
+| Security, medium | 3, no. 12 | `tt-securitymedium` | `status/security-medium` |
+| Security, high | 3, no. 13 | `tt-securityhigh` | `status/security-high` |
+| New contact | 3, no. 14 | `tt-newcontact` | `actions/address-book-new` |
+| Align left | 3, no. 15 | `tt-alignleft` | `actions/align-horizontal-left`, `actions/object-align-horizontal-left-calligra` |
+| Scripts | 3, no. 16 | `tt-scripts` | `actions/dialog-scripts` |
+| New from template | 3, no. 17 | `tt-fromtemplate` | `actions/document-new-from-template`, `actions/template` |
+| Move | 3, no. 18 | `tt-move` | `actions/edit-move` |
+| Opacity | 3, no. 19 | `tt-opacity` | `actions/edit-opacity` |
+| Invert selection | 3, no. 20 | `tt-selectinvert` | `actions/edit-select-invert` |
+| First | 3, no. 21 | `tt-gofirst` | `actions/go-first`, `actions/go-first-view`, `actions/go-first-view-page` |
+| Last | 3, no. 22 | `tt-golast` | `actions/go-last`, `actions/go-last-view`, `actions/go-last-view-page` |
+| New message | 3, no. 23 | `tt-newmail` | `actions/mail-message-new` |
+| Reply to all | 3, no. 24 | `tt-replyall` | `actions/mail-reply-all` |
+| Sign-in prompt | 3, no. 25 | `tt-userprompt` | `actions/system-user-prompt` |
+| QR code | 3, no. 26 | `tt-qrcode` | `actions/view-barcode-qr` |
+| Holiday | 3, no. 27 | `tt-holiday` | `actions/view-calendar-holiday` |
+| History | 3, no. 28 | `tt-history` | `actions/view-history` |
+| Reader mode | 3, no. 29 | `tt-readermode` | `actions/view-readermode` |
+| Window list | 3, no. 30 | `tt-windowlist` | `actions/window-list` |
+| Zoom to fit | 3, no. 31 | `tt-zoomfit` | `actions/zoom-fit-best`, `actions/zoom-draw`, `actions/page-zoom` |
+| Speakers | 3, no. 32 | `tt-speakers` | `devices/audio-speakers` |
+| Video camera | 3, no. 33 | `tt-videocamera` | `devices/camera-video` |
+| Laptop | 3, no. 34 | `tt-laptop` | `devices/computer-laptop` |
+| Disk array | 3, no. 35 | `tt-multidisk` | `devices/drive-multidisk` |
+| Media player | 3, no. 36 | `tt-mediaplayer` | `devices/multimedia-player` |
+| File search | 3, no. 37 | `tt-filesearch` | `preferences/preferences-desktop-baloo` |
+| Default apps | 3, no. 38 | `tt-defaultapps` | `preferences/preferences-desktop-default-applications` |
+| Feedback | 3, no. 39 | `tt-feedback` | `preferences/preferences-desktop-feedback` |
+| Screen edges | 3, no. 40 | `tt-screenedges` | `preferences/preferences-desktop-gestures-screenedges` |
+| Touch gestures | 3, no. 41 | `tt-touchgestures` | `preferences/preferences-desktop-gestures-touch` |
+| Plasma style | 3, no. 42 | `tt-plasmatheme` | `preferences/preferences-desktop-plasma-theme` |
+| Online accounts | 3, no. 43 | `tt-onlineaccounts` | `preferences/preferences-online-accounts` |
+| Plugins | 3, no. 44 | `tt-plugin` | `preferences/preferences-plugin` |
+| Firewall | 3, no. 45 | `tt-firewall` | `preferences/preferences-security-firewall` |
+| Login and session | 3, no. 46 | `tt-loginsettings` | `preferences/preferences-system-login`, `preferences/ksmserver` |
+| Proxy | 3, no. 47 | `tt-proxy` | `preferences/preferences-system-network-proxy` |
+| Network shares | 3, no. 48 | `tt-networkshare` | `preferences/preferences-system-network-share`, `preferences/preferences-system-network-sharing` |
 
 ## Every icon
 
@@ -713,6 +761,54 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | `tt-godown` | Down (coverage sheet) |
 | `tt-replace` | Replace (coverage sheet) |
 | `tt-screensaver` | Screen saver (coverage sheet) |
+| `tt-wizard` | Wizard (coverage sheet) |
+| `tt-upgrade` | Upgrade the system (coverage sheet) |
+| `tt-calendarweek` | Week (coverage sheet) |
+| `tt-upcoming` | Upcoming days (coverage sheet) |
+| `tt-splitnewleft` | Add pane on the left (coverage sheet) |
+| `tt-splitcloseleft` | Close the left pane (coverage sheet) |
+| `tt-otherprefs` | Other settings (coverage sheet) |
+| `tt-smbshare` | Windows network shares (coverage sheet) |
+| `tt-printererror` | Printer, error (coverage sheet) |
+| `tt-printerwarning` | Printer, needs attention (coverage sheet) |
+| `tt-securitylow` | Security, low (coverage sheet) |
+| `tt-securitymedium` | Security, medium (coverage sheet) |
+| `tt-securityhigh` | Security, high (coverage sheet) |
+| `tt-newcontact` | New contact (coverage sheet) |
+| `tt-alignleft` | Align left (coverage sheet) |
+| `tt-scripts` | Scripts (coverage sheet) |
+| `tt-fromtemplate` | New from template (coverage sheet) |
+| `tt-move` | Move (coverage sheet) |
+| `tt-opacity` | Opacity (coverage sheet) |
+| `tt-selectinvert` | Invert selection (coverage sheet) |
+| `tt-gofirst` | First (coverage sheet) |
+| `tt-golast` | Last (coverage sheet) |
+| `tt-newmail` | New message (coverage sheet) |
+| `tt-replyall` | Reply to all (coverage sheet) |
+| `tt-userprompt` | Sign-in prompt (coverage sheet) |
+| `tt-qrcode` | QR code (coverage sheet) |
+| `tt-holiday` | Holiday (coverage sheet) |
+| `tt-history` | History (coverage sheet) |
+| `tt-readermode` | Reader mode (coverage sheet) |
+| `tt-windowlist` | Window list (coverage sheet) |
+| `tt-zoomfit` | Zoom to fit (coverage sheet) |
+| `tt-speakers` | Speakers (coverage sheet) |
+| `tt-videocamera` | Video camera (coverage sheet) |
+| `tt-laptop` | Laptop (coverage sheet) |
+| `tt-multidisk` | Disk array (coverage sheet) |
+| `tt-mediaplayer` | Media player (coverage sheet) |
+| `tt-filesearch` | File search (coverage sheet) |
+| `tt-defaultapps` | Default apps (coverage sheet) |
+| `tt-feedback` | Feedback (coverage sheet) |
+| `tt-screenedges` | Screen edges (coverage sheet) |
+| `tt-touchgestures` | Touch gestures (coverage sheet) |
+| `tt-plasmatheme` | Plasma style (coverage sheet) |
+| `tt-onlineaccounts` | Online accounts (coverage sheet) |
+| `tt-plugin` | Plugins (coverage sheet) |
+| `tt-firewall` | Firewall (coverage sheet) |
+| `tt-loginsettings` | Login and session (coverage sheet) |
+| `tt-proxy` | Proxy (coverage sheet) |
+| `tt-networkshare` | Network shares (coverage sheet) |
 
 # App icons
 
