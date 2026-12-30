@@ -301,7 +301,7 @@ private Q_SLOTS:
             QVERIFY2(link.isSymLink(), qPrintable(link.filePath()));
             QVERIFY2(link.symLinkTarget().endsWith(u"/breeze/"_s + row.at(0) + u".svg"_s), qPrintable(link.symLinkTarget()));
         }
-        for (const QString &name : {u"folder-red"_s, u"folder-documents"_s, u"edit-find-replace"_s, u"configure-toolbars"_s, u"network-wireless-20-locked"_s,
+        for (const QString &name : {u"folder-red"_s, u"folder-documents"_s, u"edit-find-mail"_s, u"configure-toolbars"_s, u"network-wireless-20-locked"_s,
                                     u"go-next-context"_s}) {
             QVERIFY2(kept.contains(name), qPrintable(name));
         }

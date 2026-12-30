@@ -9,7 +9,7 @@ The same files are Ember's icons in the rest of Plasma too (one source, more ins
 
 ## The artbook's icon set, edition 5.17
 
-Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 17 shows a sample of them), and the ones the plates add. The plates are pictures drawn from the same set. 192 labels, 160 glyphs; 46 were drawn for 5.17 from the PDF's own vectors. 101 of them have freedesktop names in the icon theme, 21 are in the Plasma style.
+Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 17 shows a sample of them), and the ones the plates add. The plates are pictures drawn from the same set. 192 labels, 160 glyphs; 46 were drawn for 5.17 from the PDF's own vectors. 103 of them have freedesktop names in the icon theme, 21 are in the Plasma style.
 
 | Artbook label | Page | Tick-Tock | Icon theme `org.ticktock.ember` | Plasma style `icons/` |
 |---|---|---|---|---|
@@ -47,7 +47,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Messages | 18 | `tt-messages` | `actions/dialog-messages` | — |
 | Network | 18 | `tt-wifi` | `preferences/preferences-system-network`, `status/network-wireless`, `status/network-wireless-80`, `status/network-wireless-100`, `status/network-wireless-connected-75`, `status/network-wireless-connected-80`, `status/network-wireless-connected-100`, `status/network-wireless-signal-good`, `status/network-wireless-signal-excellent`, `status/nm-signal-75`, `status/nm-signal-100` | `network:network-wireless-80`, `network:network-wireless-100`, `network:network-wireless-connected-80`, `network:network-wireless-connected-100` |
 | Bluetooth | 18 | `tt-bluetooth` | `preferences/preferences-system-bluetooth`, `status/network-bluetooth` | `preferences:preferences-system-bluetooth` |
-| Display | 18 | `tt-tv` | `preferences/preferences-desktop-display` | — |
+| Display | 18 | `tt-tv` | `preferences/preferences-desktop-display`, `devices/video-television` | — |
 | Sound | 18 | `tt-volume` | `preferences/preferences-desktop-sound`, `status/audio-volume-medium` | `audio:audio-volume-medium` |
 | Appearance | 18 | `tt-brush` | `actions/draw-brush`, `preferences/preferences-desktop-theme-global`, `preferences/preferences-desktop-theme`, `preferences/preferences-desktop-theme-applications` | — |
 | Input | 18 | `tt-keyboard` | `preferences/preferences-desktop-peripherals`, `preferences/preferences-desktop-keyboard`, `devices/input-keyboard` | `input:input-keyboard` |
@@ -127,7 +127,7 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Pause | 18 | `tt-pause` | `actions/media-playback-pause`, `status/media-playback-paused` | `media:media-playback-paused` |
 | Wi-Fi | 19 | `tt-wifi` | `preferences/preferences-system-network`, `status/network-wireless`, `status/network-wireless-80`, `status/network-wireless-100`, `status/network-wireless-connected-75`, `status/network-wireless-connected-80`, `status/network-wireless-connected-100`, `status/network-wireless-signal-good`, `status/network-wireless-signal-excellent`, `status/nm-signal-75`, `status/nm-signal-100` | `network:network-wireless-80`, `network:network-wireless-100`, `network:network-wireless-connected-80`, `network:network-wireless-connected-100` |
 | Bluetooth | 19 | `tt-bluetooth` | `preferences/preferences-system-bluetooth`, `status/network-bluetooth` | `preferences:preferences-system-bluetooth` |
-| Brightness | 19 | `tt-sun` | `status/brightness-high`, `actions/high-brightness` | — |
+| Brightness | 19 | `tt-sun` | `status/brightness-high`, `actions/high-brightness`, `devices/video-display-brightness` | — |
 | Do not disturb | 19 | `tt-dnd` | `status/notifications-disabled` | `notification:notification-disabled` |
 | Night light | 19 | `tt-nightlight` (drawn for 5.17) | `status/redshift-status-on` | — |
 | Battery | 19 | `tt-battery` | `status/battery-070`, `status/battery-070-profile-balanced`, `status/battery-070-profile-performance`, `status/battery-070-profile-powersave`, `status/battery-080`, `status/battery-080-profile-balanced`, `status/battery-080-profile-performance`, `status/battery-080-profile-powersave`, `status/battery-good` | — |
@@ -152,10 +152,10 @@ Every glyph the icon pages of edition 5.17 draw (section 1.2, pp. 18 and 19; p. 
 | Skip 10 s | 19 | `tt-skip` | `actions/media-seek-forward` | — |
 | Back 10 s | 19 | `tt-back` | `actions/media-seek-backward` | — |
 | Subtitles | 19 | `tt-subtitles` | `actions/add-subtitle` | — |
-| Audio | 19 | `tt-audio` | — | — |
+| Audio | 19 | `tt-audio` | `preferences/preferences-desktop-multimedia`, `preferences/mediacontrol` | — |
 | Picture | 19 | `tt-picture` | `preferences/preferences-desktop-wallpaper` | — |
 | Exit | 19 | `tt-exit` | `actions/application-exit`, `actions/gtk-quit` | — |
-| Name | 19 | `tt-sortname` (drawn for 5.17) | — | — |
+| Name | 19 | `tt-sortname` (drawn for 5.17) | `actions/view-sort-ascending-name`, `actions/sort-name` | — |
 | Modified | 19 | `tt-sortmodified` (drawn for 5.17) | — | — |
 | Type | 19 | `tt-sorttype` (drawn for 5.17) | — | — |
 | Descending | 19 | `tt-descending` (drawn for 5.17) | `actions/view-sort-descending` | — |
@@ -222,7 +222,7 @@ The artbook does not draw these 50 glyphs. The maintainer chose them on 2026-12-
 | Battery, half | `tt-battery-50` | `status/battery-040`, `status/battery-040-profile-balanced`, `status/battery-040-profile-performance`, `status/battery-040-profile-powersave`, `status/battery-050`, `status/battery-050-profile-balanced`, `status/battery-050-profile-performance`, `status/battery-050-profile-powersave`, `status/battery-060`, `status/battery-060-profile-balanced`, `status/battery-060-profile-performance`, `status/battery-060-profile-powersave` | — |
 | Battery, full | `tt-battery-full` | `status/battery-090`, `status/battery-090-profile-balanced`, `status/battery-090-profile-performance`, `status/battery-090-profile-powersave`, `status/battery-100`, `status/battery-100-profile-balanced`, `status/battery-100-profile-performance`, `status/battery-100-profile-powersave`, `status/battery-full` | — |
 | Mute a ringing phone | `tt-mutering` | — | — |
-| Decline a call | `tt-decline` | — | — |
+| Decline a call | `tt-decline` | `actions/call-stop` | — |
 | Warning | `tt-warning` | `status/dialog-warning`, `status/data-warning` | — |
 | Copy to… | `tt-copyto` | — | — |
 | New folder | `tt-newfolder` | `actions/folder-new` | — |
@@ -267,7 +267,7 @@ The artbook does not draw these 50 glyphs. The maintainer chose them on 2026-12-
 
 ## Breeze's other pictures
 
-Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE pictures first, a sheet of up to 48 at a time; each sheet is approved before it ships. These 144 come from those sheets, in `icons/breeze-sheets.json`. Folders are Ember's too from now on: the choice of 2026-12-18 to keep Breeze's solid folders is replaced.
+Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE pictures first, a sheet of up to 48 at a time; each sheet is approved before it ships. These 192 come from those sheets, in `icons/breeze-sheets.json`. Folders are Ember's too from now on: the choice of 2026-12-18 to keep Breeze's solid folders is replaced.
 
 | Glyph | Sheet | Tick-Tock | Icon theme `org.ticktock.ember` |
 |---|---|---|---|
@@ -328,7 +328,7 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | Keep awake | 2, no. 7 | `tt-keepawake` | `status/system-suspend-inhibited` |
 | External drive | 2, no. 8 | `tt-externaldrive` | — |
 | SD card | 2, no. 9 | `tt-sdcard` | `devices/media-flash`, `devices/media-flash-sd-mmc`, `devices/media-flash-memory-stick`, `devices/media-flash-smart-media` |
-| Disc | 2, no. 10 | `tt-disc` | `devices/media-optical`, `devices/drive-optical` |
+| Disc | 2, no. 10 | `tt-disc` | `devices/media-optical`, `devices/drive-optical`, `devices/media-optical-dvd` |
 | Audio CD | 2, no. 11 | `tt-audiocd` | `devices/media-optical-audio` |
 | Partition | 2, no. 12 | `tt-partition` | `devices/drive-partition` |
 | Mount | 2, no. 13 | `tt-mount` | `actions/media-mount` |
@@ -415,6 +415,54 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | Login and session | 3, no. 46 | `tt-loginsettings` | `preferences/preferences-system-login`, `preferences/ksmserver` |
 | Proxy | 3, no. 47 | `tt-proxy` | `preferences/preferences-system-network-proxy` |
 | Network shares | 3, no. 48 | `tt-networkshare` | `preferences/preferences-system-network-share`, `preferences/preferences-system-network-sharing` |
+| Mouse battery | 4, no. 1 | `tt-mousebattery` | `devices/input-mouse-battery` |
+| Background services | 4, no. 2 | `tt-services` | `preferences/preferences-system-session-services` |
+| Splash screen | 4, no. 3 | `tt-splash` | `preferences/preferences-system-splash` |
+| Web search keywords | 4, no. 4 | `tt-webshortcuts` | `preferences/preferences-web-browser-shortcuts` |
+| UPS | 4, no. 5 | `tt-ups` | `status/battery-ups` |
+| Disk quota | 4, no. 6 | `tt-diskquota` | `status/disk-quota` |
+| Caps Lock | 4, no. 7 | `tt-capslock` | `status/input-caps-on`, `devices/keyboard-caps-enabled`, `devices/keyboard-caps-locked` |
+| Keyboard battery | 4, no. 8 | `tt-keyboardbattery` | `status/input-keyboard-battery` |
+| Keyboard backlight | 4, no. 9 | `tt-keyboardcolor` | `status/input-keyboard-color` |
+| Mobile network | 4, no. 10 | `tt-mobilenetwork` | `status/network-mobile-on`, `status/network-mobile-100` |
+| Remove bookmark | 4, no. 11 | `tt-bookmarkremove` | `actions/bookmark-remove` |
+| Open remote file | 4, no. 12 | `tt-openremote` | `actions/document-open-remote` |
+| Document preview | 4, no. 13 | `tt-docpreview` | `actions/document-preview` |
+| Save as template | 4, no. 14 | `tt-saveastemplate` | `actions/document-save-as-template` |
+| Scan | 4, no. 15 | `tt-scan` | `actions/document-scan` |
+| Clone | 4, no. 16 | `tt-clone` | `actions/edit-clone` |
+| Find and replace | 4, no. 17 | `tt-findreplace` | `actions/edit-find-replace` |
+| Edit image | 4, no. 18 | `tt-editimage` | `actions/edit-image` |
+| Faces | 4, no. 19 | `tt-faces` | `actions/edit-image-face-show`, `actions/tag-people` |
+| Select text | 4, no. 20 | `tt-selecttext` | `actions/edit-select-text` |
+| Insert row below | 4, no. 21 | `tt-insertrow` | `actions/edit-table-insert-row-under` |
+| Top | 4, no. 22 | `tt-gotop` | `actions/go-top` |
+| Bottom | 4, no. 23 | `tt-gobottom` | `actions/go-bottom` |
+| Skip ahead | 4, no. 24 | `tt-skipnext` | `actions/go-next-skip`, `actions/arrow-right-double` |
+| Donate | 4, no. 25 | `tt-donate` | `actions/help-donate`, `actions/donate` |
+| What's this? | 4, no. 26 | `tt-whatsthis` | `actions/help-whatsthis` |
+| Mark important | 4, no. 27 | `tt-important` | `actions/mail-mark-important` |
+| Mark as junk | 4, no. 28 | `tt-junk` | `actions/mail-mark-junk` |
+| Not junk | 4, no. 29 | `tt-notjunk` | `actions/mail-mark-notjunk` |
+| Mark as read | 4, no. 30 | `tt-mailread` | `actions/mail-read`, `actions/mail-mark-read` |
+| Mark as unread | 4, no. 31 | `tt-mailunread` | `actions/mail-unread-new`, `actions/mail-mark-unread-new` |
+| Replied | 4, no. 32 | `tt-replied` | `actions/mail-replied` |
+| Signed | 4, no. 33 | `tt-signed` | `actions/mail-signed`, `actions/mail-signed-full`, `actions/mail-signed-fully` |
+| Add to playlist | 4, no. 34 | `tt-playlistappend` | `actions/media-playlist-append` |
+| Unlock | 4, no. 35 | `tt-unlock` | `actions/object-unlocked`, `actions/unlock` |
+| Build | 4, no. 36 | `tt-build` | `actions/run-build` |
+| Update and restart | 4, no. 37 | `tt-rebootupdate` | `actions/system-reboot-update` |
+| Update and shut down | 4, no. 38 | `tt-shutdownupdate` | `actions/system-shutdown-update` |
+| Tasks | 4, no. 39 | `tt-tasks` | `actions/view-calendar-tasks`, `actions/view-task`, `actions/view-pim-tasks` |
+| Tree view | 4, no. 40 | `tt-treeview` | `actions/view-list-tree`, `actions/view-process-tree` |
+| Equalizer | 4, no. 41 | `tt-equalizer` | `actions/view-media-equalizer` |
+| Journal | 4, no. 42 | `tt-journal` | `actions/view-pim-journal`, `actions/view-calendar-journal` |
+| Shade | 4, no. 43 | `tt-shade` | `actions/window-shade` |
+| Unshade | 4, no. 44 | `tt-unshade` | `actions/window-unshade` |
+| Graphics | 4, no. 45 | `tt-graphics` | `categories/applications-graphics` |
+| Science | 4, no. 46 | `tt-science` | `categories/applications-science` |
+| Network card | 4, no. 47 | `tt-networkcard` | `devices/network-card` |
+| Database server | 4, no. 48 | `tt-database` | `places/network-server-database`, `places/server-database` |
 
 ## Every icon
 
@@ -809,6 +857,54 @@ Ember draws every picture Breeze has (the maintainer, 2026-12-22), everyday KDE 
 | `tt-loginsettings` | Login and session (coverage sheet) |
 | `tt-proxy` | Proxy (coverage sheet) |
 | `tt-networkshare` | Network shares (coverage sheet) |
+| `tt-mousebattery` | Mouse battery (coverage sheet) |
+| `tt-services` | Background services (coverage sheet) |
+| `tt-splash` | Splash screen (coverage sheet) |
+| `tt-webshortcuts` | Web search keywords (coverage sheet) |
+| `tt-ups` | UPS (coverage sheet) |
+| `tt-diskquota` | Disk quota (coverage sheet) |
+| `tt-capslock` | Caps Lock (coverage sheet) |
+| `tt-keyboardbattery` | Keyboard battery (coverage sheet) |
+| `tt-keyboardcolor` | Keyboard backlight (coverage sheet) |
+| `tt-mobilenetwork` | Mobile network (coverage sheet) |
+| `tt-bookmarkremove` | Remove bookmark (coverage sheet) |
+| `tt-openremote` | Open remote file (coverage sheet) |
+| `tt-docpreview` | Document preview (coverage sheet) |
+| `tt-saveastemplate` | Save as template (coverage sheet) |
+| `tt-scan` | Scan (coverage sheet) |
+| `tt-clone` | Clone (coverage sheet) |
+| `tt-findreplace` | Find and replace (coverage sheet) |
+| `tt-editimage` | Edit image (coverage sheet) |
+| `tt-faces` | Faces (coverage sheet) |
+| `tt-selecttext` | Select text (coverage sheet) |
+| `tt-insertrow` | Insert row below (coverage sheet) |
+| `tt-gotop` | Top (coverage sheet) |
+| `tt-gobottom` | Bottom (coverage sheet) |
+| `tt-skipnext` | Skip ahead (coverage sheet) |
+| `tt-donate` | Donate (coverage sheet) |
+| `tt-whatsthis` | What's this? (coverage sheet) |
+| `tt-important` | Mark important (coverage sheet) |
+| `tt-junk` | Mark as junk (coverage sheet) |
+| `tt-notjunk` | Not junk (coverage sheet) |
+| `tt-mailread` | Mark as read (coverage sheet) |
+| `tt-mailunread` | Mark as unread (coverage sheet) |
+| `tt-replied` | Replied (coverage sheet) |
+| `tt-signed` | Signed (coverage sheet) |
+| `tt-playlistappend` | Add to playlist (coverage sheet) |
+| `tt-unlock` | Unlock (coverage sheet) |
+| `tt-build` | Build (coverage sheet) |
+| `tt-rebootupdate` | Update and restart (coverage sheet) |
+| `tt-shutdownupdate` | Update and shut down (coverage sheet) |
+| `tt-tasks` | Tasks (coverage sheet) |
+| `tt-treeview` | Tree view (coverage sheet) |
+| `tt-equalizer` | Equalizer (coverage sheet) |
+| `tt-journal` | Journal (coverage sheet) |
+| `tt-shade` | Shade (coverage sheet) |
+| `tt-unshade` | Unshade (coverage sheet) |
+| `tt-graphics` | Graphics (coverage sheet) |
+| `tt-science` | Science (coverage sheet) |
+| `tt-networkcard` | Network card (coverage sheet) |
+| `tt-database` | Database server (coverage sheet) |
 
 # App icons
 
