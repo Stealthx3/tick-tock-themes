@@ -1155,6 +1155,294 @@
    "number": 48,
    "label": "Database server",
    "body": "<ellipse cx=\"12\" cy=\"5.5\" rx=\"7.5\" ry=\"2.5\"/><path d=\"M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5\"/>"
+  },
+  "textframeupdate": {
+   "sheet": 5,
+   "number": 1,
+   "label": "Update text frame",
+   "body": "<rect x=\"2.5\" y=\"2.5\" width=\"11\" height=\"11\" rx=\"1\" stroke-dasharray=\"2.5 2.5\"/><path d=\"M5.5 6h5M8 6v4.5\"/><path d=\"M21 17a4 4 0 1 1-1.15-2.8M21 13v2.25h-2.25\"/>"
+  },
+  "newmaillist": {
+   "sheet": 5,
+   "number": 2,
+   "label": "New message to a list",
+   "body": "<rect x=\"2.5\" y=\"3\" width=\"11\" height=\"9\" rx=\"2\"/><path d=\"M3 4l5 4.5L13 4M18.5 3.5v6M15.5 6.5h6M9 16.5h12M9 20.5h12\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"5\" cy=\"16.5\" r=\"1.1\"/><circle cx=\"5\" cy=\"20.5\" r=\"1.1\"/></g>"
+  },
+  "signedverified": {
+   "sheet": 5,
+   "number": 3,
+   "label": "Signed and verified",
+   "body": "<rect x=\"2.5\" y=\"5\" width=\"15\" height=\"11\" rx=\"2\"/><path d=\"M3 6l7 5.5L17 6\"/><circle cx=\"18\" cy=\"16.5\" r=\"3.5\"/><path d=\"M16.5 16.5l1 1 2-2\"/>"
+  },
+  "showbackground": {
+   "sheet": 5,
+   "number": 4,
+   "label": "Show background",
+   "body": "<rect x=\"2.5\" y=\"3.5\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M8 20.5h8M12 16.5v4M5.5 14l4-4 3 3 2-2 4 3\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"16\" cy=\"7.5\" r=\"1.4\"/></g>"
+  },
+  "gpueffects": {
+   "sheet": 5,
+   "number": 5,
+   "label": "Graphics effects",
+   "body": "<rect x=\"2.5\" y=\"5\" width=\"19\" height=\"12\" rx=\"1.5\"/><circle cx=\"15\" cy=\"11\" r=\"3\"/><path d=\"M6 17v3M9.5 17v3\"/><g fill=\"currentColor\" stroke=\"none\"><path d=\"M7.5 7.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9Z\"/></g>"
+  },
+  "listtext": {
+   "sheet": 5,
+   "number": 6,
+   "label": "Text list",
+   "body": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M7 8h10M7 12h10M7 16h6\"/>"
+  },
+  "singlepage": {
+   "sheet": 5,
+   "number": 7,
+   "label": "Single page",
+   "body": "<rect x=\"7\" y=\"3\" width=\"10\" height=\"18\" rx=\"1.5\"/><path d=\"M9.5 7.5h5M9.5 11h5M9.5 14.5h3\"/><path d=\"M3.5 6v12M20.5 6v12\" stroke-opacity=\"0.3\"/>"
+  },
+  "domtree": {
+   "sheet": 5,
+   "number": 8,
+   "label": "Page structure",
+   "body": "<path d=\"M7.5 3.5 4 7l3.5 3.5M16.5 3.5 20 7l-3.5 3.5M13 3l-2 8M12 13.5v3M6 20.5v-4h12v4\"/>"
+  },
+  "windownext": {
+   "sheet": 5,
+   "number": 9,
+   "label": "Next window",
+   "body": "<rect x=\"2.5\" y=\"3.5\" width=\"13\" height=\"10\" rx=\"1.5\"/><path d=\"M2.5 7h13M8 19h12.5M18 16.5l2.5 2.5-2.5 2.5\"/>"
+  },
+  "zoomwidth": {
+   "sheet": 5,
+   "number": 10,
+   "label": "Zoom to width",
+   "body": "<circle cx=\"10.5\" cy=\"10.5\" r=\"7\"/><path d=\"M15.5 15.5l5 5M7 10.5h7M8.5 9 7 10.5 8.5 12M12.5 9l1.5 1.5-1.5 1.5\"/>"
+  },
+  "zoomheight": {
+   "sheet": 5,
+   "number": 11,
+   "label": "Zoom to height",
+   "body": "<circle cx=\"10.5\" cy=\"10.5\" r=\"7\"/><path d=\"M15.5 15.5l5 5M10.5 7v7M9 8.5l1.5-1.5L12 8.5M9 12.5l1.5 1.5 1.5-1.5\"/>"
+  },
+  "capsoff": {
+   "sheet": 5,
+   "number": 12,
+   "label": "Caps Lock off",
+   "body": "<path d=\"M12 3.5 20 12h-4.5v4h-7v-4H4Z\"/><path d=\"M3.5 3.5l17 17\"/>"
+  },
+  "floppy": {
+   "sheet": 5,
+   "number": 13,
+   "label": "Floppy disk",
+   "body": "<path d=\"M5 3.5h11l3.5 3.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5Z\"/><path d=\"M8 3.5V8h7V3.5\"/><rect x=\"7\" y=\"13\" width=\"10\" height=\"7.5\" rx=\"1\"/>"
+  },
+  "phonebattery": {
+   "sheet": 5,
+   "number": 14,
+   "label": "Phone battery",
+   "body": "<rect x=\"3.5\" y=\"2.5\" width=\"9\" height=\"17\" rx=\"2\"/><path d=\"M7 16h2\"/><rect x=\"15\" y=\"12.5\" width=\"6\" height=\"8\" rx=\"1.2\"/><path d=\"M17 11h2\"/>"
+  },
+  "cpu": {
+   "sheet": 5,
+   "number": 15,
+   "label": "Processor",
+   "body": "<rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" rx=\"1.5\"/><rect x=\"9.5\" y=\"9.5\" width=\"5\" height=\"5\" rx=\".5\"/><path d=\"M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5\"/>"
+  },
+  "security": {
+   "sheet": 5,
+   "number": 16,
+   "label": "Security settings",
+   "body": "<path d=\"M12 2.8 19.5 5.5v6c0 4.6-3.2 8.2-7.5 9.7-4.3-1.5-7.5-5.1-7.5-9.7v-6Z\"/><circle cx=\"12\" cy=\"10.5\" r=\"1.8\"/><path d=\"M12 12.3v3.5\"/>"
+  },
+  "startup": {
+   "sheet": 5,
+   "number": 17,
+   "label": "Startup",
+   "body": "<path d=\"M12 13V3.5M8.5 7 12 3.5 15.5 7M7 9.3a7 7 0 1 0 10 0\"/>"
+  },
+  "cameraoff": {
+   "sheet": 5,
+   "number": 18,
+   "label": "Camera off",
+   "body": "<path d=\"M3 8a1.5 1.5 0 0 1 1.5-1.5h3l1.5-2h6l1.5 2h3A1.5 1.5 0 0 1 21 8v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18Z\"/><circle cx=\"12\" cy=\"12.5\" r=\"3.8\"/><path d=\"M3.5 3.5l17 17\"/>"
+  },
+  "quotalow": {
+   "sheet": 5,
+   "number": 19,
+   "label": "Disk quota, low",
+   "body": "<rect x=\"3\" y=\"13\" width=\"18\" height=\"7.5\" rx=\"2\"/><path d=\"M5 10.5a7 7 0 0 1 14 0\"/><path d=\"M12 10.5l-3.5-3\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"17\" cy=\"16.8\" r=\"1.1\"/></g>"
+  },
+  "quotahigh": {
+   "sheet": 5,
+   "number": 20,
+   "label": "Disk quota, high",
+   "body": "<rect x=\"3\" y=\"13\" width=\"18\" height=\"7.5\" rx=\"2\"/><path d=\"M5 10.5a7 7 0 0 1 14 0\"/><path d=\"M12 10.5l5-1.5\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"17\" cy=\"16.8\" r=\"1.1\"/></g>"
+  },
+  "quotacritical": {
+   "sheet": 5,
+   "number": 21,
+   "label": "Disk quota, critical",
+   "body": "<rect x=\"3\" y=\"13\" width=\"18\" height=\"7.5\" rx=\"2\"/><path d=\"M5 10.5a7 7 0 0 1 14 0\"/><path d=\"M12 10.5h6M17 15v1.8\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"17\" cy=\"18.9\" r=\".9\"/></g>"
+  },
+  "airplaneoff": {
+   "sheet": 5,
+   "number": 22,
+   "label": "Airplane mode off",
+   "body": "<path d=\"M12 2.8c.9 0 1.5.9 1.5 2v4.7l7 4.2v2l-7-2.2v4.2l2.3 1.8v1.7L12 20.2l-3.8 1v-1.7l2.3-1.8v-4.2l-7 2.2v-2l7-4.2V4.8c0-1.1.6-2 1.5-2Z\"/><path d=\"M3.5 3.5l17 17\"/>"
+  },
+  "inputcombo": {
+   "sheet": 5,
+   "number": 23,
+   "label": "Keyboard and mouse",
+   "body": "<rect x=\"2.5\" y=\"8.5\" width=\"12\" height=\"9\" rx=\"2\"/><path d=\"M6 14.5h5\"/><rect x=\"16\" y=\"8.5\" width=\"5.5\" height=\"9\" rx=\"2.75\"/><path d=\"M18.75 10.5v2\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"5.5\" cy=\"11.5\" r=\".9\"/><circle cx=\"8.5\" cy=\"11.5\" r=\".9\"/><circle cx=\"11.5\" cy=\"11.5\" r=\".9\"/></g>"
+  },
+  "numlock": {
+   "sheet": 5,
+   "number": 24,
+   "label": "Num Lock",
+   "body": "<rect x=\"4\" y=\"3.5\" width=\"16\" height=\"17\" rx=\"2.5\"/><path d=\"M10 9.5 12.5 7v10M10 17h5\"/>"
+  },
+  "networklimited": {
+   "sheet": 5,
+   "number": 25,
+   "label": "Network limited",
+   "body": "<circle cx=\"10\" cy=\"10\" r=\"6.5\"/><path d=\"M3.5 10h13M10 3.5c-2.2 2.7-2.2 10.3 0 13M10 3.5c2.2 2.7 2.2 10.3 0 13M19 13v4.5\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"19\" cy=\"20.3\" r=\"1.2\"/></g>"
+  },
+  "mobileavailable": {
+   "sheet": 5,
+   "number": 26,
+   "label": "Mobile networks available",
+   "body": "<path d=\"M4 20.5h2.5v-4H4ZM9 20.5h2.5v-8H9ZM14 20.5h2.5v-12H14ZM19 20.5h2.5v-16H19Z\" stroke-dasharray=\"0.4 2.6\"/>"
+  },
+  "mobileoff": {
+   "sheet": 5,
+   "number": 27,
+   "label": "Mobile network off",
+   "body": "<path d=\"M4 20.5h2.5v-4H4ZM9 20.5h2.5v-8H9ZM14 20.5h2.5v-12H14ZM19 20.5h2.5v-16H19Z\"/><path d=\"M3.5 3.5l17 17\"/>"
+  },
+  "wiredlimited": {
+   "sheet": 5,
+   "number": 28,
+   "label": "Wired, limited",
+   "body": "<rect x=\"6\" y=\"3\" width=\"6\" height=\"5\" rx=\"1\"/><path d=\"M9 8v4M5 12h7M5 12v3.5M12 12v3.5\"/><rect x=\"2.5\" y=\"15.5\" width=\"5\" height=\"5\" rx=\"1\"/><rect x=\"9.5\" y=\"15.5\" width=\"5\" height=\"5\" rx=\"1\"/><path d=\"M19 9v6\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"19\" cy=\"18.5\" r=\"1.2\"/></g>"
+  },
+  "wiredlocked": {
+   "sheet": 5,
+   "number": 29,
+   "label": "Wired, secured",
+   "body": "<rect x=\"6\" y=\"3\" width=\"6\" height=\"5\" rx=\"1\"/><path d=\"M9 8v4M5 12h7M5 12v3.5M12 12v3.5\"/><rect x=\"2.5\" y=\"15.5\" width=\"5\" height=\"5\" rx=\"1\"/><rect x=\"9.5\" y=\"15.5\" width=\"5\" height=\"5\" rx=\"1\"/><rect x=\"15.5\" y=\"14\" width=\"6\" height=\"6.5\" rx=\"1.2\"/><path d=\"M17 14v-1.8a1.5 1.5 0 0 1 3 0V14\"/>"
+  },
+  "wifiacquiring": {
+   "sheet": 5,
+   "number": 30,
+   "label": "Wi-Fi connecting",
+   "body": "<path d=\"M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0\" stroke-opacity=\"0.3\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"7.5\" cy=\"19.3\" r=\"1.3\"/><circle cx=\"12\" cy=\"19.3\" r=\"1.3\"/><circle cx=\"16.5\" cy=\"19.3\" r=\"1.3\"/></g>"
+  },
+  "wifiavailable": {
+   "sheet": 5,
+   "number": 31,
+   "label": "Wi-Fi networks available",
+   "body": "<path d=\"M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0\" stroke-dasharray=\"0.4 2.8\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"12\" cy=\"19.3\" r=\"1.5\"/></g>"
+  },
+  "updatesimportant": {
+   "sheet": 5,
+   "number": 32,
+   "label": "Important updates",
+   "body": "<path d=\"M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5\"/><path d=\"M12 7.5v5\"/><g fill=\"currentColor\" stroke=\"none\"><circle cx=\"12\" cy=\"15.8\" r=\"1.2\"/></g>"
+  },
+  "updatessecurity": {
+   "sheet": 5,
+   "number": 33,
+   "label": "Security updates",
+   "body": "<path d=\"M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5\"/><path d=\"M12 7.5l3.5 1.3v2.7c0 2-1.5 3.5-3.5 4.2-2-.7-3.5-2.2-3.5-4.2V8.8Z\"/>"
+  },
+  "invisible": {
+   "sheet": 5,
+   "number": 34,
+   "label": "Invisible",
+   "body": "<circle cx=\"12\" cy=\"12\" r=\"7\" stroke-dasharray=\"2.5 2.5\"/>"
+  },
+  "bookmarkedit": {
+   "sheet": 5,
+   "number": 35,
+   "label": "Edit bookmark",
+   "body": "<path d=\"M4.5 3.5h10v15l-5-4-5 4Z\"/><path d=\"M13.5 20.5l.5-2.5 5-5a1.4 1.4 0 0 1 2 2l-5 5Z\"/>"
+  },
+  "bookmarked": {
+   "sheet": 5,
+   "number": 36,
+   "label": "Bookmarked",
+   "body": "<g fill=\"currentColor\" stroke=\"none\"><path d=\"M6.5 3.5h11v17L12 16l-5.5 4.5Z\"/></g>"
+  },
+  "voicemail": {
+   "sheet": 5,
+   "number": 37,
+   "label": "Voicemail",
+   "body": "<circle cx=\"6.5\" cy=\"12.5\" r=\"3.5\"/><circle cx=\"17.5\" cy=\"12.5\" r=\"3.5\"/><path d=\"M6.5 16h11\"/>"
+  },
+  "layers": {
+   "sheet": 5,
+   "number": 38,
+   "label": "Layers",
+   "body": "<path d=\"M12 3.5 21 8l-9 4.5L3 8Z\"/><path d=\"M3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5\"/>"
+  },
+  "memory": {
+   "sheet": 5,
+   "number": 39,
+   "label": "Memory",
+   "body": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"9\" rx=\"1\"/><rect x=\"5\" y=\"8.5\" width=\"3\" height=\"4\"/><rect x=\"10.5\" y=\"8.5\" width=\"3\" height=\"4\"/><rect x=\"16\" y=\"8.5\" width=\"3\" height=\"4\"/><path d=\"M5 18v-3M8 18v-3M11 18v-3M14 18v-3M17 18v-3\"/>"
+  },
+  "equal": {
+   "sheet": 5,
+   "number": 40,
+   "label": "Documents are the same",
+   "body": "<rect x=\"3\" y=\"3.5\" width=\"7.5\" height=\"11\" rx=\"1\"/><rect x=\"13.5\" y=\"3.5\" width=\"7.5\" height=\"11\" rx=\"1\"/><path d=\"M8.5 18h7M8.5 21h7\"/>"
+  },
+  "compareleft": {
+   "sheet": 5,
+   "number": 41,
+   "label": "Compare, take left",
+   "body": "<rect x=\"3\" y=\"3.5\" width=\"7.5\" height=\"11\" rx=\"1\"/><rect x=\"13.5\" y=\"3.5\" width=\"7.5\" height=\"11\" rx=\"1\"/><path d=\"M17 19H7M9.5 16.5 7 19l2.5 2.5\"/>"
+  },
+  "compareright": {
+   "sheet": 5,
+   "number": 42,
+   "label": "Compare, take right",
+   "body": "<rect x=\"3\" y=\"3.5\" width=\"7.5\" height=\"11\" rx=\"1\"/><rect x=\"13.5\" y=\"3.5\" width=\"7.5\" height=\"11\" rx=\"1\"/><path d=\"M7 19h10M14.5 16.5 17 19l-2.5 2.5\"/>"
+  },
+  "encrypt": {
+   "sheet": 5,
+   "number": 43,
+   "label": "Encrypt",
+   "body": "<path d=\"M13.5 3.5h-7A1.5 1.5 0 0 0 5 5v14a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V9Z\"/><path d=\"M13.5 3.5V9H19\"/><rect x=\"9\" y=\"12.5\" width=\"6\" height=\"5\" rx=\"1\"/><path d=\"M10.5 12.5V11a1.5 1.5 0 0 1 3 0v1.5\"/>"
+  },
+  "decrypt": {
+   "sheet": 5,
+   "number": 44,
+   "label": "Decrypt",
+   "body": "<path d=\"M13.5 3.5h-7A1.5 1.5 0 0 0 5 5v14a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V9Z\"/><path d=\"M13.5 3.5V9H19\"/><rect x=\"9\" y=\"12.5\" width=\"6\" height=\"5\" rx=\"1\"/><path d=\"M10.5 12.5V11a1.5 1.5 0 0 1 2.9-.5\"/>"
+  },
+  "skipprevious": {
+   "sheet": 5,
+   "number": 45,
+   "label": "Skip back",
+   "body": "<path d=\"M19 6.5 13.5 12l5.5 5.5M11.5 6.5 6 12l5.5 5.5\"/>"
+  },
+  "adduser": {
+   "sheet": 5,
+   "number": 46,
+   "label": "Add user",
+   "body": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5a6 6 0 0 1 12 0\"/><path d=\"M18.5 8v6M15.5 11h6\"/>"
+  },
+  "removeuser": {
+   "sheet": 5,
+   "number": 47,
+   "label": "Remove user",
+   "body": "<circle cx=\"9\" cy=\"8\" r=\"3.2\"/><path d=\"M3 19.5a6 6 0 0 1 12 0\"/><path d=\"M15.5 11h6\"/>"
+  },
+  "favorited": {
+   "sheet": 5,
+   "number": 48,
+   "label": "Favorited",
+   "body": "<g fill=\"currentColor\" stroke=\"none\"><path d=\"M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8Z\"/></g>"
   }
  }
 }
