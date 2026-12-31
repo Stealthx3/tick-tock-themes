@@ -12,6 +12,9 @@ QtObject {
     property bool available: true
     property bool active: false
     readonly property bool visible: active
+    /// 0: never by itself, 1: after a touch or a pen, 2: for any field.
+    property int mode: 1
+    property bool activeClientSupportsTextInput: true
     property int forced: 0
     function forceActivate() {
         forced += 1;

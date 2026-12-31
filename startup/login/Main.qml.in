@@ -142,7 +142,24 @@ Rectangle {
             else
                 keyboardPanel.shown = false;
         }
+        /// Where KWin is set to show its keyboard for any field (no other
+        /// keyboard is connected), it doesn't for the one that has the focus
+        /// when this opens: that came before KWin's keyboard was there. So it
+        /// is asked to, once, when the login is all there; not if somebody has
+        /// done something about the keyboard or sent a password before.
+        property bool asked: false
+        readonly property bool asksForKeyboard: !asked && root.shown === 1 && root.primary && kwinKeyboard.available && kwinKeyboard.item.always && kwinKeyboard.item.ready
+            && (password.activeFocus || nameField.activeFocus)
+        onAsksForKeyboardChanged: Qt.callLater(askForKeyboard)
+        function askForKeyboard() {
+            if (!asksForKeyboard)
+                return;
+            asked = true;
+            if (!keyboardUp)
+                showKeyboard();
+        }
         function pressedBackground() {
+            asked = true;
             if (!keyboardUp)
                 return;
             putAway = true;
@@ -156,7 +173,8 @@ Rectangle {
         }
         /// KWin doesn't show it again for a field that had the focus all along;
         /// and where the focus comes from another field it hides it first. So
-        /// it is asked to, a moment later.
+        /// it is asked to, a moment later, and not while the field is pressed:
+        /// the login moves with the keyboard.
         function fieldSelected() {
             if (putAway) {
                 putAway = false;
@@ -167,7 +185,9 @@ Rectangle {
             id: comeBack
             interval: 100
             onTriggered: {
-                if (!login.keyboardUp && !login.putAway)
+                if (password.pressed || nameField.pressed)
+                    restart();
+                else if (!login.keyboardUp && !login.putAway)
                     login.showKeyboard();
             }
         }
@@ -199,6 +219,7 @@ Rectangle {
                     return;
                 message.text = "";
                 password.busy = true;
+                login.asked = true;
                 password.flash();
                 waiting.restart();
                 sddm.login(user, password.text, session.index);
@@ -465,6 +486,7 @@ Rectangle {
                 onClicked: {
                     const up = login.keyboardUp;
                     login.putAway = false;
+                    login.asked = true;
                     column.focusInput(); // it types where the focus is
                     if (up)
                         login.hideKeyboard();
@@ -574,7 +596,7 @@ Rectangle {
             // KWin can be set to show it at every change of the focus.
             onShownChanged: Qt.callLater(keepAway)
             function keepAway() {
-                if (shown && login.putAway && !password.pressed && !nameField.pressed)
+                if (shown && login.putAway)
                     item.hide();
             }
         }

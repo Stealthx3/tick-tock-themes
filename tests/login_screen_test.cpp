@@ -592,6 +592,19 @@ private Q_SLOTS:
         press([&] { return s.rect(u"password"_s).topLeft().toPoint() + QPoint(30, 6); });
         QTRY_VERIFY(up());
 
+        if (kwin) { // it comes by itself under the finger, and the field moves away from there
+            press(corner);
+            QVERIFY(!up());
+            const QPoint at = s.rect(u"password"_s).center().toPoint() - QPoint(60, 0);
+            QTest::mousePress(&s.view, Qt::LeftButton, {}, at);
+            kwin->setProperty("active", true);
+            QTest::mouseMove(&s.view, at + QPoint(0, 150));
+            QTest::qWait(150);
+            QTest::mouseRelease(&s.view, Qt::LeftButton, {}, at + QPoint(0, 150));
+            QTest::qWait(200);
+            QVERIFY(up());
+        }
+
         // Beside the people, where their list takes the press.
         const auto besideThePeople = [&] { return QPoint(20, int(s.rect(u"people"_s).center().y())); };
         press(besideThePeople);
@@ -641,6 +654,105 @@ private Q_SLOTS:
         QVERIFY(!up());
         press([&] { return s.rect(u"nameField"_s).center().toPoint(); });
         QVERIFY(!up());
+    }
+
+    // With no other keyboard connected KWin is set to show its own for any field
+    // (mode 2). It doesn't for the one that has the focus when the login screen
+    // opens, so that asks for it: once, and never in the other modes.
+    void itOpensWithTheKeyboard_data()
+    {
+        QTest::addColumn<int>("mode");
+        QTest::newRow("never by itself") << 0;
+        QTest::newRow("after a touch") << 1;
+        QTest::newRow("for any field") << 2;
+    }
+    void itOpensWithTheKeyboard()
+    {
+        QFETCH(int, mode);
+        Screen s(u"ticktock-ember"_s, {1280, 800});
+        s.view.engine()->addImportPath(QStringLiteral(LOGIN_KEYBOARD_DIR "/login-keyboard"));
+        QVERIFY(s.show());
+        auto *kwin = s.view.engine()->singletonInstance<QObject *>("org.kde.plasma.workspace.keyboardlayout", "KWinVirtualKeyboard");
+        QVERIFY(kwin);
+        kwin->setProperty("mode", mode);
+        kwin->setProperty("activeClientSupportsTextInput", false); // KWin hasn't seen the window yet
+        s.view.rootObject()->setProperty("wayland", true);
+        QCOMPARE(kwin->property("forced").toInt(), 0); // not while the dial moves
+        QVERIFY(s.open());
+        QTest::qWait(200);
+        QCOMPARE(kwin->property("forced").toInt(), 0);
+        kwin->setProperty("activeClientSupportsTextInput", true);
+        if (mode != 2) {
+            QTest::qWait(300);
+            QCOMPARE(kwin->property("forced").toInt(), 0);
+            return;
+        }
+        QTRY_COMPARE(kwin->property("forced").toInt(), 1);
+        QVERIFY(s.item(u"login"_s)->property("keyboardUp").toBool());
+        QVERIFY(s.item(u"password"_s)->hasActiveFocus());
+        // Put away, or gone by itself: it isn't asked for again.
+        QTest::mouseClick(&s.view, Qt::LeftButton, {}, {20, 20});
+        QVERIFY(!kwin->property("visible").toBool());
+        s.type(u"pw"_s);
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        Q_EMIT s.sddm.loginFailed();
+        kwin->setProperty("activeClientSupportsTextInput", false);
+        kwin->setProperty("activeClientSupportsTextInput", true);
+        QTest::qWait(300);
+        QCOMPARE(kwin->property("forced").toInt(), 1);
+        QVERIFY(!kwin->property("visible").toBool());
+    }
+    // Only on the primary screen, the one that opens with the login.
+    void itOpensWithTheKeyboardOnOneScreen()
+    {
+        const QList<QScreen *> screens = QGuiApplication::screens();
+        QCOMPARE(screens.size(), 2);
+        Screen first(u"ticktock-ember"_s, {800, 600}), second(u"ticktock-ember"_s, {800, 600});
+        second.view.setScreen(screens[1]);
+        second.view.setPosition(screens[1]->geometry().topLeft());
+        QList<QObject *> kwins;
+        for (Screen *s : {&first, &second}) { // the second has the focus
+            s->view.engine()->addImportPath(QStringLiteral(LOGIN_KEYBOARD_DIR "/login-keyboard"));
+            QVERIFY(s->show());
+            kwins << s->view.engine()->singletonInstance<QObject *>("org.kde.plasma.workspace.keyboardlayout", "KWinVirtualKeyboard");
+            kwins.constLast()->setProperty("mode", 2);
+            s->view.rootObject()->setProperty("wayland", true);
+        }
+        QVERIFY(second.open() && first.open());
+        first.view.requestActivate();
+        QTRY_COMPARE(kwins[0]->property("forced").toInt(), 1);
+        kwins[0]->setProperty("active", false); // its own key
+        second.view.requestActivate();
+        QTRY_VERIFY(second.item(u"password"_s)->hasActiveFocus());
+        QTest::qWait(300);
+        QCOMPARE(kwins[1]->property("forced").toInt(), 0);
+        first.view.requestActivate();
+        QTRY_VERIFY(first.item(u"password"_s)->hasActiveFocus());
+        QTest::qWait(300);
+        QCOMPARE(kwins[0]->property("forced").toInt(), 1);
+    }
+    // Nor where a password was sent, or the background pressed, before KWin was ready.
+    void itOpensWithTheKeyboardOnlyAtFirst()
+    {
+        for (const bool press : {false, true}) {
+            Screen s(u"ticktock-ember"_s, {1280, 800});
+            s.view.engine()->addImportPath(QStringLiteral(LOGIN_KEYBOARD_DIR "/login-keyboard"));
+            QVERIFY(s.show());
+            auto *kwin = s.view.engine()->singletonInstance<QObject *>("org.kde.plasma.workspace.keyboardlayout", "KWinVirtualKeyboard");
+            kwin->setProperty("mode", 2);
+            kwin->setProperty("activeClientSupportsTextInput", false);
+            s.view.rootObject()->setProperty("wayland", true);
+            QVERIFY(s.open());
+            if (press) {
+                QTest::mouseClick(&s.view, Qt::LeftButton, {}, {20, 20});
+            } else {
+                QTest::keyClick(&s.view, Qt::Key_Return);
+                Q_EMIT s.sddm.loginFailed();
+            }
+            kwin->setProperty("activeClientSupportsTextInput", true);
+            QTest::qWait(300);
+            QCOMPARE(kwin->property("forced").toInt(), 0);
+        }
     }
 
     // Without KWin's keyboard in Plasma's module the login screen is the same,
