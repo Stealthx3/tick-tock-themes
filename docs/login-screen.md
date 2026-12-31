@@ -25,11 +25,24 @@ It needs SDDM 0.21 or later, with its Qt 6 greeter.
 - The people SDDM lists, with their pictures; the last one is chosen. Left and right choose another while the password is empty. The button with a plus takes a typed name instead; that is also what shows where SDDM lists nobody.
 - Keys typed while it still fades in, or while the dial moves, are not lost.
 - What the system answers is under the password ("Authentication failure"), and so is a warning while Caps Lock is on.
-- The session, the keyboard layout where there are several, the on-screen keyboard where Qt Virtual Keyboard is installed (`qml6-module-qtquick-virtualkeyboard`), and suspend, restart and shut down where the system allows them.
+- The session, the keyboard layout where there are several, the on-screen keyboard (below), and suspend, restart and shut down where the system allows them.
 - Everything can be reached with Tab and has a name for screen readers. The words are SDDM's own, in its translations.
 - With several screens the login is on the primary one, and on another while that has the keyboard's focus, as after a click there (PLACEHOLDER). The others show the backdrop only. When a screen goes or comes back the login follows, so there is always one to type into.
 
 The study draws one person, the password and the session; the rest is a PLACEHOLDER until the artbook has it.
+
+## The on-screen keyboard button
+
+The button with a keyboard on it, in the bottom row, brings up an on-screen keyboard; pressing it again puts it away. It works the same with a mouse, a touch, a controller's trackpad or Tab and Space. What is typed on the keyboard goes into the password (or the name, while one is typed), also where Tab had left the focus on the field's arrow. While the keyboard is up, the login moves above it, and the dial makes way where there is no room for both.
+
+Which keyboard it brings up depends on what SDDM runs on:
+
+- **On Wayland** (Fedora 45, the Steam Deck): KWin's keyboard, Plasma Keyboard. The button is there where SDDM starts KWin with an input method (`--inputmethod plasma-keyboard`, as Fedora does) and Plasma's keyboard module (`org.kde.plasma.workspace.keyboardlayout`, in plasma-workspace) is installed. By itself KWin shows its keyboard only after a touch; the button tells KWin to show it whatever pressed it (`forceActivate()` on `org.kde.kwin.VirtualKeyboard`), the way Plasma's own login and lock screens do. Pressing it again sets `active` to false. KWin makes the login screen's window smaller while its keyboard is up, so everything fits above it.
+- **On X11:** Qt's own keyboard, where Qt Virtual Keyboard is installed (`qml6-module-qtquick-virtualkeyboard`), as before.
+
+Where neither is there, there is no button. Without Plasma's keyboard module the login screen loads all the same.
+
+Checked on Fedora 45 (KWin 6.8.4) in the lab, with the mouse, and with Tab and Space. **Before Plasma 6.8** (6.6 on Ubuntu 26.04, 6.7) KWin's `forceActivate()` does not yet let its keyboard show for a press that isn't a touch (read in KWin's code, not tried): there the button may need a touch.
 
 **If something breaks:** where a file of the theme has an error, SDDM shows its own plain login instead. From another console, `sudo rm` the file in `/etc/sddm.conf.d` that names the theme, or change `Current=` in it, and `sudo systemctl restart sddm`.
 
@@ -73,7 +86,7 @@ SDDM closes the login screen the moment a password is right, so the study's ligh
 
 `startup/login`, with the dial, its numbers and its backdrop from `startup/dial`. Everything is QML and PNG, because SDDM does not depend on Qt's SVG plugin: after a change to an icon in `startup/login/icons`, run `node tools/generate-startup-assets.js`.
 
-Test: `plasma.login_screen`, with stand-ins for SDDM. To see it without logging out:
+Test: `plasma.login_screen`, with stand-ins for SDDM and for Plasma's keyboard module (`tests/data/login-keyboard`). To see it without logging out:
 
 ```sh
 sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/ticktock-ember

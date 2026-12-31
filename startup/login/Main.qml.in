@@ -54,6 +54,8 @@ Rectangle {
         }
     }
     property bool everMain: false
+    /// SDDM runs on Wayland, where the compositor has the on-screen keyboard.
+    property bool wayland: Qt.platform.pluginName.includes("wayland")
 
     Loader { id: motion; source: "Motion.qml" }
     Loader { id: words; source: "Words.qml" }
@@ -67,7 +69,7 @@ Rectangle {
     }
     Item {
         // Out of the way where the on-screen keyboard moves the login over it.
-        opacity: keyboardPanel.shown && column.y < login.dialBottom ? 0 : 1
+        opacity: login.keyboardUp && column.y < login.dialBottom ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 200 } }
         EmberDial {
             id: dial
@@ -110,6 +112,9 @@ Rectangle {
         readonly property real footerTop: root.height - (root.g.pill.bottom + root.g.pill.height + 10) * pillUnit
         /// Pixels per unit of the column, smaller where the screen is low.
         readonly property real u: Math.min(root.unit, (footerTop - dialBottom) / root.g.height, root.width / (root.g.field.width + 60))
+        /// An on-screen keyboard is up, Qt's or KWin's, and where its top is.
+        readonly property bool keyboardUp: keyboardPanel.shown || kwinKeyboard.shown
+        readonly property real keyboardTop: keyboardPanel.shown ? keyboardPanel.y : Math.min(root.height, kwinKeyboard.keyboardTop)
 
         Item {
             id: column
@@ -119,7 +124,7 @@ Rectangle {
             x: (root.width - width) / 2
             y: {
                 const at = Math.max(login.dialBottom, Math.min(root.height * root.g.top, login.footerTop - height));
-                return keyboardPanel.shown ? Math.min(at, keyboardPanel.y - (root.g.field.y + root.g.field.height + 60) * login.u) : at;
+                return login.keyboardUp ? Math.min(at, login.keyboardTop - (root.g.field.y + root.g.field.height + 60) * login.u) : at;
             }
 
             /// A name is typed instead of chosen: too many people to list, or none.
@@ -136,11 +141,13 @@ Rectangle {
                 waiting.restart();
                 sddm.login(user, password.text, session.index);
             }
+            /// To the text itself, also where Tab left the field's button with
+            /// the focus: what is typed, also on an on-screen keyboard, lands there.
             function focusInput() {
                 if (typing && nameField.text === "")
-                    nameField.forceActiveFocus();
+                    nameField.focusText();
                 else
-                    password.forceActiveFocus();
+                    password.focusText();
             }
             onTypingChanged: {
                 password.text = "";
@@ -369,12 +376,15 @@ Rectangle {
                 id: onScreen
                 objectName: "onScreenKeyboard"
                 unit: login.pillUnit
-                visible: keyboardPanel.status === Loader.Ready
+                visible: keyboardPanel.status === Loader.Ready || kwinKeyboard.available
                 icon: "images/keyboard.png"
                 label: qsTr("On-screen keyboard")
                 onClicked: {
-                    keyboardPanel.shown = !keyboardPanel.shown;
-                    column.focusInput();
+                    column.focusInput(); // it types where the focus is
+                    if (kwinKeyboard.available)
+                        kwinKeyboard.item.toggle();
+                    else
+                        keyboardPanel.shown = !keyboardPanel.shown;
                 }
             }
         }
@@ -444,11 +454,11 @@ Rectangle {
 
         // Where Qt Virtual Keyboard is installed. It is made at once, hidden:
         // otherwise Qt opens a panel of its own at every click into a field.
-        // On Wayland the compositor has the keyboard.
+        // On Wayland the compositor has the keyboard (kwinKeyboard below).
         Loader {
             id: keyboardPanel
             property bool shown: false
-            active: root.everMain && !Qt.platform.pluginName.includes("wayland")
+            active: root.everMain && !root.wayland
             source: "OnScreenKeyboard.qml"
             width: parent.width
             y: shown && item ? root.height - item.height : root.height
@@ -463,6 +473,16 @@ Rectangle {
                 target: keyboardPanel.item
                 function onDismissed() { keyboardPanel.shown = false; }
             }
+        }
+        // On Wayland, KWin's keyboard (Plasma Keyboard), where SDDM runs on
+        // KWin with an input method and Plasma's keyboard module is installed.
+        Loader {
+            id: kwinKeyboard
+            readonly property bool available: item !== null && item.available
+            readonly property bool shown: available && item.shown
+            readonly property real keyboardTop: shown ? item.top : Infinity
+            active: root.everMain && root.wayland
+            source: "KWinKeyboard.qml"
         }
     }
     readonly property real childUnit: login.u

@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Plasma's keyboard module without KWin's keyboard in it, for
+# login_screen_test: the login screen must load all the same.
+module org.kde.plasma.workspace.keyboardlayout

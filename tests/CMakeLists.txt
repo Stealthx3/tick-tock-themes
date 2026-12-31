@@ -359,6 +359,7 @@ if(TICKTOCK_THEMES_PLASMA AND TICKTOCK_BUILD_RENDERER)
     target_link_libraries(login_screen_test PRIVATE Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
     target_compile_definitions(login_screen_test PRIVATE
         QML_IMPORT_DIR="${CMAKE_BINARY_DIR}/bin"
+        LOGIN_KEYBOARD_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
         SDDM_THEMES="${PROJECT_BINARY_DIR}/share/sddm/themes")
     add_test(NAME tick-tock-themes.plasma.login_screen COMMAND login_screen_test)
     set_tests_properties(tick-tock-themes.plasma.login_screen PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
