@@ -29,12 +29,23 @@ FocusScope {
     signal accepted()
     /// Every key, before the field has it: one that is accepted never arrives.
     signal keyPressed(var event)
+    /// Somebody chose to type here: a press on the field (not on its buttons),
+    /// or Tab from elsewhere. Not where the program moved the focus here, which
+    /// it does with focusText(), nor where the window has it again.
+    /// It comes as the press begins: KWin can bring its keyboard up under the
+    /// finger, and then the field moves away and the press never ends as a tap.
+    signal selected()
+    readonly property bool pressed: area.pressed || tap.pressed
     /// The button takes the focus: the field must not have it when the program
     /// ends (QTBUG-55460).
     function release() { go.forceActiveFocus(); }
     /// What is typed goes here. (The field's own forceActiveFocus() leaves the
     /// focus on the button where that had it.)
-    function focusText() { input.forceActiveFocus(); }
+    function focusText() {
+        input.byItself = true;
+        input.forceActiveFocus();
+        input.byItself = false;
+    }
     /// Types it, where the cursor is.
     function insert(text) { input.insert(input.cursorPosition, text); }
     /// The study's light for a password on its way.
@@ -43,9 +54,17 @@ FocusScope {
     readonly property var g: Geometry.login.field
     width: g.width * unit
     height: g.height * unit
-    activeFocusOnTab: true
     opacity: enabled || wrong ? 1 : 0.6
 
+    MouseArea {
+        id: area
+        // All of the pill is the field, also beside and above the text.
+        anchors.fill: parent
+        onPressed: {
+            field.focusText();
+            field.selected();
+        }
+    }
     Rectangle {
         anchors.fill: parent
         radius: height / 2
@@ -79,6 +98,9 @@ FocusScope {
     TextInput {
         id: input
         focus: true
+        // Not the whole field: that would send Shift+Tab from a button back to
+        // the button.
+        activeFocusOnTab: true
         readOnly: field.busy
         clip: true
         x: 45 * field.unit
@@ -101,6 +123,18 @@ FocusScope {
         onAccepted: field.accepted()
         onTextChanged: if (text === "") field.revealed = false
         Keys.onPressed: event => field.keyPressed(event)
+        property bool byItself: false
+        property bool leftWithTheWindow: false
+        onActiveFocusChanged: {
+            if (!activeFocus)
+                leftWithTheWindow = !Window.active;
+            else if (!byItself && !leftWithTheWindow && !field.pressed)
+                field.selected(); // with Tab
+        }
+        TapHandler {
+            id: tap
+            onPressedChanged: if (pressed) field.selected()
+        }
         Accessible.role: Accessible.EditableText
         Accessible.name: field.hint
         Accessible.passwordEdit: field.secret

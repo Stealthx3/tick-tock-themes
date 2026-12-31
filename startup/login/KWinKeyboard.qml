@@ -13,6 +13,11 @@ QtObject {
     /// KWin has an input method, so there is a keyboard to bring up.
     readonly property bool available: Keyboards.KWinVirtualKeyboard.available
     readonly property bool shown: Keyboards.KWinVirtualKeyboard.visible
+    /// KWin is set to show it for any field, whatever moved the focus there:
+    /// its VirtualKeyboardMode is 2. (KWin 6.6 has no such property.)
+    readonly property bool always: Keyboards.KWinVirtualKeyboard.mode === 2
+    /// KWin knows this window as one that text can be typed into.
+    readonly property bool ready: Keyboards.KWinVirtualKeyboard.activeClientSupportsTextInput
     /// Its top edge in the window, where Qt is told; Infinity where not. KWin
     /// 6.8 makes SDDM's window smaller instead, above the keyboard, and then
     /// tells nothing.
@@ -21,12 +26,11 @@ QtObject {
         return shown && rect.height > 0 ? rect.y : Infinity;
     }
 
+    function hide() {
+        Keyboards.KWinVirtualKeyboard.active = false;
+    }
     /// The field it types into must have the focus first.
-    function toggle() {
-        if (shown) {
-            Keyboards.KWinVirtualKeyboard.active = false;
-            return;
-        }
+    function show() {
         // KWin shows its keyboard by itself only after a touch. This shows it
         // whatever pressed the button: a mouse, a controller, a key.
         try {

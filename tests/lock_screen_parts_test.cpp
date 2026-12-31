@@ -104,6 +104,61 @@ private Q_SLOTS:
         QVERIFY(!field->property("revealed").toBool());
     }
 
+    // tick-tock-shell's EmberLockScreenUi.qml reads `own` when it unlocks, and
+    // gives the picture to the Timepiece for the animation only where it is true.
+    // Nothing here does, so nothing else would notice that it is gone.
+    void thePictureIsTheirOwn_data()
+    {
+        QTest::addColumn<QString>("source");
+        QTest::addColumn<bool>("own");
+        QTest::newRow("a picture") << u"file:///var/lib/AccountsService/icons/alex"_s << true;
+        QTest::newRow("in a home folder") << u"file:///srv/people/alex/.face.icon"_s << true;
+        QTest::newRow("SDDM's stand-in") << u"file:///usr/share/sddm/faces/.face.icon"_s << false;
+        QTest::newRow("none") << QString() << false;
+    }
+    void thePictureIsTheirOwn()
+    {
+        QFETCH(QString, source);
+        auto view = show("Avatar {}");
+        QVERIFY(view);
+        QQuickItem *avatar = view->rootObject();
+        avatar->setProperty("source", source);
+        QVERIFY(avatar->property("own").isValid()); // it is there at all
+        QTEST(avatar->property("own").toBool(), "own");
+    }
+
+    // A press anywhere on the field is the field's, and says so once; also under
+    // the lock screen's `fieldChooser`, an area over it that is there while the
+    // on-screen keyboard is put away, and passes the press on as it goes.
+    void aPressOnTheField()
+    {
+        auto view = show(R"(Item { width: 440; height: 68
+            property int chosen: 0
+            property int selected: 0
+            property bool away: false
+            LoginField { id: field; objectName: "field"; unit: 1; secret: true; button: true; onSelected: ++parent.selected }
+            MouseArea { width: field.width - field.height; height: field.height; visible: parent.away
+                onPressed: mouse => { ++parent.chosen; parent.away = false; mouse.accepted = false; } } })");
+        QVERIFY(view);
+        QQuickItem *root = view->rootObject(), *field = root->findChild<QQuickItem *>(u"field"_s);
+        int presses = 0;
+        for (const bool away : {false, true}) {
+            for (const QPoint at : {QPoint(150, 34), QPoint(30, 8)}) { // the text, and the edge
+                QMetaObject::invokeMethod(field, "release");
+                QVERIFY(!view->activeFocusItem()->inherits("QQuickTextInput"));
+                root->setProperty("away", away);
+                QTest::mouseClick(view.get(), Qt::LeftButton, {}, at);
+                QVERIFY(view->activeFocusItem()->inherits("QQuickTextInput"));
+                QCOMPARE(root->property("selected").toInt(), ++presses);
+            }
+        }
+        QCOMPARE(root->property("chosen").toInt(), 2);
+        // The program's own way there says nothing.
+        QMetaObject::invokeMethod(field, "release");
+        QMetaObject::invokeMethod(field, "focusText");
+        QCOMPARE(root->property("selected").toInt(), presses);
+    }
+
     void theGlobalTheme_data()
     {
         QTest::addColumn<QString>("package");
