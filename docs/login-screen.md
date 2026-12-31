@@ -22,7 +22,7 @@ It needs SDDM 0.21 or later, with its Qt 6 greeter.
 
 ## What it does
 
-- The people SDDM lists, with their pictures; the last one is chosen. Left and right choose another while the password is empty. The button with a plus takes a typed name instead; that is also what shows where SDDM lists nobody.
+- The people SDDM lists, with their pictures (below); the last one is chosen. Left and right choose another while the password is empty. The button with a plus takes a typed name instead; that is also what shows where SDDM lists nobody.
 - Keys typed while it still fades in, or while the dial moves, are not lost.
 - What the system answers is under the password ("Authentication failure"), and so is a warning while Caps Lock is on.
 - The session, the keyboard layout where there are several, the on-screen keyboard (below), and suspend, restart and shut down where the system allows them.
@@ -30,6 +30,28 @@ It needs SDDM 0.21 or later, with its Qt 6 greeter.
 - With several screens the login is on the primary one, and on another while that has the keyboard's focus, as after a click there (PLACEHOLDER). The others show the backdrop only. When a screen goes or comes back the login follows, so there is always one to type into.
 
 The study draws one person, the password and the session; the rest is a PLACEHOLDER until the artbook has it.
+
+## Whose picture shows
+
+Each person's picture is the one they chose in **System Settings → Users**. When a picture is chosen there, the system (AccountsService) keeps a copy of it in `/var/lib/AccountsService/icons`, named after the person, which the login screen can read. The drawn person shows only where there is no picture that can be shown.
+
+The login screen tries, for each person:
+
+1. the copy of the chosen picture (AccountsService);
+2. what SDDM found: `<name>.face.icon` in SDDM's own `faces` folder, then `.face.icon` in the home folder, then the same copy. SDDM takes the first of these that is there, also when it can't be read or is broken;
+3. the drawn person.
+
+So an old `.face.icon` in the home folder doesn't hide a newer choice, and a file that can't be read or is broken doesn't hide a good one.
+
+The drawn person shows all the same where:
+
+- **the picture is only in the home folder**, as `~/.face` or `~/.face.icon`, and the home folder is closed to others, as it is on Fedora (0700) and Ubuntu (0750). The login screen runs as a user of its own, `sddm`, and can't see it. Choosing the picture in System Settings → Users makes the copy. SDDM never looks at `~/.face`;
+- **SDDM is set to show no pictures** (`EnableAvatars=false`), or lists more people than `DisableAvatarsThreshold` (7) allows. With that many people a name is typed; with `EnableAvatars=true` the picture of the last person to log in shows with their name, which is filled in. Other names that are typed show no picture, so that nobody can find out who has an account;
+- **the picture is too large for Qt**, which reads none that needs more than 256 MB unpacked: a PNG of more than some 67 megapixels. JPEGs are made smaller while they are read. AccountsService takes no file over 1 MB.
+
+PNG and JPEG work, and WebP where Qt's extra image formats are installed (`qt6-qtimageformats` on Fedora, `qt6-image-formats-plugins` on Ubuntu), whatever the file is called; what is transparent shows the ring's dark fill. A picture that isn't square is cut to the middle. For somebody without a chosen picture, but with one that SDDM found elsewhere, the greeter's log has a line about the copy that isn't there ("Cannot open"): that is expected.
+
+Checked in SDDM's own greeter: Fedora 45 (0.21.0) logged out in the lab, and Ubuntu 26.04 (0.21.0+git20250502) in its test mode. Both look for pictures in the same order.
 
 ## The on-screen keyboard button
 

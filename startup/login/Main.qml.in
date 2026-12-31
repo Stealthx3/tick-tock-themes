@@ -59,6 +59,16 @@ Rectangle {
 
     Loader { id: motion; source: "Motion.qml" }
     Loader { id: words; source: "Words.qml" }
+    /// The picture `name` chose in Plasma's Users page: AccountsService keeps a
+    /// copy that the login screen can read, also where the home folder is closed
+    /// to it. SDDM looks there last, and gives the path of a file that is there
+    /// but may be unreadable or broken; so this one is tried before SDDM's.
+    /// Where SDDM has only its stand-in there is no picture, or it is set to
+    /// show none (EnableAvatars, DisableAvatarsThreshold): then neither is this.
+    function chosenPicture(name, icon) {
+        return icon === "" || icon.endsWith("/faces/.face.icon") ? "" : pictures + encodeURIComponent(name);
+    }
+    property string pictures: "file:///var/lib/AccountsService/icons/"
     function word(name, english) {
         const text = words.item ? words.item[name] : "";
         return text ? text : english;
@@ -199,6 +209,7 @@ Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         size: root.g.avatar.size * root.childUnit
                         source: person.icon
+                        preferred: root.chosenPicture(person.login, person.icon)
                         focused: person.current && person.ListView.view.activeFocus
                         scale: person.current ? 1 : 0.6
                         opacity: person.current ? 1 : 0.6
@@ -228,9 +239,16 @@ Rectangle {
                 }
             }
             Avatar {
+                objectName: "typedAvatar"
                 visible: column.typing
                 anchors.horizontalCenter: parent.horizontalCenter
                 size: root.g.avatar.size * login.u
+                // Too many people to list: the last one's name is filled in, so
+                // their picture may show too. Nobody else's: a typed name must
+                // not tell whether there is such a person.
+                readonly property Item last: !column.listed && people.currentItem && people.currentItem.login === userModel.lastUser && nameField.text === userModel.lastUser ? people.currentItem : null
+                source: last ? last.icon : ""
+                preferred: last ? root.chosenPicture(last.login, last.icon) : ""
             }
             Text {
                 objectName: "name"

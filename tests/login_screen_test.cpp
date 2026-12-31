@@ -6,6 +6,7 @@
 // run (docs/login-screen.md says how to).
 
 #include <QElapsedTimer>
+#include <QFile>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickItem>
@@ -172,7 +173,7 @@ private Q_SLOTS:
     {
         qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &, const QString &text) {
             // What the test's own machine lacks is not the theme's fault.
-            if (type >= QtWarningMsg && text.contains("ticktock-ember"_L1) && !text.contains("is not installed"_L1) && !text.contains("system-name"_L1) && !text.contains("Words.qml"_L1)
+            if (type >= QtWarningMsg && text.contains("ticktock-ember"_L1) && !text.contains("is not installed"_L1) && !text.contains("system-name"_L1) && !text.contains("/AccountsService/"_L1) && !text.contains("Words.qml"_L1)
                 && !text.contains("Motion.qml"_L1) && !text.contains("OnScreenKeyboard.qml"_L1) && !text.contains("KWinKeyboard.qml"_L1))
                 s_warnings << text;
             fprintf(stderr, "%s\n", qPrintable(text));
@@ -372,6 +373,80 @@ private Q_SLOTS:
             QVERIFY(at(side * 50, 50).lightness() > 250); // 71 from the middle of 75
             QVERIFY(at(side * 62, 62).lightness() < 60); // in the picture's corner, outside the ring
         }
+    }
+
+    // Whose picture shows: the one chosen in Plasma's Users page, of which
+    // AccountsService keeps a copy, before what SDDM found; and the drawn one
+    // only where no file can be shown.
+    void whosePicture()
+    {
+        QTemporaryDir dir; // stands in for AccountsService's folder, and for SDDM's finds
+        const auto picture = [&dir](const QString &file, QColor color) {
+            QImage image(64, 64, QImage::Format_RGB32);
+            image.fill(color);
+            return image.save(dir.filePath(file), "PNG");
+        };
+        const auto url = [&dir](const QString &file) -> QString { return u"file://"_s + dir.path() + u'/' + file; }; // as SDDM writes it
+        const auto broken = [&dir](const QString &file) {
+            QFile f(dir.filePath(file));
+            return f.open(QIODevice::WriteOnly) && f.write("not a picture") > 0;
+        };
+        const QString standIn = u"file:///usr/share/sddm/faces/.face.icon"_s;
+        QVERIFY(picture(u"chosen"_s, Qt::blue) && picture(u"older"_s, Qt::blue) && picture(u"older.face.icon"_s, Qt::red) && picture(u"home.face.icon"_s, Qt::red)
+                && broken(u"broken"_s) && picture(u"broken.face.icon"_s, Qt::red) && picture(u"unreadable"_s, Qt::blue) && broken(u"unreadable.face.icon"_s)
+                && broken(u"nothing"_s) && picture(u"a#b%41 c?"_s, Qt::blue) && picture(u"off"_s, Qt::blue));
+        const QList<QStringList> people{
+            {u"chosen"_s, QString(), url(u"chosen"_s)}, // the usual case
+            {u"older"_s, QString(), url(u"older.face.icon"_s)}, // an older one in the home folder, which SDDM finds first
+            {u"unreadable"_s, QString(), url(u"unreadable.face.icon"_s)}, // what SDDM finds first can't be shown
+            {u"broken"_s, QString(), url(u"broken.face.icon"_s)}, // the copy is broken, the home folder's is not
+            {u"home"_s, QString(), url(u"home.face.icon"_s)}, // only in the home folder
+            {u"a#b%41 c?"_s, QString(), url(u"a#b%41 c?"_s)}, // which are not themselves in a URL
+            {u"nothing"_s, QString(), url(u"nothing"_s)}, // nothing that can be shown
+            {u"none"_s, QString(), standIn}, // none chosen
+            {u"off"_s, QString(), standIn}, // SDDM is set to show none
+        };
+        const QHash<QString, QString> shown{{u"chosen"_s, u"blue"_s}, {u"older"_s, u"blue"_s}, {u"unreadable"_s, u"blue"_s}, {u"broken"_s, u"red"_s}, {u"home"_s, u"red"_s}, {u"a#b%41 c?"_s, u"blue"_s}};
+
+        Screen s(u"ticktock-ember"_s, {1920, 1080}, people);
+        s.people.threshold = 9;
+        QVERIFY(s.show());
+        s.view.rootObject()->setProperty("pictures", url(QString()));
+        QVERIFY(s.open());
+        // Near the top of the ring: the picture's colour, or the fill above the drawn person.
+        const auto color = [](Screen &screen, const QRectF &r) {
+            const QColor c = screen.view.grabWindow().pixelColor(int(r.center().x()), int(r.top() + r.height() * 0.15));
+            return c.blue() > 200 && c.red() < 60 ? u"blue"_s : c.red() > 200 && c.blue() < 60 ? u"red"_s : c.lightness() < 60 ? u"drawn"_s : c.name();
+        };
+        const auto current = [&] {
+            const auto *person = s.item(u"people"_s)->property("currentItem").value<QQuickItem *>();
+            const QQuickItem *avatar = person->childItems().constFirst();
+            return color(s, avatar->mapRectToScene(QRectF(0, 0, avatar->width(), avatar->height())));
+        };
+        for (const QStringList &person : people) {
+            const QString name = person[0];
+            QCOMPARE(s.item(u"name"_s)->property("text").toString(), name);
+            QTest::qWait(300); // the list moves
+            QTRY_COMPARE(name + u' ' + current(), name + u' ' + shown.value(name, u"drawn"_s));
+            QTest::keyClick(&s.view, Qt::Key_Right);
+        }
+        QTRY_VERIFY(!s_warnings.isEmpty()); // Qt says which files it couldn't show
+        QVERIFY(std::all_of(s_warnings.cbegin(), s_warnings.cend(), [](const QString &w) { return w.contains("QML Image: "_L1); }));
+        s_warnings.clear();
+
+        // Too many to list. Where SDDM gives pictures all the same, the last
+        // person's shows with their name, and nobody's with another.
+        Screen many(u"ticktock-ember"_s, {1920, 1080}, people);
+        many.people.all = false;
+        many.people.lastUser = u"chosen"_s;
+        QVERIFY(many.show());
+        many.view.rootObject()->setProperty("pictures", url(QString()));
+        QVERIFY(many.open());
+        const auto typed = [&] { return color(many, many.rect(u"typedAvatar"_s)); };
+        QTRY_COMPARE(typed(), u"blue"_s);
+        many.item(u"nameField"_s)->setProperty("text", u"older"_s);
+        QTRY_COMPARE(typed(), u"drawn"_s);
+        s_warnings.clear();
     }
 
     // Nobody to list, or more than SDDM lists: a name is typed.

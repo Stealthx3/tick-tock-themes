@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// A person's picture in an amber ring, or a drawn one without a picture.
+// A person's picture in an amber ring, or a drawn one where no picture can be
+// shown: none was chosen, or the files are gone, unreadable or broken.
 // The picture is cut round on a Canvas, which every renderer can.
 
 import QtQuick
@@ -12,11 +13,15 @@ Rectangle {
 
     property real size: 160
     property string source: ""
+    /// A picture to try before `source`, for a caller that knows a better one
+    /// (the login screen). `source` is next where this can't be shown.
+    property string preferred: ""
     property bool focused: false
     readonly property var g: Geometry.login.avatar
     readonly property real unit: size / g.size
-    // SDDM's own picture for everyone without one.
-    readonly property bool own: source !== "" && !source.endsWith("/faces/.face.icon")
+    // Not SDDM's own picture for everyone without one.
+    readonly property var pictures: [preferred, source].filter((file, i, all) => file !== "" && !file.endsWith("/faces/.face.icon") && all.indexOf(file) === i)
+    onPicturesChanged: picture.tried = 0
 
     width: size
     height: size
@@ -38,12 +43,21 @@ Rectangle {
         // Says whether it can be shown, and how it is shaped.
         id: picture
         visible: false
-        source: avatar.own ? avatar.source : ""
+        property int tried: 0
+        source: tried < avatar.pictures.length ? avatar.pictures[tried] : ""
         // Not the whole of a photo straight from a camera.
         sourceSize: Qt.size(512, 512)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        onStatusChanged: canvas.load()
+        onStatusChanged: {
+            if (status === Image.Error)
+                Qt.callLater(next); // not from within the change of its own source
+            canvas.load();
+        }
+        function next() {
+            if (status === Image.Error && tried < avatar.pictures.length)
+                ++tried;
+        }
     }
     Canvas {
         // It paints in logical pixels, so it is as large as its device pixels
