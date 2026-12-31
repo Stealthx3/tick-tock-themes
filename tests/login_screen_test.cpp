@@ -173,7 +173,7 @@ private Q_SLOTS:
         qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &, const QString &text) {
             // What the test's own machine lacks is not the theme's fault.
             if (type >= QtWarningMsg && text.contains("ticktock-ember"_L1) && !text.contains("is not installed"_L1) && !text.contains("system-name"_L1) && !text.contains("Words.qml"_L1)
-                && !text.contains("Motion.qml"_L1) && !text.contains("OnScreenKeyboard.qml"_L1))
+                && !text.contains("Motion.qml"_L1) && !text.contains("OnScreenKeyboard.qml"_L1) && !text.contains("KWinKeyboard.qml"_L1))
                 s_warnings << text;
             fprintf(stderr, "%s\n", qPrintable(text));
         });
@@ -404,6 +404,62 @@ private Q_SLOTS:
         other.sddm.can = false;
         QVERIFY(other.show());
         QVERIFY(!other.item(u"shutdown"_s)->isVisible());
+    }
+
+    // On Wayland KWin has the on-screen keyboard. One press brings it up,
+    // whatever pressed the button (KWin by itself would show it after a touch
+    // only), and the next puts it away; the password keeps the focus, so the
+    // keys land there. A stand-in for Plasma's module counts the presses.
+    void kwinsKeyboard()
+    {
+        Screen s(u"ticktock-ember"_s, {1280, 800});
+        s.view.engine()->addImportPath(QStringLiteral(LOGIN_KEYBOARD_DIR "/login-keyboard"));
+        QVERIFY(s.show());
+        s.view.rootObject()->setProperty("wayland", true);
+        QVERIFY(s.open());
+        auto *kwin = s.view.engine()->singletonInstance<QObject *>("org.kde.plasma.workspace.keyboardlayout", "KWinVirtualKeyboard");
+        QVERIFY(kwin);
+        QQuickItem *button = s.item(u"onScreenKeyboard"_s);
+        QTRY_VERIFY(button->isVisible());
+        QCOMPARE(button->property("icon").toString(), u"images/keyboard.png"_s);
+        s.click(u"onScreenKeyboard"_s); // with the mouse
+        QCOMPARE(kwin->property("forced").toInt(), 1);
+        QVERIFY(kwin->property("visible").toBool());
+        QVERIFY(s.item(u"password"_s)->hasActiveFocus());
+        s.type(u"pw"_s);
+        QCOMPARE(s.item(u"password"_s)->property("text").toString(), u"pw"_s);
+        s.click(u"onScreenKeyboard"_s);
+        QVERIFY(!kwin->property("visible").toBool());
+        QCOMPARE(kwin->property("forced").toInt(), 1);
+        // With the keyboard: Tab to the button, past the password's own, then
+        // Space. The keys land in the password again, not on its button.
+        for (int i = 0; i < 6 && !button->hasActiveFocus(); ++i)
+            QTest::keyClick(&s.view, Qt::Key_Tab);
+        QVERIFY(button->hasActiveFocus());
+        QTest::keyClick(&s.view, Qt::Key_Space);
+        QCOMPARE(kwin->property("forced").toInt(), 2);
+        s.type(u"x"_s);
+        QCOMPARE(s.item(u"password"_s)->property("text").toString(), u"pwx"_s);
+        // Where KWin has no input method there is nothing to bring up.
+        kwin->setProperty("active", false);
+        kwin->setProperty("available", false);
+        QVERIFY(!button->isVisible());
+    }
+
+    // Without KWin's keyboard in Plasma's module the login screen is the same,
+    // with no button for it.
+    void withoutKWinsKeyboard()
+    {
+        Screen s(u"ticktock-ember"_s, {1280, 800});
+        s.view.engine()->addImportPath(QStringLiteral(LOGIN_KEYBOARD_DIR "/login-no-keyboard"));
+        QVERIFY(s.show());
+        s.view.rootObject()->setProperty("wayland", true);
+        QVERIFY(s.open());
+        QTest::qWait(50);
+        QVERIFY(!s.item(u"onScreenKeyboard"_s)->isVisible());
+        s.type(u"pw"_s);
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        QCOMPARE(s.sddm.done, QStringList{u"login alex pw 1"_s});
     }
 
     // The login is on the primary screen, and where the keyboard's focus is:

@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Tick-Tock contributors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# A stand-in for Plasma's keyboard module, for login_screen_test: only what
+# the login screen uses of KWin's on-screen keyboard.
+module org.kde.plasma.workspace.keyboardlayout
+singleton KWinVirtualKeyboard KWinVirtualKeyboard.qml
