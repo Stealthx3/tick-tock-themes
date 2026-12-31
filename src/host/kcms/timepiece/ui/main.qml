@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Workspace → Timepiece. The Timepiece pie's Move, Clock
+// System Settings → Tick-Tock → Timepiece. The Timepiece pie's Move, Clock
 // face and Always show set the same keys (rule 4.15); they stay as quick
 // controls (maintainer, 2026-12-02).
 

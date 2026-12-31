@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Workspace → Table (shell settings list, "Wallpaper
+// System Settings → Tick-Tock → Table (shell settings list, "Wallpaper
 // scope"; rules 5.8, 5.9). Virtual desktops and screens are KDE's modules.
 
 import QtQuick
@@ -63,7 +63,7 @@ KCM.SimpleKCM {
             }
             // The widget overlay's summons (shell settings list, Input) moved
             // on 2026-12-25: the key is Plasma's shortcut (unbinding it turns it
-            // off), the slice and the gesture are on Input & Output → Pie input.
+            // off), the slice and the gesture are on Tick-Tock → Pie Input.
             QQC2.Button {
                 Accessible.name: i18n("Change the widget overlay's keyboard shortcut, in Shortcuts")
                 Kirigami.FormData.label: i18n("Widgets over windows:")

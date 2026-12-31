@@ -64,7 +64,7 @@ private Q_SLOTS:
         m_engine->addImportPath(QStringLiteral(QML_IMPORT_DIR)); // the sound preview's org.ticktock.themes
         const KPluginMetaData data(QStringLiteral(SOUNDS_KCM));
         QVERIFY2(data.isValid(), SOUNDS_KCM);
-        QCOMPARE(data.value(QStringLiteral("X-KDE-System-Settings-Parent-Category")), QStringLiteral("themes"));
+        QCOMPARE(data.value(QStringLiteral("X-KDE-System-Settings-Parent-Category")), QStringLiteral("ticktock"));
         QCOMPARE(data.name(), QStringLiteral("Tick-Tock Sounds"));
         auto result = KQuickConfigModuleLoader::loadModule(data, this, {}, m_engine);
         QVERIFY2(result, qPrintable(result.errorString));

@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Appearance & Style → Pie Animations, beside Plasma's
-// Animations. Each effect's own speed is written through its owner's
+// System Settings → Tick-Tock → Pie Animations. Each effect's own speed is written through its owner's
 // installed schema (kcm.settings(<schema>), docs/settings-map.md); the global
 // speed is Plasma's (kdeglobals AnimationDurationFactor, maintainer,
 // 2026-12-25), set on Plasma's Animations page.

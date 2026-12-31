@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Apps & Windows → Tick-Tock Notifications, beside Plasma's
-// Notifications (shell settings list, "Do not disturb", "Notification hide
+// System Settings → Tick-Tock → Tick-Tock Notifications (shell settings list, "Do not disturb", "Notification hide
 // delay"; rules 6.2, 6.3, 6.8). The hide delay for every app, Do not disturb
 // and each app's popups are Plasma's own since 2026-12-25 (shared with the
 // Plasma session); this page keeps what Plasma has no setting for: the daily

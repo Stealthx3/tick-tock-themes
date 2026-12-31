@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Workspace → Pies (docs/settings-map.md, "Pies and
+// System Settings → Tick-Tock → Pies (docs/settings-map.md, "Pies and
 // navigation"): the context menu style and the apps that keep the classic
 // list (tick-tock-context-pies' [ContextMenus]), the remembered pie sizes
 // (tick-tock-pie-engine's [Pie][Zoom], a subgroup, edited with KConfigGroup)

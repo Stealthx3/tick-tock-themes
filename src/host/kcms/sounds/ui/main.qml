@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Colors & Themes → Tick-Tock Sounds. Every value is written
+// System Settings → Tick-Tock → Tick-Tock Sounds. Every value is written
 // through themes' installed schema, its [Sound] group only
 // (kcm.settings(<schema>), docs/settings-map.md).
 

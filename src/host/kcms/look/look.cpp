@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Appearance & Style → Pie Animations (docs/settings-map.md,
+// System Settings → Tick-Tock → Pie Animations (docs/settings-map.md,
 // "Animation speed"; plan of 2026-12-23, answered 2026-12-25): each effect's
 // own speed, in its owner's group. The global speed is Plasma's Animations
 // page (kdeglobals AnimationDurationFactor); this page links to it. The plugin

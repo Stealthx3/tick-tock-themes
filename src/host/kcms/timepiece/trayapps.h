@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Workspace → Timepiece → Tray Apps (maintainer, 2026-12-25,
+// System Settings → Tick-Tock → Timepiece → Tray Apps (maintainer, 2026-12-25,
 // answer 8: the Tray settings window of plate p. 98 becomes a sub-page). Per
 // tray app, staged and written on Apply into ticktockrc
 // [Timepiece][TrayApps][<key>] (tick-tock-timepiece docs/dbus.md):
