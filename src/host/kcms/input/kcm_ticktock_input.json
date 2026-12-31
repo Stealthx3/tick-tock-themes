@@ -11,7 +11,7 @@
         "mediacenter"
     ],
     "X-KDE-Keywords": "tick-tock,pie,zoom,size,pinch,scroll,wheel,widgets,overlay,gesture,input",
-    "X-KDE-System-Settings-Parent-Category": "input-devices",
+    "X-KDE-System-Settings-Parent-Category": "ticktock",
     "X-KDE-System-Settings-Uses-ModuleData": true,
-    "X-KDE-Weight": 71
+    "X-KDE-Weight": 50
 }

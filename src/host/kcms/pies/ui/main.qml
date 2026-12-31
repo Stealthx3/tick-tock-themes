@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Workspace → Pies. Every value is written through its
+// System Settings → Tick-Tock → Pies. Every value is written through its
 // owner's installed schema (kcm.settings(<schema>), docs/settings-map.md).
 
 import QtQuick
@@ -203,7 +203,7 @@ KCM.SimpleKCM {
                 wrapMode: Text.Wrap
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             }
-            // Which inputs zoom moved to Input & Output → Pie input (2026-12-25).
+            // Which inputs zoom moved to Tick-Tock → Pie Input (2026-12-25).
             QQC2.Button {
                 Accessible.name: i18n("Choose the inputs that zoom, in Pie input")
                 Kirigami.FormData.label: i18n("Zoom inputs:")

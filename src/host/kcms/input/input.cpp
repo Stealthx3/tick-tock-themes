@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Input & Output → Pie input (docs/settings-map.md; plan of
+// System Settings → Tick-Tock → Pie Input (docs/settings-map.md; plan of
 // 2026-12-23, answered 2026-12-25): which inputs zoom a pie (tick-tock-input's
 // [Input]) and which summons open the Table's widget overlay besides Plasma's
 // keyboard shortcut (tick-tock-table's [Table]). Each through its owner's

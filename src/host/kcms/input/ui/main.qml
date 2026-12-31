@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Input & Output → Pie input. Every value is written
+// System Settings → Tick-Tock → Pie Input. Every value is written
 // through its owner's installed schema (kcm.settings(<schema>),
 // docs/settings-map.md).
 

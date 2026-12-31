@@ -7,12 +7,17 @@
 // only in the Tick-Tock session (TICKTOCK_SESSION=1).
 
 #include <KCModuleData>
+#include <KConfigGroup>
+#include <KDesktopFile>
 #include <KPluginFactory>
 #include <KPluginMetaData>
+#include <QDirIterator>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
-#include <QHash>
+#include <QJsonDocument>
 #include <QJsonObject>
+#include <QMap>
 #include <QTest>
 #include <kcmutils_version.h>
 
@@ -61,18 +66,50 @@ private Q_SLOTS:
             factors << v.toString();
         factors.sort();
         QCOMPARE(factors, (QStringList{QStringLiteral("desktop"), QStringLiteral("handset"), QStringLiteral("mediacenter"), QStringLiteral("tablet")}));
-        // Each page's place in Plasma's categories (docs/settings-map.md).
-        static const QHash<QString, QString> category{
-            {QStringLiteral("kcm_ticktock_look"), QStringLiteral("appearance")},
-            {QStringLiteral("kcm_ticktock_notifications"), QStringLiteral("applications")},
-            {QStringLiteral("kcm_ticktock_sounds"), QStringLiteral("themes")},
-            {QStringLiteral("kcm_ticktock_pies"), QStringLiteral("workspace")},
-            {QStringLiteral("kcm_ticktock_timepiece"), QStringLiteral("workspace")},
-            {QStringLiteral("kcm_ticktock_table"), QStringLiteral("workspace")},
-            {QStringLiteral("kcm_ticktock_input"), QStringLiteral("input-devices")},
-        };
-        QVERIFY2(category.contains(data.pluginId()), qPrintable(data.pluginId()));
-        QCOMPARE(raw.value(QLatin1String("X-KDE-System-Settings-Parent-Category")).toString(), category.value(data.pluginId()));
+        // Every page is in Tick-Tock's own section (maintainer, 2026-12-31).
+        QCOMPARE(raw.value(QLatin1String("X-KDE-System-Settings-Parent-Category")).toString(), QStringLiteral("ticktock"));
+    }
+
+    // Every page in the sources, also one left out of the build's list above:
+    // in Tick-Tock's section, in the maintainer's order, each at its own weight.
+    void everyPageIsInTheSection()
+    {
+        QStringList built;
+        for (const QString &p : plugins())
+            built << QFileInfo(p).baseName();
+        QMap<int, QString> order;
+        QDirIterator it(QStringLiteral(KCMS_SOURCE_DIR), {QStringLiteral("kcm_*.json")}, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            QFile file(it.next());
+            const QString id = it.fileInfo().baseName();
+            QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(id));
+            const QJsonObject json = QJsonDocument::fromJson(file.readAll()).object();
+            QVERIFY2(json.value(QLatin1String("X-KDE-System-Settings-Parent-Category")).toString() == QLatin1String("ticktock"), qPrintable(id));
+            QVERIFY2(built.contains(id), qPrintable(id + QStringLiteral(" is not in this test's list (tests/CMakeLists.txt)")));
+            const int weight = json.value(QLatin1String("X-KDE-Weight")).toInt();
+            QVERIFY2(weight > 0 && !order.contains(weight), qPrintable(id));
+            order.insert(weight, id);
+        }
+        QCOMPARE(order.values(),
+                 (QStringList{QStringLiteral("kcm_ticktock_pies"),
+                              QStringLiteral("kcm_ticktock_timepiece"),
+                              QStringLiteral("kcm_ticktock_table"),
+                              QStringLiteral("kcm_ticktock_notifications"),
+                              QStringLiteral("kcm_ticktock_input"),
+                              QStringLiteral("kcm_ticktock_look"),
+                              QStringLiteral("kcm_ticktock_sounds")}));
+    }
+
+    // The section itself: top level, and last. Plasma's own top-level
+    // categories weigh at most 100 (6.6 to 6.8), as does one without a weight.
+    void theSectionIsLast()
+    {
+        const KDesktopFile file(QStringLiteral(CATEGORY_FILE));
+        const KConfigGroup group = file.desktopGroup();
+        QCOMPARE(group.readEntry("X-KDE-System-Settings-Category"), QStringLiteral("ticktock"));
+        QCOMPARE(group.readEntry("X-KDE-System-Settings-Parent-Category"), QString());
+        QCOMPARE(file.readName(), QStringLiteral("Tick-Tock"));
+        QCOMPARE(group.readEntry("X-KDE-Weight", 0), 200);
     }
 
     void relevance_data()

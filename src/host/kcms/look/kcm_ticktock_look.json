@@ -11,7 +11,7 @@
         "mediacenter"
     ],
     "X-KDE-Keywords": "tick-tock,animation,speed,motion,pie,effects",
-    "X-KDE-System-Settings-Parent-Category": "appearance",
+    "X-KDE-System-Settings-Parent-Category": "ticktock",
     "X-KDE-System-Settings-Uses-ModuleData": true,
-    "X-KDE-Weight": 41
+    "X-KDE-Weight": 60
 }

@@ -1,14 +1,17 @@
 # SPDX-FileCopyrightText: Tick-Tock contributors
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
-# Tick-Tock's category in System Settings (maintainer, 2026-12-02: every
-# Tick-Tock setting in System Settings modules, in one Tick-Tock category).
-# The icon is a PLACEHOLDER: the artbook draws no Tick-Tock icon.
+# Tick-Tock's section in System Settings (maintainer, 2026-12-02 and
+# 2026-12-31): every kcm_ticktock_* page is in it, and no page of Plasma's.
+# Weight 200 keeps it the last group in the side list, the maintainer's choice
+# (2026-12-31): do not move it. Plasma's own top-level categories go up to 100.
+# The icon is Ember's Tick-Tock glyph, installed with this file. The side list
+# draws no icon on a section's heading.
 [Desktop Entry]
 Type=Service
 X-KDE-System-Settings-Category=ticktock
 X-KDE-System-Settings-Parent-Category=
 X-KDE-Weight=200
-Icon=preferences-desktop
+Icon=tt-ticktock
 Name=Tick-Tock
 Comment=The pie-driven shell's own settings
