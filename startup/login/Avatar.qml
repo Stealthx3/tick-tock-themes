@@ -19,8 +19,12 @@ Rectangle {
     property bool focused: false
     readonly property var g: Geometry.login.avatar
     readonly property real unit: size / g.size
-    // Not SDDM's own picture for everyone without one.
-    readonly property var pictures: [preferred, source].filter((file, i, all) => file !== "" && !file.endsWith("/faces/.face.icon") && all.indexOf(file) === i)
+    /// `source` is a picture of theirs, not SDDM's own for everyone without one.
+    /// The lock screen reads it too (tick-tock-shell, EmberLockScreenUi.qml): it
+    /// decides whether the unlock animation gets the picture.
+    readonly property bool own: theirs(source)
+    function theirs(file) { return file !== "" && !file.endsWith("/faces/.face.icon"); }
+    readonly property var pictures: [preferred, source].filter((file, i, all) => theirs(file) && all.indexOf(file) === i)
     onPicturesChanged: picture.tried = 0
 
     width: size

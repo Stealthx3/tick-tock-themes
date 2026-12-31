@@ -32,8 +32,9 @@ FocusScope {
     /// Somebody chose to type here: a press on the field (not on its buttons),
     /// or Tab from elsewhere. Not where the program moved the focus here, which
     /// it does with focusText(), nor where the window has it again.
+    /// It comes as the press begins: KWin can bring its keyboard up under the
+    /// finger, and then the field moves away and the press never ends as a tap.
     signal selected()
-    /// Being pressed: `selected` comes when that ends.
     readonly property bool pressed: area.pressed || tap.pressed
     /// The button takes the focus: the field must not have it when the program
     /// ends (QTBUG-55460).
@@ -59,8 +60,10 @@ FocusScope {
         id: area
         // All of the pill is the field, also beside and above the text.
         anchors.fill: parent
-        onPressed: input.forceActiveFocus()
-        onClicked: field.selected()
+        onPressed: {
+            field.focusText();
+            field.selected();
+        }
     }
     Rectangle {
         anchors.fill: parent
@@ -130,7 +133,7 @@ FocusScope {
         }
         TapHandler {
             id: tap
-            onTapped: field.selected()
+            onPressedChanged: if (pressed) field.selected()
         }
         Accessible.role: Accessible.EditableText
         Accessible.name: field.hint
