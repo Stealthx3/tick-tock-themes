@@ -495,8 +495,8 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_notifications AND TARGET kcm_tick
     add_dependencies(tick-tock-themes.host.settings_small_modules kcm_ticktock_notifications kcm_ticktock_table kcm_ticktock_input)
 endif()
 
-# Where System Settings shows every module: four form factors, and hidden
-# outside the Tick-Tock session (docs/settings-conventions.md).
+# Where System Settings shows every module: in Tick-Tock's own section, the last
+# one; four form factors, and hidden outside the Tick-Tock session (docs/settings-conventions.md).
 if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
     set(_ticktock_kcms kcm_ticktock_look kcm_ticktock_pies kcm_ticktock_timepiece kcm_ticktock_notifications kcm_ticktock_table kcm_ticktock_input kcm_ticktock_sounds)
     set(_ticktock_kcm_files "")
@@ -505,8 +505,10 @@ if(TICKTOCK_BUILD_HOST AND TARGET kcm_ticktock_look)
     endforeach()
     ecm_add_test(settings_placement_test.cpp
         TEST_NAME tick-tock-themes.host.settings_placement
-        LINK_LIBRARIES KF6::KCMUtilsCore KF6::CoreAddons Qt6::Test)
+        LINK_LIBRARIES KF6::KCMUtilsCore KF6::CoreAddons KF6::ConfigCore Qt6::Test)
     target_compile_definitions(tick-tock-themes.host.settings_placement PRIVATE
+        KCMS_SOURCE_DIR="${PROJECT_SOURCE_DIR}/src/host/kcms"
+        CATEGORY_FILE="${PROJECT_SOURCE_DIR}/src/host/categories/settings-ticktock.desktop"
         "TICKTOCK_KCMS=\"$<JOIN:${_ticktock_kcm_files},|>\"")
     add_dependencies(tick-tock-themes.host.settings_placement ${_ticktock_kcms})
 endif()

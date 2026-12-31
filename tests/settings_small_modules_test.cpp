@@ -111,7 +111,7 @@ private Q_SLOTS:
         }
         KQuickConfigModule *m = load(NOTIFICATIONS_KCM);
         QVERIFY(m);
-        QCOMPARE(KPluginMetaData(QStringLiteral(NOTIFICATIONS_KCM)).value(QStringLiteral("X-KDE-System-Settings-Parent-Category")), QStringLiteral("applications"));
+        QCOMPARE(KPluginMetaData(QStringLiteral(NOTIFICATIONS_KCM)).value(QStringLiteral("X-KDE-System-Settings-Parent-Category")), QStringLiteral("ticktock"));
         QObject *n = settings(m, "notificationssettings.kcfg");
         QVERIFY(n);
         QVERIFY(!n->property("HideDelay").isValid());

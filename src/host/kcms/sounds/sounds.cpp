@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Colors & Themes → Tick-Tock Sounds, beside System Sounds
+// System Settings → Tick-Tock → Tick-Tock Sounds
 // (docs/settings-map.md; plan of 2026-12-23, answered 2026-12-25): the theme's
 // sound layer, All sounds, the category volumes and each sound's level. Only
 // themes' [Sound] group is loaded, so Defaults and Apply leave [Theme] and

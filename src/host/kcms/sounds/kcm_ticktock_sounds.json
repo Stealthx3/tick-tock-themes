@@ -11,7 +11,7 @@
         "mediacenter"
     ],
     "X-KDE-Keywords": "tick-tock,sound,volume,feedback,ambiance,ember,pies",
-    "X-KDE-System-Settings-Parent-Category": "themes",
+    "X-KDE-System-Settings-Parent-Category": "ticktock",
     "X-KDE-System-Settings-Uses-ModuleData": true,
-    "X-KDE-Weight": 91
+    "X-KDE-Weight": 70
 }

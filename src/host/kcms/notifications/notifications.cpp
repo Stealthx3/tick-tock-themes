@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Apps & Windows → Tick-Tock Notifications
+// System Settings → Tick-Tock → Tick-Tock Notifications
 // (docs/settings-map.md; plan of 2026-12-23, answered 2026-12-25): the daily
 // Do not disturb hours, through tick-tock-notifications' schema (that entry
 // only, so Defaults leaves the moved keys alone), and each app's own hide

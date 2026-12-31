@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Tick-Tock contributors
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// System Settings → Workspace → Timepiece → Tray Apps: the Tray settings
+// System Settings → Tick-Tock → Timepiece → Tray Apps: the Tray settings
 // window of plate p. 98 (artbook 5.13; rule 4.15) as a sub-page (maintainer,
 // 2026-12-25, answer 8). Every tray app, "(not running)" beside a closed one,
 // and app by app:
