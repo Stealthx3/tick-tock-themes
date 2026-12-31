@@ -64,7 +64,17 @@ Which keyboard it brings up depends on what SDDM runs on:
 
 Where neither is there, there is no button. Without Plasma's keyboard module the login screen loads all the same.
 
-Checked on Fedora 45 (KWin 6.8.4) in the lab, with the mouse, and with Tab and Space. **Before Plasma 6.8** (6.6 on Ubuntu 26.04, 6.7) KWin's `forceActivate()` does not yet let its keyboard show for a press that isn't a touch (read in KWin's code, not tried): there the button may need a touch.
+**A press on the background hides it.** With the keyboard up, however it came up, a click or tap on anything that isn't a field, a button or a person puts it away. It stays away wherever the focus goes by itself: after a wrong password, when the login moves back, when the arrow keys choose another person, also where KWin is set to show it at every change of the focus (`VirtualKeyboardMode=2`). Letters typed on another keyboard still reach the password, or the name that is being typed. It comes back when somebody selects a field:
+
+- a click or tap in the password or the name, also when that had the focus all along;
+- Tab, or Shift+Tab, into one of them;
+- a click or tap on a person, whose password is then the field that is next, and the button that takes a typed name.
+
+After the keyboard's button or its own key has put it away, a field doesn't bring it back this way; the button does, and KWin's own rule stays as it is.
+
+On X11 Qt's keyboard covers the bottom row while it is up, also its button: the background and the keyboard's own key put it away.
+
+Checked on Fedora 45 (KWin 6.8.4) in the lab, with the mouse, a touch screen, and Tab and Space, with KWin's `VirtualKeyboardMode` at 1 (its own default) and 2; Qt's keyboard on X11 in a container, with Ubuntu 26.04's greeter. **Before Plasma 6.8** (6.6 on Ubuntu 26.04, 6.7) KWin's `forceActivate()` does not yet let its keyboard show for a press that isn't a touch (read in KWin's code, not tried): there the button may need a touch.
 
 **If something breaks:** where a file of the theme has an error, SDDM shows its own plain login instead. From another console, `sudo rm` the file in `/etc/sddm.conf.d` that names the theme, or change `Current=` in it, and `sudo systemctl restart sddm`.
 
@@ -122,6 +132,7 @@ What only the lock screen uses:
 
 - `EmberRing` (`startup/dial`): the dial's 60 ticks alone, as a ring of seconds with the hour and the minute marked on its rim, and as the ring round the picture. It draws only when something in it changes.
 - `LoginField`: `checking` and `wrong` (only how it looks), `insert()`, `revealable` (an eye that shows what is typed), `keyPressed` (every key before the field has it), `release()` and `focusText()`.
+- For both: all of `LoginField`'s pill takes a press, not only its text, and `selected()` says that somebody chose to type there (a press or Tab, not the program's `focusText()`).
 - `Geometry.lock`, and the times `comesAt`, `goes` and `checking`: sizes and places. All of it is a PLACEHOLDER, as the study has no lock screen.
 - `BusProperty` in `org.ticktock.themes`: one D-Bus property, read without waiting.
 - `LastCall` in `org.ticktock.themes`: one D-Bus call that is sure to have left before the program ends, which an asynchronous one is not.

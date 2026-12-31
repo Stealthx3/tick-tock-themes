@@ -21,12 +21,11 @@ QtObject {
         return shown && rect.height > 0 ? rect.y : Infinity;
     }
 
+    function hide() {
+        Keyboards.KWinVirtualKeyboard.active = false;
+    }
     /// The field it types into must have the focus first.
-    function toggle() {
-        if (shown) {
-            Keyboards.KWinVirtualKeyboard.active = false;
-            return;
-        }
+    function show() {
         // KWin shows its keyboard by itself only after a touch. This shows it
         // whatever pressed the button: a mouse, a controller, a key.
         try {

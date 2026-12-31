@@ -126,6 +126,58 @@ Rectangle {
         readonly property bool keyboardUp: keyboardPanel.shown || kwinKeyboard.shown
         readonly property real keyboardTop: keyboardPanel.shown ? keyboardPanel.y : Math.min(root.height, kwinKeyboard.keyboardTop)
 
+        /// A press on the background put the keyboard away. It stays away,
+        /// wherever the focus goes by itself, until somebody selects a field.
+        property bool putAway: false
+        function showKeyboard() {
+            putAway = false;
+            if (kwinKeyboard.available)
+                kwinKeyboard.item.show();
+            else
+                keyboardPanel.shown = true;
+        }
+        function hideKeyboard() {
+            if (kwinKeyboard.available)
+                kwinKeyboard.item.hide();
+            else
+                keyboardPanel.shown = false;
+        }
+        function pressedBackground() {
+            if (!keyboardUp)
+                return;
+            putAway = true;
+            // What is typed on another keyboard still arrives, also where Tab
+            // had left the focus on a button.
+            if (nameField.activeFocus)
+                nameField.focusText();
+            else
+                column.focusInput();
+            hideKeyboard();
+        }
+        /// KWin doesn't show it again for a field that had the focus all along;
+        /// and where the focus comes from another field it hides it first. So
+        /// it is asked to, a moment later.
+        function fieldSelected() {
+            if (putAway) {
+                putAway = false;
+                comeBack.restart();
+            }
+        }
+        Timer {
+            id: comeBack
+            interval: 100
+            onTriggered: {
+                if (!login.keyboardUp && !login.putAway)
+                    login.showKeyboard();
+            }
+        }
+
+        MouseArea {
+            // Under everything here: what no field, button or person took.
+            anchors.fill: parent
+            onClicked: login.pressedBackground()
+        }
+
         Item {
             id: column
             objectName: "column"
@@ -182,12 +234,26 @@ Rectangle {
                 activeFocusOnTab: count > 1
                 Accessible.role: Accessible.List
                 Accessible.name: root.word("promptSelectUser", "Select your user")
-                Keys.onReturnPressed: password.forceActiveFocus()
-                Keys.onEnterPressed: password.forceActiveFocus()
-                Keys.onSpacePressed: password.forceActiveFocus()
+                Keys.onReturnPressed: password.focusText()
+                Keys.onEnterPressed: password.focusText()
+                Keys.onSpacePressed: password.focusText()
                 onCurrentIndexChanged: {
                     password.text = "";
                     message.text = "";
+                }
+                /// By a press: their password is the field that is next.
+                function choose(index) {
+                    currentIndex = index;
+                    password.focusText();
+                    login.fieldSelected();
+                }
+                MouseArea {
+                    // Beside the people is background too, but the list would
+                    // take the press; this leaves it the drag.
+                    parent: people
+                    anchors.fill: parent
+                    onPressed: mouse => mouse.accepted = !people.itemAt(mouse.x + people.contentX, mouse.y + people.contentY)
+                    onClicked: login.pressedBackground()
                 }
                 delegate: Item {
                     id: person
@@ -231,10 +297,7 @@ Rectangle {
                     }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: {
-                            person.ListView.view.currentIndex = person.index;
-                            password.forceActiveFocus();
-                        }
+                        onClicked: person.ListView.view.choose(person.index)
                     }
                 }
             }
@@ -277,7 +340,8 @@ Rectangle {
                 hint: root.word("userName", "Username")
                 text: column.listed ? "" : (userModel.lastUser ?? "")
                 busy: password.busy
-                onAccepted: password.forceActiveFocus()
+                onAccepted: password.focusText()
+                onSelected: login.fieldSelected()
             }
             LoginField {
                 id: password
@@ -290,6 +354,7 @@ Rectangle {
                 y: root.g.field.y * login.u
                 hint: root.word("password", "Password")
                 onAccepted: column.send()
+                onSelected: login.fieldSelected()
                 property real shake: 0
                 // With nothing typed the arrows choose the person.
                 Keys.onLeftPressed: event => { if (text === "" && !column.typing) people.decrementCurrentIndex(); else event.accepted = false; }
@@ -343,7 +408,7 @@ Rectangle {
                 if (!root.still)
                     reject.restart();
                 if (root.main)
-                    password.forceActiveFocus();
+                    password.focusText();
             }
             function onInformationMessage(text) {
                 message.text = text;
@@ -398,11 +463,13 @@ Rectangle {
                 icon: "images/keyboard.png"
                 label: qsTr("On-screen keyboard")
                 onClicked: {
+                    const up = login.keyboardUp;
+                    login.putAway = false;
                     column.focusInput(); // it types where the focus is
-                    if (kwinKeyboard.available)
-                        kwinKeyboard.item.toggle();
+                    if (up)
+                        login.hideKeyboard();
                     else
-                        keyboardPanel.shown = !keyboardPanel.shown;
+                        login.showKeyboard();
                 }
             }
         }
@@ -418,7 +485,10 @@ Rectangle {
                 visible: column.listed
                 icon: column.typing ? "images/people.png" : "images/person-add.png"
                 label: column.typing ? root.word("promptSelectUser", "Select your user") : root.word("promptUser", "Enter your username")
-                onClicked: column.typing = !column.typing
+                onClicked: {
+                    column.typing = !column.typing;
+                    login.fieldSelected(); // the one it brings
+                }
             }
             LoginPill {
                 id: suspend
@@ -501,6 +571,12 @@ Rectangle {
             readonly property real keyboardTop: shown ? item.top : Infinity
             active: root.everMain && root.wayland
             source: "KWinKeyboard.qml"
+            // KWin can be set to show it at every change of the focus.
+            onShownChanged: Qt.callLater(keepAway)
+            function keepAway() {
+                if (shown && login.putAway && !password.pressed && !nameField.pressed)
+                    item.hide();
+            }
         }
     }
     readonly property real childUnit: login.u

@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 
 using namespace Qt::StringLiterals;
 
@@ -519,6 +520,127 @@ private Q_SLOTS:
         kwin->setProperty("active", false);
         kwin->setProperty("available", false);
         QVERIFY(!button->isVisible());
+    }
+
+    // A press on the background puts the keyboard away, KWin's or Qt's. It stays
+    // away while the focus moves by itself, and comes back when somebody selects
+    // a field, also one that has had the focus all along.
+    void aPressOnTheBackground_data()
+    {
+        QTest::addColumn<bool>("wayland");
+        QTest::newRow("KWin's keyboard") << true;
+        QTest::newRow("Qt's keyboard") << false;
+    }
+    void aPressOnTheBackground()
+    {
+        QFETCH(bool, wayland);
+        Screen s(u"ticktock-ember"_s, {1280, 800});
+        s.view.engine()->addImportPath(QStringLiteral(LOGIN_KEYBOARD_DIR "/login-keyboard"));
+        QVERIFY(s.show());
+        s.view.rootObject()->setProperty("wayland", wayland);
+        QVERIFY(s.open());
+        QQuickItem *login = s.item(u"login"_s), *password = s.item(u"password"_s), *button = s.item(u"onScreenKeyboard"_s);
+        QObject *kwin = nullptr;
+        if (wayland) {
+            kwin = s.view.engine()->singletonInstance<QObject *>("org.kde.plasma.workspace.keyboardlayout", "KWinVirtualKeyboard");
+            QTRY_VERIFY(button->isVisible());
+        } else if (!QTest::qWaitFor([&] { return button->isVisible(); }, 2000)) {
+            QSKIP("Qt Virtual Keyboard is not installed");
+        }
+        const auto up = [&] { return login->property("keyboardUp").toBool(); };
+        // Where the login is changes with the keyboard: it is still before each press.
+        const auto press = [&](const std::function<QPoint()> &where) {
+            QTest::qWait(300);
+            QTest::mouseClick(&s.view, Qt::LeftButton, {}, where());
+        };
+        const auto corner = [] { return QPoint(20, 20); };
+        const auto text = [&] { return s.rect(u"password"_s).center().toPoint() - QPoint(60, 0); };
+
+        // Nothing is up: neither press does anything.
+        press(corner);
+        press(text);
+        QVERIFY(!up());
+
+        s.click(u"onScreenKeyboard"_s);
+        QTRY_VERIFY(up());
+        press(corner);
+        QVERIFY(!up());
+        // It has the focus still: what is typed arrives, and doesn't bring it back.
+        QVERIFY(password->hasActiveFocus());
+        s.type(u"pw"_s);
+        QCOMPARE(password->property("text").toString(), u"pw"_s);
+        QTest::keyClick(&s.view, Qt::Key_Return);
+        Q_EMIT s.sddm.loginFailed();
+        QVERIFY(password->hasActiveFocus());
+        QVERIFY(!up());
+        if (kwin) { // set to show it at every change of the focus
+            kwin->setProperty("active", true);
+            QTRY_VERIFY(!up());
+        }
+        // The arrows choose somebody else, without a press.
+        QTest::keyClick(&s.view, Qt::Key_Right);
+        QVERIFY(!up());
+        // Another press on the background changes nothing.
+        press(corner);
+        QVERIFY(!up());
+
+        // The field that never lost the focus: on its text, and on its edge.
+        press(text);
+        QTRY_VERIFY(up());
+        press(corner);
+        QVERIFY(!up());
+        press([&] { return s.rect(u"password"_s).topLeft().toPoint() + QPoint(30, 6); });
+        QTRY_VERIFY(up());
+
+        // Beside the people, where their list takes the press.
+        const auto besideThePeople = [&] { return QPoint(20, int(s.rect(u"people"_s).center().y())); };
+        press(besideThePeople);
+        QVERIFY(!up());
+        // Tab, away from the field and back.
+        QTest::keyClick(&s.view, Qt::Key_Tab);
+        QVERIFY(!up());
+        QTest::keyClick(&s.view, Qt::Key_Tab, Qt::ShiftModifier);
+        QTRY_VERIFY(up());
+
+        // The focus is on a button: what is typed after the press arrives all the same.
+        QTest::keyClick(&s.view, Qt::Key_Tab);
+        press(corner);
+        QVERIFY(!up());
+        s.type(u"x"_s);
+        QCOMPARE(password->property("text").toString(), u"x"_s);
+        QVERIFY(!up());
+
+        // Somebody's picture: their password is next.
+        press([&] {
+            const auto *person = s.item(u"people"_s)->property("currentItem").value<QQuickItem *>();
+            return person->mapToScene(QPointF(person->width() / 2 - 150, 40)).toPoint();
+        });
+        QTRY_VERIFY(up());
+        QCOMPARE(s.item(u"name"_s)->property("text").toString(), u"Alex"_s);
+        press(corner);
+        QVERIFY(!up());
+
+        // Typing a name instead; and a press while it is half typed leaves it the focus.
+        s.click(u"otherUser"_s);
+        QTRY_VERIFY(up());
+        QQuickItem *name = s.item(u"nameField"_s);
+        QTRY_VERIFY(name->hasActiveFocus());
+        s.type(u"ca"_s);
+        press(corner);
+        QVERIFY(!up());
+        s.type(u"sey"_s);
+        QCOMPARE(name->property("text").toString(), u"casey"_s);
+        QVERIFY(!up());
+        press([&] { return s.rect(u"nameField"_s).center().toPoint(); });
+        QTRY_VERIFY(up());
+
+        if (!wayland)
+            return; // Qt's keyboard is over the button, and has a key of its own to hide it
+        // The button puts it away for good: a field doesn't bring it back.
+        s.click(u"onScreenKeyboard"_s);
+        QVERIFY(!up());
+        press([&] { return s.rect(u"nameField"_s).center().toPoint(); });
+        QVERIFY(!up());
     }
 
     // Without KWin's keyboard in Plasma's module the login screen is the same,
