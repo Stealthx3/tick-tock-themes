@@ -2,14 +2,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // The native PipeWire backend (src/host/sound-pipewire): theme WAV files
-// decoded to 48 kHz stereo, and, with a PipeWire server, a stream that is
-// active only while a sound plays.
+// decoded to 48 kHz stereo, and a stream that is active only while a sound
+// plays. The server is the test's own (PipeWire, WirePlumber without hardware
+// and a null sink, in a private runtime folder), never the computer's; those
+// tests skip where PipeWire, WirePlumber or pw-cli are not installed.
 
 #include "soundbackend.h"
 
 #include <QDir>
 #include <QFile>
 #include <QPluginLoader>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QtEndian>
@@ -48,6 +52,8 @@ class SoundPipeWireTest : public QObject
     Q_OBJECT
 
     QTemporaryDir m_dir;
+    QProcess m_pipewire;
+    QProcess m_wireplumber;
     QObject *m_plugin = nullptr;
     SoundBackend *m_backend = nullptr;
 
@@ -78,16 +84,57 @@ class SoundPipeWireTest : public QObject
         return n;
     }
 
+    void startServer()
+    {
+        for (const QString &tool : {QStringLiteral("pipewire"), QStringLiteral("wireplumber"), QStringLiteral("pw-cli")}) {
+            if (QStandardPaths::findExecutable(tool).isEmpty())
+                return;
+        }
+        for (QProcess *p : {&m_pipewire, &m_wireplumber})
+            p->setProcessChannelMode(QProcess::ForwardedErrorChannel);
+        m_pipewire.start(QStringLiteral("pipewire"), {});
+        QVERIFY(m_pipewire.waitForStarted());
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(m_dir.filePath(QStringLiteral("pipewire-0"))), 5000);
+        m_wireplumber.start(QStringLiteral("wireplumber"), {QStringLiteral("-p"), QStringLiteral("policy")});
+        QVERIFY(m_wireplumber.waitForStarted());
+        QCOMPARE(QProcess::execute(QStringLiteral("pw-cli"),
+                                   {QStringLiteral("create-node"), QStringLiteral("adapter"),
+                                    QStringLiteral("{ factory.name=support.null-audio-sink node.name=tt-test-sink media.class=Audio/Sink "
+                                                   "audio.position=[ FL FR ] object.linger=true }")}),
+                 0);
+    }
+
 private Q_SLOTS:
     void initTestCase()
     {
         QVERIFY(m_dir.isValid());
+        QVERIFY(QFile::setPermissions(m_dir.path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        // No way to the computer's own server, nor to the session's bus.
+        qputenv("XDG_RUNTIME_DIR", m_dir.path().toLocal8Bit());
+        qputenv("XDG_CONFIG_HOME", m_dir.filePath(QStringLiteral("config")).toLocal8Bit());
+        qputenv("XDG_STATE_HOME", m_dir.filePath(QStringLiteral("state")).toLocal8Bit());
+        qputenv("DBUS_SESSION_BUS_ADDRESS", "disabled:");
+        qunsetenv("PIPEWIRE_RUNTIME_DIR");
+        qunsetenv("PIPEWIRE_REMOTE");
+        startServer();
+        if (QTest::currentTestFailed())
+            return;
         QPluginLoader loader(QStringLiteral(PIPEWIRE_PLUGIN));
         m_plugin = loader.instance();
         QVERIFY2(m_plugin, qPrintable(loader.errorString()));
         m_backend = qobject_cast<SoundBackend *>(m_plugin);
         QVERIFY(m_backend);
         QCOMPARE(m_backend->name(), QStringLiteral("pipewire"));
+    }
+
+    void cleanupTestCase()
+    {
+        for (QProcess *p : {&m_wireplumber, &m_pipewire}) {
+            if (p->state() != QProcess::NotRunning) {
+                p->terminate();
+                p->waitForFinished(3000);
+            }
+        }
     }
 
     void decodesEachFormat_data()
@@ -160,7 +207,7 @@ private Q_SLOTS:
     void theStreamIsActiveOnlyWhileASoundPlays()
     {
         if (!m_backend->isAvailable())
-            QSKIP("no PipeWire server here: the rest needs one (the Dell run with a private PipeWire)");
+            QSKIP("no PipeWire, WirePlumber or pw-cli here: the rest needs them");
         const int id = m_backend->load(write(QStringLiteral("play.wav"), wav(1, 2, 48000, 16, QByteArray(4800 * 4, 0))), nullptr); // 100 ms
         QVERIFY(id >= 0);
         QTRY_VERIFY(!streamActive());
@@ -184,7 +231,7 @@ private Q_SLOTS:
         QVERIFY(loops);
         QCOMPARE(loops->startLoop(-1), -1);
         if (!m_backend->isAvailable())
-            QSKIP("no PipeWire server here: the rest needs one (the Dell run with a private PipeWire)");
+            QSKIP("no PipeWire, WirePlumber or pw-cli here: the rest needs them");
         const int id = m_backend->load(QStringLiteral(THEMES_DIR "/ember/sounds/warm-room-tone.wav"), nullptr);
         QVERIFY(id >= 0);
         QTRY_VERIFY_WITH_TIMEOUT(!streamActive(), 3000);
@@ -201,6 +248,27 @@ private Q_SLOTS:
         QVERIFY(streamActive());
         loops->stopLoop(loop);
         QTRY_VERIFY_WITH_TIMEOUT(!streamActive(), 3000);
+    }
+
+    // A loop heard for less than a cycle (a short pull, a fade called off as
+    // it starts): the stream is turned on and the loop is at 0 again before
+    // anything was mixed. It rests again each time, not only the first.
+    void aLoopCalledOffAtOnceLetsTheStreamRest()
+    {
+        auto *loops = qobject_cast<SoundLoops *>(m_plugin);
+        QVERIFY(loops);
+        if (!m_backend->isAvailable())
+            QSKIP("no PipeWire, WirePlumber or pw-cli here: the rest needs them");
+        const int id = m_backend->load(QStringLiteral(THEMES_DIR "/ember/sounds/warm-room-tone.wav"), nullptr);
+        QVERIFY(id >= 0);
+        const int loop = loops->startLoop(id);
+        QVERIFY(loop >= 0);
+        for (int i = 0; i < 3; ++i) {
+            QVERIFY(loops->setLoopVolume(loop, 0.01f));
+            QVERIFY(loops->setLoopVolume(loop, 0));
+            QTRY_VERIFY_WITH_TIMEOUT(!streamActive(), 3000);
+        }
+        loops->stopLoop(loop);
     }
 };
 

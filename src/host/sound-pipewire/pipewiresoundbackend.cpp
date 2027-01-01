@@ -292,19 +292,20 @@ void PipeWireSoundBackend::process()
     buf->datas[0].chunk->size = n * stride;
     pw_stream_queue_buffer(m_stream, b);
 
-    // Quiet long enough: ask the loop thread to make the stream inactive.
-    if (!m_mixer.resting()) {
-        m_deactivating = false;
-    } else if (!m_deactivating) {
-        m_deactivating = true;
+    // Quiet long enough: ask the loop thread to make the stream inactive, once
+    // until it has answered.
+    if (m_mixer.resting() && !m_deactivating.exchange(true))
         pw_loop_invoke(pw_thread_loop_get_loop(m_loop), &PipeWireSoundBackend::onDeactivate, 0, nullptr, 0, false, this);
-    }
 }
 
 // The loop thread, holding the loop's lock.
 int PipeWireSoundBackend::onDeactivate(spa_loop *, bool, uint32_t, const void *, size_t, void *userData)
 {
     auto *self = static_cast<PipeWireSoundBackend *>(userData);
+    // Whatever the answer, the next quiet cycle may ask again: a loop that was
+    // heard and silenced between two cycles leaves the mixer nothing to tell
+    // it by, and the stream would stay on.
+    self->m_deactivating = false;
     // Not if play() asked for a sound since.
     if (!self->m_mixer.resting())
         return 0;

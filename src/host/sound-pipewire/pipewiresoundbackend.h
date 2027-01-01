@@ -34,6 +34,7 @@
 #include <QObject>
 
 #include <array>
+#include <atomic>
 #include <memory>
 #include <vector>
 
@@ -105,7 +106,7 @@ private:
     SoundMixer m_mixer;
     std::array<float, SoundMixer::MaxLoops> m_loopScale{}; // 3 dB down for a mono loop
     bool m_retrying = false;
-    bool m_deactivating = false; // real-time side only: asked, and no sound since
+    std::atomic<bool> m_deactivating{false}; // the real-time side asked for a pause, the loop thread has not answered yet
 };
 
 } // namespace ticktock::themes
